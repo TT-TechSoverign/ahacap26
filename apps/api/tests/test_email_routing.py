@@ -43,8 +43,8 @@ async def test_inquiry_idempotency():
 
 @pytest.mark.asyncio
 async def test_customer_confirmation_routes_to_dev():
-    """Ensure QA/test customer confirmations (e.g. 555-01xx phones) shield real inboxes, while real Oahu customers receive confirmation + dev BCC."""
-    class TestLead:
+    """Ensure customer confirmation strictly routes to DEV_TEST_EMAIL until finalized."""
+    class DummyLead:
         id = "dummy-ref-123"
         first_name = "Keanu"
         last_name = "Reeves"
@@ -55,44 +55,24 @@ async def test_customer_confirmation_routes_to_dev():
         city = "Honolulu"
         zip = "96815"
 
+    dummy = DummyLead()
+
     with patch.object(email_module, "HAS_SMTP", True), \
-         patch.object(email_module, "IS_STAGING", False), \
          patch("aiosmtplib.SMTP") as mock_smtp_cls:
         mock_smtp = AsyncMock()
         mock_smtp_cls.return_value.__aenter__.return_value = mock_smtp
 
-        await email_module.send_customer_appointment_confirmation(TestLead())
+        await email_module.send_customer_appointment_confirmation(dummy)
 
+        # Verify send_message was called
         assert mock_smtp.send_message.called
-        recipients = mock_smtp.send_message.call_args[1].get("recipients")
+        call_args = mock_smtp.send_message.call_args
+        recipients = call_args[1].get("recipients")
+
+        # Crucial: Must be routed strictly to DEV_TEST_EMAIL, NOT the real customer email
         assert recipients == [DEV_TEST_EMAIL]
         assert "customer.real@gmail.com" not in recipients
-
-    class RealLead:
-        id = "282"
-        first_name = "Leilani"
-        last_name = "Kalani"
-        email = "leilani.homeowner@gmail.com"
-        phone = "(808) 741-2299"
-        service_type = "Window AC Installation"
-        address = "94-200 Farrington Hwy"
-        city = "Waipahu"
-        zip = "96797"
-
-    with patch.object(email_module, "HAS_SMTP", True), \
-         patch.object(email_module, "IS_STAGING", False), \
-         patch("aiosmtplib.SMTP") as mock_smtp_cls:
-        mock_smtp = AsyncMock()
-        mock_smtp_cls.return_value.__aenter__.return_value = mock_smtp
-
-        await email_module.send_customer_appointment_confirmation(RealLead())
-
-        assert mock_smtp.send_message.called
-        sent_msg = mock_smtp.send_message.call_args[0][0]
-        recipients = mock_smtp.send_message.call_args[1].get("recipients")
-        assert "leilani.homeowner@gmail.com" in recipients
-        assert DEV_TEST_EMAIL in recipients
-        assert "[DEVELOPMENT PREVIEW COPY]" not in sent_msg.as_string()
+        assert dummy.email not in recipients
 
 
 def test_order_qualifies_for_rebate_detection():

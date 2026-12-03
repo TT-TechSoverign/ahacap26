@@ -382,14 +382,13 @@ async def send_order_confirmation(to_email: str, order_id: str, total_cents: int
 VERSION:2.0
 PRODID:{invite_prodid}
 CALSCALE:GREGORIAN
-METHOD:PUBLISH
+METHOD:REQUEST
 BEGIN:VEVENT
 UID:{invite_uid}
 DTSTAMP:{dtstamp}
 DTSTART:{day_str}T080000
-DTEND:{day_str}T090000
-TRANSP:FREE
-SUMMARY:Affordable Home A/C Pickup / Delivery Coordination Reminder
+DTEND:{day_str}T170000
+SUMMARY:Affordable Home A/C Pickup / Delivery Coordination Window
 DESCRIPTION:{invite_desc}
 LOCATION:Affordable Home A/C Waipahu Commercial Center (94-150 Leoleo St #203) or your Oahu residence
 STATUS:CONFIRMED
@@ -1153,7 +1152,7 @@ async def send_inquiry_notification(lead):
                     </div>
                 </div>
                 <div class="footer">
-                    &copy; {created_at_hst.year} Affordable Home A/C &bull; Waipahu Warehouse Direct &bull; Insured Oahu Cooling Specialists &bull; Est. 2005.<br>
+                    &copy; 2026 Affordable Home A/C &bull; Insured Oahu Cooling Specialists.<br>
                     Internal Oahu Dispatch System.
                 </div>
             </div>
@@ -1253,26 +1252,11 @@ async def send_customer_appointment_confirmation(lead):
         logger.info(f"Skipping customer confirmation: no valid customer email on lead {getattr(lead, 'id', 'unknown')}")
         return
 
-    original_customer_email = sanitize_email_addr(lead.email).lower()
-    if not original_customer_email or original_customer_email == "office@affordablehome-ac.com":
-        logger.info(f"Skipping customer confirmation: fallback/empty email on lead {getattr(lead, 'id', 'unknown')}")
-        return
+    original_customer_email = sanitize_header_val(lead.email).strip().lower()
 
-    is_test_lead = is_explicit_test_submission(
-        email=original_customer_email,
-        name=f"{getattr(lead, 'first_name', '') or ''} {getattr(lead, 'last_name', '') or ''}".strip(),
-        notes=getattr(lead, "notes", "") or "",
-        phone=getattr(lead, "phone", "") or "",
-        explicit_flag=bool(getattr(lead, "is_test", False)),
-    )
-
-    if IS_STAGING or is_test_lead:
-        target_customer_email = DEV_TEST_EMAIL
-        bcc_audit_list = []
-        logger.info(f"🛡️ [TEST/STAGING SHIELD ACTIVE] Customer confirmation redirected strictly to {mask_email(DEV_TEST_EMAIL)} (intended: {mask_email(original_customer_email)})")
-    else:
-        target_customer_email = original_customer_email
-        bcc_audit_list = [DEV_TEST_EMAIL] if DEV_TEST_EMAIL and DEV_TEST_EMAIL.lower() != original_customer_email.lower() else []
+    # DEV TESTING MANDATE: Until finalized, customer confirmation emails route EXCLUSIVELY to DEV_TEST_EMAIL
+    target_customer_email = DEV_TEST_EMAIL
+    logger.info(f"🛡️ [DEV ROUTING ACTIVE] Customer confirmation email redirected strictly to {mask_email(DEV_TEST_EMAIL)} (intended: {mask_email(original_customer_email)})")
 
     try:
         raw_first = (getattr(lead, "first_name", "") or "").strip() or "Valued"
@@ -1571,7 +1555,10 @@ Affordable Home A/C • Waipahu, Oahu
 <body>
     <div class="wrapper">
         <div class="container">
-            {f'<div class="dev-banner">[DEVELOPMENT PREVIEW COPY] Intended Recipient: {safe_intended_email} &bull; Staging/Test Shield</div>' if (IS_STAGING or is_test_lead) else ''}
+            <!-- Dev Preview Shield Banner -->
+            <div class="dev-banner">
+                [DEVELOPMENT PREVIEW COPY] Intended Recipient: {safe_intended_email} &bull; Dev Mode
+            </div>
 
             <!-- Header -->
             <div class="header">
@@ -1609,12 +1596,12 @@ Affordable Home A/C • Waipahu, Oahu
                     </table>
                 </div>
 
-                <!-- Island Commitments -->
+                <!-- Island Guarantees -->
                 <div class="guarantees">
-                    <div class="guarantee-title">Our Island Workmanship Commitments</div>
+                    <div class="guarantee-title">Our Island Workmanship Guarantees</div>
                     <div class="guarantee-item"><strong>★ $0 Free In-Home Estimates:</strong> Zero upfront payment barrier for new or replacement window AC installations.</div>
                     <div class="guarantee-item"><strong>★ Clean Floor Drop-Cloth Protection:</strong> Technicians lay drop cloths on the floor directly under the unit before starting work.</div>
-                    <div class="guarantee-item"><strong>★ Insured Oahu Specialists:</strong> Waipahu Warehouse Direct &bull; Insured Oahu Cooling Specialists &bull; Est. 2005.</div>
+                    <div class="guarantee-item"><strong>★ Insured Oahu Specialists:</strong> Island-grounded LG &amp; GE window AC specialists since 2005.</div>
                 </div>
 
                 <div class="cta-wrapper">
@@ -1627,7 +1614,7 @@ Affordable Home A/C • Waipahu, Oahu
             <div class="footer">
                 <strong>Affordable Home A/C</strong> &bull; Waipahu Commercial Center<br>
                 94-150 Leoleo St #203, Waipahu, HI 96797<br>
-                Waipahu Warehouse Direct &bull; Insured Oahu Cooling Specialists &bull; Est. 2005 &bull; <a href="https://www.affordablehome-ac.com">www.affordablehome-ac.com</a><br>
+                Insured Oahu Cooling Specialists &bull; <a href="https://www.affordablehome-ac.com">www.affordablehome-ac.com</a><br>
                 Mahalo for supporting local Hawaii small business!
             </div>
         </div>
@@ -1637,15 +1624,13 @@ Affordable Home A/C • Waipahu, Oahu
 """
 
         primary_recipients = [target_customer_email]
-        all_recipients = primary_recipients + bcc_audit_list
+        all_recipients = primary_recipients
 
         # Build MIMEMultipart related with alternative text/html
         msg = MIMEMultipart("related")
-        msg["Subject"] = sanitize_header_val(f"[SYSTEM TEST] {subject}") if (IS_STAGING or is_test_lead) else subject
+        msg["Subject"] = subject
         msg["From"] = f"Affordable Home A/C <{sanitize_email_addr(FROM_EMAIL) or 'office@affordablehome-ac.com'}>"
         msg["To"] = ", ".join(primary_recipients)
-        if bcc_audit_list:
-            msg["Bcc"] = ", ".join(bcc_audit_list)
         msg["Reply-To"] = "office@affordablehome-ac.com"
         msg["Message-ID"] = f"<lead-confirm-{ref_id}-{int(time.time())}@affordablehome-ac.com>"
         msg["X-Entity-Ref-ID"] = f"AHAC-CONFIRM-{ref_id}"
