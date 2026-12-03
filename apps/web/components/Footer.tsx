@@ -41,21 +41,32 @@ export default function Footer() {
         general_availability_range: `Scheduling for ${getRollingWindow(1, 7)}, ${hstYearFmt.format(new Date())}`,
     };
 
+    const currentHstYear = Number(hstYearFmt.format(new Date()));
+    const currentHstMonth = hstMonthFmt.format(new Date());
+    const allMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const currentMonthIdx = allMonths.indexOf(currentHstMonth);
+    const nextMonthIdx = (currentMonthIdx + 1) % 12;
+
     const rawSchedule: Record<string, any> = content?.footer_schedule || {};
-    const rawStr = JSON.stringify(rawSchedule);
+    // Normalize legacy /admin key aliases so saved schedule updates never get discarded
+    const normalizedSchedule: Record<string, any> = {
+        ...rawSchedule,
+        cleaning_label: rawSchedule?.cleaning_label || rawSchedule?.window_cleaning_label,
+        cleaning_estimate_date: rawSchedule?.cleaning_estimate_date || rawSchedule?.window_cleaning_date,
+    };
+    const rawStr = JSON.stringify(normalizedSchedule);
+    const hasOutdatedYear = /\b20\d{2}\b/.test(rawStr) && (rawStr.match(/\b20\d{2}\b/g) || []).some((yr) => Number(yr) < currentHstYear);
+    const hasOutdatedMonth = allMonths.some((m, idx) => idx !== currentMonthIdx && idx !== nextMonthIdx && rawStr.includes(`${m} `));
+
     const isStaleSchedule =
-        !rawSchedule?.cleaning_estimate_date ||
-        !rawSchedule?.cleaning_label ||
-        rawStr.includes('Oct ') ||
-        rawStr.includes('Sep ') ||
-        rawStr.includes('Feb ') ||
-        rawStr.includes('2024') ||
-        rawStr.includes('2025');
+        (!normalizedSchedule?.window_ac_estimate_date && !normalizedSchedule?.cleaning_estimate_date) ||
+        hasOutdatedYear ||
+        hasOutdatedMonth;
     const schedule = isStaleSchedule
         ? defaults
         : {
             ...defaults,
-            ...rawSchedule
+            ...Object.fromEntries(Object.entries(normalizedSchedule).filter(([, v]) => typeof v === 'string' && v.trim() !== '')),
         };
 
     const regions = content?.landing_legacy?.service_areas?.regions || [];
@@ -254,8 +265,8 @@ export default function Footer() {
                 </div>
 
                 <div className="border-t border-white/5 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-                    <p className="text-slate-400 text-xs font-bold uppercase tracking-widest">
-                        © 2026 Affordable Home A/C • Waipahu Warehouse Direct • Oahu Window AC &amp; Cleaning Specialists
+                    <p className="text-slate-400 text-xs font-bold uppercase tracking-widest" suppressHydrationWarning>
+                        © {currentHstYear} Affordable Home A/C • Waipahu Warehouse Direct • Insured Oahu Cooling Specialists • Est. 2005
                     </p>
                     <div className="flex flex-col md:flex-row items-center gap-6">
                         <span className="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] flex items-center gap-2 hover:text-primary transition-colors cursor-default">

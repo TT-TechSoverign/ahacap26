@@ -75,6 +75,7 @@ export default function AcTrippingBreakerPage() {
     const [city, setCity] = useState('Honolulu');
     const [tripTiming, setTripTiming] = useState('instant');
     const [notes, setNotes] = useState('');
+    const [websiteUrl, setWebsiteUrl] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [submitError, setSubmitError] = useState('');
@@ -114,7 +115,8 @@ export default function AcTrippingBreakerPage() {
                 zip: '',
                 service_type: 'Window AC Electrical Diagnostic (Breaker Trip)',
                 urgency: 'high',
-                notes: `Symptom: TRIPPING BREAKER | Timing: ${tripTiming.toUpperCase()} | Notes: ${notes.trim() || 'None'}`
+                notes: `Symptom: TRIPPING BREAKER | Timing: ${tripTiming.toUpperCase()} | Notes: ${notes.trim() || 'None'}`,
+                website_url: websiteUrl,
             };
 
             const res = await fetch('/api/v1/leads/', {
@@ -279,7 +281,7 @@ export default function AcTrippingBreakerPage() {
                             Schedule Electrical Diagnostic
                         </h2>
                         <p className="text-xs sm:text-sm text-slate-300 font-sans">
-                            Fast dispatch by our Oahu window AC team. Upfront pricing guaranteed.
+                            Fast dispatch by our Oahu window AC team. Upfront itemized pricing with zero deposit.
                         </p>
                     </div>
 
@@ -296,6 +298,7 @@ export default function AcTrippingBreakerPage() {
                         </div>
                     ) : (
                         <form onSubmit={handleSubmit} className="max-w-lg mx-auto space-y-4">
+                            <input type="text" name="website_url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" />
                             <div>
                                 <label className="block text-xs font-mono text-slate-300 mb-1">Full Name</label>
                                 <input 

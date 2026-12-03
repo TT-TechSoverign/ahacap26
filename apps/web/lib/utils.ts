@@ -20,5 +20,5 @@ export function generateProductSlug(id: number | string, name: string): string {
 }
 
 export function isCampaignActive(): boolean {
-    return false;
+    return true;
 }

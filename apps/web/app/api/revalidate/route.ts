@@ -16,7 +16,8 @@ export async function POST(req: NextRequest) {
         const body = await req.json().catch(() => ({}));
         const secret = body?.secret;
         const rawPath = typeof body?.path === "string" ? body.path : "/shop";
-        const path = /^\/[A-Za-z0-9/_-]*$/.test(rawPath) && rawPath.length <= 200 ? rawPath : "/shop";
+        const rawType = body?.type === "layout" ? "layout" : "page";
+        const path = /^\/[A-Za-z0-9/_[\]-]*$/.test(rawPath) && rawPath.length <= 200 ? rawPath : "/shop";
 
         const VALID_SECRET = (process.env.REVALIDATE_SECRET || "").trim();
         const incomingSecret = typeof secret === "string" ? secret.trim() : "";
@@ -24,7 +25,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Invalid token" }, { status: 401 });
         }
 
-        revalidatePath(path, "page");
+        revalidatePath(path, rawType);
 
         return NextResponse.json({ revalidated: true, path, now: Date.now() });
     } catch (err: any) {

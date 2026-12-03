@@ -243,7 +243,7 @@ export async function POST(req: Request) {
 
         // 5. Strict origin allowlist resolution (prevents open redirect / session_id leak)
         const origin = resolveTrustedOrigin(req.headers.get('origin'));
-        const expiresAt = Math.floor(Date.now() / 1000) + 30 * 60; // 30 minutes lock
+        const expiresAt = Math.floor(Date.now() / 1000) + 4 * 60 * 60; // 4-hour checkout window for mobile window-measuring buyers
 
         const sharedTrackingMeta: Record<string, string> = {
             ...(safeGaClientId ? { ga_client_id: safeGaClientId } : {}),
@@ -253,8 +253,12 @@ export async function POST(req: Request) {
             ...(safeUtmCampaign ? { utm_campaign: safeUtmCampaign } : {}),
         };
 
+        const isDelivery = safeFulfillment === 'delivery';
+        const primaryModelParam = normalizedItems[0]?.id ? `&sku=${normalizedItems[0].id}` : '';
+
         const session = await stripe.checkout.sessions.create({
             mode: 'payment',
+            payment_method_types: ['card'], // Hard-locks 2.9% + $0.30 US Cards, Apple Pay & Google Pay; blocks 5.99% Link/BNPL
             line_items,
             expires_at: expiresAt,
             payment_method_options: {
@@ -272,20 +276,23 @@ export async function POST(req: Request) {
                 },
             },
             success_url: `${origin}/checkout?success=true&fulfillment=${encodeURIComponent(safeFulfillment)}&session_id={CHECKOUT_SESSION_ID}`,
-            cancel_url: `${origin}/shop?canceled=true`,
-            shipping_address_collection: {
-                allowed_countries: ['US'],
-            },
-            custom_text: {
-                shipping_address: {
-                    message:
-                        safeFulfillment === 'delivery'
-                            ? 'OAHU ISLAND-WIDE DELIVERY ($50.00 INCLUDED): Enter your Oahu residential delivery street address above (excludes North Shore, Waianae, Waikiki & Waimanalo). Our Waipahu dispatch coordinator will call you within 24 business hours to confirm your delivery window.'
-                            : 'FREE WAIPAHU WAREHOUSE PICKUP (94-150 Leoleo St. #203, Waipahu, HI 96797): Enter your contact/billing address above. Because our Waipahu hub is an active loading bay, our coordinator will call you within 24 business hours to schedule your 5-minute pre-staged pickup window.',
+            cancel_url: `${origin}/shop?canceled=true${primaryModelParam}`,
+            ...(isDelivery && {
+                shipping_address_collection: {
+                    allowed_countries: ['US'],
                 },
+            }),
+            custom_text: {
+                ...(isDelivery && {
+                    shipping_address: {
+                        message:
+                            'OAHU RESIDENTIAL DELIVERY ($50.00 INCLUDED): Enter your Oahu street address above (delivery covers Metro Honolulu, Central, Leeward Kapolei/Ewa/Waipahu & Windward Kailua/Kaneohe; Pickup available at Waipahu Warehouse for Waikiki, North Shore, Waianae & Waimanalo). Dispatch calls within 24 business hours to confirm your window.',
+                    },
+                }),
                 submit: {
-                    message:
-                        'US-Issued Cards Only (50 US States). International & territory cards are not accepted. Backed by 1-Year Manufacturer Warranty • All Sales Final.',
+                    message: isDelivery
+                        ? 'Backed by Factory Manufacturer Warranty • US-Issued Cards (50 US States) • All Sales Final.'
+                        : 'FREE WAIPAHU WAREHOUSE PICKUP (94-150 Leoleo St. #203, Waipahu): Coordinator calls within 24 business hours to schedule your 5-min pre-staged loading bay window. Backed by Factory Warranty • US-Issued Cards • All Sales Final.',
                 },
             },
             phone_number_collection: {

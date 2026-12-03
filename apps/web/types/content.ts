@@ -378,6 +378,9 @@ export interface SystemUpgradeContent {
 }
 
 export interface FooterScheduleContent {
+    cleaning_label?: string;
+    cleaning_estimate_date?: string;
+    cleaning_service_date?: string;
     window_ac_label: string;
     window_cleaning_label?: string;
     window_ac_estimate_date: string;

@@ -27,18 +27,89 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const [items, setItems] = useState<CartItem[]>([]);
     const [isOpen, setIsOpen] = useState(false);
 
-    // Capture and persist UTM tracking parameters site-wide (Exception-Proof)
+    // Capture and persist multi-session UTM, ad-click (gclid/fbclid), and AI/search referrer attribution (30-day TTL)
     useEffect(() => {
         try {
             if (typeof window !== 'undefined') {
-                const params = new URLSearchParams(window.location.search);
-                const utmSource = params.get('utm_source');
-                const utmMedium = params.get('utm_medium');
-                const utmCampaign = params.get('utm_campaign');
+                const TTL_MS = 30 * 24 * 60 * 60 * 1000;
+                const savedTs = Number(safeStorage.getItem('utm_ts', 'local') || 0);
+                if (savedTs > 0 && Date.now() - savedTs > TTL_MS) {
+                    safeStorage.removeItem('utm_source', 'local');
+                    safeStorage.removeItem('utm_medium', 'local');
+                    safeStorage.removeItem('utm_campaign', 'local');
+                    safeStorage.removeItem('utm_ts', 'local');
+                }
 
-                if (utmSource) safeStorage.setItem('utm_source', utmSource.slice(0, 120), 'session');
-                if (utmMedium) safeStorage.setItem('utm_medium', utmMedium.slice(0, 120), 'session');
-                if (utmCampaign) safeStorage.setItem('utm_campaign', utmCampaign.slice(0, 120), 'session');
+                const params = new URLSearchParams(window.location.search);
+                let utmSource = params.get('utm_source');
+                let utmMedium = params.get('utm_medium');
+                let utmCampaign = params.get('utm_campaign');
+
+                if (!utmSource) {
+                    if (params.get('gclid')) {
+                        utmSource = 'google';
+                        utmMedium = utmMedium || 'cpc';
+                    } else if (params.get('fbclid')) {
+                        utmSource = 'meta';
+                        utmMedium = utmMedium || 'paid_social';
+                    } else if (document.referrer) {
+                        try {
+                            const refHost = new URL(document.referrer).hostname.toLowerCase();
+                            if (refHost && !refHost.includes('affordablehome-ac.com') && !refHost.includes('stripe.com') && !refHost.includes('localhost')) {
+                                if (refHost.includes('chatgpt.com') || refHost.includes('openai.com')) {
+                                    utmSource = 'chatgpt.com';
+                                    utmMedium = 'ai_assistant';
+                                } else if (refHost.includes('perplexity.ai')) {
+                                    utmSource = 'perplexity.ai';
+                                    utmMedium = 'ai_assistant';
+                                } else if (refHost.includes('claude.ai')) {
+                                    utmSource = 'claude.ai';
+                                    utmMedium = 'ai_assistant';
+                                } else if (refHost.includes('gemini.google.com')) {
+                                    utmSource = 'gemini.google.com';
+                                    utmMedium = 'ai_assistant';
+                                } else if (refHost.includes('google.')) {
+                                    utmSource = 'google';
+                                    utmMedium = 'organic';
+                                } else if (refHost.includes('bing.')) {
+                                    utmSource = 'bing';
+                                    utmMedium = 'organic';
+                                } else if (refHost.includes('instagram.com')) {
+                                    utmSource = 'instagram';
+                                    utmMedium = 'social';
+                                } else if (refHost.includes('facebook.com')) {
+                                    utmSource = 'facebook';
+                                    utmMedium = 'social';
+                                } else {
+                                    utmSource = refHost.slice(0, 80);
+                                    utmMedium = 'referral';
+                                }
+                            }
+                        } catch {
+                            // Ignore malformed referrer URLs
+                        }
+                    }
+                }
+
+                const hasExistingLocal = Boolean(safeStorage.getItem('utm_source', 'local'));
+                const hasExplicitQuery = Boolean(params.get('utm_source') || params.get('gclid') || params.get('fbclid'));
+
+                if (utmSource && (hasExplicitQuery || !hasExistingLocal)) {
+                    const cleanSrc = utmSource.slice(0, 120);
+                    safeStorage.setItem('utm_source', cleanSrc, 'session');
+                    safeStorage.setItem('utm_source', cleanSrc, 'local');
+                    safeStorage.setItem('utm_ts', String(Date.now()), 'local');
+                }
+                if (utmMedium && (hasExplicitQuery || !hasExistingLocal)) {
+                    const cleanMed = utmMedium.slice(0, 120);
+                    safeStorage.setItem('utm_medium', cleanMed, 'session');
+                    safeStorage.setItem('utm_medium', cleanMed, 'local');
+                }
+                if (utmCampaign && (hasExplicitQuery || !hasExistingLocal)) {
+                    const cleanCamp = utmCampaign.slice(0, 120);
+                    safeStorage.setItem('utm_campaign', cleanCamp, 'session');
+                    safeStorage.setItem('utm_campaign', cleanCamp, 'local');
+                }
             }
         } catch (e) {
             // Silently ignore in restricted private browsing environments

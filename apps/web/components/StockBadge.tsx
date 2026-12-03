@@ -28,7 +28,7 @@ export function StockBadge({ stock }: StockBadgeProps) {
           )}
         />
         {isOutOfStock && "Temporarily Out Of Stock"}
-        {isLowStock && `Only ${stock} Units Left in Waipahu`}
+        {isLowStock && `Only ${stock} ${stock === 1 ? 'Unit' : 'Units'} Left in Waipahu`}
         {!isOutOfStock && !isLowStock && "In Stock — Waipahu Warehouse"}
       </span>
     </div>

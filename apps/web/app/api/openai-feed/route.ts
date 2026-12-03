@@ -10,10 +10,10 @@ export const dynamic = 'force-dynamic';
 const QUALIFYING_REBATE_IDS = new Set<number>([1, 2, 3, 4, 5, 6, 7, 15]);
 
 const OAHU_SERVICE_CITIES = [
-    'Aiea', 'Ewa Beach', 'Haleiwa', 'Hauula', 'Hawaii Kai', 'Honolulu',
-    'Kailua', 'Kaimuki', 'Kaneohe', 'Kapolei', 'Kunia', 'Manoa',
-    'Mililani', 'Nanakuli', 'Pearl City', 'Salt Lake', 'Wahiawa',
-    'Waialua', 'Waianae', 'Waikiki', 'Waimanalo', 'Waipahu',
+    'Aiea', 'Aina Haina', 'Ewa Beach', 'Hawaii Kai', 'Honolulu', 'Kahala',
+    'Kahaluu', 'Kailua', 'Kaimuki', 'Kalihi', 'Kaneohe', 'Kapolei',
+    'Kunia', 'Makiki', 'Manoa', 'McCully', 'Mililani', 'Pearl City',
+    'Salt Lake', 'Waikele', 'Waipahu', 'Waipio Gentry',
 ];
 
 function getApiUrl(): string {

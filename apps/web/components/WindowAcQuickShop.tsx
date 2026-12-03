@@ -34,7 +34,7 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
     const [addedId, setAddedId] = useState<number | null>(null);
     const [activeCategory, setActiveCategory] = useState<QuickShopCategory>('featured');
     const isPromo = isCampaignActive();
-    const { products: allLiveProducts, inStockAcProducts, inStockAcCount, totalPhysicalAcUnits, minPrice, maxPrice } = useLiveInventorySummary();
+    const { products: allLiveProducts, acModels, inStockAcProducts, inStockAcCount, totalPhysicalAcUnits, minPrice, maxPrice } = useLiveInventorySummary();
 
     const units = useMemo(() => {
         const byId = new Map<number, Product>(allLiveProducts.map((p) => [p.id, p]));
@@ -299,16 +299,17 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                     })}
                 </div>
 
-                {/* Crawlable Direct Model Catalog Strip (Passes SSR PageRank & Direct Anchor Text to All In-Stock Models) */}
+                {/* Crawlable Direct 16-SKU Model Catalog Strip (Passes SSR PageRank & Direct Anchor Text to All 16 Official PDPs) */}
                 <div className="pt-4 border-t border-white/10 space-y-2">
                     <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">
-                        Direct In-Stock Waipahu Model Links (Order Online or Pickup at 94-150 Leoleo St #203):
+                        Complete 16-Model Waipahu Catalog Links (Order Online or Pickup at 94-150 Leoleo St #203):
                     </div>
                     <div className="flex flex-wrap gap-2">
-                        {inStockAcProducts.map((model) => {
+                        {acModels.map((model) => {
                             const modelSlug = generateProductSlug(model.id, model.name);
                             const shortCode = model.key_spec || model.name.match(/\(([^)]+)\)/)?.[1] || `ID-${model.id}`;
                             const btuText = model.btu ? `${(model.btu / 1000).toFixed(model.btu % 1000 === 0 ? 0 : 1)}k BTU` : '26" Fit';
+                            const isModelInStock = (model.stock || 0) > 0;
                             return (
                                 <Link
                                     key={model.id}
@@ -316,7 +317,7 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                                     prefetch={false}
                                     className="inline-flex items-center min-h-[28px] px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-primary/15 border border-white/10 hover:border-primary/40 text-[11px] font-mono text-slate-300 hover:text-cyan-300 transition-colors"
                                 >
-                                    {model.name.startsWith('GE') ? 'GE' : 'LG'} {btuText} ({shortCode}) • ${model.price.toLocaleString()}
+                                    {model.name.startsWith('GE') ? 'GE' : 'LG'} {btuText} ({shortCode}) • ${model.price.toLocaleString()}{!isModelInStock ? ' (Specs)' : ''}
                                 </Link>
                             );
                         })}

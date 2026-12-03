@@ -136,6 +136,30 @@ async def fix_schema():
                 await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_dev_os_audit_log_created_at ON dev_os_audit_log(created_at)"))
                 await conn.execute(text("COMMIT"))
                 logger.info("Table verified: dev_os_audit_log")
+
+                # 4. Deduplicate any multi-worker race twins on orders.stripe_pid (preserving inventory_deducted=TRUE / earliest row)
+                await conn.execute(text("""
+                    DELETE FROM orders a
+                    USING orders b
+                    WHERE a.stripe_pid IS NOT NULL
+                      AND a.stripe_pid = b.stripe_pid
+                      AND a.id <> b.id
+                      AND (
+                          (COALESCE(b.inventory_deducted, FALSE) = TRUE AND COALESCE(a.inventory_deducted, FALSE) = FALSE)
+                          OR (COALESCE(b.inventory_deducted, FALSE) = COALESCE(a.inventory_deducted, FALSE) AND a.created_at > b.created_at)
+                      )
+                """))
+                await conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_orders_stripe_pid_unique ON orders (stripe_pid) WHERE stripe_pid IS NOT NULL"))
+                await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_orders_created_at ON orders (created_at DESC)"))
+                await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_leads_created_at ON leads (created_at DESC)"))
+                await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_leads_status ON leads (status)"))
+                await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_vendor_invoices_customer_id ON vendor_invoices (customer_id)"))
+                await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_vendor_invoices_status ON vendor_invoices (status)"))
+                await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_customers_email_lower ON customers (LOWER(email))"))
+                await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_equipment_customer_id ON equipment (customer_id)"))
+                await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_equipment_warranty_expiration ON equipment (warranty_expiration)"))
+                await conn.execute(text("COMMIT"))
+                logger.info("Orders UNIQUE stripe_pid index & Storefront/CRM B-tree indexes verified.")
         except Exception as e:
             logger.warning(f"Audit log table check notice: {e}")
             await conn.execute(text("ROLLBACK"))

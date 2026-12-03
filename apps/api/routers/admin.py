@@ -16,11 +16,14 @@ from datetime import datetime
 router = APIRouter(dependencies=[Depends(verify_admin_token)])
 
 class ScheduleUpdate(BaseModel):
+    cleaning_label: Optional[str] = None
+    cleaning_estimate_date: Optional[str] = None
+    cleaning_service_date: Optional[str] = None
     window_ac_label: str
-    window_cleaning_label: Optional[str] = "Window AC Cleaning:"
+    window_cleaning_label: Optional[str] = None
     window_ac_estimate_date: str
     window_ac_install_date: str
-    window_cleaning_date: Optional[str] = ""
+    window_cleaning_date: Optional[str] = None
     general_availability_range: Optional[str] = ""
 
 @router.patch("/schedule")
@@ -51,10 +54,15 @@ async def update_schedule(
     if 'footer_schedule' not in current_data:
         current_data['footer_schedule'] = {}
 
-    # 2. Update footer_schedule
-    # We update the dictionary fields with the new user input, rather than destroying existing keys or corrupting format
-    for k, v in schedule.model_dump(exclude_unset=True).items():
-        current_data['footer_schedule'][k] = v
+    # 2. Update footer_schedule (normalizing both cleaning_* and legacy window_cleaning_* keys)
+    dumped = schedule.model_dump(exclude_unset=True)
+    if dumped.get("window_cleaning_label") and not dumped.get("cleaning_label"):
+        dumped["cleaning_label"] = dumped["window_cleaning_label"]
+    if dumped.get("window_cleaning_date") and not dumped.get("cleaning_estimate_date"):
+        dumped["cleaning_estimate_date"] = dumped["window_cleaning_date"]
+    for k, v in dumped.items():
+        if v is not None:
+            current_data['footer_schedule'][k] = v
 
     # 3. Save back (Draft + Publish for immediate effect as per user expectation)
     updated_json = json.dumps(current_data)
@@ -76,12 +84,18 @@ async def update_schedule(
     await db.refresh(page)
 
     try:
-        from routers.dev_os import log_dev_os_audit
-        await log_dev_os_audit(db, action="ADMIN_SCHEDULE_UPDATE", details=schedule.model_dump(), ip=get_client_ip(request))
+        from routers.catalog import _trigger_frontend_revalidation_async
+        _trigger_frontend_revalidation_async()
     except Exception:
         pass
 
-    return {"status": "success", "schedule": schedule.model_dump()}
+    try:
+        from routers.dev_os import log_dev_os_audit
+        await log_dev_os_audit(db, action="ADMIN_SCHEDULE_UPDATE", details=dumped, ip=get_client_ip(request))
+    except Exception:
+        pass
+
+    return {"status": "success", "schedule": current_data['footer_schedule']}
 
 @router.post("/content/publish")
 async def publish_root_content(db: AsyncSession = Depends(get_db)):

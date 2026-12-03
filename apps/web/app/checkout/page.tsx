@@ -48,12 +48,29 @@ function CheckoutTopHeader() {
     );
 }
 
+const QUALIFYING_REBATE_IDS = new Set<number>([1, 2, 3, 4, 5, 6, 7, 15]);
+const QUALIFYING_REBATE_MPNS = ['LW6023IVSM', 'LW8022IVSM', 'LW1022IVSM', 'LW1222IVSM', 'LW1522FVSM', 'LW1822IVSM', 'LW2422IVSM', 'AJCQ12AXXWA'];
+
+function checkItemsQualifyForRebate(gaItems: Ga4EcommerceItem[], cartItems: { id: number; name?: string }[]): boolean {
+    for (const gi of gaItems) {
+        const numId = Number(gi.item_id);
+        if (Number.isInteger(numId) && QUALIFYING_REBATE_IDS.has(numId)) return true;
+        const upper = `${gi.item_id || ''} ${gi.item_name || ''} ${gi.item_variant || ''}`.toUpperCase();
+        if (QUALIFYING_REBATE_MPNS.some((mpn) => upper.includes(mpn))) return true;
+    }
+    for (const ci of cartItems) {
+        if (QUALIFYING_REBATE_IDS.has(Number(ci.id))) return true;
+    }
+    return false;
+}
+
 function CheckoutContent() {
     const { items, clearCart, cartTotal, syncInventory, updateQuantity, removeFromCart } = useCart();
     const [step, setStep] = useState<'shipping' | 'payment' | 'success'>('shipping');
     const [email, setEmail] = useState('');
     const [fulfillment, setFulfillment] = useState<'pickup' | 'delivery'>('pickup');
     const [confirmedSessionId, setConfirmedSessionId] = useState<string>('');
+    const [hasRebateEligibleOrder, setHasRebateEligibleOrder] = useState<boolean>(false);
     const hasTrackedBeginCheckoutRef = useRef(false);
 
     useEffect(() => {
@@ -88,9 +105,12 @@ function CheckoutContent() {
         // Idempotent GA4 + Google Tag + GTM E-Commerce purchase push hydrated from pre-Stripe localStorage snapshot
         if (typeof window !== 'undefined') {
             const purchaseGuardKey = `ahac_purchased_${sessionId}`;
+            const rebateGuardKey = `ahac_rebate_${sessionId}`;
             const alreadyTracked = safeStorage.getItem(purchaseGuardKey, 'local') === '1';
 
-            if (!alreadyTracked) {
+            if (alreadyTracked) {
+                setHasRebateEligibleOrder(safeStorage.getItem(rebateGuardKey, 'local') === '1');
+            } else {
                 let purchaseItems: Ga4EcommerceItem[] = [];
                 let purchaseTotal = finalTotal;
                 let purchaseShipping = urlFulfillment === 'delivery' ? 50 : (urlFulfillment === 'pickup' ? 0 : deliveryFee);
@@ -137,6 +157,10 @@ function CheckoutContent() {
                 } catch {
                     // Fallback safely if JSON parse fails
                 }
+
+                const qualifiesRebate = checkItemsQualifyForRebate(purchaseItems, items);
+                setHasRebateEligibleOrder(qualifiesRebate);
+                safeStorage.setItem(rebateGuardKey, qualifiesRebate ? '1' : '0', 'local');
 
                 trackEcommerceEvent('purchase', {
                     transaction_id: sessionId,
@@ -235,20 +259,22 @@ function CheckoutContent() {
                         </div>
                     </div>
 
-                    {/* Post-Purchase Next Steps: $45 Rebate Form & $0 Installation Estimate */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-                        <a
-                            href="/assets/he-rebate-form/Affordable-Home-AC-WINDOW-AC-PURCHASE-APP-V4-12.24.24.pdf"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-3.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition-all flex flex-col justify-between gap-2"
-                        >
-                            <div className="flex items-center gap-1.5 text-emerald-400 font-mono text-[10px] font-bold uppercase">
-                                <FileText className="size-3.5 shrink-0" />
-                                <span>$45 Cash Rebate PDF</span>
-                            </div>
-                            <span className="text-white font-header font-bold text-xs uppercase">Download Hawaii Energy Rebate Form &rarr;</span>
-                        </a>
+                    {/* Post-Purchase Next Steps: Qualifying $45 Rebate Form & $0 Installation Estimate */}
+                    <div className={`grid grid-cols-1 ${hasRebateEligibleOrder ? 'sm:grid-cols-2' : ''} gap-3 text-left`}>
+                        {hasRebateEligibleOrder && (
+                            <a
+                                href="/assets/he-rebate-form/Affordable-Home-AC-WINDOW-AC-PURCHASE-APP-V4-12.24.24.pdf"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="p-3.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition-all flex flex-col justify-between gap-2"
+                            >
+                                <div className="flex items-center gap-1.5 text-emerald-400 font-mono text-[10px] font-bold uppercase">
+                                    <FileText className="size-3.5 shrink-0" />
+                                    <span>$45 Cash Rebate PDF</span>
+                                </div>
+                                <span className="text-white font-header font-bold text-xs uppercase">Download Hawaii Energy Rebate Form &rarr;</span>
+                            </a>
+                        )}
                         <Link
                             href="/window-ac-installation?unit=already_own"
                             className="p-3.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 transition-all flex flex-col justify-between gap-2"

@@ -69,6 +69,7 @@ export default function AcFreezingUpPage() {
     const [city, setCity] = useState('Honolulu');
     const [unitType, setUnitType] = useState('window_ac');
     const [notes, setNotes] = useState('');
+    const [websiteUrl, setWebsiteUrl] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [submitError, setSubmitError] = useState('');
@@ -108,7 +109,8 @@ export default function AcFreezingUpPage() {
                 zip: '',
                 service_type: 'Window AC Diagnostic (Frozen Coils)',
                 urgency: 'high',
-                notes: `Symptom: FROZEN COILS / ICE | Equipment: ${unitType.toUpperCase()} | Notes: ${notes.trim() || 'None'}`
+                notes: `Symptom: FROZEN COILS / ICE | Equipment: ${unitType.toUpperCase()} | Notes: ${notes.trim() || 'None'}`,
+                website_url: websiteUrl,
             };
 
             const res = await fetch('/api/v1/leads/', {
@@ -248,6 +250,7 @@ export default function AcFreezingUpPage() {
                         </div>
                     ) : (
                         <form onSubmit={handleSubmit} className="max-w-lg mx-auto space-y-4">
+                            <input type="text" name="website_url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" />
                             <div>
                                 <label className="block text-xs font-mono text-slate-300 mb-1">Full Name</label>
                                 <input 

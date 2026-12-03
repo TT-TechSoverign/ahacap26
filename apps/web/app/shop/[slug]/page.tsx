@@ -256,7 +256,7 @@ export default function ProductDetailPage() {
             try {
                 const apiUrl = '/api/v1';
                 const timestamp = new Date().getTime();
-                const res = await fetch(`${apiUrl}/products/${id}?_t=${timestamp}`, {
+                const res = await fetch(`${apiUrl}/products?_t=${timestamp}`, {
                     cache: 'no-store',
                     headers: {
                         'Pragma': 'no-cache',
@@ -264,18 +264,14 @@ export default function ProductDetailPage() {
                     }
                 });
 
-                if (!res.ok) throw new Error('Product not found');
-                const data = await res.json();
-                setProduct(data);
+                if (!res.ok) throw new Error('Catalog fetch failed');
+                const all: Product[] = await res.json();
+                if (!Array.isArray(all) || all.length === 0) throw new Error('Empty catalog');
+                setLiveCatalog(all);
 
-                fetch(`${apiUrl}/products?_t=${timestamp}`, { cache: 'no-store' })
-                    .then((r) => (r.ok ? r.json() : null))
-                    .then((all: Product[] | null) => {
-                        if (Array.isArray(all) && all.length > 0) {
-                            setLiveCatalog(all);
-                        }
-                    })
-                    .catch(() => {});
+                const data = all.find((p) => Number(p.id) === Number(id));
+                if (!data) throw new Error('Product not found');
+                setProduct(data);
 
                 // GA4 + Google Tag + GTM E-Commerce view_item push
                 if (typeof window !== 'undefined' && viewedProductIdRef.current !== Number(data.id)) {
@@ -483,9 +479,9 @@ export default function ProductDetailPage() {
             });
 
             const { gaClientId, gaSessionId } = extractGa4SessionIdentifiers();
-            const utmSource = safeStorage.getItem('utm_source', 'session');
-            const utmMedium = safeStorage.getItem('utm_medium', 'session');
-            const utmCampaign = safeStorage.getItem('utm_campaign', 'session');
+            const utmSource = safeStorage.getItem('utm_source', 'session') || safeStorage.getItem('utm_source', 'local');
+            const utmMedium = safeStorage.getItem('utm_medium', 'session') || safeStorage.getItem('utm_medium', 'local');
+            const utmCampaign = safeStorage.getItem('utm_campaign', 'session') || safeStorage.getItem('utm_campaign', 'local');
 
             const response = await fetch('/create-checkout-session', {
                 method: 'POST',
@@ -1024,7 +1020,7 @@ export default function ProductDetailPage() {
                                                     <span>Express Pay • Apple Pay / Google Pay / Card</span>
                                                 </div>
                                                 <span className="text-[10px] font-mono tracking-normal font-bold text-emerald-950 normal-case">
-                                                    Instant 1-Tap Checkout (${pdpEstimatedTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}) • US-Issued Cards Only
+                                                    Instant 1-Tap Checkout (${pdpEstimatedTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Incl. Tax) • Factory Warranty
                                                 </span>
                                             </>
                                         )}

@@ -140,7 +140,7 @@ MASTER_BRAIN_STATE: Dict[str, Any] = {
         {"id": "syn_agent_gsc_ga4_analytics", "name": "Search Console & GA4 Performance Sentinel", "endpoint": "agent_gsc_ga4_analytics", "protocol": "IN_PROCESS", "mode": "On-Demand", "status": "ARMED"},
         {"id": "syn_agent_schema_metadata_engine", "name": "Structured Schema & Dynamic SERP Enhancer", "endpoint": "agent_schema_metadata_engine", "protocol": "IN_PROCESS", "mode": "On-Demand", "status": "ARMED"},
         {"id": "syn_agent_high_intent_planner", "name": "High-Intent SEO & CRO Planning Sentinel", "endpoint": "agent_high_intent_planner", "protocol": "IN_PROCESS", "mode": "On-Demand", "status": "ARMED"},
-        {"id": "syn_agent_crm_dispatch", "name": "CRM & Job Dispatch Sentinel", "endpoint": "agent_crm_dispatch", "protocol": "IN_PROCESS", "mode": "On-Demand", "status": "ARMED"},
+        {"id": "syn_agent_crm_dispatch", "name": "CRM & Job Dispatch + Storefront Warranty Bridge", "endpoint": "agent_crm_dispatch + services/crm_bridge.py", "protocol": "IN_PROCESS", "mode": "On-Demand", "status": "ARMED"},
         {"id": "syn_agent_customer_lifecycle", "name": "Customer Retention & Follow-up Agent", "endpoint": "agent_customer_lifecycle", "protocol": "IN_PROCESS", "mode": "On-Demand", "status": "ARMED"},
         {"id": "syn_agent_intake_triage", "name": "HVAC Symptom & Intake Triage", "endpoint": "agent_intake_triage", "protocol": "IN_PROCESS", "mode": "On-Demand", "status": "ARMED"},
         {"id": "syn_agent_deployment_guardian", "name": "Deployment & Integrity Guardian", "endpoint": "agent_deployment_guardian", "protocol": "IN_PROCESS", "mode": "On-Demand", "status": "ARMED"},

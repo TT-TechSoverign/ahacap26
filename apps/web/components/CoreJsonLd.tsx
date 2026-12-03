@@ -46,13 +46,7 @@ const GLOBAL_HVAC_BUSINESS_JSON = JSON.stringify({
             "@type": "OpeningHoursSpecification",
             "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
             "opens": "08:00",
-            "closes": "17:00"
-        },
-        {
-            "@type": "OpeningHoursSpecification",
-            "dayOfWeek": ["Saturday"],
-            "opens": "09:00",
-            "closes": "14:00"
+            "closes": "16:30"
         }
     ],
     "paymentAccepted": "Cash, Credit Card, Debit Card, Visa, Mastercard, American Express, Discover, Apple Pay, Google Pay",
@@ -139,28 +133,28 @@ const GLOBAL_HVAC_BUSINESS_JSON = JSON.stringify({
     ],
     "areaServed": [
         { "@type": "AdministrativeArea", "name": "Honolulu County" },
-        { "@type": "City", "name": "Honolulu" },
-        { "@type": "City", "name": "Waipahu" },
-        { "@type": "City", "name": "Kapolei" },
-        { "@type": "City", "name": "Ewa Beach" },
-        { "@type": "City", "name": "Pearl City" },
         { "@type": "City", "name": "Aiea" },
-        { "@type": "City", "name": "Mililani" },
-        { "@type": "City", "name": "Kailua" },
-        { "@type": "City", "name": "Kaneohe" },
+        { "@type": "City", "name": "Aina Haina" },
+        { "@type": "City", "name": "Ewa Beach" },
         { "@type": "City", "name": "Hawaii Kai" },
+        { "@type": "City", "name": "Honolulu" },
+        { "@type": "City", "name": "Kahala" },
+        { "@type": "City", "name": "Kahaluu" },
+        { "@type": "City", "name": "Kailua" },
         { "@type": "City", "name": "Kaimuki" },
-        { "@type": "City", "name": "Manoa" },
-        { "@type": "City", "name": "Waikiki" },
-        { "@type": "City", "name": "Salt Lake" },
+        { "@type": "City", "name": "Kalihi" },
+        { "@type": "City", "name": "Kaneohe" },
+        { "@type": "City", "name": "Kapolei" },
         { "@type": "City", "name": "Kunia" },
-        { "@type": "City", "name": "Wahiawa" },
-        { "@type": "City", "name": "Waianae" },
-        { "@type": "City", "name": "Nanakuli" },
-        { "@type": "City", "name": "Waimanalo" },
-        { "@type": "City", "name": "Haleiwa" },
-        { "@type": "City", "name": "Waialua" },
-        { "@type": "City", "name": "Hauula" },
+        { "@type": "City", "name": "Makiki" },
+        { "@type": "City", "name": "Manoa" },
+        { "@type": "City", "name": "McCully" },
+        { "@type": "City", "name": "Mililani" },
+        { "@type": "City", "name": "Pearl City" },
+        { "@type": "City", "name": "Salt Lake" },
+        { "@type": "City", "name": "Waikele" },
+        { "@type": "City", "name": "Waipahu" },
+        { "@type": "City", "name": "Waipio Gentry" },
         { "@type": "State", "name": "Hawaii" }
     ]
 });
@@ -231,7 +225,7 @@ const HOME_GRAPH_JSON = JSON.stringify({
                     "name": "Where can I buy an LG Dual Inverter or GE 26-inch Built-In Window AC in stock on Oahu?",
                     "acceptedAnswer": {
                         "@type": "Answer",
-                        "text": "Affordable Home A/C stocks 16 LG Dual Inverter, LG Cool+Heat, and GE 26-inch Built-In Through-the-Wall air conditioners ($395 to $1,200) at our central Waipahu warehouse (94-150 Leoleo St. #203, Waipahu, HI 96797). Order online for free Waipahu warehouse pickup by appointment or $50 flat-rate Oahu delivery."
+                        "text": "Affordable Home A/C stocks 15 LG Dual Inverter, LG Cool+Heat, LG Standard, and GE 26-inch Built-In Through-the-Wall air conditioners ($395 to $1,200) plus the official GE RAB26A 26-inch wall sleeve ($275) at our central Waipahu warehouse (94-150 Leoleo St. #203, Waipahu, HI 96797). Order online for free Waipahu warehouse pickup by appointment or $50 flat-rate Oahu delivery."
                     }
                 },
                 {

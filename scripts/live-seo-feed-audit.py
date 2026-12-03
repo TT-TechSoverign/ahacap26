@@ -42,9 +42,9 @@ def main() -> int:
         req = urllib.request.Request(url, headers={"User-Agent": "AHAC-Sovereign-Audit/2.8.0"})
         if allow_redirect:
             with urllib.request.urlopen(req, context=ctx, timeout=timeout) as resp:
-                return resp.status, dict(resp.headers), resp.read().decode("utf-8", errors="replace")
+                return resp.status, resp.headers, resp.read().decode("utf-8", errors="replace")
         with no_redir_opener.open(req, timeout=timeout) as resp:
-            return resp.status, dict(resp.headers), resp.read().decode("utf-8", errors="replace")
+            return resp.status, resp.headers, resp.read().decode("utf-8", errors="replace")
 
     feed_issues = []
 
@@ -160,7 +160,7 @@ def main() -> int:
         issues = []
         path = urllib.parse.urlparse(url).path or "/"
         try:
-            status, _, body = fetch(url, allow_redirect=False)
+            status, hdrs, body = fetch(url, allow_redirect=False)
         except urllib.error.HTTPError as e:
             return {"url": url, "path": path, "issues": [f"HTTP {e.code} Location={e.headers.get('Location')}"], "anchors": set(), "links": [], "images": set()}
         except Exception as e:
@@ -168,6 +168,11 @@ def main() -> int:
 
         if status != 200:
             issues.append(f"Non-200 status: {status}")
+
+        for sec_hdr in ("Strict-Transport-Security", "Permissions-Policy"):
+            vals = hdrs.get_all(sec_hdr) if hasattr(hdrs, "get_all") else []
+            if len(vals) > 1:
+                issues.append(f"Duplicate {sec_hdr} header ({len(vals)}x)")
 
         can_m = re.search(r'<link[^>]+rel="canonical"[^>]+href="([^"]+)"', body) or re.search(r'<link[^>]+href="([^"]+)"[^>]+rel="canonical"', body)
         can_href = can_m.group(1) if can_m else ""
@@ -178,7 +183,7 @@ def main() -> int:
         title = html_lib.unescape(title_m.group(1).strip()) if title_m else ""
         if not title:
             issues.append("Missing <title>")
-        elif len(title) > 78:
+        elif len(title) > 76:
             issues.append(f"Long <title> ({len(title)} chars): {title}")
         elif "Affordable Home A/C | Affordable Home A/C" in title:
             issues.append(f"Double brand suffix in <title>: {title}")

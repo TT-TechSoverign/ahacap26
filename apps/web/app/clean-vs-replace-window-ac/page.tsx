@@ -36,6 +36,7 @@ import { ShoppingCart } from 'lucide-react';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
+import ACRepairFunnel from '@/components/ACRepairFunnel';
 
 export default function CleanVsReplacePage() {
     const { addToCart, openCart } = useCart();
@@ -640,6 +641,11 @@ export default function CleanVsReplacePage() {
                             </Link>
                         </div>
                     </div>
+                </section>
+
+                {/* Interactive 2-Step Symptom & Clean-vs-Replace Diagnostic Wizard */}
+                <section className="max-w-4xl mx-auto mb-20">
+                    <ACRepairFunnel />
                 </section>
 
                 {/* FAQ Accordion Section */}

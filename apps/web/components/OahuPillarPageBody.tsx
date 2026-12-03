@@ -331,6 +331,14 @@ export function OahuPillarPageBody({
                 </div>
             </section>
 
+            <div className="mb-16">
+                <WindowAcQuickShop
+                    modelIds={quickShopModelIds}
+                    title={quickShopTitle}
+                    subheading={quickShopSubheading}
+                />
+            </div>
+
             {/* FAQs */}
             <section id="guide-faqs" className="scroll-mt-28 md:scroll-mt-48 mb-16">
                 <div className="text-center mb-8">
@@ -367,12 +375,6 @@ export function OahuPillarPageBody({
                     ))}
                 </div>
             </section>
-
-            <WindowAcQuickShop
-                modelIds={quickShopModelIds}
-                title={quickShopTitle}
-                subheading={quickShopSubheading}
-            />
 
             <OahuEEATAuthorityBar topicTitle={eeatTopicTitle} />
 

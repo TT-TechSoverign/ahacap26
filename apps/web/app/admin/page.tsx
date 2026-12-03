@@ -415,9 +415,12 @@ export default function AdminPage() {
         });
     }, [orders, orderStatusFilter, orderSearch]);
 
+    const isUrgentLead = (urgency?: string) =>
+        ['asap', 'immediate', 'emergency', 'urgent'].includes((urgency || '').trim().toLowerCase());
+
     const filteredLeads = useMemo(() => {
         return leads.filter(lead => {
-            if (leadUrgencyFilter === 'ASAP' && lead.urgency !== 'ASAP') {
+            if (leadUrgencyFilter === 'ASAP' && !isUrgentLead(lead.urgency)) {
                 return false;
             }
             if (leadStatusFilter !== 'ALL' && lead.status !== leadStatusFilter) {
@@ -530,7 +533,7 @@ export default function AdminPage() {
     const outOfStockModelsCount = products.filter(p => (Number(p.stock) || 0) <= 0).length;
     const totalPhysicalUnits = products.reduce((acc, p) => acc + (Number(p.stock) || 0), 0);
     const totalInventoryValue = products.reduce((acc, p) => acc + ((Number(p.price) || 0) * (Number(p.stock) || 0)), 0);
-    const urgentLeadsCount = leads.filter(l => l.urgency === 'ASAP').length;
+    const urgentLeadsCount = leads.filter(l => isUrgentLead(l.urgency)).length;
 
     const tabDefinitions: { id: Tab; label: string; badge: string; urgentBadge?: string }[] = [
         {
@@ -1266,7 +1269,7 @@ export default function AdminPage() {
                                                     <td className="px-6 py-5 text-center">
                                                         <span className={cn(
                                                             "px-2.5 py-1 rounded-full text-[8px] font-black uppercase tracking-widest border",
-                                                            lead.urgency === 'ASAP' 
+                                                            isUrgentLead(lead.urgency) 
                                                                 ? "bg-red-500/10 text-red-400 border-red-500/30 animate-pulse" 
                                                                 : "border-white/20 text-white/50 bg-white/5"
                                                         )}>
@@ -1312,7 +1315,7 @@ export default function AdminPage() {
                                                     </div>
                                                     <span className={cn(
                                                         "text-[8px] font-black uppercase px-2 py-0.5 rounded-full border",
-                                                        lead.urgency === 'ASAP' ? "bg-red-500/10 text-red-400 border-red-500/30" : "bg-white/5 text-slate-400"
+                                                        isUrgentLead(lead.urgency) ? "bg-red-500/10 text-red-400 border-red-500/30" : "bg-white/5 text-slate-400"
                                                     )}>
                                                         {lead.urgency || 'STANDARD'}
                                                     </span>
@@ -2527,11 +2530,14 @@ function DateRangeInput({ label, name, value, onChange }: { label: string, name:
 
 function ScheduleManager({ adminFetch }: { adminFetch: any }) {
     const { content, refreshContent } = useContent();
-    const [formData, setFormData] = useState(content.footer_schedule || {
-        window_ac_label: "",
-        window_ac_estimate_date: "",
-        window_ac_install_date: "",
-        general_availability_range: ""
+    const [formData, setFormData] = useState({
+        cleaning_label: content.footer_schedule?.cleaning_label || "WINDOW AC CLEANING",
+        cleaning_estimate_date: content.footer_schedule?.cleaning_estimate_date || "",
+        cleaning_service_date: content.footer_schedule?.cleaning_service_date || "",
+        window_ac_label: content.footer_schedule?.window_ac_label || "WINDOW AC SALES & INSTALL",
+        window_ac_estimate_date: content.footer_schedule?.window_ac_estimate_date || "",
+        window_ac_install_date: content.footer_schedule?.window_ac_install_date || "",
+        general_availability_range: content.footer_schedule?.general_availability_range || ""
     });
 
     // Date Staleness Validator
@@ -2563,7 +2569,12 @@ function ScheduleManager({ adminFetch }: { adminFetch: any }) {
     // This prevents stale build-time initialContentJson from clobbering the live database when saving.
     useEffect(() => {
         if (content.footer_schedule) {
-            setFormData(content.footer_schedule);
+            setFormData(prev => ({
+                ...prev,
+                ...content.footer_schedule,
+                cleaning_label: content.footer_schedule?.cleaning_label || content.footer_schedule?.window_cleaning_label || prev.cleaning_label,
+                cleaning_service_date: content.footer_schedule?.cleaning_service_date || content.footer_schedule?.window_cleaning_date || prev.cleaning_service_date,
+            }));
         }
     }, [content.footer_schedule]);
     const [saving, setSaving] = useState(false);
@@ -2627,31 +2638,62 @@ function ScheduleManager({ adminFetch }: { adminFetch: any }) {
 
             <form onSubmit={handleSave} className="max-w-4xl space-y-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    {/* Window AC Section */}
+                    {/* Window AC Cleaning Column (Matches Left Footer Column 1:1) */}
                     <div className="space-y-4 p-6 bg-white/[0.02] border border-white/5 rounded-2xl">
                         <div className="flex items-center gap-2 mb-2">
-                            <div className="w-1 h-4 bg-primary rounded-full"></div>
-                            <h4 className="text-white font-bold uppercase tracking-wider text-sm">Window AC &amp; Cleaning Schedule</h4>
+                            <div className="w-1 h-4 bg-emerald-400 rounded-full"></div>
+                            <h4 className="text-white font-bold uppercase tracking-wider text-sm">Window AC Cleaning Column</h4>
                         </div>
                         <div className="space-y-2">
-                            <label className="text-slate-400 text-[10px] font-black uppercase tracking-widest ml-1">Label</label>
+                            <label className="text-slate-400 text-[10px] font-black uppercase tracking-widest ml-1">Column Label</label>
                             <input
-                                name="window_ac_label"
-                                value={formData.window_ac_label}
+                                name="cleaning_label"
+                                value={formData.cleaning_label || ""}
                                 onChange={handleChange}
+                                placeholder="WINDOW AC CLEANING"
                                 className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all text-sm"
                             />
                         </div>
                         <DateRangeInput
-                            label="Next Available Pickup / Service"
+                            label="Next Available Cleaning"
+                            name="cleaning_estimate_date"
+                            value={formData.cleaning_estimate_date || ""}
+                            onChange={handleChange}
+                        />
+                        <DateRangeInput
+                            label="Next Available Service"
+                            name="cleaning_service_date"
+                            value={formData.cleaning_service_date || ""}
+                            onChange={handleChange}
+                        />
+                    </div>
+
+                    {/* Window AC Sales & Install Column (Matches Right Footer Column 1:1) */}
+                    <div className="space-y-4 p-6 bg-white/[0.02] border border-white/5 rounded-2xl">
+                        <div className="flex items-center gap-2 mb-2">
+                            <div className="w-1 h-4 bg-primary rounded-full"></div>
+                            <h4 className="text-white font-bold uppercase tracking-wider text-sm">Window AC Sales &amp; Install Column</h4>
+                        </div>
+                        <div className="space-y-2">
+                            <label className="text-slate-400 text-[10px] font-black uppercase tracking-widest ml-1">Column Label</label>
+                            <input
+                                name="window_ac_label"
+                                value={formData.window_ac_label || ""}
+                                onChange={handleChange}
+                                placeholder="WINDOW AC SALES & INSTALL"
+                                className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all text-sm"
+                            />
+                        </div>
+                        <DateRangeInput
+                            label="Next Available Estimate / Pickup"
                             name="window_ac_estimate_date"
-                            value={formData.window_ac_estimate_date}
+                            value={formData.window_ac_estimate_date || ""}
                             onChange={handleChange}
                         />
                         <DateRangeInput
                             label="Next Available Install"
                             name="window_ac_install_date"
-                            value={formData.window_ac_install_date}
+                            value={formData.window_ac_install_date || ""}
                             onChange={handleChange}
                         />
                     </div>

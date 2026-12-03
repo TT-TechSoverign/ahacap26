@@ -24,10 +24,20 @@ def _trigger_frontend_revalidation_async():
             revalidate_secret = os.environ.get("REVALIDATE_SECRET", "").strip()
             if not revalidate_secret:
                 return
-            for route_path in ("/shop", "/", "/sitemap"):
+            paths_to_revalidate = (
+                ("/", "layout"),
+                ("/", "page"),
+                ("/shop", "page"),
+                ("/shop/[slug]", "page"),
+                ("/shop/in-stock-lg-window-ac-oahu", "page"),
+                ("/shop/oahu-window-ac-warehouse", "page"),
+                ("/shop/ge-built-in-wall-ac-oahu", "page"),
+                ("/sitemap", "page"),
+            )
+            for route_path, rev_type in paths_to_revalidate:
                 req = urllib.request.Request(
                     hook_url,
-                    data=json.dumps({"secret": revalidate_secret, "path": route_path}).encode("utf-8"),
+                    data=json.dumps({"secret": revalidate_secret, "path": route_path, "type": rev_type}).encode("utf-8"),
                     headers={"Content-Type": "application/json"},
                 )
                 with urllib.request.urlopen(req, timeout=3) as response:

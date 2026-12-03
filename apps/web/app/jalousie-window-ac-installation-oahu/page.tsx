@@ -61,6 +61,7 @@ export default function JalousieWindowAcInstallationPage() {
     const [city, setCity] = useState('Honolulu');
     const [bracketNeeded, setBracketNeeded] = useState('yes');
     const [notes, setNotes] = useState('');
+    const [websiteUrl, setWebsiteUrl] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [submitError, setSubmitError] = useState('');
@@ -100,7 +101,8 @@ export default function JalousieWindowAcInstallationPage() {
                 zip: '',
                 service_type: 'Jalousie Window AC Installation',
                 urgency: 'flexible',
-                notes: `Jalousie Lead | Bracket Requested: ${bracketNeeded} | Notes: ${notes.trim() || 'None'}`
+                notes: `Jalousie Lead | Bracket Requested: ${bracketNeeded} | Notes: ${notes.trim() || 'None'}`,
+                website_url: websiteUrl,
             };
 
             const res = await fetch('/api/v1/leads/', {
@@ -305,6 +307,7 @@ export default function JalousieWindowAcInstallationPage() {
                         </div>
                     ) : (
                         <form onSubmit={handleSubmit} className="max-w-lg mx-auto space-y-4">
+                            <input type="text" name="website_url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" />
                             <div>
                                 <label className="block text-xs font-mono text-slate-300 mb-1">Full Name</label>
                                 <input 
@@ -366,6 +369,13 @@ export default function JalousieWindowAcInstallationPage() {
                                 />
                             </div>
 
+                            {submitError && (
+                                <div role="alert" className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs font-sans text-center">
+                                    {submitError}{' '}
+                                    <a href="tel:8084881111" className="underline font-bold text-white">Call (808) 488-1111</a>
+                                </div>
+                            )}
+
                             <button
                                 type="submit"
                                 disabled={isSubmitting}
@@ -375,7 +385,7 @@ export default function JalousieWindowAcInstallationPage() {
                             </button>
 
                             <p className="text-[10px] font-mono text-slate-400 text-center">
-                                Waipahu Warehouse Direct &bull; Drop-Cloth Clean Guarantee &bull; Pay After Installation
+                                Waipahu Warehouse Direct &bull; Drop-Cloth Floor Protection &bull; Pay After Installation
                             </p>
                         </form>
                     )}

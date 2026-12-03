@@ -35,6 +35,7 @@ export default function AcRepairOahuPage() {
     const [city, setCity] = useState('Waipahu');
     const [address, setAddress] = useState('');
     const [notes, setNotes] = useState('');
+    const [websiteUrl, setWebsiteUrl] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
@@ -92,7 +93,8 @@ export default function AcRepairOahuPage() {
                 zip: '',
                 service_type: 'Window AC Diagnosis/Repair',
                 urgency: 'flexible',
-                notes: `Symptom: ${selectedSymptom.toUpperCase()} | Equipment: ${equipmentType.toUpperCase()} | Estimated Age: ${unitAge} Years | Customer Notes: ${notes.trim() || 'None'}`
+                notes: `Symptom: ${selectedSymptom.toUpperCase()} | Equipment: ${equipmentType.toUpperCase()} | Estimated Age: ${unitAge} Years | Customer Notes: ${notes.trim() || 'None'}`,
+                website_url: websiteUrl,
             };
 
             const res = await fetch('/api/v1/leads/', {
@@ -455,6 +457,7 @@ export default function AcRepairOahuPage() {
                                 </div>
                             ) : (
                                 <form onSubmit={handleSubmit} className="space-y-4">
+                                    <input type="text" name="website_url" value={websiteUrl} onChange={e => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" />
                                     <div>
                                         <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Your Full Name</label>
                                         <input

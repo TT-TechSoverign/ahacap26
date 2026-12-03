@@ -316,9 +316,15 @@ async def process_stripe_event(event: dict, payload_data: dict):
                 if not order:
                     print(f"Order not found for PID: {stripe_pid}. Generating new order record...")
                     new_order_id = f"ORD-{stripe_pid[-6:].upper()}"
-                    id_clash = await session.execute(select(models.Order.id).where(models.Order.id == new_order_id))
-                    if id_clash.scalar_one_or_none():
-                        new_order_id = f"ORD-{stripe_pid[-10:].upper()}"
+                    existing_by_id = (
+                        await session.execute(select(models.Order).where(models.Order.id == new_order_id).with_for_update())
+                    ).scalars().first()
+                    if existing_by_id:
+                        if existing_by_id.stripe_pid == stripe_pid:
+                            order = existing_by_id
+                        else:
+                            new_order_id = f"ORD-{stripe_pid[-10:].upper()}"
+                if not order:
                     order = models.Order(
                         id=new_order_id,
                         stripe_pid=stripe_pid,
@@ -423,6 +429,20 @@ async def process_stripe_event(event: dict, payload_data: dict):
                                 amount_total=amount_received,
                                 amount_tax=amount_tax,
                                 amount_shipping=amount_shipping
+                            )
+                        )
+
+                    if should_dispatch_notifications:
+                        from services import crm_bridge
+                        asyncio.create_task(
+                            crm_bridge.sync_paid_order_to_crm(
+                                order_id=order.id,
+                                customer_name=order.customer_name or "",
+                                customer_email=order.customer_email or receipt_email or "",
+                                customer_phone=order.customer_phone or "",
+                                customer_address=customer_info.get("address"),
+                                fulfillment_mode=fulfillment_mode,
+                                items_data=items_data,
                             )
                         )
 

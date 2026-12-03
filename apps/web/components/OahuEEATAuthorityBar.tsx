@@ -21,7 +21,7 @@ export function OahuEEATAuthorityBar({ topicTitle = 'Oahu Window AC & Cleaning T
             "https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp"
         ],
         "datePublished": "2026-01-15",
-        "dateModified": "2026-11-11",
+        "dateModified": "2026-12-03",
         "inLanguage": "en-US",
         "author": {
             "@type": "Organization",
@@ -174,7 +174,7 @@ export function OahuEEATAuthorityBar({ topicTitle = 'Oahu Window AC & Cleaning T
                             Shop &amp; Buyer Guides ($395+)
                         </div>
                         <ul className="space-y-1.5 text-slate-300">
-                            <li><Link href="/shop/in-stock-lg-window-ac-oahu" prefetch={false} className="inline-flex items-center min-h-[26px] py-1 leading-snug hover:text-cyan-300 transition-colors">In-Stock LG Window ACs Oahu (All 12)</Link></li>
+                            <li><Link href="/shop/in-stock-lg-window-ac-oahu" prefetch={false} className="inline-flex items-center min-h-[26px] py-1 leading-snug hover:text-cyan-300 transition-colors">In-Stock LG Window ACs Oahu ($395+)</Link></li>
                             <li><Link href="/shop/lg-vs-ge-window-ac-hawaii" prefetch={false} className="inline-flex items-center min-h-[26px] py-1 leading-snug hover:text-cyan-300 transition-colors">LG vs. GE Window &amp; Wall AC Guide</Link></li>
                             <li><Link href="/shop/oahu-window-ac-warehouse" prefetch={false} className="inline-flex items-center min-h-[26px] py-1 leading-snug hover:text-cyan-300 transition-colors">Waipahu Window AC Warehouse</Link></li>
                             <li><Link href="/shop/lg-dual-inverter-guide" prefetch={false} className="inline-flex items-center min-h-[26px] py-1 leading-snug hover:text-cyan-300 transition-colors">LG Dual Inverter Buyer Guide</Link></li>

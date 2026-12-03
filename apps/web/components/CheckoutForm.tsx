@@ -41,9 +41,9 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
             // Extract normalized GA4 identifiers for server-side Measurement Protocol stitching
             const { gaClientId, gaSessionId } = extractGa4SessionIdentifiers();
 
-            const utmSource = safeStorage.getItem('utm_source', 'session');
-            const utmMedium = safeStorage.getItem('utm_medium', 'session');
-            const utmCampaign = safeStorage.getItem('utm_campaign', 'session');
+            const utmSource = safeStorage.getItem('utm_source', 'session') || safeStorage.getItem('utm_source', 'local');
+            const utmMedium = safeStorage.getItem('utm_medium', 'session') || safeStorage.getItem('utm_medium', 'local');
+            const utmCampaign = safeStorage.getItem('utm_campaign', 'session') || safeStorage.getItem('utm_campaign', 'local');
 
             const response = await fetch('/create-checkout-session', {
                 method: 'POST',
@@ -161,21 +161,23 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
                             <Lock className="size-4 group-hover:translate-x-1 transition-transform" />
                         </div>
                         <span className="text-[10px] font-mono tracking-wider text-emerald-950 font-bold">
-                            US-Issued Cards Only (50 US States)
+                            {fulfillmentMode === 'delivery' ? 'Oahu Curbside Delivery Included' : 'Free Waipahu Warehouse Pickup'} • Factory Warranty
                         </span>
                     </>
                 )}
             </button>
 
-            <div className="flex flex-col items-center justify-center gap-1.5 text-slate-400 mt-3">
+            <div className="flex flex-col items-center justify-center gap-1 text-slate-400 mt-3">
                 <div className="flex items-center gap-2 text-slate-500">
                     <Lock className="size-3.5 text-emerald-400 shrink-0" />
                     <span className="text-[10px] font-mono uppercase tracking-widest text-slate-300 font-bold text-center">
-                        US-Issued Cards Only (50 US States) • 256-Bit Stripe SSL
+                        256-Bit Stripe SSL • US-Issued Cards (50 US States)
                     </span>
                 </div>
                 <span className="text-[10px] text-slate-500 text-center">
-                    International &amp; US-territory issued cards are not accepted. Billing &amp; shipping address required in US.
+                    {fulfillmentMode === 'delivery'
+                        ? 'US billing & Oahu residential street address collected securely on Stripe.'
+                        : 'Fast mobile checkout — only billing address & callback phone required for Waipahu pickup.'}
                 </span>
             </div>
         </div>

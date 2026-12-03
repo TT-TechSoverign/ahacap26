@@ -1,7 +1,5 @@
 'use client';
 
-import { loadStripe } from '@stripe/stripe-js';
-import confetti from 'canvas-confetti';
 import { clsx } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -74,9 +72,9 @@ export default function CartDrawer() {
         setError('');
         try {
             const { gaClientId, gaSessionId } = extractGa4SessionIdentifiers();
-            const utmSource = safeStorage.getItem('utm_source', 'session');
-            const utmMedium = safeStorage.getItem('utm_medium', 'session');
-            const utmCampaign = safeStorage.getItem('utm_campaign', 'session');
+            const utmSource = safeStorage.getItem('utm_source', 'session') || safeStorage.getItem('utm_source', 'local');
+            const utmMedium = safeStorage.getItem('utm_medium', 'session') || safeStorage.getItem('utm_medium', 'local');
+            const utmCampaign = safeStorage.getItem('utm_campaign', 'session') || safeStorage.getItem('utm_campaign', 'local');
 
             const ga4Items = items.map((it, idx) => buildGa4EcommerceItem(it, it.quantity || 1, idx, it.price));
             trackEcommerceEvent('begin_checkout', {
@@ -137,28 +135,6 @@ export default function CartDrawer() {
             }
             setLoading(false);
         }
-    };
-
-    const triggerConfetti = () => {
-        const duration = 3 * 1000;
-        const animationEnd = Date.now() + duration;
-        const campaignActive = isCampaignActive();
-        const colors = campaignActive ? ['#EF4444', '#FFFFFF', '#3B82F6'] : undefined;
-        const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 200, colors };
-
-        const randomInRange = (min: number, max: number) => Math.random() * (max - min) + min;
-
-        const interval: any = setInterval(function () {
-            const timeLeft = animationEnd - Date.now();
-
-            if (timeLeft <= 0) {
-                return clearInterval(interval);
-            }
-
-            const particleCount = 50 * (timeLeft / duration);
-            confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } });
-            confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } });
-        }, 250);
     };
 
     const hasIssue = items.some(item => (item.stock || 0) < item.quantity);
@@ -465,7 +441,7 @@ export default function CartDrawer() {
                                                     <span>Express Pay • Apple Pay / Google Pay / Card</span>
                                                 </div>
                                                 <span className="text-[9px] font-mono tracking-wider text-slate-900 font-bold">
-                                                    US-Issued Cards Only (50 US States) • 1-Yr Warranty
+                                                    {fulfillmentMode === 'delivery' ? '$50 Oahu Delivery Included' : 'Free Waipahu Pickup'} • 1-Yr Factory Warranty
                                                 </span>
                                             </>
                                         )}

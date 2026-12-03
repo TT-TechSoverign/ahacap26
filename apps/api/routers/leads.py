@@ -147,7 +147,7 @@ async def create_lead(
         
         logger.info(f"Lead Created: {new_lead.id} | {email_service.mask_email(new_lead.email)} | Service: {new_lead.service_type}")
 
-        # 3. Queue Staff Inquiry Notification & Customer Appointment Confirmation
+        # 3. Queue Staff Inquiry Notification, Customer Appointment Confirmation & Non-Blocking CRM Sync
         background_tasks.add_task(
             email_service.send_inquiry_notification,
             lead=new_lead
@@ -157,6 +157,21 @@ async def create_lead(
                 email_service.send_customer_appointment_confirmation,
                 lead=new_lead
             )
+        from services import crm_bridge
+        background_tasks.add_task(
+            crm_bridge.sync_lead_to_crm,
+            lead_id=new_lead.id,
+            first_name=new_lead.first_name,
+            last_name=new_lead.last_name,
+            email=new_lead.email,
+            phone=new_lead.phone,
+            address=new_lead.address,
+            city=new_lead.city,
+            zip_code=new_lead.zip,
+            service_type=new_lead.service_type,
+            urgency=new_lead.urgency,
+            notes=new_lead.notes,
+        )
 
         return {"status": "success", "lead_id": new_lead.id, "message": "Inquiry received."}
 

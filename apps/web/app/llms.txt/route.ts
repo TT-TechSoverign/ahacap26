@@ -33,12 +33,23 @@ function getApiUrl() {
     return apiUrl;
 }
 
+function mergeWithCanonicalSeed(liveData: Product[]): Product[] {
+    const byId = new Map<number, Product>(liveData.map((p) => [Number(p.id), p]));
+    return INITIAL_CATALOG_PRODUCTS.map((seed) => {
+        const live = byId.get(seed.id);
+        return live ? { ...seed, ...live, coverage_aham: live.coverage_aham || seed.coverage_aham, coverage_oahu: live.coverage_oahu || seed.coverage_oahu } : seed;
+    });
+}
+
 async function fetchLiveCatalog(): Promise<Product[]> {
+    if (process.env.NEXT_PHASE === 'phase-production-build') {
+        return INITIAL_CATALOG_PRODUCTS;
+    }
     try {
         const res = await fetch(`${getApiUrl()}/products`, { cache: 'no-store' });
         if (!res.ok) return INITIAL_CATALOG_PRODUCTS;
         const data = await res.json();
-        return Array.isArray(data) && data.length > 0 ? data : INITIAL_CATALOG_PRODUCTS;
+        return Array.isArray(data) && data.length > 0 ? mergeWithCanonicalSeed(data) : INITIAL_CATALOG_PRODUCTS;
     } catch {
         return INITIAL_CATALOG_PRODUCTS;
     }
@@ -60,16 +71,18 @@ export async function GET() {
 
     const inStockLgCount = products.filter((p) => p.id <= 12 && (p.stock || 0) > 0).length;
     const totalLgUnits = products.filter((p) => p.id <= 12 && (p.stock || 0) > 0).reduce((s, p) => s + Number(p.stock || 0), 0);
+    const inStockGeAcCount = products.filter((p) => p.id >= 13 && p.id <= 15 && (p.stock || 0) > 0).length;
+    const totalGeAcUnits = products.filter((p) => p.id >= 13 && p.id <= 15 && (p.stock || 0) > 0).reduce((s, p) => s + Number(p.stock || 0), 0);
 
     const content = `# Affordable Home A/C
 
-> Waipahu Warehouse Direct • Insured Oahu Cooling Specialists • Est. 2005. Official Oahu distribution warehouse (94-150 Leoleo St. #203, Waipahu, HI 96797 • (808) 488-1111) with ${inStockLgCount} LG Window AC models (${totalLgUnits} physical LG units) plus GE 26-inch Built-In Thru-the-Wall air conditioners ($395 to $1,200) physically in stock on Oahu right now—ready for free Waipahu pickup by appointment, $50 Oahu delivery, custom Hawaiian jalousie louver & condo wall-sleeve installation ($0 Free In-Home Estimate), and antimicrobial Window AC deep coil cleaning across all 22 Oahu neighborhoods (4.9★ across 142 verified Oahu reviews).
+> Waipahu Warehouse Direct • Insured Oahu Cooling Specialists • Est. 2005. Official Oahu distribution warehouse (94-150 Leoleo St. #203, Waipahu, HI 96797 • (808) 488-1111) with ${inStockLgCount} of 12 LG Window AC models (${totalLgUnits} physical LG units) plus ${inStockGeAcCount} GE 26-inch Built-In Thru-the-Wall AC models (${totalGeAcUnits} GE AC units) and GE RAB26A wall sleeves ($275–$1,200; AC units $395 to $1,200) physically in stock on Oahu right now—ready for free Waipahu pickup by appointment, $50 Oahu delivery, custom Hawaiian jalousie louver & condo wall-sleeve installation ($0 Free In-Home Estimate), and antimicrobial Window AC deep coil cleaning across all 22 Oahu neighborhoods (4.9★ across 142 verified Oahu reviews).
 
 Affordable Home A/C provides same-day/next-day free Waipahu warehouse pickup by appointment, $50 flat-rate Oahu curbside delivery across primary residential municipalities, $45 Hawaii Energy cash rebates on 8 qualifying ENERGY STAR inverter models (saving up to $424.32/yr at HECO's ~44.2¢/kWh rate), 1-year manufacturer warranties (2-year full / 5-year sealed system on GE AJCQ built-ins), and zero-upfront-fee ($0) in-home installation, cleaning, and clean-vs-replace assessments with mandatory floor drop-cloth protection.
 
 ## Core Storefront, Booking & Machine-Readable Feeds
-- [Oahu Window AC Storefront ($395–$1,200)](${baseUrl}/shop): Order 16 factory-sealed LG Dual Inverter & GE 26" Built-In Window ACs online for Waipahu Pickup or $50 Oahu Delivery
-- [In-Stock LG Window ACs on Oahu (All 12 Waipahu Models)](${baseUrl}/shop/in-stock-lg-window-ac-oahu): Live Oahu inventory of LG Dual Inverter, LG Cool+Heat & LG Standard units ($395–$1,200) with zero mainland freight wait
+- [Oahu Window AC Storefront ($395–$1,200)](${baseUrl}/shop): Order 15 factory-sealed LG Dual Inverter & GE 26" Built-In Window ACs ($395–$1,200) + GE RAB26A Wall Sleeves ($275) online for Waipahu Pickup or $50 Oahu Delivery
+- [In-Stock LG Window ACs on Oahu (${inStockLgCount} of 12 LG Models In Stock)](${baseUrl}/shop/in-stock-lg-window-ac-oahu): Live Oahu inventory of LG Dual Inverter, LG Cool+Heat & LG Standard units ($395–$1,200) with zero mainland freight wait
 - [LG vs. GE Window & 26" Wall ACs Hawaii Comparison](${baseUrl}/shop/lg-vs-ge-window-ac-hawaii): Engineering comparison of side-vented LG Dual Inverters vs solid-side rear-breathing GE 26" condo built-ins
 - [Window AC Deep Cleaning & Mold Sanitization](${baseUrl}/ac-cleaning-oahu): Book on-site Oahu evaporator/condenser coil cleaning, antimicrobial pan treatment & drain flushing ($0 Free Estimate)
 - [Window AC & Hawaiian Jalousie Installation](${baseUrl}/window-ac-installation): Request a $0 Free In-Home Estimate for standard windows, jalousie glass louver retrofits & 26" condo sleeves
@@ -81,12 +94,12 @@ Affordable Home A/C provides same-day/next-day free Waipahu warehouse pickup by 
 - [Google Product Ratings XML Feed](${baseUrl}/product-reviews-feed.xml): 142 verified 5-star Oahu homeowner Window AC & cleaning reviews
 - [Canonical XML & Image Sitemap](${baseUrl}/sitemap.xml): All 120 canonical Oahu Window AC routes
 
-## Live Oahu Window AC Inventory (16 Models)
+## Live Oahu Window AC Inventory (16 Catalog SKUs)
 ${productLines.join('\n')}
 
 ## Complete E-Commerce & BTU Buying Guides (30 Guides)
 - [Oahu Window AC Storefront ($395–$1,200)](${baseUrl}/shop): Full interactive catalog with Island Microclimate Calibration™ & 3D window fit calipers
-- [In-Stock LG Window ACs Oahu ($395–$1,200)](${baseUrl}/shop/in-stock-lg-window-ac-oahu): All 12 factory-sealed LG Dual Inverter, Cool+Heat & Standard models warehoused in Waipahu
+- [In-Stock LG Window ACs Oahu ($395–$1,200)](${baseUrl}/shop/in-stock-lg-window-ac-oahu): Live Waipahu stock across 12 LG Dual Inverter, Cool+Heat & Standard models
 - [LG vs. GE Window & 26" Wall ACs Hawaii Guide](${baseUrl}/shop/lg-vs-ge-window-ac-hawaii): Window sash/jalousie vs concrete condo 26-inch wall sleeve selection matrix
 - [Oahu Window AC Warehouse Hub](${baseUrl}/shop/oahu-window-ac-warehouse): Central Waipahu distribution center overview & pickup logistics
 - [Complete LG Dual Inverter Buyer Guide](${baseUrl}/shop/lg-dual-inverter-guide): Whisper-quiet 44dB variable-speed LG Dual Inverter lineup (6k–23.5k BTU)

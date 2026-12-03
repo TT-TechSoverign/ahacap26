@@ -14,6 +14,7 @@ import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import ACRepairFunnel from '@/components/ACRepairFunnel';
 
 const FAQS = [
     {
@@ -191,6 +192,17 @@ export default function WindowAcDiagnosticAssessmentPage() {
                             </div>
                         ))}
                     </div>
+                </section>
+
+                {/* Interactive Symptom Selector */}
+                <section id="symptom-selector" className="scroll-mt-28 md:scroll-mt-48 mb-16">
+                    <div className="text-center mb-6">
+                        <span className="font-mono text-xs text-primary uppercase font-bold tracking-wider block mb-2">INTERACTIVE SYMPTOM TRIAGE</span>
+                        <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight">
+                            Select Your Window AC Symptom for Pre-Filled $0 Dispatch
+                        </h2>
+                    </div>
+                    <ACRepairFunnel />
                 </section>
 
                 {/* Honest Pricing Promise + Related Symptom Guides */}

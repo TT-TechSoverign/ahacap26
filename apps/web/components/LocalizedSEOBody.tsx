@@ -1,37 +1,20 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import * as LucideIcons from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
-import { Product } from '@/types/inventory';
+import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 
 interface SEOBodyProps {
     city: string;
-    regionId: string; // 'central', 'metro', 'leeward', or 'windward'
+    regionId: string; // 'central', 'metro', or 'leeward', or 'windward'
 }
 
 export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
     const { addToCart, openCart } = useCart();
-    const [liveCatalog, setLiveCatalog] = useState<Product[]>(INITIAL_CATALOG_PRODUCTS);
-
-    useEffect(() => {
-        let active = true;
-        fetch('/api/v1/products', { cache: 'no-store' })
-            .then((res) => (res.ok ? res.json() : null))
-            .then((data) => {
-                if (active && Array.isArray(data) && data.length > 0) {
-                    setLiveCatalog(data);
-                }
-            })
-            .catch(() => {
-                // Keep static fallback
-            });
-        return () => {
-            active = false;
-        };
-    }, []);
+    const { products: liveCatalog } = useLiveInventorySummary();
 
     const getProd = (productId: number) => liveCatalog.find((item) => item.id === productId) || INITIAL_CATALOG_PRODUCTS.find((item) => item.id === productId);
 

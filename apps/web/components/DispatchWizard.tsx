@@ -29,6 +29,7 @@ export function DispatchWizard() {
         urgency: 'ASAP',
         user_notes: '', // User typed notes
         source: '',     // Dropdown selection
+        website_url: '', // Invisible anti-bot honeypot
     });
 
     const [selectedServices, setSelectedServices] = useState<string[]>([]);
@@ -126,7 +127,8 @@ export function DispatchWizard() {
                 zip: formData.zip,
                 urgency: formData.urgency || 'ASAP',
                 service_type: selectedServices.join(', ') || 'General Inquiry',
-                notes: combinedNotesParts.join('\n') || 'No additional notes provided.'
+                notes: combinedNotesParts.join('\n') || 'No additional notes provided.',
+                website_url: formData.website_url,
             };
 
             // Add trailing slash to prevent 307 redirect from FastAPI
@@ -204,7 +206,7 @@ export function DispatchWizard() {
                             setStep(1);
                             setFormData({
                                 first_name: '', last_name: '', email: '', phone: '',
-                                address: '', city: '', zip: '', urgency: '', user_notes: '', source: ''
+                                address: '', city: '', zip: '', urgency: '', user_notes: '', source: '', website_url: ''
                             });
                             setSelectedServices([]);
                             setSelectedPreferences([]);
@@ -220,6 +222,7 @@ export function DispatchWizard() {
 
     return (
         <form onSubmit={handleSubmit} className="space-y-8">
+            <input type="text" name="website_url" value={formData.website_url} onChange={handleChange} tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" />
             {/* Progress Bar */}
             <div className="flex items-center justify-center gap-8 lg:gap-16 mb-12 relative">
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 w-[60%] h-0.5 bg-white/5 -z-10"></div>

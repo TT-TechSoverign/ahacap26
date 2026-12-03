@@ -81,7 +81,7 @@ class Order(Base):
     id = Column(String, primary_key=True, index=True) # UUID or Order #
     status = Column(String, default=OrderStatus.AWAIT_PAYMENT)
     total_cents = Column(Integer)
-    stripe_pid = Column(String, nullable=True)
+    stripe_pid = Column(String, unique=True, index=True, nullable=True)
     customer_email = Column(String, nullable=True) # [NEW]
     customer_name = Column(String, nullable=True) # [NEW] Comprehensive Detail
     customer_phone = Column(String, nullable=True) # [NEW] Comprehensive Detail

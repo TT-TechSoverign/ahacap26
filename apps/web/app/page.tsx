@@ -91,7 +91,7 @@ export default function Homepage() {
                                 <span className="text-cyan-400 text-xs font-mono group-open:rotate-180 transition-transform">▼</span>
                             </summary>
                             <p className="mt-3 pt-3 border-t border-slate-800/80 text-xs sm:text-sm text-slate-300 leading-relaxed">
-                                Affordable Home A/C stocks 16 LG Dual Inverter, LG Cool+Heat, and GE 26-inch Built-In Through-the-Wall air conditioners ($395 to $1,200) at our central Waipahu warehouse (94-150 Leoleo St. #203, Waipahu, HI 96797). Order online for free Waipahu warehouse pickup by appointment or $50 flat-rate Oahu delivery.
+                                Affordable Home A/C stocks 15 LG Dual Inverter, LG Cool+Heat, LG Standard, and GE 26-inch Built-In Through-the-Wall air conditioners ($395 to $1,200) plus the official GE RAB26A 26-inch wall sleeve ($275) at our central Waipahu warehouse (94-150 Leoleo St. #203, Waipahu, HI 96797). Order online for free Waipahu warehouse pickup by appointment or $50 flat-rate Oahu delivery.
                             </p>
                         </details>
                         <details className="group rounded-2xl bg-slate-900/85 border border-slate-800/90 p-5 backdrop-blur-sm">

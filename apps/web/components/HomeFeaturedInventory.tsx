@@ -103,6 +103,7 @@ export function HomeFeaturedInventory() {
     const isPromo = isCampaignActive();
 
     const {
+        acModels,
         inStockAcProducts,
         inStockAcCount,
         totalPhysicalAcUnits,
@@ -261,10 +262,17 @@ export function HomeFeaturedInventory() {
                                 {/* Top Badges */}
                                 <div className="space-y-2 mb-3">
                                     <div className="flex items-center justify-between gap-2">
-                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono text-[10px] font-bold rounded-full">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                                            {product.stock} In Stock Waipahu
-                                        </span>
+                                        {product.stock <= 5 ? (
+                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-amber-500/15 border border-amber-500/35 text-amber-300 font-mono text-[10px] font-bold rounded-full">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                                                Only {product.stock} Left Waipahu
+                                            </span>
+                                        ) : (
+                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono text-[10px] font-bold rounded-full">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                                                {product.stock} In Stock Waipahu
+                                            </span>
+                                        )}
                                         <span className="inline-flex items-center gap-1 text-[11px] font-mono text-cyan-400 bg-cyan-950/40 px-2 py-0.5 rounded border border-cyan-800/40">
                                             {product.voltage?.split('/')[0]?.trim() || '115V'}
                                         </span>
@@ -388,41 +396,49 @@ export function HomeFeaturedInventory() {
                                                     <Check className="size-3.5" />
                                                     <span>Added!</span>
                                                 </>
-                                            ) : (
-                                                <>
-                                                    <ShoppingCart className="size-3.5" />
-                                                    <span>Add Unit</span>
-                                                </>
-                                            )}
-                                        </button>
+                                                ) : (
+                                                    <>
+                                                        <ShoppingCart className="size-3.5" />
+                                                        <span>Buy / Pickup</span>
+                                                    </>
+                                                )}
+                                            </button>
+                                        </div>
+                                        <Link
+                                            href={`/contact?service=installation&model=${encodeURIComponent(product.name)}`}
+                                            prefetch={false}
+                                            className="mt-1.5 block text-center text-[10px] font-mono text-cyan-300/90 hover:text-cyan-200 transition-colors py-1"
+                                        >
+                                            + Need Oahu Install? $0 Free Estimate &rarr;
+                                        </Link>
                                     </div>
                                 </div>
-                            </div>
-                        );
-                    })}
-                </div>
-
-                {/* Crawlable Direct In-Stock Model Catalog Links (Click Depth = 1 from Homepage to All In-Stock Models) */}
-                <div className="mt-8 pt-6 border-t border-white/10 space-y-2.5">
-                    <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">
-                        Direct In-Stock Waipahu Models — Click Any Model for Full Specs, 3D Window Fit &amp; Online Ordering:
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        {inStockAcProducts.map((model) => {
-                            const modelSlug = generateProductSlug(model.id, model.name);
-                            const shortCode = model.key_spec || model.name.match(/\(([^)]+)\)/)?.[1] || `ID-${model.id}`;
-                            const btuText = model.btu ? `${(model.btu / 1000).toFixed(model.btu % 1000 === 0 ? 0 : 1)}k BTU` : '26" Fit';
-                            return (
-                                <Link
-                                    key={model.id}
-                                    href={`/shop/${modelSlug}`}
-                                    prefetch={false}
-                                    className="inline-flex items-center min-h-[28px] px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-primary/15 border border-white/10 hover:border-primary/40 text-[11px] font-mono text-slate-300 hover:text-cyan-300 transition-colors"
-                                >
-                                    {model.name.startsWith('GE') ? 'GE' : 'LG'} {btuText} ({shortCode}) • ${model.price.toLocaleString()}
-                                </Link>
                             );
                         })}
+                    </div>
+
+                    {/* Crawlable Complete 16-SKU Model Catalog Links (Click Depth = 1 from Homepage to All 16 Official PDPs) */}
+                    <div className="mt-8 pt-6 border-t border-white/10 space-y-2.5">
+                        <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">
+                            Complete 16-Model Waipahu Catalog — Click Any LG or GE Model for Full Specs, 3D Window Fit &amp; Online Ordering:
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {acModels.map((model) => {
+                                const modelSlug = generateProductSlug(model.id, model.name);
+                                const shortCode = model.key_spec || model.name.match(/\(([^)]+)\)/)?.[1] || `ID-${model.id}`;
+                                const btuText = model.btu ? `${(model.btu / 1000).toFixed(model.btu % 1000 === 0 ? 0 : 1)}k BTU` : '26" Fit';
+                                const isModelInStock = (model.stock || 0) > 0;
+                                return (
+                                    <Link
+                                        key={model.id}
+                                        href={`/shop/${modelSlug}`}
+                                        prefetch={false}
+                                        className="inline-flex items-center min-h-[28px] px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-primary/15 border border-white/10 hover:border-primary/40 text-[11px] font-mono text-slate-300 hover:text-cyan-300 transition-colors"
+                                    >
+                                        {model.name.startsWith('GE') ? 'GE' : 'LG'} {btuText} ({shortCode}) • ${model.price.toLocaleString()}{!isModelInStock ? ' (Specs)' : ''}
+                                    </Link>
+                                );
+                            })}
                         <Link
                             href="/shop/16-ge-rab26a-wall-casement"
                             prefetch={false}

@@ -54,6 +54,7 @@ export default function WindowAcInstallationPage() {
     const [email, setEmail] = useState('');
     const [address, setAddress] = useState('');
     const [notes, setNotes] = useState('');
+    const [websiteUrl, setWebsiteUrl] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
@@ -116,7 +117,8 @@ export default function WindowAcInstallationPage() {
                 zip: '',
                 service_type: 'Window AC Installation',
                 urgency: 'standard',
-                notes: `Window Style: ${windowType.toUpperCase()} | Bracket: ${includeBracket ? 'Cantilever Bracket Requested (Tech Assessed)' : 'Standard Sill Mount (No Bracket Needed)'} | Equipment: ${unitStatus === 'need_unit' ? `Bundle In-Stock LG Unit (${selectedBtu} BTU)` : 'Customer Already Owns Unit'} | Notes: ${notes.trim() || 'None'}`
+                notes: `Window Style: ${windowType.toUpperCase()} | Bracket: ${includeBracket ? 'Cantilever Bracket Requested (Tech Assessed)' : 'Standard Sill Mount (No Bracket Needed)'} | Equipment: ${unitStatus === 'need_unit' ? `Bundle In-Stock LG Unit (${selectedBtu} BTU)` : 'Customer Already Owns Unit'} | Notes: ${notes.trim() || 'None'}`,
+                website_url: websiteUrl,
             };
 
             const res = await fetch('/api/v1/leads/', {
@@ -692,6 +694,7 @@ export default function WindowAcInstallationPage() {
                                     </div>
 
                                     <div>
+                                        <input type="text" name="website_url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" />
                                         <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">Your Full Name *</label>
                                         <input
                                             type="text"

@@ -2,15 +2,15 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'LG & GE Window AC Error Codes Oahu ($0 Estimate) | Repair'
+        absolute: 'LG & GE AC Blinking Light & Error Codes (CH/FL) • $0 Check'
     },
-    description: '$0 Free Estimate • (808) 488-1111. Fix blinking filter lights & CH05/CH21/CH34 error codes on LG & GE Window ACs in Oahu, or swap with an in-stock unit ($395+).',
+    description: '$0 Free Estimate • (808) 488-1111. Decode blinking filter lights & CH05/CH21/FL error codes on LG & GE Window ACs in Oahu, or swap in-stock ($395+).',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/blinking-light-error-codes-ac-repair',
     },
     openGraph: {
-        title: 'LG & GE Window AC Error Codes Oahu ($0 Estimate) | Repair',
-        description: '$0 Free Estimate • (808) 488-1111. Fix blinking filter lights & CH05/CH21/CH34 error codes on LG & GE Window ACs in Oahu, or swap with an in-stock unit ($395+).',
+        title: 'LG & GE AC Blinking Light & Error Codes (CH/FL) • $0 Check',
+        description: '$0 Free Estimate • (808) 488-1111. Decode blinking filter lights & CH05/CH21/FL error codes on LG & GE Window ACs in Oahu, or swap in-stock ($395+).',
         url: 'https://www.affordablehome-ac.com/blinking-light-error-codes-ac-repair',
         siteName: 'Affordable Home A/C',
         type: 'website',
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'LG & GE Window AC Error Codes Oahu ($0 Estimate) | Repair',
-        description: '$0 Free Estimate • (808) 488-1111. Fix blinking filter lights & CH05/CH21/CH34 error codes on LG & GE Window ACs in Oahu, or swap with an in-stock unit ($395+).',
+        title: 'LG & GE AC Blinking Light & Error Codes (CH/FL) • $0 Check',
+        description: '$0 Free Estimate • (808) 488-1111. Decode blinking filter lights & CH05/CH21/FL error codes on LG & GE Window ACs in Oahu, or swap in-stock ($395+).',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }
 };

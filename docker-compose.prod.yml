@@ -5,7 +5,8 @@ services:
       dockerfile: apps/web/Dockerfile
       args:
         - NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY_PROD}
-        - NEXT_PUBLIC_API_URL=https://affordablehome-ac.com/api/v1
+        - NEXT_PUBLIC_API_URL=https://www.affordablehome-ac.com/api/v1
+        - NEXT_PUBLIC_URL=https://www.affordablehome-ac.com
         - NEXT_PUBLIC_GTM_ID=${NEXT_PUBLIC_GTM_ID:-GTM-KTZ58FJX}
         - NEXT_PUBLIC_GA_ID=${NEXT_PUBLIC_GA_ID:-G-MYJZTZFXQV}
         - NEXT_PUBLIC_GT_ID=${NEXT_PUBLIC_GT_ID:-GT-PLTZM3FV}
@@ -15,7 +16,8 @@ services:
     restart: always
     environment:
       - ENVIRONMENT=production
-      - NEXT_PUBLIC_API_URL=https://affordablehome-ac.com/api/v1
+      - NEXT_PUBLIC_API_URL=https://www.affordablehome-ac.com/api/v1
+      - NEXT_PUBLIC_URL=https://www.affordablehome-ac.com
       - API_INTERNAL_URL=http://prod-api:8000
       - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY_PROD}
       - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET_PROD}
@@ -60,7 +62,8 @@ services:
         max-file: "3"
     environment:
       - ENVIRONMENT=production
-      - NEXT_PUBLIC_API_URL=https://affordablehome-ac.com/api/v1
+      - NEXT_PUBLIC_API_URL=https://www.affordablehome-ac.com/api/v1
+      - NEXT_PUBLIC_URL=https://www.affordablehome-ac.com
       - API_INTERNAL_URL=http://prod-api:8000
     depends_on:
       prod-api:
@@ -99,6 +102,7 @@ services:
       - GA4_MEASUREMENT_ID=${GA4_MEASUREMENT_ID:-G-MYJZTZFXQV}
       - GA4_API_SECRET=${GA4_API_SECRET:-}
       - FRONTEND_INTERNAL_URL=http://prod-web:3000
+      - WEBSITE_URL=https://www.affordablehome-ac.com
       - PROMO_ENABLED=False
       - JWT_SECRET=${JWT_SECRET}
       - ADMIN_PIN=${ADMIN_PIN}
@@ -137,6 +141,11 @@ services:
       - POSTGRES_DB=${POSTGRES_DB}
     volumes:
       - prod_postgres_data:/var/lib/postgresql/data
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-ahac_db}" ]
       interval: 10s
@@ -151,8 +160,13 @@ services:
     ports:
       - "127.0.0.1:6380:6379"
     command: redis-server --requirepass ${REDIS_PASSWORD} --maxmemory 256mb --maxmemory-policy volatile-lru
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
+      test: [ "CMD-SHELL", "REDISCLI_AUTH=\"${REDIS_PASSWORD}\" redis-cli ping | grep -q PONG" ]
       interval: 10s
       timeout: 5s
       retries: 3

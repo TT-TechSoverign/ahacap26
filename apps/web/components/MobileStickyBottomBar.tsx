@@ -59,13 +59,37 @@ export default function MobileStickyBottomBar() {
         }
 
         // 3. Window AC Troubleshooting & Service
-        if (pathname.includes('repair')) {
+        if (pathname.includes('repair') || pathname.includes('diagnostic') || pathname.includes('blowing-warm') || pathname.includes('freezing') || pathname.includes('dripping') || pathname.includes('tripping') || pathname.includes('blinking')) {
             return {
                 text: 'Book Window AC Service',
                 icon: Wrench,
                 href: '/contact?service=repair',
                 gaEvent: 'click_to_book_repair',
                 gaLabel: 'Sticky Bottom Book Repair'
+            };
+        }
+
+        // 3b. Window AC, Jalousie & 26" Condo Sleeve Installation
+        if (pathname.includes('install') || pathname.includes('jalousie') || pathname.includes('sleeve') || pathname.includes('bracket') || pathname.includes('230v')) {
+            return {
+                text: '$0 Install Estimate',
+                icon: Calendar,
+                href: '/contact?service=installation',
+                gaEvent: 'click_to_book_install',
+                gaLabel: 'Sticky Bottom Book Install'
+            };
+        }
+
+        // 3c. 22 Oahu Neighborhood & City Silos
+        if (pathname.startsWith('/service-areas/') && pathname.length > '/service-areas/'.length) {
+            const citySlug = pathname.replace('/service-areas/', '').split('/')[0];
+            const cityLabel = citySlug.replace(/-/g, ' ');
+            return {
+                text: 'Free $0 Estimate',
+                icon: Calendar,
+                href: `/contact?city=${encodeURIComponent(cityLabel)}`,
+                gaEvent: 'click_to_book_city',
+                gaLabel: `Sticky Bottom City (${citySlug})`
             };
         }
 
@@ -120,7 +144,7 @@ export default function MobileStickyBottomBar() {
                 <a 
                     href="tel:808-488-1111"
                     onClick={() => trackFunnelEvent('click_to_call', { category: 'Mobile Conversion', cta_location: 'mobile_sticky_bottom', label: 'Sticky Bottom Call', phone_number: '808-488-1111' })}
-                    className={`ctm-track-number ${totalCartCount === 0 && !isOnShopPage ? 'px-2.5 shrink-0' : 'flex-1'} bg-slate-800 hover:bg-slate-700 text-white font-black uppercase tracking-wider text-[11px] py-2 min-h-[48px] rounded-lg flex flex-col items-center justify-center transition-colors border border-slate-700 active:scale-95 leading-tight`}
+                    className={`${totalCartCount === 0 && !isOnShopPage ? 'px-2.5 shrink-0' : 'flex-1'} bg-slate-800 hover:bg-slate-700 text-white font-black uppercase tracking-wider text-[11px] py-2 min-h-[48px] rounded-lg flex flex-col items-center justify-center transition-colors border border-slate-700 active:scale-95 leading-tight`}
                 >
                     <div className="flex items-center gap-1">
                         <Phone className="size-3.5 text-primary shrink-0" />

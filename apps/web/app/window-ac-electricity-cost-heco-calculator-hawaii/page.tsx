@@ -202,6 +202,10 @@ const PAGE_DATA: OahuPillarPageProps = {
         {
             "q": "Which in-stock models qualify for the $45 Hawaii Energy rebate?",
             "a": "All 7 LG Dual Inverter models (LW6023IVSM, LW8022IVSM, LW1022IVSM, LW1222IVSM, LW1522FVSM, LW1822IVSM, LW2422IVSM) plus the GE 12,000 BTU R-32 Variable-Speed Built-In (AJCQ12AXXWA) qualify for the $45 Hawaii Energy cash rebate."
+        },
+        {
+            "q": "How do Honolulu condo electricity submeters bill for window AC usage?",
+            "a": "Many Honolulu, Ala Moana, Makiki, Waikiki, and Salt Lake high-rise condos use AOAO electricity submeters that track individual unit kWh consumption at or near HECO commercial/master-meter pass-through rates. Replacing an older fixed-speed 26-inch wall sleeve or window AC with an ENERGY STAR LG Dual Inverter or GE AJCQ12AXXWA R-32 Variable-Speed Built-In cuts monthly submetered AC kWh draw by 35% to 40%."
         }
     ],
     "quickShopModelIds": [
