@@ -88,6 +88,7 @@ function ShopPageContent() {
     const [compareList, setCompareList] = useState<Product[]>([]);
     const [isCompareOpen, setIsCompareOpen] = useState<boolean>(false);
     const [isCheckoutCanceled, setIsCheckoutCanceled] = useState<boolean>(false);
+    const [preorderNotice, setPreorderNotice] = useState<{ type: 'deposit' | 'balance'; code: string } | null>(null);
 
     const handleToggleCompare = (product: Product) => {
         setCompareList(prev => {
@@ -137,6 +138,26 @@ function ShopPageContent() {
 
         if (params.get('canceled') === 'true') {
             setIsCheckoutCanceled(true);
+            const releaseHold = params.get('release_hold');
+            if (releaseHold && /^RSV-[A-Z0-9]{4,32}$/i.test(releaseHold)) {
+                fetch('/api/v1/products/release-reservation', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reservation_id: releaseHold }),
+                }).catch(() => {});
+                params.delete('release_hold');
+                const nextQs = params.toString();
+                const nextUrl = `${window.location.pathname}${nextQs ? `?${nextQs}` : ''}${window.location.hash}`;
+                window.history.replaceState({}, '', nextUrl);
+            }
+        }
+
+        const preorderConfirmed = params.get('preorder_confirmed');
+        const preorderSettled = params.get('preorder_settled');
+        if (preorderConfirmed && /^PO-[A-Z0-9]{4,24}$/i.test(preorderConfirmed)) {
+            setPreorderNotice({ type: 'deposit', code: preorderConfirmed.toUpperCase() });
+        } else if (preorderSettled && /^PO-[A-Z0-9]{4,24}$/i.test(preorderSettled)) {
+            setPreorderNotice({ type: 'balance', code: preorderSettled.toUpperCase() });
         }
 
         setSearchQuery(qParam || '');
@@ -699,6 +720,44 @@ function ShopPageContent() {
                         </div>
                     </div>
                 </div>
+
+                {/* Pre-Order Deposit / Balance Confirmation Banner */}
+                {preorderNotice && (
+                    <div className="max-w-7xl mx-auto px-2 sm:px-4 mb-4">
+                        <div className="p-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+                            <div className="flex items-center gap-2.5 text-emerald-200">
+                                <ShieldCheck className="size-4 text-emerald-400 shrink-0" />
+                                <span>
+                                    <strong className="text-white uppercase font-header tracking-wide">
+                                        {preorderNotice.type === 'deposit'
+                                            ? `Priority Pre-Order Locked (${preorderNotice.code}):`
+                                            : `Pre-Order Balance Paid (${preorderNotice.code}):`}
+                                    </strong>{' '}
+                                    {preorderNotice.type === 'deposit'
+                                        ? 'Your deposit is confirmed and your unit is upgraded to Tier-1 Priority on the incoming Waipahu shipment. Check your email for your receipt.'
+                                        : 'Your remaining unit balance is settled in full. Our Waipahu dispatch desk will coordinate your pickup or delivery window shortly.'}
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
+                                <a
+                                    href="tel:8084881111"
+                                    className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-mono text-[10px] font-bold flex items-center gap-1"
+                                >
+                                    <Phone className="size-3 text-emerald-400" />
+                                    <span>(808) 488-1111</span>
+                                </a>
+                                <button
+                                    type="button"
+                                    onClick={() => setPreorderNotice(null)}
+                                    className="p-1.5 rounded-lg text-slate-400 hover:text-white"
+                                    aria-label="Dismiss pre-order confirmation"
+                                >
+                                    <X className="size-4" />
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 {/* Checkout Canceled Recovery Banner */}
                 {isCheckoutCanceled && (

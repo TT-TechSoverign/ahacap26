@@ -175,6 +175,51 @@ async def validate_inventory(
     items_data = [item.model_dump() for item in validation_request.items]
     return await catalog.validate_inventory_service(db, items_data)
 
+
+@router.post("/reserve", response_model=schemas.StockReservationResponse)
+async def reserve_inventory(
+    request: Request,
+    payload: schemas.StockReservationRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    from fastapi import HTTPException
+    ip = get_client_ip(request)
+    if not await check_rate_limit(ip, "inventory_reserve", limit=20, period=300):
+        raise HTTPException(status_code=429, detail="Too many checkout reservation attempts. Please wait a moment.")
+    items_data = [item.model_dump() for item in payload.items]
+    res = await catalog.reserve_inventory_service(
+        db,
+        items_data,
+        hold_minutes=payload.hold_minutes,
+        customer_email=payload.customer_email,
+    )
+    if not res["valid"]:
+        from fastapi.responses import JSONResponse
+        return JSONResponse(status_code=409, content=res)
+    return res
+
+
+@router.post("/bind-reservation")
+async def bind_reservation(
+    payload: schemas.ReservationBindRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    ok = await catalog.bind_reservation_session_service(db, payload.reservation_id, payload.stripe_session_id)
+    return {"bound": ok}
+
+
+@router.post("/release-reservation")
+async def release_reservation(
+    payload: schemas.ReservationReleaseRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    released = await catalog.release_reservation_service(
+        db,
+        reservation_id=payload.reservation_id,
+        stripe_session_id=payload.stripe_session_id,
+    )
+    return {"released": released}
+
 @router.post("", dependencies=[Depends(verify_admin_token)])
 async def create_product(
     request: Request,

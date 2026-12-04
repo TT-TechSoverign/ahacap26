@@ -1,0 +1,314 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { CheckCircle2, Clock, ShieldCheck, Sparkles, Truck, Warehouse } from 'lucide-react';
+import { trackFunnelEvent } from '@/lib/tracking';
+
+interface PreorderPriorityCardProps {
+    productId: number;
+    productName: string;
+    unitPrice: number;
+}
+
+export function PreorderPriorityCard({ productId, productName, unitPrice }: PreorderPriorityCardProps) {
+    const [expanded, setExpanded] = useState(false);
+    const [preferredTier, setPreferredTier] = useState<'deposit_priority' | 'free_waitlist'>('deposit_priority');
+    const [fulfillmentMode, setFulfillmentMode] = useState<'pickup' | 'delivery'>('pickup');
+    const [quantity, setQuantity] = useState(1);
+    const [customerName, setCustomerName] = useState('');
+    const [customerEmail, setCustomerEmail] = useState('');
+    const [customerPhone, setCustomerPhone] = useState('');
+    const [city, setCity] = useState('Honolulu');
+    const [notes, setNotes] = useState('');
+    const [honeypot, setHoneypot] = useState('');
+    const [submitting, setSubmitting] = useState(false);
+    const [errorMsg, setErrorMsg] = useState('');
+    const [result, setResult] = useState<{ publicCode: string; queuePosition: number } | null>(null);
+    const [summary, setSummary] = useState<{ total_queued_requests: number; next_eta_note: string } | null>(null);
+
+    useEffect(() => {
+        let active = true;
+        fetch(`/api/v1/preorders/summary/${productId}`, { cache: 'no-store' })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+                if (active && d) setSummary(d);
+            })
+            .catch(() => {});
+        return () => {
+            active = false;
+        };
+    }, [productId]);
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setErrorMsg('');
+        setSubmitting(true);
+        try {
+            const res = await fetch('/api/v1/preorders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    product_id: productId,
+                    quantity,
+                    customer_name: customerName,
+                    customer_email: customerEmail,
+                    customer_phone: customerPhone,
+                    city,
+                    fulfillment_mode: fulfillmentMode,
+                    preferred_tier: preferredTier,
+                    notes,
+                    website_url: honeypot,
+                }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                setErrorMsg(data?.detail || 'Unable to register queue spot right now.');
+                return;
+            }
+            setResult({
+                publicCode: data.public_code || 'PO-CONFIRMED',
+                queuePosition: Number(data.queue_position || 1),
+            });
+            trackFunnelEvent('generate_lead', {
+                category: 'Incoming Shipment Priority Queue',
+                product_id: productId,
+                product_name: productName,
+                preferred_tier: preferredTier,
+                fulfillment_mode: fulfillmentMode,
+                quantity,
+            });
+        } catch {
+            setErrorMsg('Network connection error while reserving your queue spot.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    if (result) {
+        return (
+            <div className="rounded-2xl border border-cyan-500/40 bg-slate-900/95 p-5 text-left space-y-3 shadow-[0_0_30px_rgba(6,182,212,0.18)]">
+                <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-header font-black uppercase tracking-wider text-emerald-400">
+                        <CheckCircle2 className="size-4 shrink-0" />
+                        Incoming-Shipment Spot Registered ($0 Charged Today)
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-[10px] font-mono font-bold text-cyan-300">
+                        Ref: {result.publicCode}
+                    </span>
+                </div>
+                <p className="text-xs text-slate-200 leading-relaxed">
+                    You are currently <strong className="text-white">Queue Spot #{result.queuePosition}</strong> for{' '}
+                    <strong className="text-cyan-300">{productName}</strong> ({quantity} unit{quantity > 1 ? 's' : ''}).
+                    {preferredTier === 'deposit_priority'
+                        ? ' Our Waipahu receiving team will verify incoming container ETA first and send your secure priority deposit link — no payment is processed until we confirm availability.'
+                        : ' You are on the free restock alert list and will be notified once incoming stock clears Tier-1 reservations.'}
+                </p>
+            </div>
+        );
+    }
+
+    return (
+        <div className="rounded-2xl border border-cyan-500/35 bg-gradient-to-br from-cyan-950/35 via-slate-900/95 to-slate-950 p-4 sm:p-5 text-left space-y-3.5 shadow-[0_0_25px_rgba(6,182,212,0.12)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                    <Clock className="size-4 text-cyan-400 shrink-0" />
+                    <span className="font-header font-black text-xs uppercase tracking-wider text-white">
+                        Incoming Shipment Priority Queue • $0 Charged Today
+                    </span>
+                </div>
+                <span className="text-[10px] font-mono font-bold text-cyan-300 bg-cyan-500/10 border border-cyan-500/25 px-2.5 py-0.5 rounded-full">
+                    {summary?.next_eta_note
+                        ? summary.next_eta_note
+                        : 'Confirm-First Priority Hold'}
+                </span>
+            </div>
+
+            <p className="text-xs text-slate-300 leading-relaxed">
+                Want this exact <strong className="text-white">{productName}</strong> (${unitPrice.toLocaleString()}) from our next Waipahu shipment? Join the{' '}
+                <strong className="text-cyan-300">Priority Incoming-Stock Queue</strong> for <strong className="text-emerald-400">$0 today</strong> — our warehouse confirms incoming ETA first before sending any optional priority deposit link, so you never wait on unconfirmed charges or refunds.
+            </p>
+
+            {!expanded ? (
+                <button
+                    type="button"
+                    onClick={() => setExpanded(true)}
+                    className="w-full h-12 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg transition-all active:scale-[0.99]"
+                >
+                    <Sparkles className="size-4 shrink-0" />
+                    <span>Reserve Next Shipment Spot ($0 Today)</span>
+                </button>
+            ) : (
+                <form onSubmit={handleSubmit} className="space-y-3 pt-1">
+                    {/* Honeypot */}
+                    <input
+                        type="text"
+                        name="website_url"
+                        value={honeypot}
+                        onChange={(e) => setHoneypot(e.target.value)}
+                        tabIndex={-1}
+                        autoComplete="off"
+                        className="hidden"
+                        aria-hidden="true"
+                    />
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setPreferredTier('deposit_priority')}
+                            className={`p-3 rounded-xl border text-left transition-all ${
+                                preferredTier === 'deposit_priority'
+                                    ? 'bg-cyan-500/15 border-cyan-400 text-white shadow-sm'
+                                    : 'bg-slate-900/70 border-white/10 text-slate-400 hover:border-white/25'
+                            }`}
+                        >
+                            <div className="text-[11px] font-header font-black uppercase text-cyan-300 flex items-center gap-1.5">
+                                <ShieldCheck className="size-3.5" />
+                                Tier-1 Priority Deposit Hold
+                            </div>
+                            <div className="text-[10px] text-slate-300 mt-1">
+                                $0 today. Warehouse confirms ETA first, then sends deposit link to lock #1 shipment priority.
+                            </div>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setPreferredTier('free_waitlist')}
+                            className={`p-3 rounded-xl border text-left transition-all ${
+                                preferredTier === 'free_waitlist'
+                                    ? 'bg-emerald-500/15 border-emerald-400 text-white shadow-sm'
+                                    : 'bg-slate-900/70 border-white/10 text-slate-400 hover:border-white/25'
+                            }`}
+                        >
+                            <div className="text-[11px] font-header font-black uppercase text-emerald-300">
+                                Tier-2 Free Restock Alert
+                            </div>
+                            <div className="text-[10px] text-slate-300 mt-1">
+                                $0 waitlist alert when remaining units arrive at Waipahu after Tier-1 priority holds.
+                            </div>
+                        </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <div>
+                            <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Qty</label>
+                            <select
+                                value={quantity}
+                                onChange={(e) => setQuantity(Number(e.target.value))}
+                                className="w-full h-10 rounded-lg bg-slate-950 border border-white/15 px-2.5 text-xs text-white"
+                            >
+                                {[1, 2, 3, 4, 5].map((n) => (
+                                    <option key={n} value={n}>
+                                        {n} Unit{n > 1 ? 's' : ''}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="col-span-1 sm:col-span-2">
+                            <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">Fulfillment</label>
+                            <div className="grid grid-cols-2 gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setFulfillmentMode('pickup')}
+                                    className={`h-10 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1.5 ${
+                                        fulfillmentMode === 'pickup'
+                                            ? 'bg-cyan-500/20 border-cyan-400 text-white'
+                                            : 'bg-slate-950 border-white/15 text-slate-400'
+                                    }`}
+                                >
+                                    <Warehouse className="size-3.5" />
+                                    Waipahu ($0)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setFulfillmentMode('delivery')}
+                                    className={`h-10 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1.5 ${
+                                        fulfillmentMode === 'delivery'
+                                            ? 'bg-cyan-500/20 border-cyan-400 text-white'
+                                            : 'bg-slate-950 border-white/15 text-slate-400'
+                                    }`}
+                                >
+                                    <Truck className="size-3.5" />
+                                    Delivery ($50)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                            type="text"
+                            required
+                            placeholder="Full Name *"
+                            value={customerName}
+                            onChange={(e) => setCustomerName(e.target.value)}
+                            className="h-10 rounded-lg bg-slate-950 border border-white/15 px-3 text-xs text-white placeholder-slate-500"
+                        />
+                        <input
+                            type="tel"
+                            required
+                            placeholder="Phone (808) *"
+                            value={customerPhone}
+                            onChange={(e) => setCustomerPhone(e.target.value)}
+                            className="h-10 rounded-lg bg-slate-950 border border-white/15 px-3 text-xs text-white placeholder-slate-500"
+                        />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                            type="email"
+                            required
+                            placeholder="Email Address *"
+                            value={customerEmail}
+                            onChange={(e) => setCustomerEmail(e.target.value)}
+                            className="h-10 rounded-lg bg-slate-950 border border-white/15 px-3 text-xs text-white placeholder-slate-500"
+                        />
+                        <input
+                            type="text"
+                            placeholder="Oahu City / Neighborhood"
+                            value={city}
+                            onChange={(e) => setCity(e.target.value)}
+                            className="h-10 rounded-lg bg-slate-950 border border-white/15 px-3 text-xs text-white placeholder-slate-500"
+                        />
+                    </div>
+
+                    <input
+                        type="text"
+                        placeholder="Optional notes (timeline, installation needed, wall sleeve / jalousie fit...)"
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                        className="w-full h-10 rounded-lg bg-slate-950 border border-white/15 px-3 text-xs text-white placeholder-slate-500"
+                    />
+
+                    {errorMsg && (
+                        <div role="alert" className="rounded-lg bg-red-500/10 border border-red-500/30 p-3 text-xs text-red-300 space-y-1">
+                            <div className="font-bold">{errorMsg}</div>
+                            <div>
+                                Or call Waipahu Dispatch directly at{' '}
+                                <a href="tel:8084881111" className="underline font-bold text-white">
+                                    (808) 488-1111
+                                </a>{' '}
+                                to reserve your incoming unit.
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="flex items-center gap-2 pt-1">
+                        <button
+                            type="button"
+                            onClick={() => setExpanded(false)}
+                            className="px-3.5 h-11 rounded-xl border border-white/15 text-xs font-bold text-slate-400 hover:text-white"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={submitting}
+                            className="flex-1 h-11 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-header font-black text-xs uppercase tracking-wider shadow-lg transition-all"
+                        >
+                            {submitting ? 'Registering Queue Spot...' : 'Confirm $0 Queue Request'}
+                        </button>
+                    </div>
+                </form>
+            )}
+        </div>
+    );
+}

@@ -95,6 +95,62 @@ class Order(Base):
     utm_campaign = Column(String, nullable=True)
     created_at = Column(DateTime, default=utcnow_naive)
 
+
+class StockReservation(Base):
+    """Atomic 30-minute checkout soft-hold preventing simultaneous last-unit oversells & refunds."""
+    __tablename__ = "stock_reservations"
+
+    id = Column(String, primary_key=True, index=True)
+    reservation_group_id = Column(String, index=True, nullable=False)
+    product_id = Column(Integer, index=True, nullable=False)
+    quantity = Column(Integer, nullable=False, default=1)
+    stripe_session_id = Column(String, index=True, nullable=True)
+    customer_email = Column(String, nullable=True)
+    status = Column(String, index=True, default="ACTIVE")  # ACTIVE | CONSUMED | RELEASED | EXPIRED
+    expires_at = Column(DateTime, index=True, nullable=False)
+    created_at = Column(DateTime, default=utcnow_naive)
+
+
+class PreorderEntry(Base):
+    """Two-Tier FIFO Incoming-Stock Priority Queue & Confirm-First Configurable Deposit ledger."""
+    __tablename__ = "preorder_queue"
+
+    id = Column(Integer, primary_key=True, index=True)
+    public_code = Column(String, unique=True, index=True, nullable=False)
+    product_id = Column(Integer, index=True, nullable=False)
+    product_name = Column(String, nullable=False)
+    quantity = Column(Integer, nullable=False, default=1)
+    customer_name = Column(String, nullable=False)
+    customer_email = Column(String, index=True, nullable=False)
+    customer_phone = Column(String, nullable=False)
+    city = Column(String, nullable=True)
+    fulfillment_mode = Column(String, default="pickup")  # pickup | delivery
+    preferred_tier = Column(String, default="deposit_priority")  # deposit_priority | free_waitlist
+    queue_tier = Column(Integer, index=True, default=2)  # 1 = Confirmed Deposit Paid, 2 = Request / Free Waitlist
+    status = Column(String, index=True, default="REQUESTED")  # REQUESTED | AWAITING_DEPOSIT | DEPOSIT_PAID | READY_FOR_PICKUP | COMPLETED | CANCELLED
+    unit_price_cents = Column(Integer, default=0)
+    subtotal_cents = Column(Integer, default=0)
+    tax_cents = Column(Integer, default=0)
+    delivery_cents = Column(Integer, default=0)
+    total_cents = Column(Integer, default=0)
+    deposit_option = Column(String, nullable=True)  # 50 | 100 | 25pct | full | custom
+    deposit_cents = Column(Integer, default=0)
+    deposit_paid_cents = Column(Integer, default=0)
+    balance_due_cents = Column(Integer, default=0)
+    stock_allocated = Column(Boolean, default=False)
+    eta_note = Column(String, nullable=True)
+    notes = Column(String, nullable=True)
+    stripe_deposit_session_id = Column(String, nullable=True)
+    stripe_deposit_url = Column(String, nullable=True)
+    stripe_deposit_pi = Column(String, nullable=True)
+    stripe_balance_session_id = Column(String, nullable=True)
+    stripe_balance_url = Column(String, nullable=True)
+    stripe_balance_pi = Column(String, nullable=True)
+    approved_at = Column(DateTime, nullable=True)
+    deposit_paid_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utcnow_naive)
+    updated_at = Column(DateTime, default=utcnow_naive, onupdate=utcnow_naive)
+
 class ContentPage(Base):
     __tablename__ = "content_pages"
 

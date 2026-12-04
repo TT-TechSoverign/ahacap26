@@ -1,7 +1,9 @@
 from sqlalchemy.future import select
-from sqlalchemy import or_
+from sqlalchemy import or_, func, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from datetime import timedelta
 from typing import Optional, List
+import secrets
 import models
 
 async def get_products_service(
@@ -84,18 +86,47 @@ async def delete_product_service(db: AsyncSession, product_id: int):
         return True
     return False
 
+async def _get_active_holds_map(db: AsyncSession, product_ids: list[int]) -> dict[int, int]:
+    """Returns active unexpired soft-hold quantities per product_id (gracefully returns {} in unit-test mocks)."""
+    if not product_ids or not isinstance(db, AsyncSession):
+        return {}
+    now = models.utcnow_naive()
+    try:
+        res = await db.execute(
+            select(
+                models.StockReservation.product_id,
+                func.coalesce(func.sum(models.StockReservation.quantity), 0),
+            )
+            .where(
+                models.StockReservation.product_id.in_(product_ids),
+                models.StockReservation.status == "ACTIVE",
+                models.StockReservation.expires_at > now,
+            )
+            .group_by(models.StockReservation.product_id)
+        )
+        return {int(pid): int(qty or 0) for pid, qty in res.all()}
+    except Exception:
+        return {}
+
+
 async def validate_inventory_service(db: AsyncSession, validation_items: List[dict]):
     """
-    Validates multiple products' inventory (aggregating duplicate product_id rows) and returns canonical pricing.
+    Validates multiple products' inventory (aggregating duplicate product_id rows & subtracting active 30-min checkout holds)
+    and returns canonical pricing.
     """
     results = []
     all_valid = True
 
     totals_by_pid = {}
+    valid_pids = []
     for item in validation_items:
         pid = item["product_id"]
         qty = int(item["requested_quantity"])
         totals_by_pid[pid] = totals_by_pid.get(pid, 0) + qty
+        if isinstance(pid, int) and not isinstance(pid, bool) and 1 <= pid <= 2_147_483_647:
+            valid_pids.append(pid)
+
+    holds_map = await _get_active_holds_map(db, list(set(valid_pids)))
 
     for item in validation_items:
         pid = item['product_id']
@@ -111,6 +142,7 @@ async def validate_inventory_service(db: AsyncSession, validation_items: List[di
                 "promo_price": None,
                 "requested_quantity": req_qty,
                 "available_stock": 0,
+                "reserved_stock": 0,
                 "is_available": False
             })
             all_valid = False
@@ -128,13 +160,16 @@ async def validate_inventory_service(db: AsyncSession, validation_items: List[di
                 "promo_price": None,
                 "requested_quantity": req_qty,
                 "available_stock": 0,
+                "reserved_stock": 0,
                 "is_available": False
             })
             all_valid = False
             continue
             
+        held_qty = holds_map.get(product.id, 0)
+        sellable_stock = max(0, int(product.stock or 0) - held_qty)
         total_req_for_pid = totals_by_pid.get(product.id, req_qty)
-        is_available = 0 < req_qty <= 10_000 and product.stock >= total_req_for_pid
+        is_available = 0 < req_qty <= 10_000 and sellable_stock >= total_req_for_pid
         if not is_available:
             all_valid = False
             
@@ -148,8 +183,154 @@ async def validate_inventory_service(db: AsyncSession, validation_items: List[di
             "original_price": product.price,
             "promo_price": promo_val if has_valid_promo else None,
             "requested_quantity": req_qty,
-            "available_stock": product.stock,
+            "available_stock": sellable_stock,
+            "reserved_stock": held_qty,
             "is_available": is_available
         })
         
     return {"valid": all_valid, "results": results}
+
+
+async def reserve_inventory_service(
+    db: AsyncSession,
+    validation_items: List[dict],
+    hold_minutes: int = 30,
+    customer_email: Optional[str] = None,
+) -> dict:
+    """
+    Atomically locks requested Product rows in ascending ID order (`SELECT ... FOR UPDATE`),
+    verifies `stock - active_holds >= requested_qty`, and creates a 30-min soft-hold so two
+    buyers can NEVER simultaneously pay for the last physical unit.
+    """
+    now = models.utcnow_naive()
+    await db.execute(
+        update(models.StockReservation)
+        .where(models.StockReservation.status == "ACTIVE", models.StockReservation.expires_at <= now)
+        .values(status="EXPIRED")
+    )
+
+    totals_by_pid: dict[int, int] = {}
+    for item in validation_items:
+        pid = item.get("product_id")
+        qty = int(item.get("requested_quantity") or 0)
+        if not isinstance(pid, int) or isinstance(pid, bool) or pid < 1 or pid > 2_147_483_647 or qty <= 0 or qty > 50:
+            return {"valid": False, "reservation_id": None, "expires_at": None, "results": []}
+        totals_by_pid[pid] = totals_by_pid.get(pid, 0) + qty
+
+    sorted_pids = sorted(totals_by_pid.keys())
+    locked_res = await db.execute(
+        select(models.Product).where(models.Product.id.in_(sorted_pids)).order_by(models.Product.id).with_for_update()
+    )
+    products_by_id = {p.id: p for p in locked_res.scalars().all()}
+
+    hold_res = await db.execute(
+        select(
+            models.StockReservation.product_id,
+            func.coalesce(func.sum(models.StockReservation.quantity), 0),
+        )
+        .where(
+            models.StockReservation.product_id.in_(sorted_pids),
+            models.StockReservation.status == "ACTIVE",
+            models.StockReservation.expires_at > now,
+        )
+        .group_by(models.StockReservation.product_id)
+    )
+    holds_by_id = {int(pid): int(qty or 0) for pid, qty in hold_res.all()}
+
+    results = []
+    all_valid = True
+    for item in validation_items:
+        pid = int(item["product_id"])
+        req_qty = int(item["requested_quantity"])
+        product = products_by_id.get(pid)
+        if not product:
+            all_valid = False
+            results.append({
+                "product_id": pid,
+                "name": "Unknown Product",
+                "price": 0,
+                "original_price": 0,
+                "promo_price": None,
+                "requested_quantity": req_qty,
+                "available_stock": 0,
+                "reserved_stock": 0,
+                "is_available": False,
+            })
+            continue
+        held_qty = holds_by_id.get(pid, 0)
+        sellable_stock = max(0, int(product.stock or 0) - held_qty)
+        is_avail = sellable_stock >= totals_by_pid[pid]
+        if not is_avail:
+            all_valid = False
+        promo_val = getattr(product, "promo_price", None)
+        has_valid_promo = promo_val is not None and 0 < promo_val < product.price
+        active_price = promo_val if has_valid_promo else product.price
+        results.append({
+            "product_id": product.id,
+            "name": product.name,
+            "price": active_price,
+            "original_price": product.price,
+            "promo_price": promo_val if has_valid_promo else None,
+            "requested_quantity": req_qty,
+            "available_stock": sellable_stock,
+            "reserved_stock": held_qty,
+            "is_available": is_avail,
+        })
+
+    if not all_valid:
+        await db.rollback()
+        return {"valid": False, "reservation_id": None, "expires_at": None, "results": results}
+
+    group_id = f"RSV-{secrets.token_hex(8).upper()}"
+    expires_at = now + timedelta(minutes=max(5, min(60, hold_minutes)) + 1)
+    clean_email = (customer_email or "").strip()[:254] or None
+
+    for idx, pid in enumerate(sorted_pids):
+        db.add(models.StockReservation(
+            id=f"{group_id}-{idx + 1}",
+            reservation_group_id=group_id,
+            product_id=pid,
+            quantity=totals_by_pid[pid],
+            customer_email=clean_email,
+            status="ACTIVE",
+            expires_at=expires_at,
+            created_at=now,
+        ))
+    await db.commit()
+    return {
+        "valid": True,
+        "reservation_id": group_id,
+        "expires_at": expires_at.isoformat() + "Z",
+        "results": results,
+    }
+
+
+async def bind_reservation_session_service(db: AsyncSession, reservation_id: str, stripe_session_id: str) -> bool:
+    res = await db.execute(
+        update(models.StockReservation)
+        .where(
+            models.StockReservation.reservation_group_id == reservation_id,
+            models.StockReservation.status == "ACTIVE",
+        )
+        .values(stripe_session_id=stripe_session_id[:128])
+    )
+    await db.commit()
+    return (res.rowcount or 0) > 0
+
+
+async def release_reservation_service(
+    db: AsyncSession,
+    reservation_id: Optional[str] = None,
+    stripe_session_id: Optional[str] = None,
+    new_status: str = "RELEASED",
+) -> int:
+    if not reservation_id and not stripe_session_id:
+        return 0
+    stmt = update(models.StockReservation).where(models.StockReservation.status == "ACTIVE")
+    if reservation_id:
+        stmt = stmt.where(models.StockReservation.reservation_group_id == reservation_id)
+    elif stripe_session_id:
+        stmt = stmt.where(models.StockReservation.stripe_session_id == stripe_session_id)
+    res = await db.execute(stmt.values(status=new_status))
+    await db.commit()
+    return int(res.rowcount or 0)

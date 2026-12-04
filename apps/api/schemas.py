@@ -80,10 +80,36 @@ class ValidationResult(BaseModel):
     product_id: int
     name: str
     price: int
+    original_price: Optional[int] = None
+    promo_price: Optional[int] = None
     requested_quantity: int
     available_stock: int
+    reserved_stock: int = 0
     is_available: bool
 
 class InventoryValidationResponse(BaseModel):
     valid: bool
     results: list[ValidationResult]
+
+
+class StockReservationRequest(BaseModel):
+    items: list[InventoryValidationItem] = Field(..., min_length=1, max_length=50)
+    customer_email: Optional[str] = Field(default=None, max_length=254)
+    hold_minutes: int = Field(default=30, ge=5, le=60)
+
+
+class StockReservationResponse(BaseModel):
+    valid: bool
+    reservation_id: Optional[str] = None
+    expires_at: Optional[str] = None
+    results: list[ValidationResult]
+
+
+class ReservationBindRequest(BaseModel):
+    reservation_id: str = Field(..., min_length=6, max_length=64)
+    stripe_session_id: str = Field(..., min_length=6, max_length=128)
+
+
+class ReservationReleaseRequest(BaseModel):
+    reservation_id: Optional[str] = Field(default=None, max_length=64)
+    stripe_session_id: Optional[str] = Field(default=None, max_length=128)

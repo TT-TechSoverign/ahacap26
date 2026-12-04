@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { ProtectedEmailLink } from '@/components/ProtectedEmailLink';
+import { PreorderPriorityCard } from '@/components/PreorderPriorityCard';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { useCart } from '../../../context/CartContext';
@@ -1138,6 +1139,11 @@ export default function ProductDetailPage() {
                                             </div>
                                         ) : null;
                                     })()}
+                                    <PreorderPriorityCard
+                                        productId={product.id}
+                                        productName={product.name}
+                                        unitPrice={(isCampaignActiveChecker() && product.promo_price && product.promo_price > 0) ? product.promo_price : product.price}
+                                    />
                                     <a 
                                         href="tel:808-488-1111"
                                         className="w-full h-14 bg-gradient-to-r from-red-600 to-amber-600 text-white font-black uppercase tracking-[0.25em] text-xs rounded-xl shadow-[0_20px_50px_rgba(220,38,38,0.2)] hover:scale-[1.01] active:scale-[0.99] transition-all flex items-center justify-center gap-3 group"

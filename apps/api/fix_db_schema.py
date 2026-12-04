@@ -162,6 +162,8 @@ async def fix_schema():
                 await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_customers_email_lower ON customers (LOWER(email))"))
                 await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_equipment_customer_id ON equipment (customer_id)"))
                 await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_equipment_warranty_expiration ON equipment (warranty_expiration)"))
+                await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_stock_reservations_lookup ON stock_reservations (product_id, status, expires_at)"))
+                await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_preorder_queue_fifo ON preorder_queue (product_id, status, queue_tier, created_at)"))
                 await conn.execute(text("COMMIT"))
                 logger.info("Orders UNIQUE stripe_pid index & Storefront/CRM B-tree indexes verified.")
         except Exception as e:

@@ -139,6 +139,9 @@ app.include_router(dev_os.router, prefix="/api/v1/dev-os", tags=["Dev OS"])
 from routers import leads
 app.include_router(leads.router, prefix="/api/v1/leads", tags=["Leads"])
 
+from routers import preorders
+app.include_router(preorders.router, prefix="/api/v1/preorders", tags=["Preorders"])
+
 # --- WEBHOOKS ---
 from services.stripe_telemetry import (
     normalize_ga4_identifiers,
@@ -215,13 +218,23 @@ async def process_stripe_event(event: dict, payload_data: dict):
         obj = payload_data['data']['object']
         
         # Determine Source
+        if event['type'] == 'checkout.session.expired':
+            metadata = obj.get('metadata') or {}
+            res_id = metadata.get('reservation_id')
+            sess_id = obj.get('id')
+            async with AsyncSessionLocal() as session:
+                from domain.catalog import release_reservation_service
+                await release_reservation_service(session, reservation_id=res_id, stripe_session_id=sess_id, new_status="EXPIRED")
+            print(f"Released expired checkout stock hold for session {sess_id}")
+            return
+
         if event['type'] == 'payment_intent.succeeded':
             stripe_pid = obj['id']
             receipt_email = obj.get('receipt_email')
             amount_received = obj.get('amount_received')
             metadata = obj.get('metadata') or {}
-            if metadata.get('source') == 'crm' or metadata.get('invoice_id'):
-                print(f"Skipping CRM payment_intent.succeeded ({stripe_pid}) in storefront webhook.")
+            if metadata.get('source') in ('crm', 'preorder_deposit', 'preorder_balance') or metadata.get('invoice_id') or metadata.get('preorder_id'):
+                print(f"Skipping non-storefront-cart payment_intent.succeeded ({stripe_pid}) in storefront webhook.")
                 return
             
         elif event['type'] == 'checkout.session.completed':
@@ -232,6 +245,9 @@ async def process_stripe_event(event: dict, payload_data: dict):
             metadata = obj.get('metadata') or {}
             if metadata.get('source') == 'crm' or metadata.get('invoice_id'):
                 print(f"Skipping CRM checkout.session.completed ({stripe_pid}) in storefront webhook.")
+                return
+            if metadata.get('source') in ('preorder_deposit', 'preorder_balance') or metadata.get('preorder_id'):
+                await preorders.handle_preorder_stripe_webhook(event['type'], obj)
                 return
             
             # Extract GA4 Pipeline Data
@@ -396,11 +412,19 @@ async def process_stripe_event(event: dict, payload_data: dict):
                     if items_data and not order.items_json:
                         order.items_json = json.dumps(items_data)
                     
-                    # Idempotency lock for stock deduction + GA4 + confirmation email
+                    # Idempotency lock for stock deduction + reservation consumption + GA4 + confirmation email
+                    persisted_seed_Payloads = []
                     if not order.inventory_deducted:
                         order.inventory_deducted = True
                         should_dispatch_notifications = True
-                        from routers.catalog import persist_product_changes, serialize_product_seed_dict
+                        res_group_id = metadata.get('reservation_id')
+                        if res_group_id:
+                            await session.execute(
+                                update(models.StockReservation)
+                                .where(models.StockReservation.reservation_group_id == res_group_id)
+                                .values(status="CONSUMED", stripe_session_id=obj.get('id'))
+                            )
+                        from routers.catalog import serialize_product_seed_dict
                         for item in items_data:
                             p_id = item.get("product_id")
                             qty = item.get("quantity", 0)
@@ -411,8 +435,7 @@ async def process_stripe_event(event: dict, payload_data: dict):
                                 p_obj = db_product.scalar_one_or_none()
                                 if p_obj:
                                     p_obj.stock = max(0, p_obj.stock - qty)
-                                    p_dict = serialize_product_seed_dict(p_obj)
-                                    persist_product_changes(p_dict)
+                                    persisted_seed_Payloads.append(serialize_product_seed_dict(p_obj))
                                     print(f"Deducted {qty} from Product {p_id}. New stock: {p_obj.stock}")
 
                     if should_dispatch_notifications and ga_client_id:
@@ -445,6 +468,10 @@ async def process_stripe_event(event: dict, payload_data: dict):
 
                 await session.commit()
                 print(f"Order {order.id} marked as PAID with comprehensive details.")
+                if event['type'] == 'checkout.session.completed' and persisted_seed_Payloads:
+                    from routers.catalog import persist_product_changes
+                    for s_dict in persisted_seed_Payloads:
+                        await asyncio.to_thread(persist_product_changes, s_dict)
 
                 # ONLY send confirmation email once per order on Checkout Session completion
                 if event['type'] == 'checkout.session.completed' and should_dispatch_notifications:

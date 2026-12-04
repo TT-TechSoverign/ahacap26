@@ -57,6 +57,7 @@ import {
 import { SOVEREIGN_SOPS, SopDossier, SopStep } from './sopsData';
 import LiveSwarmVisualizer from './LiveSwarmVisualizer';
 import MonthlyReportsHub from './MonthlyReportsHub';
+import PreorderQueueHub from './PreorderQueueHub';
 
 // --- TYPES & INTERFACES ---
 
@@ -140,7 +141,7 @@ export default function DevOsEagleEyePage() {
     const [startPan, setStartPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
     // --- ACTIVE WORKSPACE & TILING STATE ---
-    const [activeViewMode, setActiveViewMode] = useState<'eagle_eye' | 'free' | 'tiled' | 'agent_os' | 'swarm' | 'reports'>('free');
+    const [activeViewMode, setActiveViewMode] = useState<'eagle_eye' | 'free' | 'tiled' | 'agent_os' | 'swarm' | 'reports' | 'preorders'>('free');
     const [tiledNodes, setTiledNodes] = useState<[string, string]>(['node_agents', 'node_revenue']);
     const [activeTerminalTab, setActiveTerminalTab] = useState<'output' | 'audit_log'>('output');
     const [terminalOpen, setTerminalOpen] = useState<boolean>(false);
@@ -604,6 +605,10 @@ export default function DevOsEagleEyePage() {
                 setActiveViewMode('reports');
                 appendLog('Executive Monthly Analytics & Reporting Hub engaged (Key R).');
             }
+            if ((e.key === 'p' || e.key === 'P') && !['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement).tagName)) {
+                setActiveViewMode('preorders');
+                appendLog('Zero-Refund Checkout Hold & Pre-Order Queue Hub engaged (Key P).');
+            }
             if (e.key === 'Escape') {
                 setInspectModalOpen(false);
                 setCommandPaletteOpen(false);
@@ -782,6 +787,14 @@ export default function DevOsEagleEyePage() {
                         Reports 📊 [R]
                     </button>
                     <button
+                        onClick={() => { setActiveViewMode('preorders'); appendLog('Zero-Refund Checkout Hold & Pre-Order Queue Hub engaged.'); }}
+                        className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono font-bold transition ${activeViewMode === 'preorders' ? 'bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 shadow-md shadow-emerald-500/30' : 'text-slate-300 hover:bg-slate-800'}`}
+                        title="Staged Pre-Order Queue & Configurable Deposit Hub (Key P)"
+                    >
+                        <Warehouse className="size-3.5 text-emerald-400" />
+                        Pre-Orders 📦 [P]
+                    </button>
+                    <button
                         onClick={() => resetFocus()}
                         className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-mono font-bold transition ${activeViewMode === 'free' ? 'bg-cyan-500 text-slate-950' : 'text-slate-300 hover:bg-slate-800'}`}
                     >
@@ -845,8 +858,12 @@ export default function DevOsEagleEyePage() {
                 </div>
             </header>
 
-            {/* Conditional View: Reports vs Swarm vs Dedicated Agent OS vs Canvas Viewport */}
-            {activeViewMode === 'reports' ? (
+            {/* Conditional View: Pre-Orders vs Reports vs Swarm vs Dedicated Agent OS vs Canvas Viewport */}
+            {activeViewMode === 'preorders' ? (
+                <div className="relative h-full w-full overflow-y-auto bg-slate-950 pt-16 px-6 pb-20">
+                    <PreorderQueueHub onLog={appendLog} />
+                </div>
+            ) : activeViewMode === 'reports' ? (
                 <div className="relative h-full w-full overflow-y-auto bg-slate-950 pt-16 px-6 pb-20">
                     <MonthlyReportsHub
                         onLog={appendLog}

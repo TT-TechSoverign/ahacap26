@@ -22,7 +22,8 @@ def test_stripe_card_lock_and_pickup_frictionless_checkout():
     route_src = (WEB_ROOT / "app" / "create-checkout-session" / "route.ts").read_text(encoding="utf-8")
     assert "payment_method_types: ['card']" in route_src
     assert "safeFulfillment === 'delivery'" in route_src
-    assert "4 * 60 * 60" in route_src
+    assert "31 * 60" in route_src
+    assert "/api/v1/products/reserve" in route_src
 
     crm_main = (CRM_BACKEND / "main.py").read_text(encoding="utf-8")
     assert '"payment_method_types": ["card"]' in crm_main

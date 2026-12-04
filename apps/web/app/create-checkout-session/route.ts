@@ -137,30 +137,41 @@ export async function POST(req: Request) {
         const safeUtmMedium = sanitizeMetaField(utmMedium, 120);
         const safeUtmCampaign = sanitizeMetaField(utmCampaign, 120);
 
-        // 1. HARD GUARDRAIL: Real-Time Inventory Validation
+        // 1. HARD GUARDRAIL: Atomic 30-Min Database Stock Reservation (`SELECT ... FOR UPDATE` prevents simultaneous last-unit oversells & refunds)
         const apiUrl = (process.env.API_INTERNAL_URL || 'http://prod-api:8000').replace(/\/api\/v1\/?$/, '');
         const payload = {
             items: normalizedItems.map((item) => ({
                 product_id: item.id,
                 requested_quantity: item.quantity,
             })),
+            customer_email: safeCustomerEmail || undefined,
+            hold_minutes: 30,
         };
 
-        const validateRes = await fetch(`${apiUrl}/api/v1/products/validate`, {
+        const reserveRes = await fetch(`${apiUrl}/api/v1/products/reserve`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
             cache: 'no-store',
         });
 
-        if (!validateRes.ok) {
+        if (reserveRes.status === 409) {
+            const conflictData = await reserveRes.json().catch(() => ({}));
+            return NextResponse.json(
+                { error: 'out_of_stock', code: 'INSUFFICIENT_SELLABLE_STOCK', results: conflictData?.results || [] },
+                { status: 409 }
+            );
+        }
+
+        if (!reserveRes.ok) {
             return NextResponse.json({ error: 'Failed to validate inventory' }, { status: 500 });
         }
 
-        const validationData = await validateRes.json();
-        if (!validationData.valid) {
+        const validationData = await reserveRes.json();
+        if (!validationData.valid || !validationData.reservation_id) {
             return NextResponse.json({ error: 'out_of_stock' }, { status: 409 });
         }
+        const reservationId: string = validationData.reservation_id;
 
         // 2. Canonical Pricing & Server-Resolved Product Images
         const line_items: Stripe.Checkout.SessionCreateParams.LineItem[] = normalizedItems.map((clientItem) => {
@@ -250,9 +261,10 @@ export async function POST(req: Request) {
 
         // 5. Strict origin allowlist resolution (prevents open redirect / session_id leak)
         const origin = resolveTrustedOrigin(req.headers.get('origin'));
-        const expiresAt = Math.floor(Date.now() / 1000) + 4 * 60 * 60; // 4-hour checkout window for mobile window-measuring buyers
+        const expiresAt = Math.floor(Date.now() / 1000) + 31 * 60; // 31-min window matching atomic DB soft-hold (Stripe min is 30m)
 
         const sharedTrackingMeta: Record<string, string> = {
+            reservation_id: reservationId,
             ...(safeGaClientId ? { ga_client_id: safeGaClientId } : {}),
             ...(safeGaSessionId ? { ga_session_id: safeGaSessionId } : {}),
             ...(safeUtmSource ? { utm_source: safeUtmSource } : {}),
@@ -262,56 +274,73 @@ export async function POST(req: Request) {
 
         const isDelivery = safeFulfillment === 'delivery';
         const primaryModelParam = normalizedItems[0]?.id ? `&sku=${normalizedItems[0].id}` : '';
+        const releaseParam = `&release_hold=${encodeURIComponent(reservationId)}`;
 
-        const session = await stripe.checkout.sessions.create({
-            mode: 'payment',
-            payment_method_types: ['card'], // Hard-locks 2.9% + $0.30 US Cards, Apple Pay & Google Pay; blocks 5.99% Link/BNPL
-            line_items,
-            expires_at: expiresAt,
-            payment_method_options: {
-                card: {
-                    request_three_d_secure: 'automatic',
+        let session: Stripe.Checkout.Session;
+        try {
+            session = await stripe.checkout.sessions.create({
+                mode: 'payment',
+                payment_method_types: ['card'], // Hard-locks 2.9% + $0.30 US Cards, Apple Pay & Google Pay; blocks 5.99% Link/BNPL
+                line_items,
+                expires_at: expiresAt,
+                payment_method_options: {
+                    card: {
+                        request_three_d_secure: 'automatic',
+                    },
                 },
-            },
-            ...(safeCustomerEmail && { customer_email: safeCustomerEmail }),
-            payment_intent_data: {
-                metadata: {
-                    fulfillment_mode: safeFulfillment,
-                    ...(safeCustomerEmail && { customer_email: safeCustomerEmail }),
-                    source: 'web_checkout_v2',
-                    ...sharedTrackingMeta,
+                ...(safeCustomerEmail && { customer_email: safeCustomerEmail }),
+                payment_intent_data: {
+                    metadata: {
+                        fulfillment_mode: safeFulfillment,
+                        ...(safeCustomerEmail && { customer_email: safeCustomerEmail }),
+                        source: 'web_checkout_v2',
+                        ...sharedTrackingMeta,
+                    },
                 },
-            },
-            success_url: `${origin}/checkout?success=true&fulfillment=${encodeURIComponent(safeFulfillment)}&session_id={CHECKOUT_SESSION_ID}`,
-            cancel_url: `${origin}/shop?canceled=true${primaryModelParam}`,
-            ...(isDelivery && {
-                shipping_address_collection: {
-                    allowed_countries: ['US'],
-                },
-            }),
-            custom_text: {
+                success_url: `${origin}/checkout?success=true&fulfillment=${encodeURIComponent(safeFulfillment)}&session_id={CHECKOUT_SESSION_ID}`,
+                cancel_url: `${origin}/shop?canceled=true${releaseParam}${primaryModelParam}`,
                 ...(isDelivery && {
-                    shipping_address: {
-                        message:
-                            'OAHU RESIDENTIAL DELIVERY ($50.00 INCLUDED): Enter your Oahu street address above (delivery covers Metro Honolulu, Central, Leeward Kapolei/Ewa/Waipahu & Windward Kailua/Kaneohe; Pickup available at Waipahu Warehouse for Waikiki, North Shore, Waianae & Waimanalo). Dispatch calls within 24 business hours to confirm your window.',
+                    shipping_address_collection: {
+                        allowed_countries: ['US'],
                     },
                 }),
-                submit: {
-                    message: isDelivery
-                        ? 'Backed by Factory Manufacturer Warranty • US-Issued Cards (50 US States) • All Sales Final.'
-                        : 'FREE WAIPAHU WAREHOUSE PICKUP (94-150 Leoleo St. #203, Waipahu): Coordinator calls within 24 business hours to schedule your 5-min pre-staged loading bay window. Backed by Factory Warranty • US-Issued Cards • All Sales Final.',
+                custom_text: {
+                    ...(isDelivery && {
+                        shipping_address: {
+                            message:
+                                'OAHU RESIDENTIAL DELIVERY ($50.00 INCLUDED): Enter your Oahu street address above (delivery covers Metro Honolulu, Central, Leeward Kapolei/Ewa/Waipahu & Windward Kailua/Kaneohe; Pickup available at Waipahu Warehouse for Waikiki, North Shore, Waianae & Waimanalo). Dispatch calls within 24 business hours to confirm your window.',
+                        },
+                    }),
+                    submit: {
+                        message: isDelivery
+                            ? 'Backed by Factory Manufacturer Warranty • US-Issued Cards (50 US States) • All Sales Final.'
+                            : 'FREE WAIPAHU WAREHOUSE PICKUP (94-150 Leoleo St. #203, Waipahu): Coordinator calls within 24 business hours to schedule your 5-min pre-staged loading bay window. Backed by Factory Warranty • US-Issued Cards • All Sales Final.',
+                    },
                 },
-            },
-            phone_number_collection: {
-                enabled: true,
-            },
-            metadata: {
-                source: 'web_checkout',
-                fulfillment_mode: safeFulfillment,
-                ...sharedTrackingMeta,
-            },
-            billing_address_collection: 'required',
-        });
+                phone_number_collection: {
+                    enabled: true,
+                },
+                metadata: {
+                    source: 'web_checkout',
+                    fulfillment_mode: safeFulfillment,
+                    ...sharedTrackingMeta,
+                },
+                billing_address_collection: 'required',
+            });
+        } catch (stripeErr) {
+            await fetch(`${apiUrl}/api/v1/products/release-reservation`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reservation_id: reservationId }),
+            }).catch(() => {});
+            throw stripeErr;
+        }
+
+        await fetch(`${apiUrl}/api/v1/products/bind-reservation`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reservation_id: reservationId, stripe_session_id: session.id }),
+        }).catch(() => {});
 
         console.log('Checkout Session Created:', { id: session.id, fulfillment: safeFulfillment });
         return NextResponse.json({ sessionId: session.id, url: session.url });
