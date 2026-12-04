@@ -62,27 +62,33 @@ export function middleware(request: NextRequest) {
         // use raw pathname if malformed URI
     }
 
-    // 2. Collapse duplicate consecutive slashes (e.g. //checkout -> /checkout) & trailing slash normalization
-    const hasDuplicateSlashes = /\/{2,}/.test(rawPath);
-    let cleanPath = hasDuplicateSlashes ? rawPath.replace(/\/{2,}/g, '/') : rawPath;
+    // 2. Normalize backslashes, collapse duplicate consecutive slashes (e.g. //checkout -> /checkout) & trailing slash normalization
+    const hasBackslashes = rawPath.includes('\\');
+    const slashNormalized = hasBackslashes ? rawPath.replace(/\\/g, '/') : rawPath;
+    const hasDuplicateSlashes = /\/{2,}/.test(slashNormalized);
+    let cleanPath = hasDuplicateSlashes ? slashNormalized.replace(/\/{2,}/g, '/') : slashNormalized;
     const hasTrailingSlash = cleanPath.length > 1 && cleanPath.endsWith('/');
     if (hasTrailingSlash) {
         cleanPath = cleanPath.slice(0, -1);
     }
     const pathLower = cleanPath.toLowerCase();
 
-    // Helper: Build a clean 301 Permanent Redirect response with zero bloat params and zero hash fragments
+    // Helper: Build a clean 301 Permanent Redirect response with zero bloat params, zero hash fragments, and strict same-origin guard
     const makePermanentRedirect = (destPath: string) => {
-        // Strip any accidental hash fragments from destination per RFC 7231 / RFC 3986
-        const cleanDest = destPath.split('#')[0];
+        // Strip any accidental hash fragments & normalize leading slashes so protocol-relative //host or /\host can never form
+        const sanitizedDest = ('/' + destPath.split('#')[0].replace(/\\/g, '/').replace(/^\/+/, ''));
+        const cleanDest = sanitizedDest.length > 1 && sanitizedDest.endsWith('/') ? sanitizedDest.slice(0, -1) : sanitizedDest;
 
         // Safeguard against infinite redirect loop
         const hasBloat = WOOCOMMERCE_BLOAT_PARAMS.some(p => url.searchParams.has(p));
-        if (cleanDest === rawPath && !hasTrailingSlash && !hasDuplicateSlashes && !hasBloat) {
+        if (cleanDest === rawPath && !hasBackslashes && !hasTrailingSlash && !hasDuplicateSlashes && !hasBloat) {
             return NextResponse.next();
         }
 
         const targetUrl = new URL(cleanDest, request.url);
+        if (targetUrl.origin !== request.nextUrl.origin) {
+            return NextResponse.redirect(new URL('/', request.url), 301);
+        }
 
         // Strip bloat query parameters
         WOOCOMMERCE_BLOAT_PARAMS.forEach(p => url.searchParams.delete(p));
@@ -103,8 +109,8 @@ export function middleware(request: NextRequest) {
         return makePermanentRedirect(`/shop/${LEGACY_ID_TO_SLUG[globalAddToCartId]}`);
     }
 
-    // 3. Exact Root / Index Normalization & WordPress Pagination / Feed Stripping
-    if (pathLower === '/index.html') {
+    // 3. Exact Root / Index Normalization, Retired KHON2 Portal & WordPress Pagination / Feed Stripping
+    if (pathLower === '/index.html' || pathLower === '/khon2' || pathLower.startsWith('/khon2/') || pathLower === '/khon') {
         return makePermanentRedirect('/');
     }
     if (/\/page\/\d+$/.test(pathLower)) {
@@ -388,9 +394,9 @@ export function middleware(request: NextRequest) {
         return makePermanentRedirect('/service-areas');
     }
 
-    // 6. Trailing & Duplicate Slash Canonicalization for Valid Static/Dynamic Pages
+    // 6. Trailing, Backslash & Duplicate Slash Canonicalization for Valid Static/Dynamic Pages
     // (e.g. //checkout -> /checkout, /shop/ -> /shop, /contact/ -> /contact)
-    if (hasTrailingSlash || hasDuplicateSlashes) {
+    if (hasBackslashes || hasTrailingSlash || hasDuplicateSlashes) {
         return makePermanentRedirect(cleanPath || '/');
     }
 
@@ -410,7 +416,6 @@ export function middleware(request: NextRequest) {
         '/create-checkout-session',
         '/maintenance',
         '/dev-os',
-        '/puck',
     ];
     const noIndexParams = [
         'capacity',

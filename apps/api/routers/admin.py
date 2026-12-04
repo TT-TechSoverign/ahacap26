@@ -97,23 +97,6 @@ async def update_schedule(
 
     return {"status": "success", "schedule": current_data['footer_schedule']}
 
-@router.post("/content/publish")
-async def publish_root_content(db: AsyncSession = Depends(get_db)):
-    """
-    Promote draft_data to published data for the root path ('/').
-    """
-    path = "/"
-    result = await db.execute(select(models.ContentPage).where(models.ContentPage.path == path))
-    page = result.scalars().first()
-    if not page or not page.draft_data:
-        raise HTTPException(status_code=404, detail="No draft content to publish")
-    
-    page.data = page.draft_data
-    from datetime import timezone
-    page.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
-    await db.commit()
-    return {"status": "success", "message": "Root content published"}
-
 # --- ADMIN ORDERS & LEADS ---
 
 class OrderUpdate(BaseModel):
@@ -153,7 +136,26 @@ async def export_orders_csv(request: Request, db: AsyncSession = Depends(get_db)
 
     for order in orders:
         total = (order.total_cents or 0) / 100.0
-        tax = round(total * 0.04712 / 1.04712, 2)
+        mode = (order.fulfillment_mode or "delivery").lower()
+        exact_tax = None
+        if getattr(order, "items_json", None):
+            try:
+                parsed_items = json.loads(order.items_json)
+                if isinstance(parsed_items, list):
+                    tax_rows = [
+                        float(it.get("amount_total", it.get("price_cents", 0)) or 0) / 100.0
+                        for it in parsed_items
+                        if isinstance(it, dict) and "tax" in str(it.get("description") or it.get("name") or "").lower()
+                    ]
+                    if tax_rows and sum(tax_rows) > 0:
+                        exact_tax = round(sum(tax_rows), 2)
+            except Exception:
+                exact_tax = None
+        if exact_tax is not None:
+            tax = exact_tax
+        else:
+            taxable_base = max(0.0, total - 50.0) if (mode == "delivery" and total > 50.0) else total
+            tax = round(taxable_base * 0.04712 / 1.04712, 2)
         subtotal = round(total - tax, 2)
         writer.writerow([
             sanitize_csv_cell(order.id),
@@ -239,7 +241,6 @@ async def update_lead_status(lead_id: int, payload: LeadUpdate, request: Request
     return {"status": "success"}
 
 @router.post("/orders/backfill")
-@router.get("/orders/backfill")
 async def backfill_historical_orders(
     request: Request,
     db: AsyncSession = Depends(get_db)

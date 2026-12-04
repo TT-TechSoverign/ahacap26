@@ -185,19 +185,19 @@ export default function HawaiiEnergyRebateLayout({ children }: { children: React
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(rebateFaqSchema).replace(/</g, '\u003c') }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(rebateFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\u003c') }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(rebateHowToSchema).replace(/</g, '\u003c') }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(rebateHowToSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\u003c') }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

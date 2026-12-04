@@ -140,6 +140,7 @@ class ReportingEngine:
         os.makedirs(target_real, exist_ok=True)
 
         total_bytes = 0
+        actual_stream_bytes = 0
         with zipfile.ZipFile(zip_path, 'r') as zip_ref:
             infos = zip_ref.infolist()
             if len(infos) > self.MAX_ZIP_FILES:
@@ -167,14 +168,13 @@ class ReportingEngine:
 
                 os.makedirs(os.path.dirname(dest_real), exist_ok=True)
                 with zip_ref.open(member, 'r') as src, open(dest_real, 'wb') as dst:
-                    copied = 0
                     while True:
                         chunk = src.read(65536)
                         if not chunk:
                             break
-                        copied += len(chunk)
-                        if copied > self.MAX_ZIP_UNCOMPRESSED_BYTES:
-                            raise ValueError("ZIP member stream exceeded 100 MB safety ceiling")
+                        actual_stream_bytes += len(chunk)
+                        if actual_stream_bytes > self.MAX_ZIP_UNCOMPRESSED_BYTES:
+                            raise ValueError("ZIP total extracted stream exceeded 100 MB safety ceiling")
                         dst.write(chunk)
 
         return target_real
@@ -472,10 +472,13 @@ While our rankings are great, we have some huge opportunities to get even more c
 
     def generate_html(self, markdown_content: str, month_name: str, year_str: str) -> str:
         """Converts Markdown narrative to stylized executive presentation HTML."""
-        import markdown
         safe_month = html.escape(str(month_name), quote=True)
         safe_year = html.escape(str(year_str), quote=True)
-        html_body = markdown.markdown(markdown_content, extensions=['tables'])
+        try:
+            import markdown
+            html_body = markdown.markdown(markdown_content, extensions=['tables'])
+        except ImportError:
+            html_body = f"<pre style='white-space:pre-wrap;font-family:inherit;'>{html.escape(markdown_content)}</pre>"
 
         html_doc = f"""<!DOCTYPE html>
 <html lang="en">

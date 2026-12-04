@@ -128,8 +128,6 @@ app.add_middleware(HeaderMiddleware)
 # --- ROUTERS ---
 app.include_router(catalog.router, prefix="/api/v1/products", tags=["Catalog"])
 app.include_router(payments.router, prefix="/api/v1/payments", tags=["Payments"])
-from routers import snippets
-app.include_router(snippets.router, prefix="/api/v1/content/snippets", tags=["Snippets"])
 from routers import content
 app.include_router(content.router, prefix="/api/v1/content", tags=["Content"])
 
@@ -556,6 +554,7 @@ async def admin_login(payload: dict, request: Request, db: AsyncSession = Depend
         or (bool(expected_dev_os) and hmac.compare_digest(pin, expected_dev_os))
     )
     if not is_valid:
+        await asyncio.sleep(0.35)
         try:
             from routers.dev_os import log_dev_os_audit
             await log_dev_os_audit(db, action="ADMIN_LOGIN_FAILED", details={"ip": ip}, ip=ip)

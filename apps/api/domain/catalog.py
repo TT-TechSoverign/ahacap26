@@ -31,9 +31,9 @@ async def get_products_service(
             models.Product.performance_specs.ilike(f"%{q_clean}%"),
             models.Product.chassis_type.ilike(f"%{q_clean}%"),
         ]
-        if q_norm.isdigit():
+        if q_norm.isdigit() and int(q_norm) <= 2_147_483_647:
             search_clauses.append(models.Product.btu == int(q_norm))
-        elif q_norm.lower().endswith("k") and q_norm[:-1].isdigit():
+        elif q_norm.lower().endswith("k") and q_norm[:-1].isdigit() and int(q_norm[:-1]) * 1000 <= 2_147_483_647:
             search_clauses.append(models.Product.btu == int(q_norm[:-1]) * 1000)
         query = query.where(or_(*search_clauses))
     if category:
@@ -47,6 +47,8 @@ async def get_products_service(
     return result.scalars().all()
 
 async def get_product_by_id_service(db: AsyncSession, product_id: int):
+    if not isinstance(product_id, int) or product_id < 1 or product_id > 2_147_483_647:
+        return None
     query = select(models.Product).where(models.Product.id == product_id)
     result = await db.execute(query)
     return result.scalar_one_or_none()
@@ -98,8 +100,21 @@ async def validate_inventory_service(db: AsyncSession, validation_items: List[di
     for item in validation_items:
         pid = item['product_id']
         req_qty = int(item['requested_quantity'])
-        if req_qty <= 0:
+        if req_qty <= 0 or req_qty > 10_000:
             all_valid = False
+        if not isinstance(pid, int) or isinstance(pid, bool) or pid < 1 or pid > 2_147_483_647:
+            results.append({
+                "product_id": pid,
+                "name": "Unknown Product",
+                "price": 0,
+                "original_price": 0,
+                "promo_price": None,
+                "requested_quantity": req_qty,
+                "available_stock": 0,
+                "is_available": False
+            })
+            all_valid = False
+            continue
         query = select(models.Product).where(models.Product.id == pid)
         result = await db.execute(query)
         product = result.scalar_one_or_none()
@@ -109,6 +124,8 @@ async def validate_inventory_service(db: AsyncSession, validation_items: List[di
                 "product_id": pid,
                 "name": "Unknown Product",
                 "price": 0,
+                "original_price": 0,
+                "promo_price": None,
                 "requested_quantity": req_qty,
                 "available_stock": 0,
                 "is_available": False
@@ -117,20 +134,19 @@ async def validate_inventory_service(db: AsyncSession, validation_items: List[di
             continue
             
         total_req_for_pid = totals_by_pid.get(product.id, req_qty)
-        is_available = req_qty > 0 and product.stock >= total_req_for_pid
+        is_available = 0 < req_qty <= 10_000 and product.stock >= total_req_for_pid
         if not is_available:
             all_valid = False
             
         promo_val = getattr(product, "promo_price", None)
-        active_price = (
-            promo_val
-            if promo_val is not None and 0 < promo_val < product.price
-            else product.price
-        )
+        has_valid_promo = promo_val is not None and 0 < promo_val < product.price
+        active_price = promo_val if has_valid_promo else product.price
         results.append({
             "product_id": product.id,
             "name": product.name,
             "price": active_price,
+            "original_price": product.price,
+            "promo_price": promo_val if has_valid_promo else None,
             "requested_quantity": req_qty,
             "available_stock": product.stock,
             "is_available": is_available

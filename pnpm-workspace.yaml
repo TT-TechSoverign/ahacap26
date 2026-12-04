@@ -3,6 +3,7 @@ packages:
 
 overrides:
   next@<14.2.35: ">=14.2.35"
+  cross-spawn@<7.0.6: "^7.0.6"
   micromatch@<4.0.8: ">=4.0.8"
   braces@<3.0.3: ">=3.0.3"
   ajv@<6.14.0: "^6.15.0"

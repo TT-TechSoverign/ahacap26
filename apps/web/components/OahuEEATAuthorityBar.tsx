@@ -81,7 +81,7 @@ export function OahuEEATAuthorityBar({ topicTitle = 'Oahu Window AC & Cleaning T
         >
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(eeatJsonLd) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(eeatJsonLd).replace(/</g, '\\u003c') }}
             />
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-white/10">
                 <div className="space-y-2">

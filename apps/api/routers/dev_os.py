@@ -2721,7 +2721,7 @@ async def run_agent_comfyui_bridge() -> Dict[str, Any]:
     vram_total = 24564
     try:
         cmd = ["nvidia-smi", "--query-gpu=name,memory.total,memory.free", "--format=csv,noheader,nounits"]
-        res = subprocess.run(cmd, capture_output=True, text=True, check=True)
+        res = await asyncio.to_thread(subprocess.run, cmd, capture_output=True, text=True, check=True, timeout=4)
         lines = res.stdout.strip().split("\n")
         if lines and len(lines) > 0:
             parts = [p.strip() for p in lines[0].split(",")]
@@ -3724,19 +3724,22 @@ async def update_admin_user_credentials(payload: AdminUserPasswordUpdateRequest,
     if not email:
         raise HTTPException(status_code=400, detail="Invalid email address")
 
-    from passlib.context import CryptContext
-    pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-    hashed_pwd = pwd_context.hash(payload.password)
+    def _hash_admin_pwd(raw_pwd: str) -> str:
+        try:
+            import bcrypt
+            return bcrypt.hashpw(raw_pwd.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+        except ImportError:
+            salt = os.urandom(16)
+            dk = hashlib.scrypt(raw_pwd.encode("utf-8"), salt=salt, n=16384, r=8, p=1)
+            return f"scrypt${salt.hex()}${dk.hex()}"
+
+    hashed_pwd = await asyncio.to_thread(_hash_admin_pwd, payload.password)
     
     role = payload.role or ("developer" if "irasmussen" in email else "client_owner")
     name = payload.name or ("Tai Rasmussen" if "irasmussen" in email else "Brian (CEO)")
     
     from sqlalchemy import text
     import uuid
-    await db.execute(text("ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS password_hash VARCHAR;"))
-    await db.execute(text("ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS hashed_password VARCHAR;"))
-    await db.execute(text("ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS role VARCHAR DEFAULT 'superadmin';"))
-    await db.execute(text("ALTER TABLE admin_users ADD COLUMN IF NOT EXISTS name VARCHAR DEFAULT '';"))
 
     id_type_res = await db.execute(text(
         "SELECT data_type FROM information_schema.columns WHERE table_name = 'admin_users' AND column_name = 'id'"

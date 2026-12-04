@@ -168,11 +168,11 @@ async def verify_connection():
     try:
         logger.info(f"🔌 Testing SMTP Connection to {SMTP_SERVER}:{SMTP_PORT}...")
         if SMTP_PORT == 587:
-            async with aiosmtplib.SMTP(hostname=SMTP_SERVER, port=SMTP_PORT, start_tls=True) as smtp:
+            async with aiosmtplib.SMTP(hostname=SMTP_SERVER, port=SMTP_PORT, start_tls=True, timeout=15) as smtp:
                 await smtp.login(SMTP_USER, SMTP_PASSWORD)
                 logger.info("✅ SMTP Connection Verified (STARTTLS).")
         else:
-            async with aiosmtplib.SMTP(hostname=SMTP_SERVER, port=SMTP_PORT, use_tls=True) as smtp:
+            async with aiosmtplib.SMTP(hostname=SMTP_SERVER, port=SMTP_PORT, use_tls=True, timeout=15) as smtp:
                 await smtp.login(SMTP_USER, SMTP_PASSWORD)
                 logger.info("✅ SMTP Connection Verified (SSL).")
     except Exception as e:
@@ -203,6 +203,8 @@ async def mark_inquiry_as_sent(lead_id):
     if not lead_id:
         return
     lead_key = str(lead_id)
+    if len(_DISPATCHED_INQUIRY_LEAD_IDS) >= 2048:
+        _DISPATCHED_INQUIRY_LEAD_IDS.clear()
     _DISPATCHED_INQUIRY_LEAD_IDS.add(lead_key)
     try:
         from cache import redis_client

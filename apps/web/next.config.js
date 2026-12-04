@@ -34,7 +34,7 @@ const nextConfig = {
     skipTrailingSlashRedirect: true,
     poweredByHeader: false,
     images: {
-        dangerouslyAllowSVG: true,
+        dangerouslyAllowSVG: false,
         contentDispositionType: 'attachment',
         contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
         formats: ['image/webp'],

@@ -270,7 +270,7 @@ export default function OahuWindowAcWarehousePage() {
         <main className="min-h-screen bg-slate-950 text-slate-100 selection:bg-emerald-500/30 pt-[96px] md:pt-[180px]">
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\u003c') }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
             />
 
             {/* Top Breadcrumb Header */}

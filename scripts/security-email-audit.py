@@ -129,8 +129,12 @@ def main() -> int:
             if os.path.getsize(full) > 10 * 1024 * 1024:
                 violations.append(f"[OVERSIZED_TEXT_BLOB] Non-binary file >10MB should not sit in repo: {rel}")
                 continue
-            with open(full, "r", encoding="utf-8", errors="ignore") as f:
-                content = f.read()
+            with open(full, "rb") as fb:
+                raw_bytes = fb.read()
+            if raw_bytes.startswith((b"\xff\xfe", b"\xfe\xff")):
+                content = raw_bytes.decode("utf-16", errors="ignore")
+            else:
+                content = raw_bytes.decode("utf-8", errors="ignore")
         except OSError:
             continue
 

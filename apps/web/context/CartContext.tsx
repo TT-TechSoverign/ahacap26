@@ -207,6 +207,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     };
 
     const cartTotal = items.reduce((total, item) => {
+        if (item.stock !== undefined && item.stock <= 0) return total;
         const activePrice = (isCampaignActive() && item.promo_price !== undefined && item.promo_price !== null && item.promo_price > 0) ? item.promo_price : item.price;
         return total + (activePrice * item.quantity);
     }, 0);
@@ -233,13 +234,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                     const validation = data.results.find((r: any) => r.product_id === item.id);
                     if (validation) {
                         const availStock = typeof validation.available_stock === 'number' ? validation.available_stock : item.stock;
+                        const basePrice = typeof validation.original_price === 'number' && validation.original_price > 0
+                            ? validation.original_price
+                            : validation.price;
+                        const activePromo = campaignActive && typeof validation.promo_price === 'number' && validation.promo_price > 0 && validation.promo_price < basePrice
+                            ? validation.promo_price
+                            : null;
                         return { 
                             ...item, 
                             name: validation.name || item.name,
                             stock: availStock,
-                            price: validation.price, // Canonical price from backend
-                            promo_price: campaignActive ? item.promo_price : null,
-                            discount_percent: campaignActive ? item.discount_percent : null,
+                            price: basePrice,
+                            promo_price: activePromo,
+                            discount_percent: activePromo ? item.discount_percent : null,
                             quantity: availStock > 0 ? Math.min(item.quantity, availStock) : item.quantity,
                         };
                     }

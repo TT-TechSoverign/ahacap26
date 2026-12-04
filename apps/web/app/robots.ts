@@ -41,13 +41,10 @@ export default function robots(): MetadataRoute.Robots {
         '/api/checkout',
         '/api/revalidate',
         '/api/indexnow',
-        '/api/puck',
         '/create-checkout-session',
         '/checkout',
         '/checkout/',
         '/checkout/*',
-        '/puck',
-        '/puck/',
         '/*?*_rsc=*',
     ];
 

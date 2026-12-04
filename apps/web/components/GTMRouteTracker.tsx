@@ -9,6 +9,9 @@ function RouteTrackerContent() {
     const searchParams = useSearchParams();
 
     useEffect(() => {
+        if (pathname?.startsWith('/admin') || pathname?.startsWith('/dev-os')) {
+            return;
+        }
         try {
             const aiAttribution = detectAndPersistAiSearchSource();
             if (aiAttribution?.isNewSessionAttribution) {
@@ -20,7 +23,11 @@ function RouteTrackerContent() {
             }
 
             if (typeof window !== 'undefined' && Array.isArray((window as any).dataLayer)) {
-                const search = searchParams?.toString();
+                const safeSearchParams = new URLSearchParams(searchParams?.toString() || '');
+                for (const piiKey of ['notes', 'email', 'phone', 'name', 'full_name', 'address']) {
+                    safeSearchParams.delete(piiKey);
+                }
+                const search = safeSearchParams.toString();
                 const pagePath = pathname + (search ? `?${search}` : '');
 
                 (window as any).dataLayer.push({
@@ -49,6 +56,9 @@ function RouteTrackerContent() {
 
         const handleDocumentClick = (e: MouseEvent) => {
             try {
+                if (window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/dev-os')) {
+                    return;
+                }
                 const target = e.target as HTMLElement | null;
                 const anchor = target?.closest?.('a[href^="tel:"]') as HTMLAnchorElement | null;
                 if (!anchor) return;

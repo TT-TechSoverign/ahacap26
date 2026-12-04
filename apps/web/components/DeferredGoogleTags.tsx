@@ -30,6 +30,10 @@ function injectScript(src: string) {
 export function DeferredGoogleTags({ gtmId, gaIds }: DeferredGoogleTagsProps) {
     useEffect(() => {
         if (typeof window === 'undefined' || tagsInjected) return;
+        // Never inject third-party GTM/GA4 scripts inside administrative routes
+        if (window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/dev-os')) {
+            return;
+        }
 
         const loadAllTags = () => {
             if (tagsInjected) return;

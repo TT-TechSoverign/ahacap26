@@ -162,15 +162,15 @@ export default function ReviewsPage() {
             {/* Structured Schema */}
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(hvacBusinessSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(hvacBusinessSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(reviewsFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(reviewsFaqSchema).replace(/</g, '\\u003c') }}
             />
 
             <main className="pt-[96px] md:pt-[180px] pb-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">

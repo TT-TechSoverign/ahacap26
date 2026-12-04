@@ -235,7 +235,16 @@ let lastClickToCallTs = 0;
 function sanitizeAnalyticsParams(params: FunnelEventParams): FunnelEventParams {
     const clean: FunnelEventParams = {};
     for (const [k, v] of Object.entries(params)) {
-        if (!GA_PII_KEYS.has(k.toLowerCase()) && v !== undefined) {
+        const keyLower = k.toLowerCase();
+        if (keyLower === 'phone_number') {
+            // Allow only the public business hotline in analytics; strip any private customer phone numbers
+            const digits = String(v ?? '').replace(/\D/g, '');
+            if (digits === '8084881111' || digits === '18084881111') {
+                clean[k] = '808-488-1111';
+            }
+            continue;
+        }
+        if (!GA_PII_KEYS.has(keyLower) && v !== undefined) {
             clean[k] = v;
         }
     }
@@ -298,7 +307,7 @@ export function trackFunnelEvent(eventName: string, params: FunnelEventParams = 
         }
 
         if (process.env.NODE_ENV === 'development') {
-            console.log(`[Telemetry] ${eventName}`, params);
+            console.log(`[Telemetry] ${eventName}`, safeParams);
         }
     } catch (err) {
         // Silently prevent any analytics failure from blocking user experience

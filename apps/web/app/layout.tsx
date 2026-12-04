@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next';
-import TickerWrapper from '../components/TickerWrapper';
 import { CartProvider } from '../context/CartContext';
 import { ContentProvider } from '../lib/context/ContentContext';
 import Footer from '../components/Footer';
@@ -125,7 +124,6 @@ export default function RootLayout({
                         style={{ display: 'none', visibility: 'hidden' }}
                     />
                 </noscript>
-                {/* <TickerWrapper /> */}
                 <ContentProvider>
                     <CartProvider>
                         <MobileStickyHeader />

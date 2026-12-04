@@ -8,9 +8,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from cache import _LOCAL_RATE_WINDOWS, check_rate_limit, is_rate_limited
 from domain.catalog import validate_inventory_service
+from routers import content as content_router
 from routers.dev_os import MASTER_BRAIN_STATE, router as dev_os_router
-from routers.snippets import SnippetPayload, create_snippet
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 API_ROOT = os.path.join(REPO_ROOT, "apps", "api")
@@ -20,26 +21,33 @@ DEV_OS_APP = os.path.join(REPO_ROOT, "apps", "dev-os", "app")
 CRM_ROOT = os.path.join(REPO_ROOT, "ahac-crm")
 
 
-def test_snippets_post_upserts_existing_snippet_name():
-    existing_obj = SimpleNamespace(id=7, name="hero_banner", data='{"title":"Old"}')
+def test_puck_and_khon2_purged_and_rate_limiter_fail_closed_memory_guard():
+    assert not os.path.exists(os.path.join(WEB_APP, "puck"))
+    assert not os.path.exists(os.path.join(WEB_APP, "api", "puck"))
+    assert not os.path.exists(os.path.join(WEB_ROOT, "puck.config.tsx"))
+    assert not os.path.exists(os.path.join(WEB_ROOT, "components", "puck"))
+    assert not os.path.exists(os.path.join(API_ROOT, "routers", "snippets.py"))
 
-    scalars_mock = MagicMock()
-    scalars_mock.first.return_value = existing_obj
-    exec_result = MagicMock()
-    exec_result.scalars.return_value = scalars_mock
+    content_methods = {
+        m for r in content_router.router.routes for m in getattr(r, "methods", set())
+    }
+    assert content_methods <= {"GET", "HEAD", "OPTIONS"}
 
-    db = MagicMock()
-    db.execute = AsyncMock(return_value=exec_result)
-    db.commit = AsyncMock()
-    db.add = MagicMock()
+    # Verify zero broken single-backslash \u003c JSON-LD escapes remain in apps/web
+    for root, dirs, files in os.walk(WEB_ROOT):
+        dirs[:] = [d for d in dirs if d not in ("node_modules", ".next")]
+        for fn in files:
+            if fn.endswith(".tsx"):
+                txt = Path(os.path.join(root, fn)).read_text(encoding="utf-8")
+                assert ".replace(/</g, '\\u003c')" not in txt
+                assert '.replace(/</g, "\\u003c")' not in txt
 
-    payload = SnippetPayload(name="hero_banner", data={"title": "Updated Waipahu"})
-    resp = asyncio.run(create_snippet(payload=payload, db=db))
-
-    assert resp == {"status": "updated", "id": 7}
-    assert json.loads(existing_obj.data) == {"title": "Updated Waipahu"}
-    db.add.assert_not_called()
-    db.commit.assert_awaited_once()
+    # Verify local fallback rate limiter enforces ceiling even when redis_client is None
+    _LOCAL_RATE_WINDOWS.clear()
+    for _ in range(3):
+        assert asyncio.run(check_rate_limit("198.51.100.77", "unit_test_guard", limit=3, period=60)) is True
+    assert asyncio.run(is_rate_limited("198.51.100.77", "unit_test_guard", limit=3, period=60)) is True
+    assert asyncio.run(check_rate_limit("198.51.100.77", "unit_test_guard", limit=3, period=60)) is False
 
 
 def test_validate_inventory_service_honors_active_promo_price():

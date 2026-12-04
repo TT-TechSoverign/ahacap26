@@ -95,14 +95,45 @@ async def invalidate_cache(key_pattern: str):
     except Exception as e:
         print(f"Cache Invalidation Error: {e}")
 
+import time
+
+_LOCAL_RATE_WINDOWS: dict[str, tuple[int, float]] = {}
+
+def _check_local_rate_limit(key: str, limit: int, period: int, increment: bool = True) -> bool:
+    now = time.monotonic()
+    if len(_LOCAL_RATE_WINDOWS) > 4096:
+        expired = [k for k, (_, exp) in _LOCAL_RATE_WINDOWS.items() if exp <= now]
+        for k in expired:
+            _LOCAL_RATE_WINDOWS.pop(k, None)
+    count, exp = _LOCAL_RATE_WINDOWS.get(key, (0, 0.0))
+    if exp <= now:
+        count, exp = 0, now + period
+    if not increment:
+        return count < limit
+    count += 1
+    _LOCAL_RATE_WINDOWS[key] = (count, exp)
+    return count <= limit
+
+async def is_rate_limited(ip: str, key_prefix: str, limit: int, period: int) -> bool:
+    """Checks whether a key has already reached its rate-limit ceiling without incrementing."""
+    global redis_client
+    key = f"rate_limit:{key_prefix}:{ip}"
+    if not redis_client:
+        return not _check_local_rate_limit(key, limit, period, increment=False)
+    try:
+        raw = await redis_client.get(key)
+        return int(raw or 0) >= limit
+    except Exception:
+        return not _check_local_rate_limit(key, limit, period, increment=False)
+
 async def check_rate_limit(ip: str, key_prefix: str, limit: int, period: int) -> bool:
     """
-    Atomic IP-based rate limiter using Redis INCR + EXPIRE with TTL self-healing.
+    Atomic IP-based rate limiter using Redis INCR + EXPIRE with in-memory fallback.
     """
     global redis_client
-    if not redis_client:
-        return True
     key = f"rate_limit:{key_prefix}:{ip}"
+    if not redis_client:
+        return _check_local_rate_limit(key, limit, period, increment=True)
     try:
         current = await redis_client.incr(key)
         if current == 1:
@@ -114,4 +145,4 @@ async def check_rate_limit(ip: str, key_prefix: str, limit: int, period: int) ->
         return int(current) <= limit
     except Exception as e:
         print(f"Rate Limiter Error: {type(e).__name__}")
-        return True
+        return _check_local_rate_limit(key, limit, period, increment=True)

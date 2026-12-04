@@ -70,6 +70,10 @@ async def fix_schema():
 
         # 1. Orders Table
         await add_column("orders", "items_json", "TEXT")
+        await add_column("admin_users", "password_hash", "VARCHAR")
+        await add_column("admin_users", "hashed_password", "VARCHAR")
+        await add_column("admin_users", "role", "VARCHAR DEFAULT 'superadmin'")
+        await add_column("admin_users", "name", "VARCHAR DEFAULT ''")
         await add_column("orders", "customer_email", "VARCHAR")
         await add_column("orders", "customer_name", "VARCHAR")
         await add_column("orders", "customer_phone", "VARCHAR")
