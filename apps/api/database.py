@@ -9,7 +9,20 @@ if not DATABASE_URL:
     raise ValueError("DATABASE_URL environment variable is not set.")
 
 SQL_ECHO = os.environ.get("SQL_ECHO", "false").strip().lower() == "true"
-engine = create_async_engine(DATABASE_URL, echo=SQL_ECHO)
+_IS_SQLITE = DATABASE_URL.startswith("sqlite")
+engine = (
+    create_async_engine(DATABASE_URL, echo=SQL_ECHO)
+    if _IS_SQLITE
+    else create_async_engine(
+        DATABASE_URL,
+        echo=SQL_ECHO,
+        pool_size=5,
+        max_overflow=5,
+        pool_pre_ping=True,
+        pool_recycle=1800,
+        pool_timeout=15,
+    )
+)
 
 AsyncSessionLocal = sessionmaker(
     bind=engine,

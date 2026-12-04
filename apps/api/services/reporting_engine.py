@@ -577,6 +577,10 @@ While our rankings are great, we have some huge opportunities to get even more c
             return False
 
         doc = docx.Document()
+        doc.core_properties.author = "Itai Rasmussen — Affordable Home A/C"
+        doc.core_properties.title = f"Affordable Home A/C — {month_name} {year_str} Website & Sales Performance Summary"
+        doc.core_properties.subject = f"{month_name} {year_str} Monthly Performance Report"
+        markdown_content = html.unescape(markdown_content)
 
         # Page margins (1 inch)
         for section in doc.sections:
@@ -719,6 +723,101 @@ While our rankings are great, we have some huge opportunities to get even more c
         doc.save(output_docx_path)
         return True
 
+    def generate_pdf(self, markdown_content: str, output_pdf_path: str, month_name: str, year_str: str) -> bool:
+        """Compiles the monthly report into an EOP-safe publication PDF via ReportLab."""
+        import re
+        try:
+            from reportlab.lib import colors
+            from reportlab.lib.pagesizes import letter
+            from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+            from reportlab.lib.units import inch
+            from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+        except ImportError:
+            return False
+
+        clean_md = html.unescape(markdown_content)
+        os.makedirs(os.path.dirname(output_pdf_path), exist_ok=True)
+
+        doc = SimpleDocTemplate(
+            output_pdf_path,
+            pagesize=letter,
+            leftMargin=0.75 * inch,
+            rightMargin=0.75 * inch,
+            topMargin=0.75 * inch,
+            bottomMargin=0.75 * inch,
+            title=f"Affordable Home A/C - {month_name} {year_str} Performance Summary",
+            author="Itai Rasmussen",
+        )
+        styles = getSampleStyleSheet()
+        h1_style = ParagraphStyle("RepH1", parent=styles["Heading1"], fontSize=18, textColor=colors.HexColor("#1d4ed8"), spaceAfter=6)
+        h2_style = ParagraphStyle("RepH2", parent=styles["Heading2"], fontSize=13, textColor=colors.HexColor("#2563eb"), spaceBefore=14, spaceAfter=6)
+        body_style = ParagraphStyle("RepBody", parent=styles["BodyText"], fontSize=9.5, leading=13.5, textColor=colors.HexColor("#1e293b"), spaceAfter=5)
+        bullet_style = ParagraphStyle("RepBullet", parent=body_style, leftIndent=14, spaceAfter=5)
+        cell_style = ParagraphStyle("RepCell", parent=body_style, fontSize=8.5, leading=11.5, spaceAfter=0)
+        cell_hdr_style = ParagraphStyle("RepCellHdr", parent=cell_style, fontName="Helvetica-Bold", textColor=colors.HexColor("#0f172a"))
+
+        def _fmt_inline(text_line: str) -> str:
+            # Strip decorative leading emojis that Helvetica lacks glyphs for, escape XML, then convert **bold** and `code`
+            stripped = re.sub(r"[^\x09\x0A\x0D\x20-\x7E\u00A0-\u024F\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2605]", "", text_line).strip()
+            esc = html.escape(stripped, quote=False)
+            esc = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", esc)
+            esc = re.sub(r"`([^`]+)`", r"<font name='Courier'>\1</font>", esc)
+            return esc
+
+        story = []
+        table_rows = []
+
+        def _flush_table():
+            nonlocal table_rows
+            if not table_rows:
+                return
+            num_cols = max(len(r) for r in table_rows)
+            avail_w = 7.0 * inch
+            col_widths = [avail_w / num_cols] * num_cols
+            if num_cols == 3:
+                col_widths = [1.85 * inch, 1.45 * inch, 3.70 * inch]
+            formatted_grid = []
+            for r_i, r_vals in enumerate(table_rows):
+                padded = (r_vals + [""] * num_cols)[:num_cols]
+                st = cell_hdr_style if r_i == 0 else cell_style
+                formatted_grid.append([Paragraph(_fmt_inline(c), st) for c in padded])
+            tbl = Table(formatted_grid, colWidths=col_widths, repeatRows=1)
+            tbl.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e2e8f0")),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#f8fafc")]),
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#cbd5e1")),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ("LEFTPADDING", (0, 0), (-1, -1), 7),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+            ]))
+            story.append(tbl)
+            story.append(Spacer(1, 10))
+            table_rows = []
+
+        for raw_line in clean_md.split("\n"):
+            line = raw_line.strip()
+            if line.startswith("|") and line.endswith("|"):
+                if "---" in line:
+                    continue
+                table_rows.append([c.strip() for c in line.split("|")[1:-1]])
+                continue
+            _flush_table()
+            if not line:
+                continue
+            if line.startswith("# "):
+                story.append(Paragraph(_fmt_inline(line[2:]), h1_style))
+            elif line.startswith("## "):
+                story.append(Paragraph(_fmt_inline(line[3:]), h2_style))
+            elif line.startswith(("* ", "- ")):
+                story.append(Paragraph(f"&bull; {_fmt_inline(line[2:])}", bullet_style))
+            else:
+                story.append(Paragraph(_fmt_inline(line), body_style))
+        _flush_table()
+        doc.build(story)
+        return True
+
     def run_full_pipeline(self, source_dir_or_zip: str, month_name: str, year_str: str, output_dir: Optional[str] = None) -> Dict[str, Any]:
         """Runs the entire ingestion, narrative, HTML, and Word doc pipeline."""
         cleanup_temp = False
@@ -743,10 +842,12 @@ While our rankings are great, we have some huge opportunities to get even more c
             md_filename = f"CEO-SEO-Report-{month_name}-{year_str}.md"
             html_filename = f"CEO-SEO-Report-{month_name}-{year_str}.html"
             docx_filename = f"CEO-SEO-Report-{month_name}-{year_str}.docx"
+            pdf_filename = f"CEO-SEO-Report-{month_name}-{year_str}.pdf"
 
             md_path = os.path.join(output_dir, md_filename)
             html_path = os.path.join(output_dir, html_filename)
             docx_path = os.path.join(output_dir, docx_filename)
+            pdf_path = os.path.join(output_dir, pdf_filename)
 
             with open(md_path, "w", encoding="utf-8") as f:
                 f.write(narrative_md)
@@ -755,6 +856,7 @@ While our rankings are great, we have some huge opportunities to get even more c
                 f.write(html_content)
 
             docx_ok = self.generate_docx(narrative_md, docx_path, month_name, year_str)
+            pdf_ok = self.generate_pdf(narrative_md, pdf_path, month_name, year_str)
 
             return {
                 "success": True,
@@ -764,7 +866,8 @@ While our rankings are great, we have some huge opportunities to get even more c
                 "files": {
                     "md": md_path,
                     "html": html_path,
-                    "docx": docx_path if docx_ok else None
+                    "docx": docx_path if docx_ok else None,
+                    "pdf": pdf_path if pdf_ok else None,
                 },
                 "metrics": {
                     "clicks": metrics["total_clicks"],

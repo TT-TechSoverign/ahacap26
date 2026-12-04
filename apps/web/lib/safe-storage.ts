@@ -6,25 +6,34 @@
  */
 
 const memoryStore = new Map<string, string>();
+const storageAvailabilityCache: Partial<Record<'localStorage' | 'sessionStorage', boolean>> = {};
 
 function isStorageAvailable(type: 'localStorage' | 'sessionStorage'): boolean {
     if (typeof window === 'undefined') return false;
+    if (storageAvailabilityCache[type] !== undefined) {
+        return storageAvailabilityCache[type]!;
+    }
     try {
         const storage = window[type];
-        if (!storage) return false;
+        if (!storage) {
+            storageAvailabilityCache[type] = false;
+            return false;
+        }
         const testKey = '__storage_test__';
         storage.setItem(testKey, testKey);
         storage.removeItem(testKey);
+        storageAvailabilityCache[type] = true;
         return true;
     } catch (e) {
+        storageAvailabilityCache[type] = false;
         return false;
     }
 }
 
 export const safeStorage = {
     getItem: (key: string, type: 'local' | 'session' = 'local'): string | null => {
+        if (typeof window === 'undefined') return null;
         try {
-            if (typeof window === 'undefined') return null;
             const storageKey = type === 'local' ? 'localStorage' : 'sessionStorage';
             if (isStorageAvailable(storageKey)) {
                 return window[storageKey].getItem(key);
@@ -36,11 +45,9 @@ export const safeStorage = {
     },
 
     setItem: (key: string, value: string, type: 'local' | 'session' = 'local'): boolean => {
+        if (typeof window === 'undefined') return false;
         try {
-            // Always update memory fallback
             memoryStore.set(`${type}:${key}`, value);
-
-            if (typeof window === 'undefined') return false;
             const storageKey = type === 'local' ? 'localStorage' : 'sessionStorage';
             if (isStorageAvailable(storageKey)) {
                 window[storageKey].setItem(key, value);
@@ -54,10 +61,9 @@ export const safeStorage = {
     },
 
     removeItem: (key: string, type: 'local' | 'session' = 'local'): boolean => {
+        if (typeof window === 'undefined') return false;
         try {
             memoryStore.delete(`${type}:${key}`);
-
-            if (typeof window === 'undefined') return false;
             const storageKey = type === 'local' ? 'localStorage' : 'sessionStorage';
             if (isStorageAvailable(storageKey)) {
                 window[storageKey].removeItem(key);

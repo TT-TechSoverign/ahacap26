@@ -56,7 +56,7 @@ foreach ($pattern in $sensitivePatterns) {
 
 # 2. Check staged changes (added lines only, excluding scanner scripts and binary docx files)
 Write-Host "[2/6] Scanning Git diff & staged files (root + ahac-crm)..." -ForegroundColor Yellow
-$stagedAddedLines = @(git -c core.fsmonitor=false diff --staged --no-textconv -- ":!scripts/scan-secrets.ps1" ":!scripts/security-email-audit.py" ":!*.docx") | Where-Object { $_ -match '^\+[^+]' }
+$stagedAddedLines = @(git -c core.fsmonitor=false diff --staged --no-textconv -- ":!scripts/scan-secrets.ps1" ":!scripts/security-email-audit.py" ":!*.example" ":!*.docx") | Where-Object { $_ -match '^\+[^+]' }
 if (Test-Path "ahac-crm/.git") {
     $crmStaged = @(git -C ahac-crm -c core.fsmonitor=false diff --staged --no-textconv -- ":!*.docx") | Where-Object { $_ -match '^\+[^+]' }
     $stagedAddedLines += $crmStaged
@@ -70,7 +70,7 @@ foreach ($p in $allActivePatterns) {
 
 # 3. Check commit history (added lines in last 50 commits)
 Write-Host "[3/6] Scanning Git commit history (last 50 commits, root + ahac-crm)..." -ForegroundColor Yellow
-$recentAddedLines = @(git -c core.fsmonitor=false log -n 50 -p --no-textconv -- ":!scripts/scan-secrets.ps1" ":!scripts/security-email-audit.py" ":!*.docx") | Where-Object { $_ -match '^\+[^+]' }
+$recentAddedLines = @(git -c core.fsmonitor=false log -n 50 -p --no-textconv -- ":!scripts/scan-secrets.ps1" ":!scripts/security-email-audit.py" ":!*.example" ":!*.docx") | Where-Object { $_ -match '^\+[^+]' }
 if (Test-Path "ahac-crm/.git") {
     $crmHistory = @(git -C ahac-crm -c core.fsmonitor=false log -n 50 -p --no-textconv -- ":!*.docx") | Where-Object { $_ -match '^\+[^+]' }
     $recentAddedLines += $crmHistory

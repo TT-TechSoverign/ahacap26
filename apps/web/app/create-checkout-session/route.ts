@@ -14,8 +14,8 @@ const ALLOWED_CHECKOUT_ORIGINS = new Set([
     'http://localhost:3001',
 ]);
 
-const CHECKOUT_RATE_WINDOW_MS = 5 * 60 * 1000;
-const CHECKOUT_RATE_LIMIT = 20;
+const CHECKOUT_RATE_WINDOW_MS = 10 * 60 * 1000;
+const CHECKOUT_RATE_LIMIT = 8;
 const checkoutRateBuckets = new Map<string, { count: number; resetAt: number }>();
 
 function checkCheckoutRateLimit(req: Request): boolean {
@@ -65,6 +65,13 @@ function sanitizeMetaField(val: unknown, maxLen = 120): string | undefined {
 
 export async function POST(req: Request) {
     try {
+        const reqOrigin = (req.headers.get('origin') || '').trim().replace(/\/+$/, '');
+        if (reqOrigin && !ALLOWED_CHECKOUT_ORIGINS.has(reqOrigin)) {
+            return NextResponse.json(
+                { error: 'Cross-origin checkout request rejected.' },
+                { status: 403 }
+            );
+        }
         if (!checkCheckoutRateLimit(req)) {
             return NextResponse.json(
                 { error: 'Too many checkout attempts. Please wait a few minutes or call (808) 488-1111.' },

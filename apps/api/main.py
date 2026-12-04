@@ -40,7 +40,7 @@ from services import email as email_service
 from cache import init_redis, close_redis, check_rate_limit
 from dependencies import is_deployed_env
 from middleware import LogSanitizerMiddleware, ChaosMiddleware, HeaderMiddleware
-from routers import catalog, payments
+from routers import catalog
 
 # --- LIFESPAN ---
 @asynccontextmanager
@@ -127,7 +127,6 @@ app.add_middleware(HeaderMiddleware)
 
 # --- ROUTERS ---
 app.include_router(catalog.router, prefix="/api/v1/products", tags=["Catalog"])
-app.include_router(payments.router, prefix="/api/v1/payments", tags=["Payments"])
 from routers import content
 app.include_router(content.router, prefix="/api/v1/content", tags=["Content"])
 

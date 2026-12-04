@@ -84,6 +84,8 @@ async def create_lead(
 
         # 0. Rapid Submission Deduplication Guard (60s window across all Uvicorn workers via Redis + local fallback)
         clean_phone = re.sub(r'\D', '', lead_data.phone or "")
+        if len(clean_phone) < 7:
+            raise HTTPException(status_code=400, detail="Please enter a valid 7- to 10-digit phone number.")
         dedup_key = f"{clean_phone}:{svc.lower()}"
         redis_dedup_key = f"lead_dedup:{dedup_key}"
         now_ts = time.time()

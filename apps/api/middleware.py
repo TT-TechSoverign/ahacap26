@@ -15,6 +15,10 @@ SENSITIVE_PATTERNS = [
     (r'(email=)([^&]+)', r'\1[REDACTED]'),
     (r'(password=)([^&]+)', r'\1[REDACTED]'),
     (r'(token=)([^&]+)', r'\1[REDACTED]'),
+    (r'(secret=)([^&]+)', r'\1[REDACTED]'),
+    (r'(key=)([^&]+)', r'\1[REDACTED]'),
+    (r'(pin=)([^&]+)', r'\1[REDACTED]'),
+    (r'(code=)([^&]+)', r'\1[REDACTED]'),
     (r'(phone=)([^&]+)', r'\1[REDACTED]'),
     (r'(card_number=)([^&]+)', r'\1[REDACTED]'),
     (r'(cvc=)([^&]+)', r'\1[REDACTED]'),
@@ -22,17 +26,14 @@ SENSITIVE_PATTERNS = [
 
 class LogSanitizerMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
-        # 1. Log Request (Sanitized)
-        raw_query = request.url.query
+        # 1. Log Request (Sanitized & CRLF-stripped)
+        raw_query = re.sub(r'[\r\n\x00]+', '', request.url.query or '')
         sanitized_query = raw_query
         for pattern, replacement in SENSITIVE_PATTERNS:
             sanitized_query = re.sub(pattern, replacement, sanitized_query, flags=re.IGNORECASE)
 
-        # Note: We don't read body here to avoid consuming stream.
-        # For full body sanitization, we'd need a more complex wrapper.
-        # This covers URL params which are often leaked.
-
-        logger.info(f"{request.method} {request.url.path}?{sanitized_query}")
+        safe_path = re.sub(r'[\r\n\x00]+', '', request.url.path or '')
+        logger.info(f"{request.method} {safe_path}?{sanitized_query}")
 
         try:
             response = await call_next(request)
@@ -47,8 +48,8 @@ class ChaosMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
         if request.url.path == "/api/webhooks/stripe":
             return await call_next(request)
-            
-        if os.getenv("CHAOS_MODE", "false").lower() == "true":
+        from dependencies import is_deployed_env
+        if not is_deployed_env() and os.getenv("CHAOS_MODE", "false").lower() == "true":
             # 10% chance of 500 Error
             if random.random() < 0.1:
                 return Response("Chaos Monkey Strike!", status_code=500)

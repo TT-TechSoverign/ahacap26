@@ -587,8 +587,15 @@ export function DispatchWizard() {
                     </div>
 
                     {errorMessage && (
-                        <div className="text-red-500 text-xs font-bold text-center bg-red-500/10 p-3 rounded-lg border border-red-500/20">
-                            {errorMessage}
+                        <div role="alert" className="text-red-400 text-xs font-bold text-center bg-red-500/10 p-3.5 rounded-lg border border-red-500/25 space-y-1">
+                            <div>{errorMessage}</div>
+                            <div>
+                                Call Waipahu Dispatch directly at{' '}
+                                <a href="tel:8084881111" className="underline text-white hover:text-cyan-300">
+                                    (808) 488-1111
+                                </a>{' '}
+                                for immediate scheduling.
+                            </div>
                         </div>
                     )}
 

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { cn, isCampaignActive } from '@/lib/utils';
 import { useCart } from '../context/CartContext';
@@ -38,24 +38,24 @@ export default function NavbarV2() {
     const { items, cartCount, openCart } = useCart();
     const { inStockAcCount, minPrice, maxPrice } = useLiveInventorySummary();
 
-    // --- Sticky-Free Navigation Logic ---
+    // --- Sticky-Free Navigation Logic (Ref-tracked to avoid 60Hz scroll re-renders) ---
     const [headerVisible, setHeaderVisible] = useState(true);
-    const [lastScrollY, setLastScrollY] = useState(0);
+    const lastScrollYRef = useRef(0);
 
     useEffect(() => {
         const handleScroll = () => {
             const latest = window.scrollY;
-            const direction = latest > lastScrollY ? "down" : "up";
-            if (latest > 50 && direction === "down" && headerVisible) {
-                setHeaderVisible(false);
-            } else if (direction === "up" && !headerVisible) {
-                setHeaderVisible(true);
+            const direction = latest > lastScrollYRef.current ? "down" : "up";
+            if (latest > 50 && direction === "down") {
+                setHeaderVisible(prev => (prev ? false : prev));
+            } else if (direction === "up") {
+                setHeaderVisible(prev => (!prev ? true : prev));
             }
-            setLastScrollY(latest);
+            lastScrollYRef.current = latest;
         };
         window.addEventListener('scroll', handleScroll, { passive: true });
         return () => window.removeEventListener('scroll', handleScroll);
-    }, [lastScrollY, headerVisible]);
+    }, []);
 
     if (pathname && pathname.startsWith('/checkout')) return null;
 

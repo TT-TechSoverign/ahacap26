@@ -41,14 +41,17 @@ Every 1st/2nd of the month, format the retainer invoice into these **exact 5 lin
      - `<Current Month> Ongoing Upkeep & Execution Goals:` (3 bullet points)
 - **Standard Retainer Totals**: Subtotal `$1,500.00` + Hawaii GET (`4.71%`: `$70.65`) = **`$1,570.65` Total** (plus any `Straight - On-Site` field hours at `$60.00/hr` if applicable).
 
-## 3. Matching Executive Gmail Template for Brian
-- **Subject**: `<Previous Month> <Year> SEO Report & Invoice #<InvoiceNo> (<Current Month> <Year> Retainer)`
-- **Body**:
+## 3. Matching Executive Gmail Template for Brian (Microsoft 365 EOP Anti-Junk Safe!)
+- **CRITICAL MICROSOFT 365 JUNK-FILTER RULE (`affordablehomeac-com03e.mail.protection.outlook.com`)**:
+  - **NEVER** put `"SEO Report"` and `"Invoice #"` together in the Subject line from `@gmail.com` (combines Exchange Online's #1 cold-agency SEO spam trigger with BEC invoice-fraud scoring!).
+  - **NEVER** attach `.html` files (`CEO-SEO-Report-*.html` triggers Microsoft Defender HTML-Smuggling quarantine). Attach **ONLY `.pdf`** (or clean `.docx` + Invoice `.pdf`).
+  - **Keep Email Body Short & Conversational**: Do NOT stack `"#1 Google"`, `"Click-Through Rate"`, `"Ad Spend"`, `"Stripe"`, and 10+ dollar amounts in the `@gmail.com` body — keep detailed dollar/CTR tables inside the attached PDF! Whenever possible, reply inside an existing email thread Brian previously replied to.
+- **Inbox-Safe Subject**: `Affordable Home A/C — <Previous Month> Summary & <Current Month> Retainer`
+- **Inbox-Safe Body**:
   - Greeting (`Hi Brian,`)
-  - Opening sentence stating the Invoice #, retainer amount (`$1,500.00` / `$1,570.65` with Hawaii GET), and attached Monthly SEO & Website Performance Report.
-  - 3 crisp, plain-English bullet points summarizing: (1) Window A/C store & catalog improvements, (2) Verified Google Search & shopper traffic growth at `$0` ad spend, and (3) Live Waipahu inventory, security, and checkout reliability.
-  - Closing (`Please let me know if you have any questions or when you'd like to catch up in person.` / `Mahalo, Itai Rasmussen • 808-597-7502 • irasmussenjobs@gmail.com`).
+  - 3–4 natural, conversational sentences (zero cold-marketing buzzwords, at most 1–2 numbers in body; point to the attached PDF report & retainer PDF for full breakdowns).
+  - Closing (`Please let me know if you have any questions or when you'd like to catch up in person.` / `Mahalo, Itai Rasmussen • 808-597-7502`).
 
 ## 4. Generating Monthly CEO SEO Reports (`ReportingEngine`)
 - Raw GSC & GA4 exports live in `_analytics_data/<MonthYear>/`.
-- Generate `.docx`, `.html`, and `.md` reports via `ReportingEngine` (`apps/api/services/reporting_engine.py`) or `powershell -File .\scripts\dev-os.ps1 report-generate <Month> [Year]` (auto-accepts both `October 2026` and `October2026`).
+- Generate `.pdf`, `.docx`, `.html`, and `.md` reports via `ReportingEngine` (`apps/api/services/reporting_engine.py`) or `powershell -File .\scripts\dev-os.ps1 report-generate <Month> [Year]` (auto-accepts both `October 2026` and `October2026`). Always attach the **`.pdf`** (never `.html`) when emailing CEO Brian.

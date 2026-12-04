@@ -262,9 +262,12 @@ def send_email_with_attachments(to_email, subject, html_content, bcc_emails=None
     Otherwise, it creates a new connection.
     """
     try:
+        from email.utils import formatdate, make_msgid
         msg = MIMEMultipart("related")
         msg["Subject"] = sanitize_header_val(subject)
         msg["From"] = f"Affordable Home A/C <{sanitize_email_addr(FROM_EMAIL) or 'office@affordablehome-ac.com'}>"
+        msg["Date"] = formatdate(localtime=True)
+        msg["Message-ID"] = make_msgid(domain="affordablehome-ac.com")
         
         if isinstance(to_email, (list, tuple)):
             recipients = [sanitize_email_addr(e) for e in to_email if sanitize_email_addr(e)]
@@ -284,7 +287,13 @@ def send_email_with_attachments(to_email, subject, html_content, bcc_emails=None
             bcc_emails = [sanitize_email_addr(e) for e in bcc_emails if sanitize_email_addr(e)]
             recipients.extend(bcc_emails)
         
-        msg.attach(MIMEText(html_content, "html"))
+        plain_fallback = html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<(style|script)[^>]*>.*?</\1>", "", html_content, flags=re.S | re.I)))
+        plain_fallback = re.sub(r"[ \t]+", " ", plain_fallback)
+        plain_fallback = re.sub(r"\n\s*\n+", "\n\n", plain_fallback).strip() or sanitize_header_val(subject)
+        alt_part = MIMEMultipart("alternative")
+        alt_part.attach(MIMEText(plain_fallback, "plain", "utf-8"))
+        alt_part.attach(MIMEText(html_content, "html", "utf-8"))
+        msg.attach(alt_part)
         
         if images:
             for img in images:
@@ -1182,35 +1191,35 @@ async def send_inquiry_notification(lead):
 
         all_recipients = primary_recipients + bcc_recipients
 
-        # Create MIMEMultipart related
-        msg = MIMEMultipart("related")
+        from email.utils import formatdate, make_msgid
+        # Create MIMEMultipart alternative (zero unreferenced CID attachments, zero Bcc header leak)
+        msg = MIMEMultipart("alternative")
         msg["Subject"] = subject
         msg["From"] = f"Affordable Home A/C <{sanitize_email_addr(FROM_EMAIL) or 'office@affordablehome-ac.com'}>"
         msg["To"] = ", ".join(primary_recipients)
-        if bcc_recipients:
-            msg["Bcc"] = ", ".join(bcc_recipients)
+        msg["Date"] = formatdate(localtime=True)
+        msg["Message-ID"] = make_msgid(domain="affordablehome-ac.com")
         if clean_reply_email:
             msg["Reply-To"] = clean_reply_email
         
-        # Attach HTML
-        msg.attach(MIMEText(html_content, "html"))
-
-        # Attach Logo
-        logo_attachment = get_logo_attachment()
-        if logo_attachment:
-            msg.attach(logo_attachment)
+        # Attach Plain + HTML
+        plain_fallback = html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<(style|script)[^>]*>.*?</\1>", "", html_content, flags=re.S | re.I)))
+        plain_fallback = re.sub(r"[ \t]+", " ", plain_fallback)
+        plain_fallback = re.sub(r"\n\s*\n+", "\n\n", plain_fallback).strip() or sanitize_header_val(subject)
+        msg.attach(MIMEText(plain_fallback, "plain", "utf-8"))
+        msg.attach(MIMEText(html_content, "html", "utf-8"))
 
         # Send
         logger.info(f"Connecting to SMTP {SMTP_SERVER}...")
         sent_successfully = False
         try:
             if SMTP_PORT == 587:
-                async with aiosmtplib.SMTP(hostname=SMTP_SERVER, port=SMTP_PORT, start_tls=True) as smtp:
+                async with aiosmtplib.SMTP(hostname=SMTP_SERVER, port=SMTP_PORT, start_tls=True, timeout=15) as smtp:
                     await smtp.login(SMTP_USER, SMTP_PASSWORD)
                     await smtp.send_message(msg, recipients=all_recipients)
                     sent_successfully = True
             else:
-                async with aiosmtplib.SMTP(hostname=SMTP_SERVER, port=SMTP_PORT, use_tls=True) as smtp:
+                async with aiosmtplib.SMTP(hostname=SMTP_SERVER, port=SMTP_PORT, use_tls=True, timeout=15) as smtp:
                     await smtp.login(SMTP_USER, SMTP_PASSWORD)
                     await smtp.send_message(msg, recipients=all_recipients)
                     sent_successfully = True
