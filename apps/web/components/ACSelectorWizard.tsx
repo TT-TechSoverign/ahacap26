@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { isCampaignActive, generateProductSlug } from '@/lib/utils';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
@@ -69,6 +69,7 @@ interface Product {
 
 export function ACSelectorWizard() {
     const { addToCart, openCart } = useCart();
+    const wizardTopRef = useRef<HTMLDivElement>(null);
     // Step state
     const [step, setStep] = useState(1);
     
@@ -95,7 +96,15 @@ export function ACSelectorWizard() {
                 if (!res.ok) throw new Error('Could not fetch catalog inventory.');
                 const data = await res.json();
                 if (Array.isArray(data) && data.length > 0) {
-                    setProducts(data);
+                    setProducts(
+                        data.map((item: any) => ({
+                            ...item,
+                            stock:
+                                typeof item.sellable_stock === 'number'
+                                    ? Math.max(0, Number(item.sellable_stock))
+                                    : Math.max(0, Number(item.stock ?? 0)),
+                        }))
+                    );
                 }
             } catch (err: any) {
                 console.error("Error loading products in ACSelectorWizard:", err);
@@ -190,20 +199,27 @@ export function ACSelectorWizard() {
     // Match products with sizing rules — strictly filter p.stock > 0 so out-of-stock units are never recommended
     const matches = useMemo(() => {
         const reqBtu = calculation.recommendedBtu;
+        const PRIORITY_RANK: Record<number, number> = {
+            1: 1, 5: 2, 3: 3, 11: 4, 6: 5, 7: 6, 15: 7, 13: 8, 8: 9, 9: 10, 12: 11, 4: 12,
+        };
         
         // Filter out non-cooling sleeve accessories, out-of-stock units, and invalid entries
         const coolingUnits = products.filter(
             p => p.stock > 0 && p.btu && p.btu > 0 && p.subcategory !== 'casement' && p.category === 'WINDOW_AC'
         );
 
-        return coolingUnits.map(product => {
+        const evaluated = coolingUnits.map(product => {
             const productBtu = product.btu || 0;
             const diffPercent = (productBtu - reqBtu) / reqBtu;
+            // Include 14k 115V LW1522FVSM (ID 5) up to 18,000 BTU so standard 115V homes always see the strongest 115V plug option
+            const isMax115vBridge = product.id === 5 && reqBtu >= 11500 && reqBtu <= 18000;
+            // Include $395 8k Standard LW8024RD (ID 11) for budget small bedrooms (5,500–8,500 BTU)
+            const isBudgetBedroomOption = product.id === 11 && reqBtu >= 5500 && reqBtu <= 8800;
             
             let compatibility: 'PERFECT' | 'OVERSIZED' | 'UNDERSIZED' | 'EXTREME' = 'PERFECT';
-            if (diffPercent < -0.15) {
+            if (diffPercent < -0.15 && !isMax115vBridge) {
                 compatibility = 'UNDERSIZED';
-            } else if (diffPercent > 0.40) {
+            } else if (diffPercent > 0.40 && !isBudgetBedroomOption) {
                 compatibility = 'EXTREME';
             } else if (diffPercent > 0.25) {
                 compatibility = 'OVERSIZED';
@@ -214,12 +230,38 @@ export function ACSelectorWizard() {
                 diffPercent,
                 compatibility
             };
-        }).filter(p => p.compatibility === 'PERFECT' || p.compatibility === 'OVERSIZED'); // Hide undersized or extremely oversized
+        });
+
+        const matched = evaluated
+            .filter(p => p.compatibility === 'PERFECT' || p.compatibility === 'OVERSIZED')
+            .sort((a, b) => {
+                if (a.compatibility !== b.compatibility) {
+                    return a.compatibility === 'PERFECT' ? -1 : 1;
+                }
+                return (PRIORITY_RANK[a.id] ?? 99) - (PRIORITY_RANK[b.id] ?? 99);
+            });
+
+        // High-demand fallback (> 24,000 BTU): surface highest-BTU in-stock units so Step 5 never renders 0 purchasable cards
+        if (matched.length === 0 && coolingUnits.length > 0) {
+            return [...coolingUnits]
+                .sort((a, b) => (b.btu || 0) - (a.btu || 0))
+                .slice(0, 2)
+                .map(p => ({
+                    ...p,
+                    diffPercent: ((p.btu || 0) - reqBtu) / reqBtu,
+                    compatibility: 'PERFECT' as const,
+                }));
+        }
+
+        return matched;
     }, [products, calculation.recommendedBtu]);
 
-    // Handle complete sizing calculation step
+    // Handle complete sizing calculation step & scroll results into mobile viewport
     useEffect(() => {
         if (step === 5) {
+            if (typeof window !== 'undefined' && wizardTopRef.current) {
+                wizardTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
             sendGAEvent('event', 'sizing_wizard_complete', {
                 event_category: 'Sizing',
                 event_label: 'AC Sizing Calculation Shown',
@@ -268,7 +310,7 @@ export function ACSelectorWizard() {
     };
 
     return (
-        <div className="w-full">
+        <div ref={wizardTopRef} className="w-full scroll-mt-28 md:scroll-mt-[192px]">
             {/* Progress Ribbon */}
             <div className="flex items-center justify-center gap-6 lg:gap-12 mb-10 relative">
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 w-[70%] h-0.5 bg-white/5 -z-10"></div>
@@ -839,15 +881,14 @@ export function ACSelectorWizard() {
                                                             <div>🛡️ <strong className="text-white">Warranty:</strong> {product.warranty || '1 Year Limited'}</div>
                                                         </div>
 
-                                                        {/* Policies Disclosure Footer */}
-                                                        <div className="bg-white/[0.02] border border-white/5 rounded-xl p-3 text-[9px] font-sans text-slate-400 space-y-1 mt-2">
+                                                        {/* Fulfillment Summary */}
+                                                        <div className="bg-white/[0.02] border border-white/5 rounded-xl p-2.5 text-[9px] font-sans text-slate-400 mt-2">
                                                             <div className="flex items-center gap-1.5 text-slate-400"><Truck className="size-3 text-cyan-400 shrink-0" /> <span>Pickup: <strong className="text-white">Waipahu Warehouse ($0)</strong> | Delivery: <strong className="text-white">Oahu Flat-Rate ($50)</strong></span></div>
-                                                            <div className="flex items-center gap-1.5 text-slate-400"><Shield className="size-3 text-emerald-400 shrink-0" /> <span>Returns: <strong className="text-white">Final Sale / No Returns</strong> (Federal AC Regulations)</span></div>
                                                         </div>
                                                     </div>
 
                                                     {/* CTA Actions - Direct 1-Tap Order + Zero-Cost Consultation */}
-                                                    <div className="space-y-2 pt-6 mt-4 border-t border-white/5">
+                                                    <div className="space-y-2 pt-5 mt-4 border-t border-white/5">
                                                         <button
                                                             type="button"
                                                             onClick={() => {
@@ -894,7 +935,7 @@ export function ACSelectorWizard() {
                                                         </div>
                                                         <div className="flex items-center justify-between text-[9px] text-slate-400 px-1 pt-1">
                                                             <span className="text-cyan-400 font-semibold flex items-center gap-1">
-                                                                <Check className="size-2.5" /> By Appointment First
+                                                                <Check className="size-2.5" /> By Appointment First • Factory Warranty (All Sales Final)
                                                             </span>
                                                             <a 
                                                                 href="tel:808-488-1111" 

@@ -1,9 +1,10 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Calculator, CheckCircle2, AlertTriangle, ArrowRight, ShieldCheck, HelpCircle, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
-import { cn } from '@/lib/utils';
+import { cn, generateProductSlug } from '@/lib/utils';
 import { useCart } from '../context/CartContext';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
+import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
 
 interface ACCalculatorProps {
     productBtu: number;
@@ -21,6 +22,19 @@ export function ACCalculator({ productBtu, productName }: ACCalculatorProps) {
     const [isKitchen, setIsKitchen] = useState<boolean>(false);
     const [occupants, setOccupants] = useState<number>(2);
     const [showGuide, setShowGuide] = useState<boolean>(false);
+    const [liveProducts, setLiveProducts] = useState(INITIAL_CATALOG_PRODUCTS);
+
+    useEffect(() => {
+        let active = true;
+        fetchLiveCatalogProducts().then((data) => {
+            if (active && Array.isArray(data) && data.length > 0) {
+                setLiveProducts(data);
+            }
+        });
+        return () => {
+            active = false;
+        };
+    }, []);
 
     // Load from sessionStorage if available to persist user sizing selections cross-page
     useEffect(() => {
@@ -153,27 +167,26 @@ export function ACCalculator({ productBtu, productName }: ACCalculatorProps) {
 
     const StatusIcon = sizingStatus.icon;
 
-    // Get recommended in-stock product and shop link based on BTU mapping
+    // Get recommended live in-stock product and shop link based on BTU mapping
     const matchedProduct = useMemo(() => {
         const btu = calculations.recommendedBtu;
-        let targetId = 7;
-        if (btu <= 6500) targetId = 1;
-        else if (btu <= 10500) targetId = 3;
-        else if (btu <= 13000) targetId = 4;
-        else if (btu <= 16000) targetId = 5;
-        else if (btu <= 19500) targetId = 6;
-        return INITIAL_CATALOG_PRODUCTS.find(p => p.id === targetId) || INITIAL_CATALOG_PRODUCTS[0];
-    }, [calculations.recommendedBtu]);
+        const candidateOrder =
+            btu <= 6800 ? [1, 11, 3]
+            : btu <= 10800 ? [3, 1, 5]
+            : btu <= 15500 ? [5, 4, 3, 6]
+            : btu <= 19800 ? [6, 9, 5, 7]
+            : [7, 6, 9, 5];
+        for (const cid of candidateOrder) {
+            const found = liveProducts.find(p => p.id === cid && (p.stock || 0) > 0);
+            if (found) return found;
+        }
+        return liveProducts.find(p => (p.stock || 0) > 0 && (p.btu || 0) > 0) || INITIAL_CATALOG_PRODUCTS[0];
+    }, [calculations.recommendedBtu, liveProducts]);
 
-    const recommendedShopLink = useMemo(() => {
-        const btu = calculations.recommendedBtu;
-        if (btu <= 6500) return "/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm";
-        if (btu <= 10500) return "/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm";
-        if (btu <= 13000) return "/shop/4-lg-dual-inverter-12-000-btu-lw1222ivsm";
-        if (btu <= 16000) return "/shop/5-lg-dual-inverter-14-000-btu-lw1522fvsm";
-        if (btu <= 19500) return "/shop/6-lg-dual-inverter-18-000-btu-lw1822ivsm";
-        return "/shop/7-lg-dual-inverter-23-500-btu-lw2422ivsm";
-    }, [calculations.recommendedBtu]);
+    const recommendedShopLink = useMemo(
+        () => `/shop/${generateProductSlug(matchedProduct.id, matchedProduct.name)}`,
+        [matchedProduct]
+    );
 
     return (
         <div className={cn(
@@ -364,7 +377,7 @@ export function ACCalculator({ productBtu, productName }: ACCalculatorProps) {
                                     className="w-full text-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-header font-black uppercase tracking-widest py-3 px-4 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 min-h-[44px]"
                                 >
                                     <ShoppingCart className="size-3.5" />
-                                    <span>Buy Matched {matchedProduct.btu?.toLocaleString()} BTU ({matchedProduct.key_spec}) ? ${matchedProduct.price}</span>
+                                    <span>Buy Matched {matchedProduct.btu?.toLocaleString()} BTU ({matchedProduct.key_spec}) &mdash; ${matchedProduct.price}</span>
                                 </button>
                                 <div className="grid grid-cols-2 gap-2">
                                     <Link 
@@ -393,7 +406,7 @@ export function ACCalculator({ productBtu, productName }: ACCalculatorProps) {
                                     className="w-full text-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-header font-black uppercase tracking-widest py-3.5 px-4 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 min-h-[44px]"
                                 >
                                     <ShoppingCart className="size-4 text-slate-950" />
-                                    <span>Perfect Match ? Buy Online Now (${matchedProduct.price})</span>
+                                    <span>Perfect Match &mdash; Buy Online Now (${matchedProduct.price})</span>
                                 </button>
                             </div>
                         )}

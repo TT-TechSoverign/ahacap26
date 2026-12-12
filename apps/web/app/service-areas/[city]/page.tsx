@@ -152,6 +152,12 @@ export default function LocalServiceAreaPage({ params }: Props) {
         'hawaii-kai': 'Portlock, Kalama Valley, Hahaione, Mariner’s Ridge & Kuliouou',
     };
     const subAreaText = neighborhoodSubAreas[cityData.slug];
+    const cityReviews = getReviewsByCity(cityData.name, 3);
+    const hasDirectCityReview = cityReviews.some(
+        (r) =>
+            (r.neighborhood && r.neighborhood.toLowerCase() === cityData.name.toLowerCase()) ||
+            (r.sanitized_text && r.sanitized_text.toLowerCase().includes(cityData.name.toLowerCase()))
+    );
 
     return (
         <main className="min-h-screen bg-slate-950 flex flex-col">
@@ -304,9 +310,9 @@ export default function LocalServiceAreaPage({ params }: Props) {
             <section id="city-reviews" className="scroll-mt-28 md:scroll-mt-48 max-w-6xl mx-auto px-4 sm:px-6 my-16">
                 <ReviewsPavilion 
                     variant="compact"
-                    reviews={getReviewsByCity(cityData.name, 3)}
-                    title={`${cityData.name} Verified Reviews`}
-                    subtitle={`Customer Feedback from Homeowners in ${cityData.name}, Oahu`}
+                    reviews={cityReviews}
+                    title={hasDirectCityReview ? `${cityData.name} Verified Reviews` : 'Verified Oahu Homeowner Reviews'}
+                    subtitle={hasDirectCityReview ? `Customer Feedback from Homeowners in ${cityData.name}, Oahu` : `4.9★ Feedback from Oahu Families Served by Our Waipahu Team`}
                 />
             </section>
 
@@ -334,7 +340,6 @@ export default function LocalServiceAreaPage({ params }: Props) {
                         "logo": "https://www.affordablehome-ac.com/assets/AFORDABLE_LOGO_2026_500x500_blkblugrn.png",
                         "url": `https://www.affordablehome-ac.com/service-areas/${params.city.toLowerCase()}`,
                         "telephone": "+1-808-488-1111",
-                        "email": "office@affordablehome-ac.com",
                         "hasMap": "https://www.google.com/maps/search/?api=1&query=Waipahu+Commercial+Center+94-150+Leoleo+St+%23203+Waipahu+HI+96797",
                         "sameAs": [
                             "https://www.yelp.com/biz/affordable-home-air-conditioning-waipahu",
@@ -360,7 +365,7 @@ export default function LocalServiceAreaPage({ params }: Props) {
                             "bestRating": "5",
                             "worstRating": "1"
                         },
-                        "review": getReviewsByCity(cityData.name, 3).map((r) => ({
+                        "review": cityReviews.map((r) => ({
                             "@type": "Review",
                             "author": {
                                 "@type": "Person",

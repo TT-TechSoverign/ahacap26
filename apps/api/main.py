@@ -170,6 +170,7 @@ async def fire_ga4_purchase_event(order_id, ga_client_id, ga_session_id, items_d
         "value": true_revenue,
         "tax": tax_dollars,
         "shipping": shipping_dollars,
+        "engagement_time_msec": 1,
         "items": ga_items,
     }
     if norm_sid:
@@ -476,12 +477,15 @@ async def process_stripe_event(event: dict, payload_data: dict):
                 # ONLY send confirmation email once per order on Checkout Session completion
                 if event['type'] == 'checkout.session.completed' and should_dispatch_notifications:
                     already_emailed = False
+                    claimed_redis_lock = False
                     try:
                         from cache import redis_client
                         if redis_client:
                             claimed = await redis_client.set(f"email_sent:order:{order.id}", "1", nx=True, ex=86400)
                             if not claimed:
                                 already_emailed = True
+                            else:
+                                claimed_redis_lock = True
                     except Exception:
                         pass
 
@@ -501,6 +505,13 @@ async def process_stripe_event(event: dict, payload_data: dict):
                             print(f"✅ Email Pipeline Completed Successfully for order {order.id}.")
                         except Exception as e:
                             print(f"❌ FATAL: Email Pipeline failed permanently after all retries for order {order.id}: {e}")
+                            if claimed_redis_lock:
+                                try:
+                                    from cache import redis_client
+                                    if redis_client:
+                                        await redis_client.delete(f"email_sent:order:{order.id}")
+                                except Exception:
+                                    pass
                             import traceback
                             traceback.print_exc()
                     elif already_emailed:

@@ -36,8 +36,8 @@ const FEATURED_TABS: TabConfig[] = [
             'Our most-requested in-stock Waipahu units across LG Dual Inverter ($45 Rebate), LG Standard ($395+), and GE Thru-The-Wall series—ready for same-day pickup or $50 flat-rate delivery.',
         ctaText: (count) => `Explore All ${count} In-Stock Models`,
         ctaHref: '/shop',
-        // Curated cross-series mix: 12k Dual Inverter ($745), 10k Dual Inverter ($650), 6k Dual Inverter ($560), 8k Standard Value ($395), followed by fallback in-stock priority
-        priorityIds: [4, 3, 1, 11, 5, 6, 7, 12, 8, 15, 9, 13],
+        // Curated proven in-stock sellers: 6k Dual Inverter ($560), 14k 115V Dual Inverter ($785, 42 in stock), 10k Dual Inverter ($650), 8k Standard Value ($395)
+        priorityIds: [1, 5, 3, 11, 6, 7, 15, 12, 8, 9, 13, 4],
         filterFn: () => true,
     },
     {
@@ -49,7 +49,7 @@ const FEATURED_TABS: TabConfig[] = [
             'Whisper-quiet 44dB variable-speed Dual Inverter units in stock at our Waipahu warehouse. Every model in this view qualifies for the $45 Hawaii Energy instant rebate.',
         ctaText: () => 'Shop All LG Dual Inverters',
         ctaHref: '/shop/lg-dual-inverter-guide',
-        priorityIds: [4, 3, 1, 5, 6, 7],
+        priorityIds: [1, 5, 3, 6, 7, 4],
         filterFn: (p) => p.subcategory === 'dual_inverter',
     },
     {

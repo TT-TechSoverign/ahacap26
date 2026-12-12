@@ -2,15 +2,15 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: '6k & 8k BTU Bedroom Window ACs Oahu ($395–$595) | In-Stock'
+        absolute: '6k–10k BTU Bedroom Window ACs Oahu ($395–$650) | In-Stock'
     },
-    description: 'In-Stock 6,000 & 8,000 BTU LG & GE Window ACs ($395–$595) in Waipahu, Oahu. Standard 115V plug, 44dB quiet inverter option & $45 Rebate • Call (808) 488-1111.',
+    description: 'In-Stock 6,000–10,000 BTU LG & GE Bedroom Window ACs ($395–$650) in Waipahu, Oahu. Standard 115V plug, 44dB inverter & $45 Rebate • (808) 488-1111.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/small-room-window-ac-6000-8000-btu',
     },
     openGraph: {
-        title: '6k & 8k BTU Bedroom Window ACs Oahu ($395–$595) | In-Stock',
-        description: 'In-Stock 6,000 & 8,000 BTU LG & GE Window ACs ($395–$595) in Waipahu, Oahu. Standard 115V plug, 44dB quiet inverter option & $45 Rebate • Call (808) 488-1111.',
+        title: '6k–10k BTU Bedroom Window ACs Oahu ($395–$650) | In-Stock',
+        description: 'In-Stock 6,000–10,000 BTU LG & GE Bedroom Window ACs ($395–$650) in Waipahu, Oahu. Standard 115V plug, 44dB inverter & $45 Rebate • (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/small-room-window-ac-6000-8000-btu',
         siteName: 'Affordable Home A/C',
         type: 'website',
@@ -19,14 +19,14 @@ export const metadata: Metadata = {
                 url: 'https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp',
                 width: 1600,
                 height: 1000,
-                alt: 'Small Room Window AC 6000 8000 BTU Oahu',
+                alt: 'Small Room Window AC 6000 to 10000 BTU Oahu',
             }
         ]
     },
     twitter: {
         card: 'summary_large_image',
-        title: '6k & 8k BTU Bedroom Window ACs Oahu ($395–$595) | In-Stock',
-        description: 'In-Stock 6,000 & 8,000 BTU LG & GE Window ACs ($395–$595) in Waipahu, Oahu. Standard 115V plug, 44dB quiet inverter option & $45 Rebate • Call (808) 488-1111.',
+        title: '6k–10k BTU Bedroom Window ACs Oahu ($395–$650) | In-Stock',
+        description: 'In-Stock 6,000–10,000 BTU LG & GE Bedroom Window ACs ($395–$650) in Waipahu, Oahu. Standard 115V plug, 44dB inverter & $45 Rebate • (808) 488-1111.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp'],
     }
 };

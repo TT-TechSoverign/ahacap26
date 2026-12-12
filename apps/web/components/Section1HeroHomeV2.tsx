@@ -15,7 +15,11 @@ export default function Section1HeroHomeV2() {
 
             {/* Content Container - Centered and Mobile Optimized */}
             <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 flex flex-col items-center justify-center h-full text-center">
-                <div className="max-w-4xl flex flex-col items-center gap-4 sm:gap-6">
+                <div className="max-w-4xl flex flex-col items-center gap-4 sm:gap-5">
+                    {/* Official Brand Eyebrow Anchor (Restores exact brand entity prominence above H1) */}
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-900/85 border border-cyan-400/35 text-cyan-300 font-mono text-[10px] sm:text-xs font-bold uppercase tracking-[0.18em] shadow-md">
+                        <span>Affordable Home A/C • Waipahu Warehouse Direct • Est. 2005</span>
+                    </div>
 
                     {/* Header */}
                     <h1 className="font-header font-black text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white leading-[0.95] md:leading-[0.9] tracking-tighter uppercase drop-shadow-2xl">

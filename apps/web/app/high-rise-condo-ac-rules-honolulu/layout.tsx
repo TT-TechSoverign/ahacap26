@@ -91,8 +91,8 @@ const pass5RichSchema = {
     "@context": "https://schema.org",
     "@type": "Service",
     "@id": "https://www.affordablehome-ac.com/high-rise-condo-ac-rules-honolulu#service",
-    "name": "Honolulu High-Rise Condo Window & 26",
-    "serviceType": "Honolulu High-Rise Condo Window & 26",
+    "name": "Honolulu High-Rise Condo Window & 26-Inch Wall AC Installation",
+    "serviceType": "Honolulu High-Rise Condo Window & 26-Inch Wall AC Installation",
     "url": "https://www.affordablehome-ac.com/high-rise-condo-ac-rules-honolulu",
     "image": [
         "https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp",
@@ -100,7 +100,7 @@ const pass5RichSchema = {
         "https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp",
         "https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp"
     ],
-    "description": "$0 Free Estimate • (808) 488-1111. Honolulu condo 26",
+    "description": "$0 Free Estimate • (808) 488-1111. Honolulu condo 26-inch through-the-wall GE Built-In & quiet 44dB LG Dual Inverter AC sales, drain routing & installation.",
     "provider": {
         "@type": "HVACBusiness",
         "@id": "https://www.affordablehome-ac.com/high-rise-condo-ac-rules-honolulu#localbusiness",
@@ -190,15 +190,15 @@ export default function HighRiseCondoAcLayout({ children }: { children: React.Re
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(highRiseFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(highRiseFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

@@ -26,6 +26,81 @@ RECENT_LEAD_SUBMISSIONS = {}
 
 router = APIRouter()
 
+# Explicit automated non-Hawaii bot-farm cities & B2B cold-pitch signatures
+_NON_HAWAII_BOT_CITIES = frozenset({
+    "new york", "new york city", "nyc", "los angeles", "chicago", "houston",
+    "dallas", "miami", "atlanta", "toronto", "london", "manchester",
+    "mumbai", "delhi", "bangalore", "karachi", "lahore", "dhaka", "lagos", "manila",
+})
+_HAWAII_RESIDENCE_TOKENS = (
+    "oahu", "hawaii", "honolulu", "waipahu", "waikiki", "kailua", "kaneohe",
+    "kapolei", "ewa", "pearl city", "mililani", "aiea", "wahiawa", "haleiwa",
+    "hawaii kai", "kahala", "manoa", "kaimuki", "salt lake", "moanalua",
+    "nanakuli", "waianae", "makaha", "waimanalo", "kahuku", "laie", "hauula",
+    "kaaawa", "kahaluu", "kunia", "967", "968",
+)
+_B2B_SPAM_PHRASES = (
+    "every week, homeowners in",
+    "seo ranking",
+    "search engine optimization",
+    "first page of google",
+    "lead generation agency",
+    "pay per lead",
+    "exclusive leads for",
+    "guest post",
+    "high da backlinks",
+    "buy backlinks",
+    "virtual assistant",
+    "calendly.com/",
+    "bit.ly/",
+    "tinyurl.com/",
+    "t.me/",
+    "whatsapp.com/",
+)
+_ALLOWED_NOTE_URL_DOMAINS = (
+    "affordablehome-ac.com",
+    "lg.com",
+    "geappliances.com",
+    "hawaiienergy.com",
+    "icloud.com",
+    "photos.app.goo.gl",
+    "drive.google.com",
+    "dropbox.com",
+    "imgur.com",
+)
+_URL_IN_NOTES_RE = re.compile(r"https?://([a-z0-9.\-]+)", re.IGNORECASE)
+
+
+def _is_automated_spam_lead(city: Optional[str], address: Optional[str], notes: Optional[str]) -> bool:
+    """
+    Detects automated mainland/international B2B cold-pitch bots while NEVER blocking
+    genuine Oahu residents or off-island landlords referencing a Hawaii/Oahu property or photo URL.
+    """
+    clean_city = (city or "").strip().lower()
+    combined_geo = f"{address or ''} {notes or ''}".lower()
+    has_hawaii_anchor = any(tok in combined_geo for tok in _HAWAII_RESIDENCE_TOKENS)
+
+    if clean_city in _NON_HAWAII_BOT_CITIES and not has_hawaii_anchor:
+        return True
+
+    clean_notes = (notes or "").strip().lower()
+    if not clean_notes:
+        return False
+
+    if "location: new york" in clean_notes and not has_hawaii_anchor:
+        return True
+
+    if any(phrase in clean_notes for phrase in _B2B_SPAM_PHRASES):
+        return True
+
+    for match in _URL_IN_NOTES_RE.finditer(clean_notes):
+        host = match.group(1).lower().lstrip("www.")
+        if not any(host == d or host.endswith(f".{d}") for d in _ALLOWED_NOTE_URL_DOMAINS):
+            return True
+
+    return False
+
+
 # Pydantic Model for Incoming Lead with flexible intake & strict length bounds
 class LeadCreate(BaseModel):
     first_name: Optional[str] = Field(default=None, max_length=120)
@@ -42,6 +117,7 @@ class LeadCreate(BaseModel):
     urgency: Optional[str] = Field(default="standard", max_length=50)
     notes: Optional[str] = Field(default=None, max_length=4000)
     website_url: Optional[str] = Field(default=None, max_length=200)  # Invisible bot honeypot
+    ahac_fax_ext_confirm: Optional[str] = Field(default=None, max_length=200)  # Autofill-immune secondary honeypot
 
 @router.post("", status_code=201, include_in_schema=False)
 @router.post("/", status_code=201)
@@ -54,9 +130,15 @@ async def create_lead(
     try:
         ip = get_client_ip(request)
 
-        # Honeypot bot trap: silent 201 decoy without DB write or SMTP dispatch
-        if lead_data.website_url and lead_data.website_url.strip():
+        # Honeypot & automated non-Hawaii B2B spam trap: silent 201 decoy without DB write or SMTP dispatch
+        if (lead_data.website_url and lead_data.website_url.strip()) or (
+            lead_data.ahac_fax_ext_confirm and lead_data.ahac_fax_ext_confirm.strip()
+        ):
             logger.warning(f"🛡️ [HONEYPOT SHIELD] Bot lead submission discarded from {ip}")
+            return {"status": "success", "lead_id": 0, "message": "Inquiry received."}
+
+        if _is_automated_spam_lead(lead_data.city, lead_data.address, lead_data.notes):
+            logger.warning(f"🛡️ [SPAM SHIELD] Non-Hawaii / B2B cold-pitch spam discarded from {ip}")
             return {"status": "success", "lead_id": 0, "message": "Inquiry received."}
 
         raw_email = (lead_data.email or "").strip()

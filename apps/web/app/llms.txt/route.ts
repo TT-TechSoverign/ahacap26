@@ -82,7 +82,7 @@ Affordable Home A/C provides same-day/next-day free Waipahu warehouse pickup by 
 
 ## Core Storefront, Booking & Machine-Readable Feeds
 - [Oahu Window AC Storefront ($395–$1,200)](${baseUrl}/shop): Order 15 factory-sealed LG Dual Inverter & GE 26" Built-In Window ACs ($395–$1,200) + GE RAB26A Wall Sleeves ($275) online for Waipahu Pickup or $50 Oahu Delivery
-- [In-Stock LG Window ACs on Oahu (${inStockLgCount} of 12 LG Models In Stock)](${baseUrl}/shop/in-stock-lg-window-ac-oahu): Live Oahu inventory of LG Dual Inverter, LG Cool+Heat & LG Standard units ($395–$1,200) with zero mainland freight wait
+- [In-Stock LG Window ACs on Oahu (${inStockLgCount} of 12 LG Models In Stock)](${baseUrl}/shop/in-stock-lg-window-ac-oahu): Live Oahu inventory of LG Dual Inverter, LG Cool+Heat & LG Standard units ($395–$1,025) with zero mainland freight wait
 - [LG vs. GE Window & 26" Wall ACs Hawaii Comparison](${baseUrl}/shop/lg-vs-ge-window-ac-hawaii): Engineering comparison of side-vented LG Dual Inverters vs solid-side rear-breathing GE 26" condo built-ins
 - [Window AC Deep Cleaning & Mold Sanitization](${baseUrl}/ac-cleaning-oahu): Book on-site Oahu evaporator/condenser coil cleaning, antimicrobial pan treatment & drain flushing ($0 Free Estimate)
 - [Window AC & Hawaiian Jalousie Installation](${baseUrl}/window-ac-installation): Request a $0 Free In-Home Estimate for standard windows, jalousie glass louver retrofits & 26" condo sleeves
@@ -99,7 +99,7 @@ ${productLines.join('\n')}
 
 ## Complete E-Commerce & BTU Buying Guides (30 Guides)
 - [Oahu Window AC Storefront ($395–$1,200)](${baseUrl}/shop): Full interactive catalog with Island Microclimate Calibration™ & 3D window fit calipers
-- [In-Stock LG Window ACs Oahu ($395–$1,200)](${baseUrl}/shop/in-stock-lg-window-ac-oahu): Live Waipahu stock across 12 LG Dual Inverter, Cool+Heat & Standard models
+- [In-Stock LG Window ACs Oahu ($395–$1,025)](${baseUrl}/shop/in-stock-lg-window-ac-oahu): Live Waipahu stock across 12 LG Dual Inverter, Cool+Heat & Standard models
 - [LG vs. GE Window & 26" Wall ACs Hawaii Guide](${baseUrl}/shop/lg-vs-ge-window-ac-hawaii): Window sash/jalousie vs concrete condo 26-inch wall sleeve selection matrix
 - [Oahu Window AC Warehouse Hub](${baseUrl}/shop/oahu-window-ac-warehouse): Central Waipahu distribution center overview & pickup logistics
 - [Complete LG Dual Inverter Buyer Guide](${baseUrl}/shop/lg-dual-inverter-guide): Whisper-quiet 44dB variable-speed LG Dual Inverter lineup (6k–23.5k BTU)
@@ -107,8 +107,8 @@ ${productLines.join('\n')}
 - [10,000–12,000 BTU Master Bedroom & Condo Window AC Guide](${baseUrl}/shop/10000-12000-btu-window-ac-oahu): 115V standard-plug master bedroom & condo cooling (LW1022IVSM, LW1222IVSM, AJCQ12AXXWA)
 - [Large Room 14,000–23,500 BTU Window AC Guide](${baseUrl}/shop/large-room-window-ac-oahu): Open-concept Oahu living room & commercial cooling (LW1522FVSM, LW1822IVSM, LW2422IVSM)
 - [LG Cool + Heat Window AC Hawaii Guide](${baseUrl}/shop/lg-cool-and-heat-window-ac-hawaii): Year-round cooling + supplemental heating for Mililani, Wahiawa, Manoa & Nuuanu (7.6k–23k BTU)
-- [LG Standard Budget Window AC Oahu Guide ($395–$625)](${baseUrl}/shop/lg-standard-budget-window-ac-oahu): Reliable rotary-compressor bedroom & rental units (LW8024RSMX, LW1217ERSM1)
-- [GE 26" Thru-the-Wall Built-In AC Replacement Oahu](${baseUrl}/shop/ge-built-in-wall-ac-oahu): True 26" built-in condo & townhome chassis replacements (AJCQ10AWJ, AJCQ12AWJ, AJCQ12AXXWA)
+- [LG Standard Budget Window AC Oahu Guide ($395–$625)](${baseUrl}/shop/lg-standard-budget-window-ac-oahu): Reliable rotary-compressor bedroom & rental units (LW8024RD, LW1217ERSM1)
+- [GE 26" Thru-the-Wall Built-In AC Replacement Oahu](${baseUrl}/shop/ge-built-in-wall-ac-oahu): True 26" built-in condo & townhome chassis replacements (AJCQ08AWJ, AJCQ10AWJ, AJCQ12AXXWA)
 - [26" Wall Sleeve Dimensions & GE RAB26A Caliper Guide](${baseUrl}/shop/26-inch-wall-sleeve-ac-dimensions-rab26a-oahu): Exact 26" W x 15-5/8" H x 16-7/8" D wall sleeve geometry & rust replacement
 - [115V vs 230V Window AC Plug & Circuit Guide](${baseUrl}/shop/window-ac-plug-guide): NEMA 5-15P, 6-15P & 6-20P receptacle verification before ordering
 - [$45 Hawaii Energy Window AC Rebate Guide](${baseUrl}/hawaii-energy-rebate): Official 8-SKU ENERGY STAR® inverter cash rebate eligibility & PDF form

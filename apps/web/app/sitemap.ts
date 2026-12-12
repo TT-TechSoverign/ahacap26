@@ -10,10 +10,10 @@ import path from 'path';
 // This ensures the build never fails even if the API is down.
 // Force dynamic rendering so this runs at request time (when API is up),
 // not at build time (when API is down).
-export const revalidate = 86400;
-const PASS17_LAST_MODIFIED = '2026-11-23';
-const CORE_LAST_MODIFIED = '2026-11-11';
-const CITY_AND_GUIDE_LAST_MODIFIED = '2026-11-08';
+export const revalidate = 3600;
+const PASS17_LAST_MODIFIED = '2026-12-11';
+const CORE_LAST_MODIFIED = '2026-12-11';
+const CITY_AND_GUIDE_LAST_MODIFIED = '2026-12-11';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const baseUrl = process.env.NEXT_PUBLIC_URL || 'https://www.affordablehome-ac.com';

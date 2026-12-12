@@ -108,7 +108,7 @@ const pass5RichSchema = {
         "https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp",
         "https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp"
     ],
-    "description": "$0 Free Estimate • (808) 488-1111. HOA-compliant 44dB LG Dual Inverter & GE 26",
+    "description": "$0 Free Estimate • (808) 488-1111. HOA-compliant 44dB LG Dual Inverter & GE 26-inch Built-In Through-the-Wall ACs ($395–$1,200) in stock in Waipahu, Oahu.",
     "provider": {
         "@type": "HVACBusiness",
         "@id": "https://www.affordablehome-ac.com/condo-townhouse-window-ac-hoa-rules-oahu#localbusiness",
@@ -198,15 +198,15 @@ export default function CondoHoaAcLayout({ children }: { children: React.ReactNo
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(condoHoaFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(condoHoaFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

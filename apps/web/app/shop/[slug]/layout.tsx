@@ -124,7 +124,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
             : `LG ${btuStr} Dual Inverter (${modelCode}) $${priceText} Oahu • $45 Rebate`;
         
         if (isOutOfStock && product.id === 2) {
-            description = `LG 8k Dual Inverter (${modelCode}, $${priceText}) — see in-stock LW8024RD ($395) & 10k LW1022IVSM ($650 + $45 Rebate) in Waipahu • (808) 488-1111.`;
+            description = `LG 8k Dual Inverter (${modelCode}, $${priceText}) — see in-stock 6k LW6023IVSM ($560) & 10k LW1022IVSM ($650) + $45 Rebate in Waipahu • (808) 488-1111.`;
         } else if (isOutOfStock) {
             description = `LG ${btuLabel} Dual Inverter (${modelCode}, $${priceText}) — view in-stock Oahu LG Dual Inverter alternatives in Waipahu ($45 Rebate) • (808) 488-1111.`;
         } else {
@@ -287,7 +287,8 @@ export default async function ProductLayout({ params, children }: Props) {
         "category": product.id === 16 ? "Air Conditioner Wall Sleeves" : "Window Air Conditioners",
         "image": schemaImages,
         "description": `Buy the ${displayNameWithMpn} at Affordable Home A/C in Waipahu, Oahu. ${specs.idealFor ? `Ideal for ${specs.idealFor}. ` : ''}${specs.benefits ? `${specs.benefits} ` : ''}Free Waipahu warehouse pickup by appointment or $50 flat Oahu island-wide delivery.`,
-        "sku": manufacturerMpn,
+        "sku": String(product.id), // 1:1 parity with Google Merchant <g:id> & GA4 item_id ("1".."16")
+        "productID": String(product.id),
         "mpn": manufacturerMpn, // Real manufacturer MPN for Google Shopping matching
         ...(gtin12 ? { "gtin12": gtin12 } : {}),
         "brand": {

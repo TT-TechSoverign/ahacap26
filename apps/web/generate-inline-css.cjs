@@ -77,6 +77,9 @@ html, body {
         './components/Footer.tsx',
         './components/EditableText.tsx',
         './components/ProtectedEmailLink.tsx',
+        './components/CartDrawer.tsx',
+        './components/WindowAcQuickShop.tsx',
+        './components/PreorderPriorityCard.tsx',
     ];
 
     const sharedTheme = {
@@ -131,7 +134,29 @@ html, body {
 
     const bundles = [
         { outFile: 'critical-head.css', content: baseContent },
-        { outFile: 'critical-shop.css', content: [...baseContent, './app/shop/page.tsx'] },
+        {
+            outFile: 'critical-shop.css',
+            content: [
+                ...baseContent,
+                './app/shop/page.tsx',
+                './app/shop/[slug]/page.tsx',
+                './components/ShopClient.tsx',
+                './components/WarehouseInventoryGrid.tsx',
+                './components/RebateSection.tsx',
+                './components/DispatchWizard.tsx',
+                './components/ACSelectorWizard.tsx',
+                './components/ACCalculator.tsx',
+                './components/OahuPillarPageBody.tsx',
+                './components/LocalizedSEOBody.tsx',
+                './app/service-areas/[city]/page.tsx',
+                './app/window-ac-installation/page.tsx',
+                './app/ac-cleaning-oahu/page.tsx',
+                './app/ac-repair-oahu/page.tsx',
+                './app/sizing/page.tsx',
+                './app/checkout/page.tsx',
+                './components/CheckoutForm.tsx',
+            ],
+        },
     ];
 
     for (const b of bundles) {

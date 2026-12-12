@@ -49,19 +49,6 @@ export default function AcCleaningOahuPage() {
         e.preventDefault();
         setIsSubmitting(true);
         try {
-            trackFunnelEvent('ac_cleaning_lead', {
-                service_tier: cleaningTier,
-                city,
-            });
-            trackFunnelEvent('generate_lead', {
-                currency: 'USD',
-                value: 0,
-                lead_type: 'window_ac_cleaning',
-                form_name: 'ac_cleaning_oahu_form',
-                service_tier: cleaningTier,
-                city,
-            });
-
             const nameParts = fullName.trim().split(/\s+/);
             const firstName = nameParts[0] || 'Customer';
             const lastName = nameParts.slice(1).join(' ') || 'Oahu';
@@ -73,7 +60,7 @@ export default function AcCleaningOahuPage() {
             const payload = {
                 first_name: firstName,
                 last_name: lastName,
-                email: email.trim() || 'office@affordablehome-ac.com',
+                email: email.trim(),
                 phone: phone.trim(),
                 address: address.trim() || 'Oahu, HI',
                 city: city.trim() || 'Oahu',
@@ -81,7 +68,7 @@ export default function AcCleaningOahuPage() {
                 service_type: serviceName,
                 urgency: 'standard',
                 notes: `Service: ${serviceName} | Location: ${city} | Service Type: Window AC Cleaning (Drop Cloth Floor Protection) | Notes: ${notes.trim() || 'None'}`,
-                website_url: websiteUrl,
+                ahac_fax_ext_confirm: websiteUrl,
             };
 
             const res = await fetch('/api/v1/leads/', {
@@ -101,6 +88,18 @@ export default function AcCleaningOahuPage() {
                 setSubmitError(errDetail);
                 return;
             }
+            trackFunnelEvent('ac_cleaning_lead', {
+                service_tier: cleaningTier,
+                city,
+            });
+            trackFunnelEvent('generate_lead', {
+                currency: 'USD',
+                value: 0,
+                lead_type: 'window_ac_cleaning',
+                form_name: 'ac_cleaning_oahu_form',
+                service_tier: cleaningTier,
+                city,
+            });
             setSubmitError(null);
             setIsSuccess(true);
         } catch (err) {
@@ -469,10 +468,10 @@ export default function AcCleaningOahuPage() {
                                     Upfront Itemized Quotes • By Appointment First
                                 </div>
                                 <h3 className="text-xl font-header font-black uppercase text-white">
-                                    Book Window AC Cleaning
+                                    Request Window AC Cleaning Quote
                                 </h3>
                                 <p className="text-slate-300 text-xs mt-1 leading-relaxed">
-                                    Zero upfront payment to book your appointment. Submit below, call <a href="tel:808-488-1111" className="text-primary font-bold hover:underline">(808) 488-1111</a>, or email <ProtectedEmailLink className="text-primary font-bold hover:underline" eventLabel="AC Cleaning Oahu Email" />.
+                                    Zero upfront payment. Submit your inquiry below and our team will be in touch, or call <a href="tel:808-488-1111" className="text-primary font-bold hover:underline">(808) 488-1111</a> / email <ProtectedEmailLink className="text-primary font-bold hover:underline" eventLabel="AC Cleaning Oahu Email" />.
                                 </p>
                             </div>
 
@@ -481,9 +480,9 @@ export default function AcCleaningOahuPage() {
                                     <div className="size-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
                                         <CheckCircle2 className="size-6" />
                                     </div>
-                                    <div className="text-sm text-white font-bold uppercase">Cleaning Request Confirmed!</div>
+                                    <div className="text-sm text-white font-bold uppercase">Inquiry Received &mdash; We&apos;ll Be in Touch!</div>
                                     <p className="text-xs text-slate-300 font-sans">
-                                        Our dispatch team has scheduled your window AC cleaning intake for {city}. We will reach out shortly to confirm appointment details and service timing.
+                                        Mahalo! Our Oahu dispatch team has received your window AC cleaning inquiry for {city} and will contact you shortly to discuss your unit and coordinate scheduling.
                                     </p>
                                     <div className="pt-4">
                                         <a 
@@ -496,11 +495,13 @@ export default function AcCleaningOahuPage() {
                                 </div>
                             ) : (
                                 <form onSubmit={handleSubmit} className="space-y-4">
-                                    <input type="text" name="website_url" value={websiteUrl} onChange={e => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" />
+                                    <input type="text" name="ahac_fax_ext_confirm" value={websiteUrl} onChange={e => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="new-password" aria-hidden="true" style={{ display: 'none' }} />
                                     <div>
-                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Your Full Name</label>
+                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Your Full Name *</label>
                                         <input
                                             type="text"
+                                            name="full_name"
+                                            autoComplete="name"
                                             required
                                             value={fullName}
                                             onChange={e => setFullName(e.target.value)}
@@ -511,9 +512,12 @@ export default function AcCleaningOahuPage() {
 
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                         <div>
-                                            <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Phone Number</label>
+                                            <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Phone Number *</label>
                                             <input
                                                 type="tel"
+                                                name="phone"
+                                                autoComplete="tel"
+                                                inputMode="tel"
                                                 required
                                                 value={phone}
                                                 onChange={e => setPhone(e.target.value)}
@@ -522,9 +526,11 @@ export default function AcCleaningOahuPage() {
                                             />
                                         </div>
                                         <div>
-                                            <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">City / Area</label>
+                                            <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">City / Area *</label>
                                             <input
                                                 type="text"
+                                                name="city"
+                                                autoComplete="address-level2"
                                                 required
                                                 value={city}
                                                 onChange={e => setCity(e.target.value)}
@@ -535,9 +541,25 @@ export default function AcCleaningOahuPage() {
                                     </div>
 
                                     <div>
-                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Street Address</label>
+                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Email Address (Optional)</label>
+                                        <input
+                                            type="email"
+                                            name="email"
+                                            autoComplete="email"
+                                            inputMode="email"
+                                            value={email}
+                                            onChange={e => setEmail(e.target.value)}
+                                            placeholder="you@example.com (optional)"
+                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Street Address (Optional)</label>
                                         <input
                                             type="text"
+                                            name="address"
+                                            autoComplete="street-address"
                                             value={address}
                                             onChange={e => setAddress(e.target.value)}
                                             placeholder="Street address (for on-site service)"
@@ -580,7 +602,7 @@ export default function AcCleaningOahuPage() {
                                         disabled={isSubmitting}
                                         className="w-full py-3.5 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
                                     >
-                                        {isSubmitting ? 'Booking Intake...' : 'Book Window AC Cleaning ($0 Deposit)'}
+                                        {isSubmitting ? 'Submitting Inquiry...' : 'Request Cleaning Quote ($0 Upfront)'}
                                     </button>
 
                                     <div className="text-[10px] font-mono text-slate-400 text-center leading-relaxed">

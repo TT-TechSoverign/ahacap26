@@ -46,14 +46,32 @@ async def get_products_service(
         query = query.where(models.Product.price <= max_price)
 
     result = await db.execute(query.order_by(models.Product.id))
-    return result.scalars().all()
+    products = result.scalars().all()
+    if products:
+        holds_map = await _get_active_holds_map(
+            db,
+            [int(p.id) for p in products if getattr(p, "id", None) is not None],
+        )
+        for p in products:
+            held = holds_map.get(int(getattr(p, "id", 0) or 0), 0)
+            phys_stock = max(0, int(getattr(p, "stock", 0) or 0))
+            setattr(p, "reserved_stock", held)
+            setattr(p, "sellable_stock", max(0, phys_stock - held))
+    return products
 
 async def get_product_by_id_service(db: AsyncSession, product_id: int):
     if not isinstance(product_id, int) or product_id < 1 or product_id > 2_147_483_647:
         return None
     query = select(models.Product).where(models.Product.id == product_id)
     result = await db.execute(query)
-    return result.scalar_one_or_none()
+    product = result.scalar_one_or_none()
+    if product is not None:
+        holds_map = await _get_active_holds_map(db, [product_id])
+        held = holds_map.get(product_id, 0)
+        phys_stock = max(0, int(getattr(product, "stock", 0) or 0))
+        setattr(product, "reserved_stock", held)
+        setattr(product, "sellable_stock", max(0, phys_stock - held))
+    return product
 
 async def create_product_service(db: AsyncSession, product_data: dict):
     new_product = models.Product(**product_data)

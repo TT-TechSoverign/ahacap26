@@ -41,10 +41,10 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
             title: 'Window AC Deep Cleaning',
             description: `Professional Window AC coil, filter, and drain pan sanitization to eliminate mold, salt-air buildup, and musty odors in ${city}.`,
             icon: LucideIcons.Sparkles,
-            ctaText: 'BOOK A CLEANING',
+            ctaText: 'REQUEST $0 CLEANING ESTIMATE',
             route: `/ac-cleaning-oahu?city=${encodeURIComponent(city)}`,
             gaCategory: 'Window AC Cleaning',
-            ariaLabel: `Book a Window AC cleaning service in ${city}`
+            ariaLabel: `Request a Window AC cleaning estimate in ${city}`
         },
         {
             id: 'window-ac-installs',

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import buildSitemapEntries from '@/app/sitemap';
 
-export const revalidate = 86400;
+export const revalidate = 3600;
 
 function escapeXml(unsafe: unknown): string {
   return String(unsafe ?? '')
@@ -21,7 +21,7 @@ export async function GET() {
       const loc = escapeXml(entry.url);
       const lastMod = entry.lastModified
         ? (entry.lastModified instanceof Date ? entry.lastModified.toISOString().split('T')[0] : String(entry.lastModified))
-        : '2026-11-11';
+        : '2026-12-11';
       const changeFreq = entry.changeFrequency ? `<changefreq>${escapeXml(entry.changeFrequency)}</changefreq>` : '';
       const priority = typeof entry.priority === 'number' ? `<priority>${entry.priority}</priority>` : '';
       const images: string[] = Array.isArray(entry.images) ? entry.images : [];
@@ -46,7 +46,7 @@ ${urlBlocks}
     return new NextResponse(xml, {
       headers: {
         'Content-Type': 'application/xml; charset=utf-8',
-        'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
+        'Cache-Control': 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400',
       },
     });
   } catch (err) {

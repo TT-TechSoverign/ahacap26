@@ -62,6 +62,7 @@ export default function BlinkingLightErrorCodesPage() {
     // Form state
     const [fullName, setFullName] = useState('');
     const [phone, setPhone] = useState('');
+    const [email, setEmail] = useState('');
     const [city, setCity] = useState('Honolulu');
     const [brand, setBrand] = useState('lg');
     const [notes, setNotes] = useState('');
@@ -82,6 +83,27 @@ export default function BlinkingLightErrorCodesPage() {
         setIsSubmitting(true);
         setSubmitError('');
         try {
+            const nameParts = fullName.trim().split(/\s+/);
+            const payload = {
+                first_name: nameParts[0] || 'Customer',
+                last_name: nameParts.slice(1).join(' ') || 'Oahu',
+                email: email.trim(),
+                phone: phone.trim(),
+                address: city.trim(),
+                city: city.trim(),
+                zip: '',
+                service_type: 'Window AC Error Code Diagnostic',
+                urgency: 'high',
+                notes: `Symptom: BLINKING ERROR CODES | Brand: ${brand.toUpperCase()} | Code Notes: ${notes.trim() || 'None'}`,
+                ahac_fax_ext_confirm: websiteUrl,
+            };
+
+            const res = await fetch('/api/v1/leads/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (!res.ok) throw new Error('Lead submission failed');
             trackFunnelEvent('symptom_blinking_code_lead', {
                 brand,
                 city,
@@ -94,28 +116,6 @@ export default function BlinkingLightErrorCodesPage() {
                 brand,
                 city,
             });
-
-            const nameParts = fullName.trim().split(/\s+/);
-            const payload = {
-                first_name: nameParts[0] || 'Customer',
-                last_name: nameParts.slice(1).join(' ') || 'Oahu',
-                email: 'office@affordablehome-ac.com',
-                phone: phone.trim(),
-                address: city.trim(),
-                city: city.trim(),
-                zip: '',
-                service_type: 'Window AC Error Code Diagnostic',
-                urgency: 'high',
-                notes: `Symptom: BLINKING ERROR CODES | Brand: ${brand.toUpperCase()} | Code Notes: ${notes.trim() || 'None'}`,
-                website_url: websiteUrl,
-            };
-
-            const res = await fetch('/api/v1/leads/', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-            if (!res.ok) throw new Error('Lead submission failed');
             setIsSuccess(true);
         } catch {
             setSubmitError('Unable to submit online right now. Please call (808) 488-1111 directly for immediate assistance.');
@@ -144,23 +144,30 @@ export default function BlinkingLightErrorCodesPage() {
                         Blinking Light Error Codes <span className="text-primary italic">AC Repair Oahu</span>
                     </h1>
 
-                    <p className="max-w-3xl mx-auto text-slate-300 text-sm sm:text-base leading-relaxed mb-8">
-                        Is your window AC LED blinking in a repeated pattern or displaying a CH or F error code? Decode your diagnostic fault code below and schedule an on-site inspection or replacement consultation with our Oahu window AC specialists.
+                    <p className="max-w-3xl mx-auto text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+                        Is your window AC LED blinking in a repeated pattern or displaying a CH or F error code? Try our 5-minute reset below, request a <strong className="text-white">$0 Free In-Home Clean-vs-Replace Estimate</strong>, or swap an older failed unit for an in-stock Waipahu LG or GE Window AC (<strong className="text-emerald-400">$395+</strong>).
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
                         <a 
                             href="#error-form"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
                         >
                             <Calendar className="size-4" />
-                            Book Diagnostic Inspection
+                            $0 Free Estimate — Clean, Fix or Swap
+                        </a>
+                        <a 
+                            href="#in-stock-waipahu-models"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            <span>In-Stock $395+ New AC Swaps</span>
+                            <ArrowRight className="size-4" />
                         </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
-                            display="Technician Triage: (808) 488-1111"
+                            display="Call (808) 488-1111"
                             eventLabel="Error Code Page Call"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
                 </section>
@@ -242,35 +249,37 @@ export default function BlinkingLightErrorCodesPage() {
                 {/* Form */}
                 <section id="error-form" className="mb-16 p-8 sm:p-10 rounded-3xl bg-surface-dark border border-primary/30 shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
                     <div className="max-w-2xl mx-auto text-center mb-8">
-                        <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] font-bold block mb-2">
-                            FAST SERVICE DISPATCH &bull; $0 DEPOSIT TO BOOK
+                        <span className="font-mono text-[10px] text-emerald-400 uppercase tracking-[0.3em] font-bold block mb-2">
+                            $0 FREE IN-HOME ESTIMATE &bull; ZERO UPFRONT DEPOSIT
                         </span>
                         <h2 className="text-2xl sm:text-4xl font-header font-black uppercase text-white tracking-tight mb-3">
-                            Schedule Error Code Diagnostic
+                            $0 Free Estimate: Clean, Reset, or $395+ New AC Swap
                         </h2>
                         <p className="text-xs sm:text-sm text-slate-300 font-sans">
-                            Our technicians carry digital test equipment and can evaluate whether an in-place sensor fix or unit upgrade is most cost-effective.
+                            Still blinking after a 5-minute unplug reset? Submit your error code below and our Oahu dispatch team will reach out with honest advice on whether to clean/fix your unit or swap in a brand-new Waipahu LG/GE Window AC ($395+).
                         </p>
                     </div>
 
                     {isSuccess ? (
                         <div className="p-8 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center max-w-lg mx-auto">
                             <CheckCircle2 className="size-12 text-emerald-400 mx-auto mb-3" />
-                            <h3 className="font-header font-black text-xl uppercase text-white mb-2">Service Request Received!</h3>
+                            <h3 className="font-header font-black text-xl uppercase text-white mb-2">Inquiry Received &mdash; We&apos;ll Be in Touch!</h3>
                             <p className="text-xs text-slate-300 leading-relaxed mb-4">
-                                Our dispatch coordinator will contact you to coordinate technician arrival.
+                                Mahalo! Our Oahu dispatch coordinator has received your error-code inquiry and will reach out shortly.
                             </p>
-                            <p className="font-mono text-[11px] text-emerald-400">
+                            <a href="tel:8084881111" className="font-mono text-[11px] text-emerald-400 hover:underline">
                                 Call (808) 488-1111 for urgent phone triage.
-                            </p>
+                            </a>
                         </div>
                     ) : (
                         <form onSubmit={handleSubmit} className="max-w-lg mx-auto space-y-4">
-                            <input type="text" name="website_url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" />
+                            <input type="text" name="ahac_fax_ext_confirm" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="new-password" aria-hidden="true" style={{ display: 'none' }} />
                             <div>
-                                <label className="block text-xs font-mono text-slate-300 mb-1">Full Name</label>
+                                <label className="block text-xs font-mono text-slate-300 mb-1">Full Name *</label>
                                 <input 
                                     type="text"
+                                    name="full_name"
+                                    autoComplete="name"
                                     required
                                     value={fullName}
                                     onChange={(e) => setFullName(e.target.value)}
@@ -281,9 +290,12 @@ export default function BlinkingLightErrorCodesPage() {
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
-                                    <label className="block text-xs font-mono text-slate-300 mb-1">Phone Number</label>
+                                    <label className="block text-xs font-mono text-slate-300 mb-1">Phone Number *</label>
                                     <input 
                                         type="tel"
+                                        name="phone"
+                                        autoComplete="tel"
+                                        inputMode="tel"
                                         required
                                         value={phone}
                                         onChange={(e) => setPhone(e.target.value)}
@@ -292,9 +304,11 @@ export default function BlinkingLightErrorCodesPage() {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-mono text-slate-300 mb-1">Oahu Neighborhood</label>
+                                    <label className="block text-xs font-mono text-slate-300 mb-1">Oahu Neighborhood *</label>
                                     <input 
                                         type="text"
+                                        name="city"
+                                        autoComplete="address-level2"
                                         required
                                         value={city}
                                         onChange={(e) => setCity(e.target.value)}
@@ -302,6 +316,20 @@ export default function BlinkingLightErrorCodesPage() {
                                         className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-xs focus:border-primary focus:outline-none"
                                     />
                                 </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-mono text-slate-300 mb-1">Email Address (Optional)</label>
+                                <input 
+                                    type="email"
+                                    name="email"
+                                    autoComplete="email"
+                                    inputMode="email"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    placeholder="you@example.com (optional)"
+                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-xs focus:border-primary focus:outline-none"
+                                />
                             </div>
 
                             <div>
@@ -330,7 +358,8 @@ export default function BlinkingLightErrorCodesPage() {
 
                             {submitError && (
                                 <div role="alert" className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs font-sans text-center">
-                                    {submitError}
+                                    {submitError}{' '}
+                                    <a href="tel:8084881111" className="underline font-bold text-white">Call (808) 488-1111</a>
                                 </div>
                             )}
 
@@ -339,7 +368,7 @@ export default function BlinkingLightErrorCodesPage() {
                                 disabled={isSubmitting}
                                 className="w-full py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
                             >
-                                {isSubmitting ? 'Submitting...' : 'Request Error Code Diagnostic'}
+                                {isSubmitting ? 'Submitting...' : 'Request $0 Free Estimate (Clean, Fix or Swap)'}
                             </button>
 
                             <p className="text-[10px] font-mono text-slate-400 text-center">

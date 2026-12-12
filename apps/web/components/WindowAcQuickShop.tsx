@@ -19,10 +19,10 @@ interface WindowAcQuickShopProps {
     modelIds?: number[];
 }
 
-const DEFAULT_IDS = [11, 1, 3, 4]; // $395 8k Standard (ID 11), $560 6k Dual Inv (ID 1), $650 10k Dual Inv (ID 3), $745 12k Dual Inv (ID 4)
+const DEFAULT_IDS = [1, 5, 3, 11]; // Proven in-stock Oahu sellers: $560 6k Dual Inv (ID 1), $785 14k 115V Dual Inv (ID 5), $650 10k Dual Inv (ID 3), $395 8k Standard (ID 11)
 
 const OOS_FALLBACK_MAP: Record<number, number[]> = {
-    2: [11, 3, 1, 8],
+    2: [3, 1, 11, 8],
     10: [7, 9, 6],
     14: [15, 13, 8],
 };
@@ -108,11 +108,18 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
         setTimeout(() => setAddedId(null), 2200);
     };
 
+    const isPickupFirstOuterZone = Boolean(
+        cityName && ['kahaluu', 'kaaaawa', 'hauula', 'laie', 'kahuku', 'waimanalo', 'waianae', 'haleiwa'].includes(cityName.toLowerCase())
+    );
+    const cityQuery = cityName ? `?city=${encodeURIComponent(cityName)}` : '';
+
     const rawHeading =
         title ||
         heading ||
         (cityName
-            ? `In-Stock Window ACs Ready for ${cityName} Delivery or Pickup`
+            ? isPickupFirstOuterZone
+                ? `In-Stock Window ACs for ${cityName} — Waipahu Pickup Ready`
+                : `In-Stock Window ACs Ready for ${cityName} Delivery or Pickup`
             : 'In-Stock Waipahu Window ACs — Order Online Now');
 
     const resolvedHeading = rawHeading.replace(/\$395[–\-?]\$(?:1,025|1,200)/g, `$${minPrice}–$${maxPrice.toLocaleString()}`);
@@ -120,7 +127,9 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
     const rawSubheading =
         subheading ||
         (cityName
-            ? `Order brand-new LG & GE Window ACs online for $50 flat delivery to ${cityName} or free pickup at our Waipahu warehouse (94-150 Leoleo St #203).`
+            ? isPickupFirstOuterZone
+                ? `Order brand-new LG & GE Window ACs online for free same-day staging at our central Waipahu warehouse (94-150 Leoleo St #203) or coordinate ${cityName} installation.`
+                : `Order brand-new LG & GE Window ACs online for $50 flat delivery to ${cityName} or free pickup at our Waipahu warehouse (94-150 Leoleo St #203).`
             : 'Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse. Free pickup by appointment or $50 flat Oahu delivery.');
 
     const resolvedSubheading = rawSubheading.replace(/\$395[–\-?]\$(?:1,025|1,200)/g, `$${minPrice}–$${maxPrice.toLocaleString()}`);
@@ -401,15 +410,15 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
 
                 {/* Oahu Service & Installation Options Summary Block */}
                 <div id="oahu-service-options-summary" className="pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                    <Link href="/window-ac-installation" prefetch={false} className="p-3 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-white/10 hover:border-primary/40 transition-colors">
+                    <Link href={`/window-ac-installation${cityQuery}`} prefetch={false} className="p-3 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-white/10 hover:border-primary/40 transition-colors">
                         <div className="font-header font-bold uppercase text-white">Window &amp; Jalousie AC Installation</div>
                         <div className="text-[11px] text-emerald-400 font-mono mt-0.5">$0 Free In-Home Estimate • Custom Louver &amp; 26&quot; Wall Fit</div>
                     </Link>
-                    <Link href="/ac-cleaning-oahu" prefetch={false} className="p-3 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-white/10 hover:border-primary/40 transition-colors">
+                    <Link href={`/ac-cleaning-oahu${cityQuery}`} prefetch={false} className="p-3 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-white/10 hover:border-primary/40 transition-colors">
                         <div className="font-header font-bold uppercase text-white">Window AC Deep Mold &amp; Coil Cleaning</div>
                         <div className="text-[11px] text-emerald-400 font-mono mt-0.5">$0 Free Estimate • Floor Drop-Cloth Protection</div>
                     </Link>
-                    <Link href="/clean-vs-replace-window-ac" prefetch={false} className="p-3 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-white/10 hover:border-primary/40 transition-colors">
+                    <Link href={`/clean-vs-replace-window-ac${cityQuery}`} prefetch={false} className="p-3 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-white/10 hover:border-primary/40 transition-colors">
                         <div className="font-header font-bold uppercase text-white">Clean vs. Replace AC Assessment</div>
                         <div className="text-[11px] text-emerald-400 font-mono mt-0.5">$0 Honest Evaluation • Cut HECO Bills 40% + $45 Rebate</div>
                     </Link>

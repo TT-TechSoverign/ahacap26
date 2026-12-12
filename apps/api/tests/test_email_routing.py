@@ -95,12 +95,13 @@ async def test_order_confirmation_delivery_vs_pickup_html():
     """Delivery orders label 'Deliver To (Oahu)', omit warehouse map CID, and keep Admin copy 1-page clean."""
     captured_calls = []
 
-    def fake_send(to_email, subject, html_body, bcc_email=None, inline_images=None, calendar_invite=None, server=None):
+    def fake_send(to_email, subject, html_body, bcc_email=None, inline_images=None, calendar_invite=None, server=None, reply_to=None):
         captured_calls.append({
             "to": to_email,
             "subject": subject,
             "html": html_body,
             "images": inline_images or [],
+            "reply_to": reply_to,
         })
 
     with patch.object(email_module, "SMTP_PORT", 587), \
@@ -143,8 +144,8 @@ async def test_order_confirmation_pickup_non_rebate_html():
     """Pickup orders for non-rebate SKUs show 'Billed To', include warehouse directions, and omit $45 rebate CTA."""
     captured_calls = []
 
-    def fake_send(to_email, subject, html_body, bcc_email=None, inline_images=None, calendar_invite=None, server=None):
-        captured_calls.append({"html": html_body, "images": inline_images or []})
+    def fake_send(to_email, subject, html_body, bcc_email=None, inline_images=None, calendar_invite=None, server=None, reply_to=None):
+        captured_calls.append({"html": html_body, "images": inline_images or [], "reply_to": reply_to})
 
     with patch.object(email_module, "SMTP_PORT", 587), \
          patch("smtplib.SMTP"), \

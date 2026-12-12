@@ -143,16 +143,16 @@ export default function SmallRoomWindowAcPage() {
                     </div>
 
                     <div className="p-8 rounded-3xl bg-surface-dark border border-white/10 space-y-4">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
                             <span className="font-mono text-xs text-primary uppercase font-bold tracking-wider">MODEL: LW8022IVSM</span>
-                            <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 font-mono text-xs font-bold">$45 Rebate Qualified</span>
+                            <span className="px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono text-xs font-bold">Temporarily Out of Stock &bull; $45 Rebate</span>
                         </div>
                         <h2 className="font-header font-black text-2xl uppercase text-white">LG Dual Inverter 8,000 BTU</h2>
-                        <p className="text-xs text-slate-300 font-sans">Our #1 best-selling bedroom unit. Effortlessly cools master bedrooms and studio suites up to 350 sq ft.</p>
+                        <p className="text-xs text-slate-300 font-sans">Cools bedrooms and studio suites up to 280 sq ft (Oahu single-wall) / 350 sq ft (AHAM). While LW8022IVSM awaits restock, our 6k ($560) &amp; 10k ($650) 44dB Dual Inverters and 8k Standard ($395) are in stock today.</p>
                         <ul className="space-y-2 text-xs text-slate-300 font-sans">
                             <li className="flex items-center gap-2">
                                 <CheckCircle2 className="size-4 text-primary shrink-0" />
-                                <span><strong>Electrical:</strong> 115V &bull; 6.3 Amps Running Current</span>
+                                <span><strong>Electrical:</strong> 115V &bull; Standard 15A Household Plug</span>
                             </li>
                             <li className="flex items-center gap-2">
                                 <CheckCircle2 className="size-4 text-primary shrink-0" />
@@ -160,11 +160,15 @@ export default function SmallRoomWindowAcPage() {
                             </li>
                             <li className="flex items-center gap-2">
                                 <CheckCircle2 className="size-4 text-primary shrink-0" />
-                                <span><strong>Energy Star:</strong> CEER 15.0 certified rating</span>
+                                <span><strong>Energy Star:</strong> CEER 15.5 certified rating</span>
                             </li>
                         </ul>
                         <div className="pt-2">
-                            <div className="flex flex-wrap gap-3"><Link href="/shop/11-lg-8-000-btu-lw8024rd" className="text-xs font-header font-bold uppercase tracking-wider text-emerald-400 hover:underline inline-flex items-center gap-1">Buy In-Stock 8k LW8024RD ($395) &rarr;</Link><Link href="/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm" className="text-xs font-header font-bold uppercase tracking-wider text-primary hover:underline inline-flex items-center gap-1">Buy In-Stock 10k Dual Inv ($650) &rarr;</Link></div>
+                            <div className="flex flex-wrap gap-3">
+                                <Link href="/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm" className="text-xs font-header font-bold uppercase tracking-wider text-primary hover:underline inline-flex items-center gap-1">Buy In-Stock 6k Dual Inv ($560) &rarr;</Link>
+                                <Link href="/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm" className="text-xs font-header font-bold uppercase tracking-wider text-emerald-400 hover:underline inline-flex items-center gap-1">Buy In-Stock 10k Dual Inv ($650) &rarr;</Link>
+                                <Link href="/shop/11-lg-8-000-btu-lw8024rd" className="text-xs font-header font-bold uppercase tracking-wider text-slate-300 hover:text-white hover:underline inline-flex items-center gap-1">Buy In-Stock 8k Standard ($395) &rarr;</Link>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -227,9 +231,9 @@ export default function SmallRoomWindowAcPage() {
                 </section>
 
                 <WindowAcQuickShop
-                    modelIds={[11, 1, 8, 3]}
+                    modelIds={[1, 3, 11, 8]}
                     title="In-Stock 115V Bedroom & Studio Window ACs ($395–$650)"
-                    subheading="Plug-and-play 115V LG Standard & Dual Inverter models in stock in Waipahu. Free warehouse pickup by appointment or $50 flat Oahu delivery."
+                    subheading="Plug-and-play 115V LG Dual Inverter & Standard models physically in stock in Waipahu. Free warehouse pickup by appointment or $50 flat Oahu delivery."
                 />
 
                                 <OahuEEATAuthorityBar topicTitle="Small Room Window AC (6,000 - 8,000 BTU) — Oahu Technical & Buying Guide" />

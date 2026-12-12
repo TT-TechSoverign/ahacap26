@@ -54,8 +54,8 @@ const BEDROOM_MODELS = [
     },
     {
         btu: '8,000 BTU',
-        model: 'LW8022IVSM (or In-Stock LW8024RD $395)',
-        roomSize: 'Medium Bedrooms (Up to 350 sq. ft. AHAM / 280 sq. ft. Oahu)',
+        model: 'LW8022IVSM',
+        roomSize: 'Medium Bedrooms (Up to 350 sq. ft. AHAM / 280 sq. ft. Oahu) — See In-Stock 6k ($560) & 10k ($650)',
         noise: '44 dB Sleep Mode',
         ceer: 'CEER 15.5 Energy Star',
         plug: 'Standard 115V / 15A Plug',
@@ -231,16 +231,19 @@ export default function QuietBedroomWindowAcPage() {
                         {BEDROOM_MODELS.map((item, idx) => {
                             const idPart = parseInt(item.slug.split('-')[0], 10);
                             const liveProd = liveProducts.find(p => p.id === idPart);
-                            const alt8k = idPart === 2 ? liveProducts.find(p => p.id === 11) : undefined;
+                            const altQuiet = idPart === 2
+                                ? (liveProducts.find(p => p.id === 3 && p.stock > 0) || liveProducts.find(p => p.id === 1 && p.stock > 0))
+                                : undefined;
                             const isInStock = liveProd ? liveProd.stock > 0 : false;
-                            const canBuyAlt = !isInStock && idPart === 2 && Boolean(alt8k && alt8k.stock > 0);
+                            const canBuyAlt = !isInStock && idPart === 2 && Boolean(altQuiet && altQuiet.stock > 0);
                             const activePrice = liveProd
                                 ? (liveProd.promo_price && liveProd.promo_price > 0 && liveProd.promo_price < liveProd.price ? liveProd.promo_price : liveProd.price)
                                 : null;
                             const displayPrice = activePrice ? `$${activePrice.toLocaleString()}` : item.price;
-                            const altPrice = alt8k
-                                ? (alt8k.promo_price && alt8k.promo_price > 0 && alt8k.promo_price < alt8k.price ? alt8k.promo_price : alt8k.price)
-                                : 395;
+                            const altPrice = altQuiet
+                                ? (altQuiet.promo_price && altQuiet.promo_price > 0 && altQuiet.promo_price < altQuiet.price ? altQuiet.promo_price : altQuiet.price)
+                                : 650;
+                            const altLabel = altQuiet?.id === 1 ? '6k 44dB' : '10k 44dB';
                             return (
                             <div 
                                 key={idx}
@@ -279,7 +282,7 @@ export default function QuietBedroomWindowAcPage() {
                                         <span className="text-xs font-mono text-emerald-400">
                                             {isInStock
                                                 ? (activePrice ? `$${(activePrice - 45).toLocaleString()} after $45 rebate` : item.afterRebate)
-                                                : (canBuyAlt ? `8k Standard In Stock ($${altPrice})` : 'Check Waipahu Availability')}
+                                                : (canBuyAlt ? `${altLabel} In Stock ($${altPrice})` : 'Check Waipahu Availability')}
                                         </span>
                                     </div>
                                     <div className="grid grid-cols-2 gap-2">
@@ -287,7 +290,7 @@ export default function QuietBedroomWindowAcPage() {
                                             type="button"
                                             disabled={!isInStock && !canBuyAlt}
                                             onClick={() => {
-                                                const target = isInStock ? liveProd : (canBuyAlt ? alt8k : undefined);
+                                                const target = isInStock ? liveProd : (canBuyAlt ? altQuiet : undefined);
                                                 if (target && target.stock > 0) {
                                                     addToCart(target);
                                                     openCart();
@@ -297,7 +300,7 @@ export default function QuietBedroomWindowAcPage() {
                                         >
                                             <ShoppingCart className="size-3.5 shrink-0" />
                                             <span>
-                                                {isInStock ? `Buy (${displayPrice})` : (canBuyAlt ? `Buy 8k Alt ($${altPrice})` : 'Sold Out')}
+                                                {isInStock ? `Buy (${displayPrice})` : (canBuyAlt ? `Buy ${altLabel} ($${altPrice})` : 'Sold Out')}
                                             </span>
                                         </button>
                                         <Link 
@@ -313,7 +316,10 @@ export default function QuietBedroomWindowAcPage() {
                         })}
                     </div>
 
-                    <WindowAcQuickShop title="Live Waipahu Bedroom AC Inventory" />
+                    <WindowAcQuickShop
+                        modelIds={[1, 3, 4, 15]}
+                        title="Live Waipahu Quiet Bedroom Inverter Inventory"
+                    />
                 </section>
 
                 {/* Pickup & Delivery Reassurance */}

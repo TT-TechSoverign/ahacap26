@@ -1,12 +1,13 @@
 'use client';
 
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, Suspense } from 'react';
+import { useEffect, useRef, Suspense } from 'react';
 import { detectAndPersistAiSearchSource, trackFunnelEvent } from '@/lib/tracking';
 
 function RouteTrackerContent() {
     const pathname = usePathname();
     const searchParams = useSearchParams();
+    const isInitialMount = useRef(true);
 
     useEffect(() => {
         if (pathname?.startsWith('/admin') || pathname?.startsWith('/dev-os')) {
@@ -20,6 +21,12 @@ function RouteTrackerContent() {
                     ai_engine: aiAttribution.engine,
                     landing_path: pathname,
                 });
+            }
+
+            // Initial document load already fires page_view via gtag('config', 'G-MYJZTZFXQV') & GTM; only fire manually on SPA navigations
+            if (isInitialMount.current) {
+                isInitialMount.current = false;
+                return;
             }
 
             if (typeof window !== 'undefined' && Array.isArray((window as any).dataLayer)) {

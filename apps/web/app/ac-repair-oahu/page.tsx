@@ -64,21 +64,6 @@ export default function AcRepairOahuPage() {
         e.preventDefault();
         setIsSubmitting(true);
         try {
-            trackFunnelEvent('ac_repair_lead', {
-                symptom: selectedSymptom,
-                equipment_type: equipmentType,
-                unit_age: unitAge,
-                city,
-                full_name: fullName,
-                phone,
-            });
-            trackFunnelEvent('generate_lead', {
-                lead_type: 'Window AC Diagnosis/Repair',
-                form_name: 'AC Repair Oahu Triage',
-                symptom: selectedSymptom,
-                city,
-            });
-
             const nameParts = fullName.trim().split(/\s+/);
             const firstName = nameParts[0] || 'Customer';
             const lastName = nameParts.slice(1).join(' ') || 'Oahu';
@@ -86,7 +71,7 @@ export default function AcRepairOahuPage() {
             const payload = {
                 first_name: firstName,
                 last_name: lastName,
-                email: email.trim() || 'office@affordablehome-ac.com',
+                email: email.trim(),
                 phone: phone.trim(),
                 address: address.trim() || 'Oahu, HI',
                 city: city.trim() || 'Oahu',
@@ -94,7 +79,7 @@ export default function AcRepairOahuPage() {
                 service_type: 'Window AC Diagnosis/Repair',
                 urgency: 'flexible',
                 notes: `Symptom: ${selectedSymptom.toUpperCase()} | Equipment: ${equipmentType.toUpperCase()} | Estimated Age: ${unitAge} Years | Customer Notes: ${notes.trim() || 'None'}`,
-                website_url: websiteUrl,
+                ahac_fax_ext_confirm: websiteUrl,
             };
 
             const res = await fetch('/api/v1/leads/', {
@@ -114,6 +99,18 @@ export default function AcRepairOahuPage() {
                 setSubmitError(errDetail);
                 return;
             }
+            trackFunnelEvent('ac_repair_lead', {
+                symptom: selectedSymptom,
+                equipment_type: equipmentType,
+                unit_age: unitAge,
+                city,
+            });
+            trackFunnelEvent('generate_lead', {
+                lead_type: 'Window AC Diagnosis/Repair',
+                form_name: 'AC Repair Oahu Triage',
+                symptom: selectedSymptom,
+                city,
+            });
             setSubmitError(null);
             setIsSuccess(true);
         } catch (err) {
@@ -442,9 +439,9 @@ export default function AcRepairOahuPage() {
                                     <div className="size-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
                                         <CheckCircle2 className="size-6" />
                                     </div>
-                                    <div className="text-sm text-white font-bold uppercase">Diagnostic Request Dispatched!</div>
+                                    <div className="text-sm text-white font-bold uppercase">Inquiry Received &mdash; We&apos;ll Be in Touch!</div>
                                     <p className="text-xs text-slate-300">
-                                        Our dispatch team has received your repair ticket for {city}. A technician will contact you shortly to confirm our soonest arrival window.
+                                        Mahalo! Our Oahu dispatch team has received your diagnostic inquiry for {city} and will contact you shortly to discuss next steps.
                                     </p>
                                     <div className="pt-4">
                                         <a 
@@ -457,11 +454,13 @@ export default function AcRepairOahuPage() {
                                 </div>
                             ) : (
                                 <form onSubmit={handleSubmit} className="space-y-4">
-                                    <input type="text" name="website_url" value={websiteUrl} onChange={e => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" />
+                                    <input type="text" name="ahac_fax_ext_confirm" value={websiteUrl} onChange={e => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="new-password" aria-hidden="true" style={{ display: 'none' }} />
                                     <div>
-                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Your Full Name</label>
+                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Your Full Name *</label>
                                         <input
                                             type="text"
+                                            name="full_name"
+                                            autoComplete="name"
                                             required
                                             value={fullName}
                                             onChange={e => setFullName(e.target.value)}
@@ -472,9 +471,12 @@ export default function AcRepairOahuPage() {
 
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                         <div>
-                                            <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Phone Number</label>
+                                            <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Phone Number *</label>
                                             <input
                                                 type="tel"
+                                                name="phone"
+                                                autoComplete="tel"
+                                                inputMode="tel"
                                                 required
                                                 value={phone}
                                                 onChange={e => setPhone(e.target.value)}
@@ -483,9 +485,11 @@ export default function AcRepairOahuPage() {
                                             />
                                         </div>
                                         <div>
-                                            <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Oahu City / Area</label>
+                                            <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Oahu City / Area *</label>
                                             <input
                                                 type="text"
+                                                name="city"
+                                                autoComplete="address-level2"
                                                 required
                                                 value={city}
                                                 onChange={e => setCity(e.target.value)}
@@ -496,9 +500,25 @@ export default function AcRepairOahuPage() {
                                     </div>
 
                                     <div>
-                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Street Address</label>
+                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Email Address (Optional)</label>
+                                        <input
+                                            type="email"
+                                            name="email"
+                                            autoComplete="email"
+                                            inputMode="email"
+                                            value={email}
+                                            onChange={e => setEmail(e.target.value)}
+                                            placeholder="you@example.com (optional)"
+                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                        />
+                                    </div>
+
+                                    <div>
+                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Street Address (Optional)</label>
                                         <input
                                             type="text"
+                                            name="address"
+                                            autoComplete="street-address"
                                             value={address}
                                             onChange={e => setAddress(e.target.value)}
                                             placeholder="e.g. 94-150 Leoleo St. #203"

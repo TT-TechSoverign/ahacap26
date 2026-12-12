@@ -89,7 +89,7 @@ CEO_PRIMARY_EMAIL = os.getenv("CEO_NOTIFICATION_EMAIL") or "@".join(("brian", "a
 DEV_TEST_EMAIL = os.getenv("DEV_BCC_EMAIL") or "@".join(("irasmussenjobs", "gmail.com"))
 
 _EXPLICIT_TEST_WORD_RE = re.compile(r"\b(test|e2e|playwright)\b", re.IGNORECASE)
-_EXPLICIT_TEST_NOTE_RE = re.compile(r"(\[(?:e2e[-_ ]?test|qa[-_ ]?test|test|e2e)\]|system\s+test)", re.IGNORECASE)
+_EXPLICIT_TEST_NOTE_RE = re.compile(r"\[(?:e2e[-_ ]?test|qa[-_ ]?test|system[-_ ]?test|test|e2e)\]", re.IGNORECASE)
 _EXPLICIT_TEST_PHONE_RE = re.compile(r"555[\-\.\s]?01\d{2}\b")
 _EXPLICIT_TEST_DOMAINS = ("example.com", "example.org", "example.net", "test.com", "localhost")
 
@@ -255,9 +255,9 @@ from concurrent.futures import ThreadPoolExecutor
 executor = ThreadPoolExecutor()
 
 
-def send_email_with_attachments(to_email, subject, html_content, bcc_emails=None, images=None, calendar_invite=None, server=None):
+def send_email_with_attachments(to_email, subject, html_content, bcc_emails=None, images=None, calendar_invite=None, server=None, reply_to=None):
     """
-    Sends a synchronous email with optional BCC and embedded CID images.
+    Sends a synchronous email with optional BCC, Reply-To, and embedded CID images.
     If 'server' is provided, it uses the existing SMTP connection.
     Otherwise, it creates a new connection.
     """
@@ -268,6 +268,10 @@ def send_email_with_attachments(to_email, subject, html_content, bcc_emails=None
         msg["From"] = f"Affordable Home A/C <{sanitize_email_addr(FROM_EMAIL) or 'office@affordablehome-ac.com'}>"
         msg["Date"] = formatdate(localtime=True)
         msg["Message-ID"] = make_msgid(domain="affordablehome-ac.com")
+        if reply_to:
+            clean_rt = sanitize_email_addr(reply_to)
+            if clean_rt and clean_rt.lower() != "office@affordablehome-ac.com":
+                msg["Reply-To"] = clean_rt
         
         if isinstance(to_email, (list, tuple)):
             recipients = [sanitize_email_addr(e) for e in to_email if sanitize_email_addr(e)]
@@ -309,7 +313,7 @@ def send_email_with_attachments(to_email, subject, html_content, bcc_emails=None
             try:
                 from email.mime.base import MIMEBase
                 from email import encoders
-                cal_part = MIMEBase('text', 'calendar', method='REQUEST', name='invite.ics')
+                cal_part = MIMEBase('text', 'calendar', method='PUBLISH', name='invite.ics')
                 cal_part.set_payload(calendar_invite)
                 encoders.encode_base64(cal_part)
                 cal_part.add_header('Content-Class', 'urn:content-classes:calendarmessage')
@@ -340,6 +344,7 @@ def send_email_with_attachments(to_email, subject, html_content, bcc_emails=None
         logger.error(f"❌ Failed to send email to {mask_email(to_email)}: {e}")
         import traceback
         traceback.print_exc()
+        raise
 
 REBATE_ELIGIBLE_MODEL_TOKENS = (
     "LW6023IVSM",
@@ -393,7 +398,7 @@ async def send_order_confirmation(to_email: str, order_id: str, total_cents: int
 VERSION:2.0
 PRODID:{invite_prodid}
 CALSCALE:GREGORIAN
-METHOD:REQUEST
+METHOD:PUBLISH
 BEGIN:VEVENT
 UID:{invite_uid}
 DTSTAMP:{dtstamp}
@@ -965,7 +970,7 @@ END:VCALENDAR"""
                         send_email_with_attachments(client_target_email, subject, client_html_body, None, images, calendar_invite=calendar_invite_bytes, server=server)
                         dispatch_state["client_sent"] = True
                     if not dispatch_state["admin_sent"]:
-                        send_email_with_attachments(admin_primary_list, admin_subject, admin_html_body, admin_bcc_list, None, server=server)
+                        send_email_with_attachments(admin_primary_list, admin_subject, admin_html_body, admin_bcc_list, None, server=server, reply_to=raw_c_email)
                         dispatch_state["admin_sent"] = True
             else:
                 with smtplib.SMTP_SSL(SMTP_SERVER, SMTP_PORT, timeout=15) as server:
@@ -974,7 +979,7 @@ END:VCALENDAR"""
                         send_email_with_attachments(client_target_email, subject, client_html_body, None, images, calendar_invite=calendar_invite_bytes, server=server)
                         dispatch_state["client_sent"] = True
                     if not dispatch_state["admin_sent"]:
-                        send_email_with_attachments(admin_primary_list, admin_subject, admin_html_body, admin_bcc_list, None, server=server)
+                        send_email_with_attachments(admin_primary_list, admin_subject, admin_html_body, admin_bcc_list, None, server=server, reply_to=raw_c_email)
                         dispatch_state["admin_sent"] = True
         except Exception as e:
             logger.error(f"❌ SMTP Connection failed for order {order_id}: {e} - Retrying due to tenacity exception...")
@@ -1001,6 +1006,7 @@ async def send_inquiry_notification(lead):
         logger.warning(f"🛡️ [DEDUPLICATION SHIELD] Lead ID {lead_id} inquiry notification already dispatched. Skipping duplicate send.")
         return
 
+    sent_successfully = False
     try:
         logger.info(f"Preparing Inquiry Notification for Lead ID: {lead_id}")
         
@@ -1029,7 +1035,10 @@ async def send_inquiry_notification(lead):
         safe_phone_href = sanitize_phone_href(lead.phone)
         safe_email = safe_html(lead.email)
         clean_reply_email = sanitize_email_addr(lead.email)
-        safe_mailto_email = clean_reply_email or "office@affordablehome-ac.com"
+        has_customer_email = bool(
+            clean_reply_email and clean_reply_email.lower() != "office@affordablehome-ac.com"
+        )
+        safe_mailto_email = clean_reply_email if has_customer_email else ""
         safe_address = safe_html(lead.address)
         safe_city = safe_html(lead.city or "")
         safe_zip = safe_html(lead.zip or "")
@@ -1040,12 +1049,24 @@ async def send_inquiry_notification(lead):
             .replace("Note:", "<br><strong>Note:</strong>")
         )
         mailto_subject_q = urllib.parse.quote(f"Re: Your AHAC Service Request - {sanitize_header_val(lead.service_type)}")
+        email_value_html = (
+            f'<a href="mailto:{safe_mailto_email}" style="color: #06b6d4; text-decoration: none;">{safe_email}</a>'
+            if has_customer_email
+            else '<span style="color: #64748b; font-style: italic;">Phone-Only Inquiry (No Email Provided)</span>'
+        )
+        actions_html = (
+            f'<a href="mailto:{safe_mailto_email}?subject={mailto_subject_q}" class="btn">Reply to Customer</a>'
+            f'<a href="tel:{safe_phone_href}" class="btn secondary">Call {safe_phone}</a>'
+            if has_customer_email
+            else f'<a href="tel:{safe_phone_href}" class="btn">Call Customer ({safe_phone})</a>'
+        )
 
         # New Premium Template
         html_content = f"""
         <!DOCTYPE html>
         <html>
         <head>
+            <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1.0">
             <style>
                 /* Base Styles (Light Mode) */
@@ -1111,6 +1132,7 @@ async def send_inquiry_notification(lead):
             </style>
         </head>
         <body>
+            <div class="container">
                 <div class="header">
                     <p style="color: #ffffff; font-size: 26px; font-weight: 900; letter-spacing: 0.1em; margin: 0; text-transform: uppercase; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;">Affordable Home A/C</p>
                 </div>
@@ -1139,7 +1161,7 @@ async def send_inquiry_notification(lead):
                         </tr>
                         <tr>
                             <td class="label">Email</td>
-                            <td class="value"><a href="mailto:{safe_mailto_email}" style="color: #06b6d4; text-decoration: none;">{safe_email}</a></td>
+                            <td class="value">{email_value_html}</td>
                         </tr>
                         <tr>
                             <td class="label">Address</td>
@@ -1156,10 +1178,7 @@ async def send_inquiry_notification(lead):
                     </div>
                     
                     <div class="actions">
-                        <a href="mailto:{safe_mailto_email}?subject={mailto_subject_q}" class="btn">Reply to Customer</a>
-                        <div style="margin-top: 15px; font-size: 12px; color: #94a3b8; font-style: italic;">
-                            <!-- Print Hint Removed by Request -->
-                        </div>
+                        {actions_html}
                     </div>
                 </div>
                 <div class="footer">
@@ -1199,7 +1218,7 @@ async def send_inquiry_notification(lead):
         msg["To"] = ", ".join(primary_recipients)
         msg["Date"] = formatdate(localtime=True)
         msg["Message-ID"] = make_msgid(domain="affordablehome-ac.com")
-        if clean_reply_email:
+        if has_customer_email:
             msg["Reply-To"] = clean_reply_email
         
         # Attach Plain + HTML

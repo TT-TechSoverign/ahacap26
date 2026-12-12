@@ -66,6 +66,8 @@ class ProductUpdate(BaseModel):
 
 class Product(ProductBase):
     id: int
+    reserved_stock: int = 0
+    sellable_stock: Optional[int] = None
 
     model_config = ConfigDict(from_attributes=True)
 

@@ -32,7 +32,11 @@ def _trigger_frontend_revalidation_async():
                 ("/shop/in-stock-lg-window-ac-oahu", "page"),
                 ("/shop/oahu-window-ac-warehouse", "page"),
                 ("/shop/ge-built-in-wall-ac-oahu", "page"),
+                ("/hawaii-energy-rebate", "page"),
+                ("/small-room-window-ac-6000-8000-btu", "page"),
+                ("/quiet-bedroom-window-ac-oahu", "page"),
                 ("/sitemap", "page"),
+                ("/sitemap.xml", "page"),
             )
             for route_path, rev_type in paths_to_revalidate:
                 req = urllib.request.Request(
@@ -108,7 +112,7 @@ def persist_product_changes(product_data, action='update'):
             else:
                 existing_index = next((index for (index, d) in enumerate(products) if d["id"] == product_data['id']), None)
                 if existing_index is not None:
-                    products[existing_index] = product_data
+                    products[existing_index] = {**products[existing_index], **product_data}
                 else:
                     products.append(product_data)
             

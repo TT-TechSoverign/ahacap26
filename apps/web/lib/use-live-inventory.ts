@@ -13,9 +13,14 @@ function mergeLiveCatalog(liveData: Product[]): Product[] {
     return INITIAL_CATALOG_PRODUCTS.map((fallback) => {
         const live = liveById.get(fallback.id);
         if (!live) return fallback;
+        const sellableStock =
+            typeof (live as any).sellable_stock === 'number'
+                ? Math.max(0, Number((live as any).sellable_stock))
+                : Math.max(0, Number(live.stock ?? fallback.stock ?? 0));
         return {
             ...fallback,
             ...live,
+            stock: sellableStock,
             // Preserve canonical display fields when DB returns empty/null
             performance_specs: live.performance_specs || fallback.performance_specs,
             coverage_aham: live.coverage_aham || fallback.coverage_aham,

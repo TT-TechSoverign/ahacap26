@@ -91,7 +91,7 @@ export default function OahuWindowAcWarehousePage() {
         },
         {
             q: "What warranty and power requirements do these units carry?",
-            a: "All LG Dual Inverters come with a 1-Year LG Parts & Labor Manufacturer Warranty and a 10-Year Inverter Compressor Warranty. Units from 6,000 BTU to 14,000 BTU operate on standard 115V residential wall outlets (15A circuit, NEMA 5-15P). Dual Inverter units of 18,000 BTU and 23,500 BTU require 208/230V dedicated circuits (15A NEMA 6-15P plug; Cool+Heat 18k/23.5k models use 20A NEMA 6-20P)."
+            a: "All LG window air conditioners come with a 1-Year LG Parts & Labor Manufacturer Warranty, while GE Built-In AJCQ models carry a 2-Year Full / 5-Year Sealed System Manufacturer Warranty. Units from 6,000 BTU to 14,000 BTU operate on standard 115V residential wall outlets (15A circuit, NEMA 5-15P). High-capacity 18,000 BTU and 23,500 BTU LG models require 208/230V dedicated circuits (15A NEMA 6-15P on Dual Inverters; 20A NEMA 6-20P on Cool+Heat models)."
         }
     ];
 
@@ -358,7 +358,7 @@ export default function OahuWindowAcWarehousePage() {
                         </div>
                         <div className="flex items-center gap-2">
                             <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                            <span>10-Yr Inverter Compressor Warranty</span>
+                            <span>1-Yr LG &amp; 2-Yr/5-Yr GE Manufacturer Warranty</span>
                         </div>
                         <div className="flex items-center gap-2">
                             <Zap className="w-4 h-4 text-emerald-400" />

@@ -29,7 +29,7 @@ export function DispatchWizard() {
         urgency: 'ASAP',
         user_notes: '', // User typed notes
         source: '',     // Dropdown selection
-        website_url: '', // Invisible anti-bot honeypot
+        ahac_fax_ext_confirm: '', // Autofill-immune invisible anti-bot honeypot
     });
 
     const [selectedServices, setSelectedServices] = useState<string[]>([]);
@@ -85,8 +85,11 @@ export function DispatchWizard() {
             ].filter(Boolean).join(' — ');
             setFormData(prev => ({ ...prev, user_notes: combinedPrefill }));
         }
-        // Fast-Track directly to Contact Details (Step 3) when arriving from a pre-qualified service/model CTA
-        if (serviceParam || modelParam || notesParam) {
+        // Fast-Track directly to Contact Details (Step 3) when arriving from a pre-qualified service/model/city CTA
+        if (serviceParam || modelParam || notesParam || cityParam) {
+            if (!serviceParam) {
+                setSelectedServices((prev) => (prev.length > 0 ? prev : ['Window AC Installation']));
+            }
             setStep(3);
         }
     }, []);
@@ -128,7 +131,7 @@ export function DispatchWizard() {
                 urgency: formData.urgency || 'ASAP',
                 service_type: selectedServices.join(', ') || 'General Inquiry',
                 notes: combinedNotesParts.join('\n') || 'No additional notes provided.',
-                website_url: formData.website_url,
+                ahac_fax_ext_confirm: formData.ahac_fax_ext_confirm,
             };
 
             // Add trailing slash to prevent 307 redirect from FastAPI
@@ -147,7 +150,6 @@ export function DispatchWizard() {
                     currency: 'USD',
                     value: 0
                 });
-                sendGAEvent('event', 'generate_lead', { event_category: 'Lead', event_label: 'Dispatch Wizard Form' });
                 setIsSuccess(true);
             } else {
                 const errData = await res.json().catch(() => ({}));
@@ -169,10 +171,10 @@ export function DispatchWizard() {
                     <CheckCircle className="size-8 md:size-10 text-emerald-400" />
                 </div>
                 <h3 className="text-2xl md:text-3xl font-header font-black text-white uppercase tracking-tight mb-3">
-                    Service Request Received
+                    Inquiry Received &mdash; We&apos;ll Be in Touch
                 </h3>
                 <p className="font-sans text-sm md:text-base text-slate-300 leading-relaxed max-w-lg mx-auto mb-6">
-                    Mahalo! Our Oahu dispatch team has received your service request and will contact you <strong className="text-white">as soon as possible</strong> to coordinate your appointment.
+                    Mahalo! Our Oahu dispatch team has received your inquiry and will reach out <strong className="text-white">as soon as possible</strong> to discuss your Window AC needs.
                 </p>
 
                 <div className="bg-slate-900/80 border border-white/10 rounded-2xl p-4 md:p-6 mb-8 text-left space-y-3 shadow-inner">
@@ -180,12 +182,6 @@ export function DispatchWizard() {
                         <span className="text-slate-400 font-mono uppercase text-[10px] tracking-wider">Callback Contact</span>
                         <span className="text-white font-semibold">{formData.phone || 'Phone on file'}</span>
                     </div>
-                    {formData.email && (
-                        <div className="flex items-center justify-between text-xs border-b border-white/5 pb-2">
-                            <span className="text-slate-400 font-mono uppercase text-[10px] tracking-wider">Confirmation Email</span>
-                            <span className="text-white font-semibold truncate max-w-[200px]">{formData.email}</span>
-                        </div>
-                    )}
                     <div className="flex items-center justify-between text-xs">
                         <span className="text-slate-400 font-mono uppercase text-[10px] tracking-wider">Commitment</span>
                         <span className="text-emerald-400 font-semibold">$0 Free Estimate &bull; Waipahu Direct</span>
@@ -206,7 +202,7 @@ export function DispatchWizard() {
                             setStep(1);
                             setFormData({
                                 first_name: '', last_name: '', email: '', phone: '',
-                                address: '', city: '', zip: '', urgency: '', user_notes: '', source: '', website_url: ''
+                                address: '', city: '', zip: '', urgency: 'ASAP', user_notes: '', source: '', ahac_fax_ext_confirm: ''
                             });
                             setSelectedServices([]);
                             setSelectedPreferences([]);
@@ -222,7 +218,7 @@ export function DispatchWizard() {
 
     return (
         <form onSubmit={handleSubmit} className="space-y-8">
-            <input type="text" name="website_url" value={formData.website_url} onChange={handleChange} tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" />
+            <input type="text" name="ahac_fax_ext_confirm" value={formData.ahac_fax_ext_confirm} onChange={handleChange} tabIndex={-1} autoComplete="new-password" aria-hidden="true" style={{ display: 'none' }} />
             {/* Progress Bar */}
             <div className="flex items-center justify-center gap-8 lg:gap-16 mb-12 relative">
                 <div className="absolute top-1/2 left-1/2 -translate-x-1/2 w-[60%] h-0.5 bg-white/5 -z-10"></div>
@@ -265,7 +261,7 @@ export function DispatchWizard() {
                                     onChange={() => handleServiceToggle(service)}
                                 />
                                 <div className="flex items-center gap-4 p-5 lg:p-6 border border-white/10 rounded-xl bg-white/[0.03] transition-all duration-300 hover:bg-white/[0.08] hover:border-primary/40 peer-checked:border-primary peer-checked:bg-primary/20 peer-checked:shadow-[0_0_25px_rgba(0,174,239,0.15)] h-full group-active:scale-[0.98]">
-                                    <div className="size-5 rounded-full border-2 border-slate-600 flex items-center justify-center transition-all peer-checked:border-primary peer-checked:bg-primary">
+                                    <div className="size-5 shrink-0 rounded-full border-2 border-slate-600 flex items-center justify-center transition-all peer-checked:border-primary peer-checked:bg-primary">
                                         <Check className="size-3 text-black stroke-[3px] opacity-0 peer-checked:opacity-100 transition-opacity" />
                                     </div>
                                     <span className="text-sm lg:text-base font-black text-slate-300 peer-checked:text-white uppercase tracking-tight leading-tight group-hover:text-white transition-colors">

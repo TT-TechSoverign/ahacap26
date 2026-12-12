@@ -266,8 +266,15 @@ export default function ProductDetailPage() {
                 });
 
                 if (!res.ok) throw new Error('Catalog fetch failed');
-                const all: Product[] = await res.json();
-                if (!Array.isArray(all) || all.length === 0) throw new Error('Empty catalog');
+                const rawAll: Product[] = await res.json();
+                if (!Array.isArray(rawAll) || rawAll.length === 0) throw new Error('Empty catalog');
+                const all: Product[] = rawAll.map((item) => ({
+                    ...item,
+                    stock:
+                        typeof (item as any).sellable_stock === 'number'
+                            ? Math.max(0, Number((item as any).sellable_stock))
+                            : Math.max(0, Number(item.stock || 0)),
+                }));
                 setLiveCatalog(all);
 
                 const data = all.find((p) => Number(p.id) === Number(id));
@@ -747,6 +754,90 @@ export default function ProductDetailPage() {
                                     <span>High-efficiency <strong className="text-white font-bold">R32 cooling</strong> calibrated for Oahu residential circuits</span>
                                 )}
                             </div>
+
+                            {/* Mobile Above-the-Fold Quick-Buy CTA Card (Eliminates 1,950px mobile scroll-to-buy friction) */}
+                            <div className="md:hidden pt-2">
+                                {product.stock > 0 ? (
+                                    <div className="rounded-2xl bg-slate-900/95 border border-emerald-500/30 p-3 space-y-2.5 shadow-lg text-left">
+                                        <div className="grid grid-cols-2 gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => setPdpFulfillmentMode('pickup')}
+                                                className={cn(
+                                                    "px-2.5 py-2 rounded-xl border text-[11px] font-header font-black uppercase flex items-center justify-center gap-1.5 transition-all",
+                                                    pdpFulfillmentMode === 'pickup'
+                                                        ? "bg-emerald-500/15 border-emerald-400 text-white"
+                                                        : "bg-slate-950/70 border-white/10 text-slate-400"
+                                                )}
+                                            >
+                                                <Warehouse className="size-3.5 text-emerald-400 shrink-0" />
+                                                <span>Pickup ($0)</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setPdpFulfillmentMode('delivery')}
+                                                className={cn(
+                                                    "px-2.5 py-2 rounded-xl border text-[11px] font-header font-black uppercase flex items-center justify-center gap-1.5 transition-all",
+                                                    pdpFulfillmentMode === 'delivery'
+                                                        ? "bg-cyan-500/15 border-cyan-400 text-white"
+                                                        : "bg-slate-950/70 border-white/10 text-slate-400"
+                                                )}
+                                            >
+                                                <Truck className="size-3.5 text-cyan-400 shrink-0" />
+                                                <span>Delivery ($50)</span>
+                                            </button>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={handlePdpExpressCheckout}
+                                            disabled={expressLoading}
+                                            className="w-full py-3 px-3 bg-gradient-to-r from-emerald-500 to-emerald-600 text-slate-950 font-header font-black uppercase tracking-wider text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5 active:scale-[0.99] disabled:opacity-60"
+                                        >
+                                            {expressLoading ? (
+                                                <>
+                                                    <Loader2 className="size-4 animate-spin" />
+                                                    <span>Opening Secure Checkout...</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Lock className="size-3.5 shrink-0" />
+                                                    <span>Express Pay • Apple Pay / Card (${pdpEstimatedTotal.toFixed(2)})</span>
+                                                </>
+                                            )}
+                                        </button>
+                                        <div className="grid grid-cols-2 gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    addToCart({
+                                                        ...product,
+                                                        price: activeUnitPrice,
+                                                        image_url: productImages[0] || product.image_url,
+                                                    });
+                                                    openCart();
+                                                }}
+                                                className="py-2.5 px-3 bg-primary/20 border border-primary/50 text-white font-header font-black uppercase tracking-wider text-[11px] rounded-xl flex items-center justify-center gap-1.5 active:scale-[0.99]"
+                                            >
+                                                <ShoppingCart className="size-3.5 text-cyan-300 shrink-0" />
+                                                <span>Add to Cart</span>
+                                            </button>
+                                            <Link
+                                                href={`/contact?service=window_ac_purchase&model=${encodeURIComponent(product.name)}`}
+                                                className="py-2.5 px-3 bg-slate-950 border border-cyan-500/35 text-cyan-300 font-header font-bold uppercase tracking-wider text-[11px] rounded-xl flex items-center justify-center gap-1"
+                                            >
+                                                <span>$0 Install Est.</span>
+                                            </Link>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <a
+                                        href="#product-purchase-section"
+                                        className="w-full py-3 px-4 rounded-xl bg-emerald-500 text-slate-950 font-header font-black uppercase tracking-wider text-xs flex items-center justify-center gap-2 shadow-md"
+                                    >
+                                        <span>View In-Stock Oahu Replacements &amp; Waitlist &darr;</span>
+                                    </a>
+                                )}
+                            </div>
                         </div>
 
                         <div className="h-px bg-gradient-to-r from-white/10 to-transparent w-full"></div>
@@ -1060,11 +1151,11 @@ export default function ProductDetailPage() {
                                 <div className="space-y-3">
                                     {/* High-Converting Out-of-Stock In-Stock Alternative Rescue Bridge */}
                                     {(() => {
-                                        const altIds = product.id === 2 ? [3, 11, 1, 8]
+                                        const altIds = product.id === 2 ? [3, 1, 11, 8]
                                             : product.id === 10 ? [7, 9, 6]
                                             : product.id === 7 ? [6, 9, 5]
                                             : product.id === 14 ? [15, 13, 8]
-                                            : [4, 3, 1, 11];
+                                            : [1, 5, 3, 11];
                                         const alternatives = altIds
                                             .map(aid => liveCatalog.find(p => p.id === aid) || INITIAL_CATALOG_PRODUCTS.find(p => p.id === aid))
                                             .filter((p): p is Product => Boolean(p && p.stock > 0))
@@ -1614,7 +1705,11 @@ export default function ProductDetailPage() {
                             {product.stock > 0 ? (
                                 <button
                                     onClick={() => {
-                                        addToCart(product);
+                                        addToCart({
+                                            ...product,
+                                            price: activeUnitPrice,
+                                            image_url: productImages[0] || product.image_url,
+                                        });
                                         openCart();
                                     }}
                                     className="h-11 px-3.5 bg-gradient-to-r from-primary to-cyan-500 text-white font-header font-black text-xs uppercase tracking-wider rounded-xl shadow-lg active:scale-95 flex items-center justify-center gap-1.5 grow max-w-[150px]"

@@ -13,7 +13,7 @@ export const INITIAL_CATALOG_PRODUCTS: Product[] = [
         name: 'LG Dual Inverter 6,000 BTU (LW6023IVSM)',
         key_spec: 'LW6023IVSM',
         price: 560,
-        stock: 16,
+        stock: 15,
         btu: 6000,
         voltage: '115V / 15 Amp',
         coverage: 'Up to 260 sq. ft.',

@@ -153,13 +153,16 @@ export default function AdminPage() {
 
     const adminFetch = useCallback(async (url: string, options: RequestInit = {}) => {
         const token = safeStorage.getItem('admin_token', 'session');
+        const normalizedToken = token
+            ? (token.startsWith('Bearer ') ? token : `Bearer ${token}`)
+            : '';
         const headers = {
             'Content-Type': 'application/json',
-            ...(token ? { 'Authorization': token } : {}),
+            ...(normalizedToken ? { 'Authorization': normalizedToken } : {}),
             ...options.headers,
         };
         try {
-            const res = await fetch(url, { ...options, headers });
+            const res = await fetch(url, { credentials: 'include', ...options, headers });
             if (res.status === 401) {
                 safeStorage.removeItem('admin_token', 'session');
                 setIsAuthenticated(false);
@@ -218,6 +221,7 @@ export default function AdminPage() {
             try {
                 const res = await fetch('/api/v1/admin/verify', {
                     method: 'POST',
+                    credentials: 'include',
                     headers: {
                         Authorization: token.startsWith('Bearer ') ? token : `Bearer ${token}`,
                     },
@@ -418,8 +422,44 @@ export default function AdminPage() {
     const isUrgentLead = (urgency?: string) =>
         ['asap', 'immediate', 'emergency', 'urgent'].includes((urgency || '').trim().toLowerCase());
 
+    const activeLeads = useMemo(
+        () => leads.filter((l) => l.status !== 'ARCHIVED'),
+        [leads]
+    );
+    const archivedLeadsCount = leads.length - activeLeads.length;
+
+    const handleQuickArchiveLead = async (lead: Lead) => {
+        const nextStatus = lead.status === 'ARCHIVED' ? 'NEW' : 'ARCHIVED';
+        setLeads((prev) => prev.map((l) => (l.id === lead.id ? { ...l, status: nextStatus } : l)));
+        try {
+            const res = await adminFetch(`/api/v1/admin/leads/${lead.id}`, {
+                method: 'PUT',
+                body: JSON.stringify({ status: nextStatus }),
+            });
+            if (!res.ok) fetchLeads(true);
+        } catch {
+            fetchLeads(true);
+        }
+    };
+
+    const handleDeleteLead = async (leadId: number) => {
+        if (!confirm('Permanently delete this lead / spam inquiry?')) return;
+        setLeads((prev) => prev.filter((l) => l.id !== leadId));
+        try {
+            const res = await adminFetch(`/api/v1/admin/leads/${leadId}`, {
+                method: 'DELETE',
+            });
+            if (!res.ok) fetchLeads(true);
+        } catch {
+            fetchLeads(true);
+        }
+    };
+
     const filteredLeads = useMemo(() => {
         return leads.filter(lead => {
+            if (leadStatusFilter === 'ALL' && lead.status === 'ARCHIVED') {
+                return false;
+            }
             if (leadUrgencyFilter === 'ASAP' && !isUrgentLead(lead.urgency)) {
                 return false;
             }
@@ -463,8 +503,11 @@ export default function AdminPage() {
     const handleExportOrdersCsv = async () => {
         try {
             const token = safeStorage.getItem('admin_token', 'session');
-            const headers: HeadersInit = token ? { 'Authorization': token } : {};
-            const res = await fetch('/api/v1/admin/orders/export-csv', { headers });
+            const normalizedToken = token
+                ? (token.startsWith('Bearer ') ? token : `Bearer ${token}`)
+                : '';
+            const headers: HeadersInit = normalizedToken ? { 'Authorization': normalizedToken } : {};
+            const res = await fetch('/api/v1/admin/orders/export-csv', { credentials: 'include', headers });
             if (!res.ok) throw new Error('Failed to export CSV');
             const blob = await res.blob();
             const url = window.URL.createObjectURL(blob);
@@ -533,7 +576,8 @@ export default function AdminPage() {
     const outOfStockModelsCount = products.filter(p => (Number(p.stock) || 0) <= 0).length;
     const totalPhysicalUnits = products.reduce((acc, p) => acc + (Number(p.stock) || 0), 0);
     const totalInventoryValue = products.reduce((acc, p) => acc + ((Number(p.price) || 0) * (Number(p.stock) || 0)), 0);
-    const urgentLeadsCount = leads.filter(l => isUrgentLead(l.urgency)).length;
+    const urgentLeadsCount = activeLeads.filter(l => isUrgentLead(l.urgency) && l.status !== 'COMPLETED').length;
+    const paidOrders = orders.filter(o => o.status === 'PAID' || o.status === 'SHIPPED' || o.status === 'DELIVERED');
 
     const tabDefinitions: { id: Tab; label: string; badge: string; urgentBadge?: string }[] = [
         {
@@ -549,7 +593,7 @@ export default function AdminPage() {
         {
             id: 'leads',
             label: content.admin.tabs.leads || 'Leads',
-            badge: `${leads.length}`,
+            badge: `${activeLeads.length}`,
             urgentBadge: urgentLeadsCount > 0 ? `${urgentLeadsCount} ASAP` : undefined,
         },
         {
@@ -745,21 +789,21 @@ export default function AdminPage() {
                             <div className="bg-[#0a0e14] border border-white/10 p-5 sm:p-6 rounded-2xl">
                                 <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1.5">Paid / Fulfilled</p>
                                 <p className="text-2xl sm:text-3xl text-cyan-400 font-header font-bold">
-                                    {orders.filter(o => o.status === 'PAID' || o.status === 'SHIPPED' || o.status === 'DELIVERED').length}
+                                    {paidOrders.length}
                                 </p>
                                 <p className="text-[10px] font-mono text-slate-500 mt-1">Stripe Verified Checkout</p>
                             </div>
                             <div className="bg-[#0a0e14] border border-white/10 p-5 sm:p-6 rounded-2xl">
                                 <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1.5">{content.admin.stats.orders.revenue}</p>
-                                <p className="text-2xl sm:text-3xl text-emerald-400 font-header font-bold">${orders.reduce((acc, o) => acc + ((Number(o.total_cents) || 0) / 100), 0).toLocaleString()}</p>
-                                <p className="text-[10px] font-mono text-slate-500 mt-1">Gross Storefront Volume</p>
+                                <p className="text-2xl sm:text-3xl text-emerald-400 font-header font-bold">${paidOrders.reduce((acc, o) => acc + ((Number(o.total_cents) || 0) / 100), 0).toLocaleString()}</p>
+                                <p className="text-[10px] font-mono text-slate-500 mt-1">Paid Storefront Volume</p>
                             </div>
                             <div className="bg-[#0a0e14] border border-white/10 p-5 sm:p-6 rounded-2xl">
                                 <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1.5">Oahu GET Tax (4.712%)</p>
                                 <p className="text-2xl sm:text-3xl text-amber-400 font-header font-bold">
-                                    ${orders.reduce((acc, o) => acc + (((Number(o.total_cents) || 0) / 100) * 0.04712 / 1.04712), 0).toFixed(2)}
+                                    ${paidOrders.reduce((acc, o) => acc + (((Number(o.total_cents) || 0) / 100) * 0.04712 / 1.04712), 0).toFixed(2)}
                                 </p>
-                                <p className="text-[10px] font-mono text-slate-500 mt-1">Estimated Tax Collected</p>
+                                <p className="text-[10px] font-mono text-slate-500 mt-1">Paid Orders Tax Collected</p>
                             </div>
                         </>
                     )}
@@ -767,8 +811,8 @@ export default function AdminPage() {
                         <>
                             <div className="bg-[#0a0e14] border border-white/10 p-5 sm:p-6 rounded-2xl">
                                 <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1.5">{content.admin.stats.leads.active}</p>
-                                <p className="text-2xl sm:text-3xl text-white font-header font-bold">{leads.length}</p>
-                                <p className="text-[10px] font-mono text-slate-500 mt-1">By-Appointment-First Queue</p>
+                                <p className="text-2xl sm:text-3xl text-white font-header font-bold">{activeLeads.length}</p>
+                                <p className="text-[10px] font-mono text-slate-500 mt-1">By-Appointment-First Queue{archivedLeadsCount > 0 ? ` (${archivedLeadsCount} Archived)` : ''}</p>
                             </div>
                             <div className="bg-[#0a0e14] border border-white/10 p-5 sm:p-6 rounded-2xl">
                                 <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1.5">{content.admin.stats.leads.urgent}</p>
@@ -778,14 +822,14 @@ export default function AdminPage() {
                             <div className="bg-[#0a0e14] border border-white/10 p-5 sm:p-6 rounded-2xl">
                                 <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1.5">New / Awaiting Contact</p>
                                 <p className="text-2xl sm:text-3xl text-amber-400 font-header font-bold">
-                                    {leads.filter(l => !l.status || l.status === 'NEW').length}
+                                    {activeLeads.filter(l => !l.status || l.status === 'NEW').length}
                                 </p>
                                 <p className="text-[10px] font-mono text-slate-500 mt-1">Needs Dispatch Call</p>
                             </div>
                             <div className="bg-[#0a0e14] border border-white/10 p-5 sm:p-6 rounded-2xl">
                                 <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1.5">Scheduled / Completed</p>
                                 <p className="text-2xl sm:text-3xl text-emerald-400 font-header font-bold">
-                                    {leads.filter(l => l.status === 'SCHEDULED' || l.status === 'COMPLETED' || l.status === 'CONTACTED').length}
+                                    {activeLeads.filter(l => l.status === 'SCHEDULED' || l.status === 'COMPLETED' || l.status === 'CONTACTED').length}
                                 </p>
                                 <p className="text-[10px] font-mono text-slate-500 mt-1">Processed Appointments</p>
                             </div>
@@ -1217,7 +1261,7 @@ export default function AdminPage() {
                                                 />
                                             </div>
                                             <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
-                                                {['ALL', 'ASAP', 'NEW', 'CONTACTED', 'SCHEDULED', 'COMPLETED'].map(st => (
+                                                {['ALL', 'ASAP', 'NEW', 'CONTACTED', 'SCHEDULED', 'COMPLETED', 'ARCHIVED'].map(st => (
                                                     <button
                                                         key={st}
                                                         type="button"
@@ -1225,6 +1269,7 @@ export default function AdminPage() {
                                                             if (st === 'ASAP') {
                                                                 setLeadUrgencyFilter(leadUrgencyFilter === 'ASAP' ? 'ALL' : 'ASAP');
                                                             } else {
+                                                                setLeadUrgencyFilter('ALL');
                                                                 setLeadStatusFilter(st);
                                                             }
                                                         }}
@@ -1235,7 +1280,13 @@ export default function AdminPage() {
                                                                 : "bg-white/5 text-slate-400 hover:text-white"
                                                         )}
                                                     >
-                                                        {st === 'ASAP' ? '⚡ Urgent (ASAP)' : st === 'ALL' ? 'All Leads' : st}
+                                                        {st === 'ASAP'
+                                                            ? '⚡ Urgent (ASAP)'
+                                                            : st === 'ALL'
+                                                                ? `Active Leads (${activeLeads.length})`
+                                                                : st === 'ARCHIVED'
+                                                                    ? `Archived (${archivedLeadsCount})`
+                                                                    : st}
                                                     </button>
                                                 ))}
                                             </div>
@@ -1255,11 +1306,13 @@ export default function AdminPage() {
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-white/5">
-                                            {filteredLeads.map(lead => (
+                                            {filteredLeads.map(lead => {
+                                                const isPhoneOnly = !lead.email || lead.email.trim().toLowerCase() === 'office@affordablehome-ac.com';
+                                                return (
                                                 <tr key={lead.id} className="hover:bg-white/[0.02] transition-colors group">
                                                     <td className="px-6 py-5">
                                                         <div className="text-white font-bold uppercase tracking-wide">{lead.first_name} {lead.last_name}</div>
-                                                        <div className="text-slate-500 text-[9px] font-black tracking-widest mt-0.5">{lead.email}</div>
+                                                        <div className="text-slate-500 text-[9px] font-black tracking-widest mt-0.5">{isPhoneOnly ? 'Phone-Only Inquiry' : lead.email}</div>
                                                         <div className="text-primary text-[9px] font-mono mt-0.5">{lead.phone}</div>
                                                     </td>
                                                     <td className="px-6 py-5">
@@ -1297,10 +1350,27 @@ export default function AdminPage() {
                                                             <button onClick={() => setViewingLead(lead)} className="size-8 bg-white/5 text-slate-400 rounded-lg hover:bg-white/10 hover:text-white transition-all flex items-center justify-center" title="Manage Lead Ticket">
                                                                 <UserCog className="size-3.5" />
                                                             </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleQuickArchiveLead(lead)}
+                                                                className="px-2 h-8 bg-white/5 text-slate-400 rounded-lg hover:bg-amber-500/15 hover:text-amber-300 transition-all text-[9px] font-mono font-bold uppercase"
+                                                                title={lead.status === 'ARCHIVED' ? 'Restore Lead to Active Queue' : 'Archive Lead'}
+                                                            >
+                                                                {lead.status === 'ARCHIVED' ? 'Restore' : 'Archive'}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleDeleteLead(lead.id)}
+                                                                className="size-8 bg-red-500/10 text-red-400 rounded-lg hover:bg-red-500/20 hover:text-red-300 transition-all flex items-center justify-center"
+                                                                title="Delete Spam / Lead"
+                                                            >
+                                                                <Trash2 className="size-3.5" />
+                                                            </button>
                                                         </div>
                                                     </td>
                                                 </tr>
-                                            ))}
+                                                );
+                                            })}
                                         </tbody>
                                     </table>
 
@@ -1311,7 +1381,7 @@ export default function AdminPage() {
                                                 <div className="flex items-start justify-between gap-2">
                                                     <div>
                                                         <div className="text-white font-bold text-xs uppercase">{lead.first_name} {lead.last_name}</div>
-                                                        <div className="text-[10px] text-slate-400">{lead.service_type}</div>
+                                                        <div className="text-[10px] text-slate-400">{lead.service_type} • {lead.city || 'Oahu'}</div>
                                                     </div>
                                                     <span className={cn(
                                                         "text-[8px] font-black uppercase px-2 py-0.5 rounded-full border",
@@ -1320,13 +1390,21 @@ export default function AdminPage() {
                                                         {lead.urgency || 'STANDARD'}
                                                     </span>
                                                 </div>
-                                                <div className="flex items-center justify-between pt-1">
+                                                <div className="flex items-center justify-between gap-2 pt-1">
                                                     <a href={`tel:${sanitizeTelHref(lead.phone)}`} className="text-[10px] font-mono text-primary flex items-center gap-1">
                                                         <Phone className="size-3" /> {lead.phone}
                                                     </a>
-                                                    <button onClick={() => setViewingLead(lead)} className="px-2.5 py-1 bg-white/5 hover:bg-white/10 text-white font-mono rounded text-[9px] flex items-center gap-1">
-                                                        <UserCog className="size-3" /> Manage
-                                                    </button>
+                                                    <div className="flex items-center gap-1.5">
+                                                        <button onClick={() => setViewingLead(lead)} className="px-2.5 py-1 bg-white/5 hover:bg-white/10 text-white font-mono rounded text-[9px] flex items-center gap-1">
+                                                            <UserCog className="size-3" /> Manage
+                                                        </button>
+                                                        <button onClick={() => handleQuickArchiveLead(lead)} className="px-2 py-1 bg-white/5 hover:bg-amber-500/20 text-slate-300 font-mono rounded text-[9px]">
+                                                            {lead.status === 'ARCHIVED' ? 'Restore' : 'Archive'}
+                                                        </button>
+                                                        <button onClick={() => handleDeleteLead(lead.id)} className="p-1 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded" title="Delete Lead">
+                                                            <Trash2 className="size-3" />
+                                                        </button>
+                                                    </div>
                                                 </div>
                                             </div>
                                         ))}
@@ -1426,8 +1504,25 @@ Created: ${new Date(lead.created_at).toLocaleString()}`;
     const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lead.address}, ${lead.city}, HI ${lead.zip}`)}`;
     const emailSubject = encodeURIComponent(`Affordable Home A/C - Appointment Lead #${lead.id}`);
     const emailBody = encodeURIComponent(`Aloha ${lead.first_name},\n\nThank you for choosing Affordable Home A/C! We received your request for ${lead.service_type} in ${lead.city}.\n\nOur dispatch team is reviewing your schedule and will contact you directly at ${lead.phone}.\n\nMahalo,\nAffordable Home A/C Team\nOahu, Hawaii | Waipahu Warehouse Direct`);
-    const safeLeadEmail = encodeURIComponent((lead.email || '').replace(/[\r\n]/g, '').trim());
-    const mailtoUrl = `mailto:${safeLeadEmail}?subject=${emailSubject}&body=${emailBody}`;
+    const rawLeadEmail = (lead.email || '').replace(/[\r\n<>"]/g, '').trim();
+    const isPlaceholderLeadEmail = !rawLeadEmail || rawLeadEmail.toLowerCase() === 'office@affordablehome-ac.com';
+    const mailtoUrl = `mailto:${rawLeadEmail}?subject=${emailSubject}&body=${emailBody}`;
+
+    const handleDeleteModalLead = async () => {
+        if (!confirm('Permanently delete this lead / spam inquiry?')) return;
+        setError('');
+        try {
+            const res = await adminFetch(`/api/v1/admin/leads/${lead.id}`, { method: 'DELETE' });
+            if (res.ok) {
+                onSave();
+            } else {
+                const data = await res.json().catch(() => ({}));
+                setError(data.detail || 'Failed to delete lead.');
+            }
+        } catch {
+            setError('Connection error. Failed to reach the server.');
+        }
+    };
 
     return (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
@@ -1460,14 +1555,24 @@ Created: ${new Date(lead.created_at).toLocaleString()}`;
                             <Phone className="size-3.5" />
                             <span>Call</span>
                         </a>
-                        <a
-                            href={mailtoUrl}
-                            className="flex items-center justify-center gap-2 py-3 px-3 bg-sky-500/10 border border-sky-500/30 text-sky-400 hover:bg-sky-500/20 rounded-xl font-black text-[10px] uppercase tracking-wider transition-all"
-                            title="Send Pre-Drafted Aloha Email"
-                        >
-                            <Mail className="size-3.5" />
-                            <span>Aloha Email</span>
-                        </a>
+                        {isPlaceholderLeadEmail ? (
+                            <span
+                                className="flex items-center justify-center gap-2 py-3 px-3 bg-white/5 border border-white/10 text-slate-500 rounded-xl font-black text-[10px] uppercase tracking-wider cursor-not-allowed"
+                                title="Customer submitted phone number without email"
+                            >
+                                <Mail className="size-3.5" />
+                                <span>Phone Only</span>
+                            </span>
+                        ) : (
+                            <a
+                                href={mailtoUrl}
+                                className="flex items-center justify-center gap-2 py-3 px-3 bg-sky-500/10 border border-sky-500/30 text-sky-400 hover:bg-sky-500/20 rounded-xl font-black text-[10px] uppercase tracking-wider transition-all"
+                                title="Send Pre-Drafted Aloha Email"
+                            >
+                                <Mail className="size-3.5" />
+                                <span>Aloha Email</span>
+                            </a>
+                        )}
                         <a
                             href={mapUrl}
                             target="_blank"
@@ -1522,7 +1627,11 @@ Created: ${new Date(lead.created_at).toLocaleString()}`;
                             </div>
                             <div className="flex items-center gap-3">
                                 <Mail className="text-slate-400 size-4 shrink-0" />
-                                <a href={mailtoUrl} className="text-slate-300 text-xs hover:text-primary transition-colors truncate">{lead.email}</a>
+                                {isPlaceholderLeadEmail ? (
+                                    <span className="text-slate-500 text-xs italic">Phone-Only Inquiry (No Email Provided)</span>
+                                ) : (
+                                    <a href={mailtoUrl} className="text-slate-300 text-xs hover:text-primary transition-colors truncate">{rawLeadEmail}</a>
+                                )}
                             </div>
                             <div className="flex items-center gap-3">
                                 <Phone className="text-slate-400 size-4 shrink-0" />
@@ -1567,7 +1676,11 @@ Created: ${new Date(lead.created_at).toLocaleString()}`;
                         {error}
                     </div>
                 )}
-                <div className="p-6 sm:p-8 border-t border-white/5 bg-white/[0.01] flex gap-4">
+                <div className="p-6 sm:p-8 border-t border-white/5 bg-white/[0.01] flex flex-wrap gap-3">
+                    <button type="button" onClick={handleDeleteModalLead} className="px-4 py-4 border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 font-black uppercase tracking-widest text-[10px] rounded-xl transition-all flex items-center gap-1.5">
+                        <Trash2 className="size-3.5" />
+                        <span>Delete</span>
+                    </button>
                     <button onClick={onClose} className="flex-1 py-4 border border-white/10 text-slate-400 font-bold uppercase tracking-widest text-[10px] rounded-xl hover:bg-white/5">Close</button>
                     <button onClick={handleUpdate} className="flex-1 py-4 bg-primary text-black font-black uppercase tracking-widest text-[10px] rounded-xl shadow-lg shadow-primary/20 hover:bg-white transition-all">{content.admin.leads.modal.update}</button>
                 </div>
@@ -1685,7 +1798,11 @@ function OrderDetailModal({ order, adminFetch, onClose, onSave }: { order: Order
                                     </div>
                                     <div className="flex items-center gap-3">
                                         <Mail className="text-slate-500 size-4" />
-                                        <a href={`mailto:${encodeURIComponent((order.customer_email || '').replace(/[\r\n]/g, '').trim())}`} className="text-slate-300 text-xs hover:text-primary transition-colors">{order.customer_email || 'No email'}</a>
+                                        {order.customer_email ? (
+                                            <a href={`mailto:${order.customer_email.replace(/[\r\n<>"]/g, '').trim()}`} className="text-slate-300 text-xs hover:text-primary transition-colors">{order.customer_email}</a>
+                                        ) : (
+                                            <span className="text-slate-500 text-xs">No email</span>
+                                        )}
                                     </div>
                                     {order.customer_phone && (
                                         <div className="flex items-center gap-3">

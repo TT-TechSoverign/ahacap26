@@ -102,22 +102,25 @@ export function extractGa4SessionIdentifiers(): Ga4SessionIdentifiers {
         }
 
         let gaSessionId: string | null = null;
-        const cookies = document.cookie.split(';');
-        for (const rawCookie of cookies) {
-            const trimmed = rawCookie.trim();
-            if (trimmed.startsWith('_ga_')) {
-                const rawVal = trimmed.split('=').slice(1).join('=');
-                if (rawVal.startsWith('GS2.')) {
-                    const sMatch = rawVal.match(/(?:^|\.)s(\d+)(?:\$|\.)/);
-                    gaSessionId = sMatch ? sMatch[1] : rawVal;
-                } else if (rawVal.startsWith('GS1.')) {
-                    const parts = rawVal.split('.');
-                    gaSessionId = parts.length >= 3 ? parts[2] : rawVal;
-                } else {
-                    gaSessionId = rawVal || null;
-                }
-                break;
+        const primaryGaCookiePrefix = '_ga_MYJZTZFXQV=';
+        const cookies = document.cookie.split(';').map((c) => c.trim());
+        const orderedGaCookies = [
+            ...cookies.filter((c) => c.startsWith(primaryGaCookiePrefix)),
+            ...cookies.filter((c) => c.startsWith('_ga_') && !c.startsWith(primaryGaCookiePrefix)),
+        ];
+        for (const trimmed of orderedGaCookies) {
+            const rawVal = trimmed.split('=').slice(1).join('=');
+            if (!rawVal) continue;
+            if (rawVal.startsWith('GS2.')) {
+                const sMatch = rawVal.match(/(?:^|[.$])s(\d+)(?:$|[.$])/);
+                gaSessionId = sMatch ? sMatch[1] : null;
+            } else if (rawVal.startsWith('GS1.')) {
+                const parts = rawVal.split('.');
+                gaSessionId = parts.length >= 3 && /^\d+$/.test(parts[2]) ? parts[2] : null;
+            } else if (/^\d+$/.test(rawVal)) {
+                gaSessionId = rawVal;
             }
+            if (gaSessionId) break;
         }
 
         return { gaClientId, gaSessionId };
@@ -205,9 +208,10 @@ export function trackEcommerceEvent(
             timestamp: new Date().toISOString(),
         });
 
-        if (navigator.sendBeacon) {
-            navigator.sendBeacon('/api/v1/dev-os/analytics/event', new Blob([eventData], { type: 'application/json' }));
-        } else {
+        const beaconQueued = navigator.sendBeacon
+            ? navigator.sendBeacon('/api/v1/dev-os/analytics/event', new Blob([eventData], { type: 'application/json' }))
+            : false;
+        if (!beaconQueued) {
             fetch('/api/v1/dev-os/analytics/event', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -293,9 +297,10 @@ export function trackFunnelEvent(eventName: string, params: FunnelEventParams = 
             timestamp: new Date().toISOString(),
         });
 
-        if (navigator.sendBeacon) {
-            navigator.sendBeacon('/api/v1/dev-os/analytics/event', new Blob([eventData], { type: 'application/json' }));
-        } else {
+        const funnelBeaconQueued = navigator.sendBeacon
+            ? navigator.sendBeacon('/api/v1/dev-os/analytics/event', new Blob([eventData], { type: 'application/json' }))
+            : false;
+        if (!funnelBeaconQueued) {
             fetch('/api/v1/dev-os/analytics/event', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

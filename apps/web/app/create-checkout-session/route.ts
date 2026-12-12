@@ -18,12 +18,15 @@ const CHECKOUT_RATE_WINDOW_MS = 10 * 60 * 1000;
 const CHECKOUT_RATE_LIMIT = 8;
 const checkoutRateBuckets = new Map<string, { count: number; resetAt: number }>();
 
-function checkCheckoutRateLimit(req: Request): boolean {
+function extractClientIp(req: Request): string {
     const rawIp =
         req.headers.get('x-real-ip') ||
         req.headers.get('x-forwarded-for')?.split(',')[0] ||
         'unknown';
-    const ip = rawIp.trim().slice(0, 64) || 'unknown';
+    return rawIp.trim().slice(0, 64) || 'unknown';
+}
+
+function checkCheckoutRateLimit(ip: string): boolean {
     const now = Date.now();
 
     if (checkoutRateBuckets.size > 5000) {
@@ -72,7 +75,8 @@ export async function POST(req: Request) {
                 { status: 403 }
             );
         }
-        if (!checkCheckoutRateLimit(req)) {
+        const clientIp = extractClientIp(req);
+        if (!checkCheckoutRateLimit(clientIp)) {
             return NextResponse.json(
                 { error: 'Too many checkout attempts. Please wait a few minutes or call (808) 488-1111.' },
                 { status: 429 }
@@ -148,9 +152,14 @@ export async function POST(req: Request) {
             hold_minutes: 30,
         };
 
+        const internalHeaders: Record<string, string> = {
+            'Content-Type': 'application/json',
+            ...(clientIp !== 'unknown' ? { 'X-Real-IP': clientIp } : {}),
+        };
+
         const reserveRes = await fetch(`${apiUrl}/api/v1/products/reserve`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: internalHeaders,
             body: JSON.stringify(payload),
             cache: 'no-store',
         });
@@ -330,7 +339,7 @@ export async function POST(req: Request) {
         } catch (stripeErr) {
             await fetch(`${apiUrl}/api/v1/products/release-reservation`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: internalHeaders,
                 body: JSON.stringify({ reservation_id: reservationId }),
             }).catch(() => {});
             throw stripeErr;
@@ -338,7 +347,7 @@ export async function POST(req: Request) {
 
         await fetch(`${apiUrl}/api/v1/products/bind-reservation`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: internalHeaders,
             body: JSON.stringify({ reservation_id: reservationId, stripe_session_id: session.id }),
         }).catch(() => {});
 

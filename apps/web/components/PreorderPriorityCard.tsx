@@ -139,15 +139,15 @@ export function PreorderPriorityCard({ productId, productName, unitPrice }: Preo
                 </button>
             ) : (
                 <form onSubmit={handleSubmit} className="space-y-3 pt-1">
-                    {/* Honeypot */}
+                    {/* Autofill-safe Honeypot */}
                     <input
                         type="text"
-                        name="website_url"
+                        name="ahac_fax_ext_confirm"
                         value={honeypot}
                         onChange={(e) => setHoneypot(e.target.value)}
                         tabIndex={-1}
-                        autoComplete="off"
-                        className="hidden"
+                        autoComplete="new-password"
+                        style={{ display: 'none' }}
                         aria-hidden="true"
                     />
 

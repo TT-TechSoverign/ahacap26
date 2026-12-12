@@ -44,9 +44,13 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                 if not stripe_pid:
                     continue
 
-                # Filter out CRM invoice transactions
+                # Filter out CRM invoice & Pass 26 Pre-Order deposit/balance transactions
                 metadata = s.metadata.to_dict() if hasattr(s.metadata, 'to_dict') else dict(s.metadata or {})
-                if metadata.get('source') == 'crm' or metadata.get('invoice_id'):
+                if (
+                    metadata.get('source') in ('crm', 'preorder_deposit', 'preorder_balance')
+                    or metadata.get('invoice_id')
+                    or metadata.get('preorder_id')
+                ):
                     continue
 
                 # Check if order exists in DB (or if 6-char suffix collides with another order)
@@ -166,11 +170,18 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                         "currency": it.get('currency', 'usd')
                     })
 
-                # Card payment info
+                # Card payment info & secondary PaymentIntent metadata guard
                 payment_info = {"brand": "Card", "last4": "****"}
                 try:
                     pi_obj = await asyncio.to_thread(stripe.PaymentIntent.retrieve, stripe_pid, expand=['payment_method'])
                     pi = pi_obj.to_dict() if hasattr(pi_obj, 'to_dict') else dict(pi_obj)
+                    pi_meta = pi.get('metadata') or {}
+                    if (
+                        pi_meta.get('source') in ('crm', 'preorder_deposit', 'preorder_balance')
+                        or pi_meta.get('invoice_id')
+                        or pi_meta.get('preorder_id')
+                    ):
+                        continue
                     if pi.get('payment_method') and isinstance(pi['payment_method'], dict) and pi['payment_method'].get('card'):
                         card = pi['payment_method']['card']
                         payment_info = {
@@ -219,9 +230,19 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                     await db_session.commit()
                     logger.info(f"✅ [Auto-Reconciliation] Persisted order {order_id} after suffix collision retry.")
 
-                # 2. Deduct inventory idempotently
+                # 2. Deduct inventory & consume checkout reservation idempotently
+                persisted_seed_payloads = []
                 if not recovered_order.inventory_deducted:
                     recovered_order.inventory_deducted = True
+                    res_group_id = metadata.get('reservation_id')
+                    if res_group_id:
+                        from domain.catalog import release_reservation_service
+                        await release_reservation_service(
+                            db_session,
+                            reservation_id=res_group_id,
+                            stripe_session_id=getattr(s, 'id', None),
+                            new_status="CONSUMED",
+                        )
                     from routers.catalog import serialize_product_seed_dict
                     for item in items_data:
                         p_id = item.get("product_id")
@@ -233,20 +254,61 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                             p_obj = db_prod.scalar_one_or_none()
                             if p_obj:
                                 p_obj.stock = max(0, p_obj.stock - qty)
-                                p_dict = serialize_product_seed_dict(p_obj)
-                                persist_product_changes(p_dict)
+                                persisted_seed_payloads.append(serialize_product_seed_dict(p_obj))
                                 logger.info(f"✅ [Auto-Reconciliation] Deducted {qty} from Product {p_id}. New stock: {p_obj.stock}")
                     await db_session.commit()
 
-                # 3. Dispatch emails (guarded by Redis order_id lock)
+                for p_dict in persisted_seed_payloads:
+                    await asyncio.to_thread(persist_product_changes, p_dict)
+
+                # 2b. Trigger GA4 Measurement Protocol & Personal CRM sync for recovered orders
+                ga_client_id = metadata.get('ga_client_id')
+                if ga_client_id:
+                    try:
+                        from main import fire_ga4_purchase_event
+                        total_details = s_dict.get('total_details') or {}
+                        asyncio.create_task(
+                            fire_ga4_purchase_event(
+                                order_id=getattr(s, 'id', order_id),
+                                ga_client_id=ga_client_id,
+                                ga_session_id=metadata.get('ga_session_id'),
+                                items_data=items_data,
+                                amount_total=amount_received,
+                                amount_tax=total_details.get('amount_tax', 0),
+                                amount_shipping=total_details.get('amount_shipping', 0),
+                            )
+                        )
+                    except Exception as ga_err:
+                        logger.warning(f"GA4 sync skipped during reconciliation for {order_id}: {ga_err}")
+
+                try:
+                    from services import crm_bridge
+                    asyncio.create_task(
+                        crm_bridge.sync_paid_order_to_crm(
+                            order_id=order_id,
+                            customer_name=customer_name or "",
+                            customer_email=receipt_email or "",
+                            customer_phone=customer_phone or "",
+                            customer_address=customer_address,
+                            fulfillment_mode=fulfillment_mode,
+                            items_data=items_data,
+                        )
+                    )
+                except Exception as crm_err:
+                    logger.warning(f"CRM sync skipped during reconciliation for {order_id}: {crm_err}")
+
+                # 3. Dispatch emails (guarded by Redis order_id lock; released on transient SMTP failure)
                 if receipt_email:
                     should_send = True
+                    claimed_redis_lock = False
                     try:
                         from cache import redis_client
                         if redis_client:
                             claimed = await redis_client.set(f"email_sent:order:{order_id}", "1", nx=True, ex=86400)
                             if not claimed:
                                 should_send = False
+                            else:
+                                claimed_redis_lock = True
                     except Exception:
                         pass
                     if should_send:
@@ -264,6 +326,13 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                             logger.info(f"✅ [Auto-Reconciliation] Email pipeline completed for {order_id}.")
                         except Exception as mail_err:
                             logger.error(f"❌ [Auto-Reconciliation] Email failed for {order_id}: {mail_err}")
+                            if claimed_redis_lock:
+                                try:
+                                    from cache import redis_client
+                                    if redis_client:
+                                        await redis_client.delete(f"email_sent:order:{order_id}")
+                                except Exception:
+                                    pass
 
                 recovered.append({
                     "order_id": order_id,

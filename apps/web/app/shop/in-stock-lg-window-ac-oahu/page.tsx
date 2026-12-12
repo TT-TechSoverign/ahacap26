@@ -10,7 +10,7 @@ const PAGE_DATA: OahuPillarPageProps = {
     ],
     badge: 'Waipahu Warehouse On-Island Stock • Zero Mainland Freight Wait',
     h1Main: 'In-Stock LG Window ACs on Oahu',
-    h1Highlight: 'All 12 Waipahu Models ($395–$1,200)',
+    h1Highlight: 'All 12 Waipahu Models ($395–$1,025)',
     leadParagraph:
         'Finding genuine factory-sealed LG Dual Inverter, LG Cool+Heat, and LG Standard window air conditioners physically on Oahu can be difficult when mainland online listings either decline Hawaii ocean shipping or take weeks in transit. At Affordable Home A/C, we warehouse all 12 LG capacities (6,000 to 23,500 BTU) right here at 94-150 Leoleo St. #203 in Waipahu — ready for free local pickup by appointment, $50 flat-rate Oahu delivery, or $0 Free Estimate installation.',
     primaryCta: {
@@ -40,7 +40,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 rowHeader: 'LG 8,000 BTU Dual Inv (LW8022IVSM)',
-                cells: ['$595 ($550 net w/ $45 Rebate)', 'Up to 280 sq. ft. (350 AHAM)', '115V / 15A (5-15P)', '22"W x 13"H', '44 dB • 15.5 CEER'],
+                cells: ['$595 ($550 net w/ $45 Rebate • Temporarily OOS)', 'Up to 280 sq. ft. (350 AHAM)', '115V / 15A (5-15P)', '22"W x 13"H', '44 dB • 15.5 CEER'],
                 highlight: false,
             },
             {
@@ -51,11 +51,11 @@ const PAGE_DATA: OahuPillarPageProps = {
             {
                 rowHeader: 'LG 12,000 BTU Dual Inv (LW1222IVSM)',
                 cells: ['$745 ($700 net w/ $45 Rebate)', 'Up to 380 sq. ft. (550 AHAM)', '115V / 15A (5-15P)', '27"W x 16"H', '44 dB • 15.0 CEER'],
-                highlight: true,
+                highlight: false,
             },
             {
                 rowHeader: 'LG 14,000 BTU Dual Inv (LW1522FVSM)',
-                cells: ['$785 ($740 net w/ $45 Rebate)', 'Up to 450 sq. ft. (700 AHAM)', '115V / 15A (5-15P)', '27"W x 16"H', '44 dB • 15.0 CEER'],
+                cells: ['$785 ($740 net w/ $45 Rebate)', 'Up to 450 sq. ft. (700 AHAM)', '115V / 15A (5-15P)', '27"W x 16"H', '44 dB • 14.7 CEER'],
                 highlight: true,
             },
             {
@@ -70,17 +70,17 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 rowHeader: 'LG 7,600 BTU Cool+Heat (LW8023HRSM)',
-                cells: ['$650 (Dual Climate • No Rebate)', 'Up to 220 sq. ft. (330 AHAM)', '115V / 15A (5-15P)', '22"W x 13"H', '52 dB • 11.0 CEER'],
+                cells: ['$650 (Dual Climate • No Rebate)', 'Up to 220 sq. ft. (330 AHAM)', '115V / 15A (5-15P)', '22"W x 13"H', '52 dB • 11.3 CEER'],
                 highlight: false,
             },
             {
                 rowHeader: 'LG 18,000 BTU Cool+Heat (LW1823HRSM)',
-                cells: ['$925 (Cool+Heat • 26" Univ Fit)', 'Up to 600 sq. ft. (1,000 AHAM)', '208/230V 20A (6-20P)', '29"W / 26" Sleeve', '54 dB • 10.9 CEER'],
+                cells: ['$925 (Cool+Heat • 26" Univ Fit)', 'Up to 600 sq. ft. (1,000 AHAM)', '208/230V 20A (6-20P)', '29"W / 26" Sleeve', '54 dB • 11.1 CEER'],
                 highlight: false,
             },
             {
                 rowHeader: 'LG 23,000 BTU Cool+Heat (LW2423HRSM)',
-                cells: ['$1,200 (Cool+Heat • 26" Univ Fit)', 'Up to 850 sq. ft. (1,400 AHAM)', '208/230V 20A (6-20P)', '29"W / 26" Sleeve', '55 dB • 10.4 CEER'],
+                cells: ['$1,025 (Cool+Heat • Temporarily OOS)', 'Up to 850 sq. ft. (1,400 AHAM)', '208/230V 20A (6-20P)', '29"W / 26" Sleeve', '55 dB • 9.8 CEER'],
                 highlight: false,
             },
             {
@@ -173,7 +173,7 @@ const PAGE_DATA: OahuPillarPageProps = {
     faqs: [
         {
             q: 'Where can I buy an LG Dual Inverter window air conditioner in stock on Oahu today?',
-            a: 'Affordable Home A/C stocks factory-sealed LG Dual Inverter, LG Cool+Heat, and LG Standard window air conditioners ($395 to $1,200) directly at our central Waipahu warehouse (94-150 Leoleo St. #203, Waipahu, HI 96797). Order online at affordablehome-ac.com/shop or call (808) 488-1111 for free Waipahu pickup by appointment or $50 flat-rate Oahu delivery—with zero multi-week mainland freight delays.',
+            a: 'Affordable Home A/C stocks factory-sealed LG Dual Inverter, LG Cool+Heat, and LG Standard window air conditioners ($395 to $1,025) directly at our central Waipahu warehouse (94-150 Leoleo St. #203, Waipahu, HI 96797). Order online at affordablehome-ac.com/shop or call (808) 488-1111 for free Waipahu pickup by appointment or $50 flat-rate Oahu delivery—with zero multi-week mainland freight delays.',
         },
         {
             q: 'Which LG window ACs in your Waipahu warehouse plug into a normal 115V household outlet?',
@@ -188,7 +188,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             a: 'Yes. Request a $0 Free In-Home Estimate (By Appointment First, zero upfront deposit) and our insured Oahu cooling specialists will measure your opening, remove necessary jalousie glass slats, fabricate weather-tight infill panels, install exterior support brackets when needed, and protect your floors with drop cloths.',
         },
     ],
-    quickShopModelIds: [4, 5, 3, 11],
+    quickShopModelIds: [1, 5, 3, 11],
     quickShopTitle: 'Order Popular In-Stock Waipahu LG Models Online ($395–$785)',
     quickShopSubheading: 'Real-time Waipahu warehouse stock. Free pickup by appointment or $50 flat Oahu delivery.',
     eeatTopicTitle: 'Complete 12-Model In-Stock LG Window AC Oahu Inventory & Buyer Guide',

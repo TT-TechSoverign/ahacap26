@@ -154,8 +154,8 @@ async def export_orders_csv(request: Request, db: AsyncSession = Depends(get_db)
         if exact_tax is not None:
             tax = exact_tax
         else:
-            taxable_base = max(0.0, total - 50.0) if (mode == "delivery" and total > 50.0) else total
-            tax = round(taxable_base * 0.04712 / 1.04712, 2)
+            # Oahu 4.712% GET applies to full storefront total (including $50 island delivery line item)
+            tax = round(total * 0.04712 / 1.04712, 2)
         subtotal = round(total - tax, 2)
         writer.writerow([
             sanitize_csv_cell(order.id),
@@ -240,6 +240,24 @@ async def update_lead_status(lead_id: int, payload: LeadUpdate, request: Request
         pass
     return {"status": "success"}
 
+
+@router.delete("/leads/{lead_id}")
+async def delete_lead(lead_id: int, request: Request, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(models.Lead).where(models.Lead.id == lead_id))
+    lead = result.scalars().first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    lead_summary = {"lead_id": lead_id, "city": lead.city, "service_type": lead.service_type}
+    await db.delete(lead)
+    await db.commit()
+    try:
+        from routers.dev_os import log_dev_os_audit
+        await log_dev_os_audit(db, action="ADMIN_LEAD_DELETE", details=lead_summary, ip=get_client_ip(request))
+    except Exception:
+        pass
+    return {"status": "success", "deleted_id": lead_id}
+
 @router.post("/orders/backfill")
 async def backfill_historical_orders(
     request: Request,
@@ -273,7 +291,11 @@ async def backfill_historical_orders(
                  
              session = sessions.data[0]
              s_meta = session.metadata.to_dict() if hasattr(session.metadata, 'to_dict') else dict(session.metadata or {})
-             if s_meta.get('source') == 'crm' or s_meta.get('invoice_id'):
+             if (
+                 s_meta.get('source') in ('crm', 'preorder_deposit', 'preorder_balance')
+                 or s_meta.get('invoice_id')
+                 or s_meta.get('preorder_id')
+             ):
                  continue
              cust = session.customer_details or {}
              order.customer_name = cust.get('name', 'Valued Customer')

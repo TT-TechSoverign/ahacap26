@@ -98,10 +98,10 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                         </h3>
                         <div className="font-sans text-sm md:text-base text-slate-300 leading-relaxed font-light relative z-10 space-y-4">
                             <p>
-                                When residents search for reliable, <Link href="/contact" className="font-bold text-[#00E5FF] hover:underline">affordable air conditioning</Link> built for the islands, they quickly realize that standard off-the-shelf units won&apos;t survive. 
+                                When residents search for reliable, <Link href={`/contact?city=${encodeURIComponent(city)}`} prefetch={false} className="font-bold text-[#00E5FF] hover:underline">affordable air conditioning</Link> built for the islands, they quickly realize that standard off-the-shelf units won&apos;t survive. 
                             </p>
                             <p>
-                                In {city}, your HVAC system is constantly battling <strong>{context.climateChallenge}</strong>. This unique micro-climate forces standard compressors to overwork, leading to high electricity bills and the inevitable need for <Link href="/ac-repair-oahu" className="font-bold text-[#00E5FF] hover:underline">ac repair near me</Link>.
+                                In {city}, your HVAC system is constantly battling <strong>{context.climateChallenge}</strong>. This unique micro-climate forces standard compressors to overwork, leading to high electricity bills and the inevitable need for <Link href={`/ac-repair-oahu?city=${encodeURIComponent(city)}`} prefetch={false} className="font-bold text-[#00E5FF] hover:underline">ac repair near me</Link>.
                             </p>
                             <p>
                                 Instead of gambling with unvetted installers, trust the established specialists for <Link href="/" className="font-bold text-[#00E5FF] hover:underline">air conditioning Oahu</Link> relies on.
@@ -143,7 +143,7 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                             Did you know that the humidity in {city} can cause toxic mold to grow deep inside your unit? Combined with silent salt-air corrosion, an unmaintained window AC quickly becomes a health hazard and leads to unexpected breakdowns. 
                         </p>
                         <p>
-                            Whether you need urgent <Link href="/ac-repair-oahu" className="font-bold text-[#00E5FF] hover:underline">air conditioning troubleshooting Oahu</Link> homeowners trust, routine <Link href="/ac-cleaning-oahu" className="font-bold text-[#00E5FF] hover:underline">affordable window ac cleaning</Link>, or a comprehensive <Link href="/seasonal-ac-maintenance-plans-oahu" className="font-bold text-[#00E5FF] hover:underline">window ac maintenance plan</Link>, our Oahu specialists are ready. 
+                            Whether you need urgent <Link href={`/ac-repair-oahu?city=${encodeURIComponent(city)}`} prefetch={false} className="font-bold text-[#00E5FF] hover:underline">air conditioning troubleshooting Oahu</Link> homeowners trust, routine <Link href={`/ac-cleaning-oahu?city=${encodeURIComponent(city)}`} prefetch={false} className="font-bold text-[#00E5FF] hover:underline">affordable window ac cleaning</Link>, or a comprehensive <Link href="/seasonal-ac-maintenance-plans-oahu" className="font-bold text-[#00E5FF] hover:underline">window ac maintenance plan</Link>, our Oahu specialists are ready. 
                         </p>
                         <p>
                             Our <Link href="/clean-vs-replace-window-ac" className="font-bold text-[#00E5FF] hover:underline">clean vs replace guidance</Link> and window AC sanitization protocols clear mold, dust, and salt-air buildup to restore crisp airflow and extend the life of your equipment.
@@ -170,7 +170,8 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                                 Order Window AC ($395–$1,200) &rarr;
                             </Link>
                             <Link
-                                href="/ac-cleaning-oahu"
+                                href={`/ac-cleaning-oahu?city=${encodeURIComponent(city)}`}
+                                prefetch={false}
                                 className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-500/30 text-cyan-300 font-header font-bold text-xs uppercase tracking-wider transition-all"
                             >
                                 Book Window AC Cleaning &rarr;
@@ -195,54 +196,69 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                                     <td className="py-3.5 px-4">120 – 280 sq. ft. (6k–8k BTU)</td>
                                     <td className="py-3.5 px-4">
                                         <div className="flex flex-col gap-1">
-                                            <Link href="/shop/11-lg-8-000-btu-lw8024rd" className="text-cyan-400 hover:underline font-semibold">
-                                                LG LW8024RD (8,000 BTU 115V • ${(getProd(11)?.price ?? 395).toLocaleString()} {(getProd(11)?.stock ?? 1) > 0 ? 'In Stock' : 'Out of Stock'})
+                                            <Link href="/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm" className="text-cyan-400 hover:underline font-semibold">
+                                                LG LW6023IVSM (6,000 BTU 44dB Dual Inv • ${(getProd(1)?.price ?? 560).toLocaleString()} {(getProd(1)?.stock ?? 1) > 0 ? 'In Stock' : 'Out of Stock'})
                                             </Link>
-                                            <Link href="/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm" className="text-emerald-400 hover:underline text-xs font-medium">
-                                                + LG LW1022IVSM (10,000 BTU Dual Inverter • ${(getProd(3)?.price ?? 650).toLocaleString()} {(getProd(3)?.stock ?? 1) > 0 ? 'In Stock' : 'Out of Stock'})
+                                            <Link href="/shop/11-lg-8-000-btu-lw8024rd" className="text-slate-300 hover:underline text-xs font-medium">
+                                                + LG LW8024RD (8,000 BTU Standard 115V • ${(getProd(11)?.price ?? 395).toLocaleString()} {(getProd(11)?.stock ?? 1) > 0 ? 'In Stock' : 'Out of Stock'})
                                             </Link>
                                         </div>
                                     </td>
-                                    <td className="py-3.5 px-4 text-emerald-400 font-medium">LW1022IVSM: $45 Rebate (44dB) • LW8024RD: Standard Budget</td>
+                                    <td className="py-3.5 px-4 text-emerald-400 font-medium">LW6023IVSM: $45 Rebate (44dB) • LW8024RD: $395 Budget</td>
                                     <td className="py-3.5 pl-4 text-right">
                                         <div className="flex flex-col items-end gap-1.5">
                                             <button
                                                 type="button"
-                                                disabled={(getProd(11)?.stock ?? 1) <= 0}
-                                                onClick={() => handleQuickBuy(11)}
+                                                disabled={(getProd(1)?.stock ?? 1) <= 0}
+                                                onClick={() => handleQuickBuy(1)}
                                                 className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider transition-all whitespace-nowrap"
                                             >
-                                                {(getProd(11)?.stock ?? 1) > 0 ? `Buy 8k ($${getProd(11)?.price ?? 395})` : '8k Sold Out'}
+                                                {(getProd(1)?.stock ?? 1) > 0 ? `Buy 6k ($${getProd(1)?.price ?? 560})` : '6k Sold Out'}
                                             </button>
                                             <button
                                                 type="button"
-                                                disabled={(getProd(3)?.stock ?? 1) <= 0}
-                                                onClick={() => handleQuickBuy(3)}
+                                                disabled={(getProd(11)?.stock ?? 1) <= 0}
+                                                onClick={() => handleQuickBuy(11)}
                                                 className="px-3 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 disabled:opacity-40 border border-cyan-500/30 text-cyan-300 font-header font-bold text-[10px] uppercase tracking-wider transition-all whitespace-nowrap"
                                             >
-                                                {(getProd(3)?.stock ?? 1) > 0 ? `Buy 10k ($${getProd(3)?.price ?? 650})` : '10k Sold Out'}
+                                                {(getProd(11)?.stock ?? 1) > 0 ? `Buy 8k ($${getProd(11)?.price ?? 395})` : '8k Sold Out'}
                                             </button>
                                         </div>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td className="py-3.5 pr-4 font-bold text-white">Master Bedroom / Studio</td>
-                                    <td className="py-3.5 px-4">280 – 450 sq. ft. (10k–12k BTU)</td>
+                                    <td className="py-3.5 pr-4 font-bold text-white">Master Bedroom / Living Area (115V)</td>
+                                    <td className="py-3.5 px-4">280 – 450 sq. ft. (10k–14k BTU)</td>
                                     <td className="py-3.5 px-4">
-                                        <Link href="/shop/4-lg-dual-inverter-12-000-btu-lw1222ivsm" className="text-cyan-400 hover:underline font-semibold">
-                                            LG LW1222IVSM (12,000 BTU 115V • ${(getProd(4)?.price ?? 745).toLocaleString()} {(getProd(4)?.stock ?? 1) > 0 ? 'In Stock' : 'Out of Stock'})
-                                        </Link>
+                                        <div className="flex flex-col gap-1">
+                                            <Link href="/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm" className="text-cyan-400 hover:underline font-semibold">
+                                                LG LW1022IVSM (10,000 BTU 115V • ${(getProd(3)?.price ?? 650).toLocaleString()} {(getProd(3)?.stock ?? 1) > 0 ? 'In Stock' : 'Out of Stock'})
+                                            </Link>
+                                            <Link href="/shop/5-lg-dual-inverter-14-000-btu-lw1522fvsm" className="text-emerald-400 hover:underline text-xs font-medium">
+                                                + LG LW1522FVSM (14,000 BTU Max 115V • ${(getProd(5)?.price ?? 785).toLocaleString()} {(getProd(5)?.stock ?? 1) > 0 ? 'In Stock' : 'Out of Stock'})
+                                            </Link>
+                                        </div>
                                     </td>
-                                    <td className="py-3.5 px-4 text-emerald-400 font-medium">$45 Rebate • Saves ~$424/yr</td>
+                                    <td className="py-3.5 px-4 text-emerald-400 font-medium">$45 Rebate • Standard 115V Plug</td>
                                     <td className="py-3.5 pl-4 text-right">
-                                        <button
-                                            type="button"
-                                            disabled={(getProd(4)?.stock ?? 1) <= 0}
-                                            onClick={() => handleQuickBuy(4)}
-                                            className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider transition-all whitespace-nowrap"
-                                        >
-                                            {(getProd(4)?.stock ?? 1) > 0 ? `Buy 12k ($${getProd(4)?.price ?? 745})` : '12k Sold Out'}
-                                        </button>
+                                        <div className="flex flex-col items-end gap-1.5">
+                                            <button
+                                                type="button"
+                                                disabled={(getProd(3)?.stock ?? 1) <= 0}
+                                                onClick={() => handleQuickBuy(3)}
+                                                className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider transition-all whitespace-nowrap"
+                                            >
+                                                {(getProd(3)?.stock ?? 1) > 0 ? `Buy 10k ($${getProd(3)?.price ?? 650})` : '10k Sold Out'}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={(getProd(5)?.stock ?? 1) <= 0}
+                                                onClick={() => handleQuickBuy(5)}
+                                                className="px-3 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 disabled:opacity-40 border border-cyan-500/30 text-cyan-300 font-header font-bold text-[10px] uppercase tracking-wider transition-all whitespace-nowrap"
+                                            >
+                                                {(getProd(5)?.stock ?? 1) > 0 ? `Buy 14k ($${getProd(5)?.price ?? 785})` : '14k Sold Out'}
+                                            </button>
+                                        </div>
                                     </td>
                                 </tr>
                                 <tr>

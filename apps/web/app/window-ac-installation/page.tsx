@@ -74,8 +74,8 @@ export default function WindowAcInstallationPage() {
         if (windowParam && ['jalousie', 'hung', 'slider'].includes(windowParam)) {
             setWindowType(windowParam);
         }
-        if (unitParam === 'already_own' || unitParam === 'purchased') {
-            setUnitStatus('already_own');
+        if (unitParam === 'already_own' || unitParam === 'purchased' || unitParam === 'own_unit') {
+            setUnitStatus('own_unit');
         } else if (unitParam === 'need_unit') {
             setUnitStatus('need_unit');
         }
@@ -86,23 +86,6 @@ export default function WindowAcInstallationPage() {
         e.preventDefault();
         setIsSubmitting(true);
         try {
-            trackFunnelEvent('window_ac_install_lead', {
-                window_type: windowType,
-                include_bracket: includeBracket,
-                unit_status: unitStatus,
-                btu: selectedBtu,
-                city,
-            });
-            trackFunnelEvent('generate_lead', {
-                currency: 'USD',
-                value: 0,
-                lead_type: 'window_ac_installation',
-                form_name: 'window_ac_installation_form',
-                window_type: windowType,
-                btu: selectedBtu,
-                city,
-            });
-
             const nameParts = fullName.trim().split(/\s+/);
             const firstName = nameParts[0] || 'Customer';
             const lastName = nameParts.slice(1).join(' ') || 'Oahu';
@@ -110,7 +93,7 @@ export default function WindowAcInstallationPage() {
             const payload = {
                 first_name: firstName,
                 last_name: lastName,
-                email: email.trim() || 'office@affordablehome-ac.com',
+                email: email.trim(),
                 phone: phone.trim(),
                 address: address.trim() || 'Oahu, HI',
                 city: city.trim() || 'Oahu',
@@ -118,7 +101,7 @@ export default function WindowAcInstallationPage() {
                 service_type: 'Window AC Installation',
                 urgency: 'standard',
                 notes: `Window Style: ${windowType.toUpperCase()} | Bracket: ${includeBracket ? 'Cantilever Bracket Requested (Tech Assessed)' : 'Standard Sill Mount (No Bracket Needed)'} | Equipment: ${unitStatus === 'need_unit' ? `Bundle In-Stock LG Unit (${selectedBtu} BTU)` : 'Customer Already Owns Unit'} | Notes: ${notes.trim() || 'None'}`,
-                website_url: websiteUrl,
+                ahac_fax_ext_confirm: websiteUrl,
             };
 
             const res = await fetch('/api/v1/leads/', {
@@ -138,6 +121,23 @@ export default function WindowAcInstallationPage() {
                 setSubmitError(errDetail);
                 return;
             }
+
+            trackFunnelEvent('window_ac_install_lead', {
+                window_type: windowType,
+                include_bracket: includeBracket,
+                unit_status: unitStatus,
+                btu: selectedBtu,
+                city,
+            });
+            trackFunnelEvent('generate_lead', {
+                currency: 'USD',
+                value: 0,
+                lead_type: 'window_ac_installation',
+                form_name: 'window_ac_installation_form',
+                window_type: windowType,
+                btu: selectedBtu,
+                city,
+            });
 
             setSubmitError(null);
             setIsSuccess(true);
@@ -441,7 +441,7 @@ export default function WindowAcInstallationPage() {
                 </section>
 
                 {/* Interactive Booking & Configuration Section */}
-                <section id="booking_form" className="bg-slate-900/70 border border-white/10 rounded-3xl p-6 sm:p-8 lg:p-10 mb-20 backdrop-blur-xl shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
+                <section id="booking_form" className="bg-slate-900/70 border border-white/10 rounded-3xl p-4 sm:p-8 lg:p-10 mb-20 backdrop-blur-xl shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                         
                         {/* Selector & Specs */}
@@ -640,15 +640,15 @@ export default function WindowAcInstallationPage() {
                         </div>
 
                         {/* Booking Inquiry Form */}
-                        <div className="lg:col-span-5 bg-black/50 border border-white/15 rounded-2xl p-6 sm:p-8 relative">
+                        <div className="lg:col-span-5 bg-black/50 border border-white/15 rounded-2xl p-4 sm:p-8 relative">
                             {isSuccess ? (
                                 <div className="text-center py-10 space-y-4">
                                     <div className="size-14 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto">
                                         <CheckCircle2 className="size-8" />
                                     </div>
-                                    <h3 className="text-2xl font-header font-black uppercase text-white">Inquiry Received!</h3>
+                                    <h3 className="text-2xl font-header font-black uppercase text-white">Inquiry Received &mdash; We&apos;ll Be in Touch!</h3>
                                     <p className="text-slate-400 text-xs sm:text-sm leading-relaxed max-w-sm mx-auto">
-                                        Our dispatch team will contact you within 2 business hours to verify your window measurements, bracket configuration, and preferred installation arrival window.
+                                        Mahalo! Our Oahu dispatch team has received your installation inquiry and will reach out shortly to review your window measurements and discuss scheduling.
                                     </p>
                                     <div className="p-4 rounded-xl bg-white/[0.03] border border-white/10 text-left text-xs space-y-1.5 font-mono">
                                         <div className="text-slate-400">Selected Window: <span className="text-white font-bold uppercase">{windowType}</span></div>
@@ -694,10 +694,12 @@ export default function WindowAcInstallationPage() {
                                     </div>
 
                                     <div>
-                                        <input type="text" name="website_url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="sr-only" />
+                                        <input type="text" name="ahac_fax_ext_confirm" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="new-password" aria-hidden="true" style={{ display: 'none' }} />
                                         <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">Your Full Name *</label>
                                         <input
                                             type="text"
+                                            name="full_name"
+                                            autoComplete="name"
                                             required
                                             value={fullName}
                                             onChange={(e) => setFullName(e.target.value)}
@@ -706,11 +708,14 @@ export default function WindowAcInstallationPage() {
                                         />
                                     </div>
 
-                                    <div className="grid grid-cols-2 gap-3">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                         <div>
                                             <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">Phone Number *</label>
                                             <input
                                                 type="tel"
+                                                name="phone"
+                                                autoComplete="tel"
+                                                inputMode="tel"
                                                 required
                                                 value={phone}
                                                 onChange={(e) => setPhone(e.target.value)}
@@ -722,6 +727,8 @@ export default function WindowAcInstallationPage() {
                                             <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">Oahu City / Town *</label>
                                             <input
                                                 type="text"
+                                                name="city"
+                                                autoComplete="address-level2"
                                                 required
                                                 value={city}
                                                 onChange={(e) => setCity(e.target.value)}
@@ -732,9 +739,12 @@ export default function WindowAcInstallationPage() {
                                     </div>
 
                                     <div>
-                                        <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">Email Address</label>
+                                        <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">Email Address (Optional)</label>
                                         <input
                                             type="email"
+                                            name="email"
+                                            autoComplete="email"
+                                            inputMode="email"
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
                                             placeholder="keanu@example.com"
@@ -746,6 +756,8 @@ export default function WindowAcInstallationPage() {
                                         <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">Street Address or Cross Street</label>
                                         <input
                                             type="text"
+                                            name="address"
+                                            autoComplete="street-address"
                                             value={address}
                                             onChange={(e) => setAddress(e.target.value)}
                                             placeholder="e.g. 45-123 Kamehameha Hwy"
@@ -776,7 +788,7 @@ export default function WindowAcInstallationPage() {
                                         disabled={isSubmitting}
                                         className="w-full py-3.5 px-6 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,174,239,0.35)] transition-all"
                                     >
-                                        {isSubmitting ? 'Transmitting...' : 'Book Installation Appointment ($0 Upfront)'}
+                                        {isSubmitting ? 'Transmitting...' : 'Request Free Installation Estimate ($0 Upfront)'}
                                         <Send className="size-3.5" />
                                     </button>
 

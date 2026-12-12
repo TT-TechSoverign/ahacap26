@@ -52,6 +52,14 @@ const WOOCOMMERCE_BLOAT_PARAMS = [
 ];
 
 export function middleware(request: NextRequest) {
+    // 0. Block automated Next-Action scanner probes (zero Server Actions exist in apps/web)
+    if (request.headers.has('next-action')) {
+        return new NextResponse('Bad Request', {
+            status: 400,
+            headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' },
+        });
+    }
+
     const url = request.nextUrl.clone();
 
     // 1. Decode percent-encodings safely
@@ -109,7 +117,10 @@ export function middleware(request: NextRequest) {
         return makePermanentRedirect(`/shop/${LEGACY_ID_TO_SLUG[globalAddToCartId]}`);
     }
 
-    // 3. Exact Root / Index Normalization, Retired KHON2 Portal & WordPress Pagination / Feed Stripping
+    // 3. Exact Root / Index Normalization, Retired KHON2 Portal, Malformed tel: Crawler Paths & WordPress Pagination / Feed Stripping
+    if (pathLower.startsWith('/tel:') || pathLower.includes('/tel:')) {
+        return makePermanentRedirect('/contact');
+    }
     if (pathLower === '/index.html' || pathLower === '/khon2' || pathLower.startsWith('/khon2/') || pathLower === '/khon') {
         return makePermanentRedirect('/');
     }
@@ -418,25 +429,12 @@ export function middleware(request: NextRequest) {
         '/dev-os',
     ];
     const noIndexParams = [
-        'capacity',
-        'category',
-        'voltage',
-        'mount',
-        'sort',
         'q',
-        'service',
-        'notes',
-        'model',
-        'city',
-        'tier',
-        'btu',
-        'window',
-        'unit',
-        'symptom',
         'canceled',
         'success',
         'session_id',
         'fulfillment',
+        'release_hold',
         '_t',
         '_rsc',
     ];
@@ -461,7 +459,7 @@ export function middleware(request: NextRequest) {
     } else if (isLiveInventoryRoute) {
         response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
     } else {
-        response.headers.set('Cache-Control', 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
+        response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
     }
 
     return response;

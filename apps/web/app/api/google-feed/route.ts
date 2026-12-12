@@ -28,7 +28,27 @@ export async function GET() {
       if (response.ok) {
         const liveData = await response.json();
         if (Array.isArray(liveData) && liveData.length > 0) {
-          products = liveData;
+          const liveById = new Map<number, Product>(liveData.map((p: Product) => [Number(p.id), p]));
+          products = INITIAL_CATALOG_PRODUCTS.map((seed) => {
+            const live = liveById.get(seed.id);
+            if (!live) return seed;
+            return {
+              ...seed,
+              ...live,
+              performance_specs: live.performance_specs || seed.performance_specs,
+              coverage_aham: live.coverage_aham || seed.coverage_aham,
+              coverage_oahu: live.coverage_oahu || seed.coverage_oahu,
+              image_url: live.image_url || seed.image_url,
+              ceer_rating: live.ceer_rating || seed.ceer_rating,
+              noise_level: live.noise_level || seed.noise_level,
+              min_window_height: live.min_window_height || seed.min_window_height,
+              dimensions: live.dimensions || seed.dimensions,
+              shipping_weight: live.shipping_weight || seed.shipping_weight,
+              warranty: live.warranty || seed.warranty,
+              promo_price: live.promo_price ?? undefined,
+              discount_percent: live.discount_percent ?? undefined,
+            };
+          });
         }
       }
     } catch {

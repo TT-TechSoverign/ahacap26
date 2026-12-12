@@ -314,7 +314,25 @@ function ShopPageContent() {
             return true;
         });
 
-        // Sorting (in-stock units prioritized first by default)
+        // Sorting (in-stock proven Oahu sellers prioritized first in default Featured view)
+        const FEATURED_PRIORITY_RANK: Record<number, number> = {
+            1: 1,  // 6k Dual Inverter ($560)
+            5: 2,  // 14k 115V Dual Inverter ($785, 42 in stock)
+            3: 3,  // 10k Dual Inverter ($650)
+            11: 4, // 8k Standard Budget ($395)
+            6: 5,  // 18k Dual Inverter ($925)
+            7: 6,  // 23.5k Dual Inverter ($1,025)
+            15: 7, // GE 12k R-32 Built-In Inverter ($1,200)
+            13: 8, // GE 8.2k Built-In ($775)
+            8: 9,  // LG 7.6k Cool+Heat ($585)
+            9: 10, // LG 18k Cool+Heat ($925)
+            12: 11,// LG 12k Universal ($625)
+            4: 12, // LG 12k Dual Inverter ($745)
+            14: 13,// GE 10k Built-In ($815)
+            16: 14,// GE RAB26A 26" Wall Sleeve ($275)
+            2: 15, // LG 8k Dual Inverter ($595)
+            10: 16,// LG 23k Cool+Heat ($1,025)
+        };
         return result.sort((a, b) => {
             if (sortOption === 'price_asc') return a.price - b.price;
             if (sortOption === 'price_desc') return b.price - a.price;
@@ -327,7 +345,7 @@ function ShopPageContent() {
             }
             const stockDiff = (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0);
             if (stockDiff !== 0) return stockDiff;
-            return a.id - b.id;
+            return (FEATURED_PRIORITY_RANK[a.id] ?? 99) - (FEATURED_PRIORITY_RANK[b.id] ?? 99);
         });
     }, [products, searchQuery, selectedCategory, selectedCapacity, selectedVoltage, selectedMount, inStockOnly, sortOption]);
 
@@ -358,7 +376,7 @@ function ShopPageContent() {
 
     const sectionMap: Record<string, React.ReactNode> = {
         "dual_inverter": (
-            <div id="dual_inverter" className="relative space-y-8 scroll-mt-28 md:scroll-mt-[192px]">
+            <div id="dual_inverter" className="relative space-y-4 md:space-y-7 scroll-mt-28 md:scroll-mt-[192px]">
                 <SectionHeader
                     contentKey="shop.dual_inverter"
                     icon="energy_savings_leaf"
@@ -367,41 +385,48 @@ function ShopPageContent() {
                     hideDescription={true}
                 />
 
-                {/* Conversion Quick Bridges */}
-                <div className="max-w-4xl mx-auto bg-slate-900/40 border border-white/5 rounded-2xl p-3.5 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 text-xs">
-                    <div className="flex flex-wrap items-center gap-2.5">
+                {/* Conversion Quick Bridges (Single-row horizontal scroll on mobile to lift Card #1 closer to the fold) */}
+                <div className="max-w-4xl mx-auto bg-slate-900/40 border border-white/5 rounded-2xl p-2.5 md:p-3.5 backdrop-blur-md flex items-center justify-between gap-2.5 overflow-x-auto scrollbar-none no-scrollbar text-xs">
+                    <div className="flex items-center gap-2 shrink-0">
+                        <a
+                            href="#base"
+                            onClick={() => setSelectedCategory('ALL')}
+                            className="inline-flex items-center gap-1.5 text-cyan-300 hover:text-white bg-cyan-500/10 px-2.5 py-1.5 rounded-lg border border-cyan-500/30 hover:border-cyan-400 transition-colors shrink-0 font-mono text-[11px] font-bold"
+                        >
+                            <span>$395 Budget 8k &darr;</span>
+                        </a>
                         <Link 
                             href="/window-ac-installation" 
                             prefetch={false}
-                            className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white bg-white/[0.04] px-3 py-1.5 rounded-lg border border-white/10 hover:border-primary/40 transition-colors"
+                            className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white bg-white/[0.04] px-2.5 py-1.5 rounded-lg border border-white/10 hover:border-primary/40 transition-colors shrink-0"
                         >
                             <Wrench className="size-3 text-primary" />
-                            <span>Need Installation? Jalousie & Bracket Service</span>
+                            <span>$0 Install Estimate</span>
                         </Link>
                         <Link 
                             href="/clean-vs-replace-window-ac" 
                             prefetch={false}
-                            className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white bg-white/[0.04] px-3 py-1.5 rounded-lg border border-white/10 hover:border-cyan-400/40 transition-colors"
+                            className="inline-flex items-center gap-1.5 text-slate-300 hover:text-white bg-white/[0.04] px-2.5 py-1.5 rounded-lg border border-white/10 hover:border-cyan-400/40 transition-colors shrink-0"
                         >
                             <RotateCcw className="size-3 text-cyan-400" />
-                            <span>Clean vs Replace Calculator</span>
+                            <span>Clean vs Replace</span>
                         </Link>
                         <a 
                             href="#rebate" 
-                            className="inline-flex items-center gap-1.5 text-emerald-300 hover:text-white bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-500/30 hover:border-emerald-400/60 transition-colors"
+                            className="inline-flex items-center gap-1.5 text-emerald-300 hover:text-white bg-emerald-500/10 px-2.5 py-1.5 rounded-lg border border-emerald-500/30 hover:border-emerald-400/60 transition-colors shrink-0"
                         >
                             <Leaf className="size-3 text-emerald-400" />
-                            <span>How to Claim $45 Rebate &darr;</span>
+                            <span>$45 Rebate &darr;</span>
                         </a>
                     </div>
                     <a 
                         href="/assets/he-rebate-form/Affordable-Home-AC-WINDOW-AC-PURCHASE-APP-V4-12.24.24.pdf"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 font-mono text-[11px] font-bold hover:underline"
+                        className="inline-flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 font-mono text-[11px] font-bold hover:underline shrink-0"
                     >
                         <FileText className="size-3.5" />
-                        <span>$45 Hawaii Energy Rebate Form PDF &rarr;</span>
+                        <span>$45 Rebate PDF &rarr;</span>
                     </a>
                 </div>
 
@@ -2254,10 +2279,13 @@ function ProductGrid({
         );
     }
 
+    const GRID_PRIORITY_RANK: Record<number, number> = {
+        1: 1, 5: 2, 3: 3, 11: 4, 6: 5, 7: 6, 15: 7, 13: 8, 8: 9, 9: 10, 12: 11, 4: 12, 14: 13, 16: 14, 2: 15, 10: 16,
+    };
     const sortedProducts = [...products].sort((a, b) => {
         const stockDiff = (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0);
         if (stockDiff !== 0) return stockDiff;
-        return 0;
+        return (GRID_PRIORITY_RANK[a.id] ?? 99) - (GRID_PRIORITY_RANK[b.id] ?? 99);
     });
 
     return (
@@ -2481,7 +2509,7 @@ function ProductCard({
                     </button>
                 </div>
 
-                {/* Compare Quick Toggle Pill */}
+                {/* Compare Quick Toggle Pill (Positioned bottom-left so it never overlaps top-right $45 Rebate badge) */}
                 {onToggleCompare && (
                     <button
                         type="button"
@@ -2490,7 +2518,7 @@ function ProductCard({
                             onToggleCompare(product);
                         }}
                         className={cn(
-                            "absolute top-2 right-2 z-30 flex items-center gap-1 px-2.5 py-1 rounded-lg text-[9px] font-mono uppercase tracking-wider backdrop-blur-md border transition-all shadow-lg",
+                            "absolute bottom-2 left-2 z-30 flex items-center gap-1 px-2.5 py-1 rounded-lg text-[9px] font-mono uppercase tracking-wider backdrop-blur-md border transition-all shadow-lg",
                             isComparing
                                 ? "bg-primary text-slate-950 font-black border-primary shadow-[0_0_15px_rgba(0,174,239,0.5)]"
                                 : "bg-black/75 text-slate-300 hover:text-white border-white/10 hover:border-primary/40"
@@ -2651,7 +2679,7 @@ function ProductCard({
                                 </span>
                             </div>
                         ) : (
-                            <div className="text-2xl md:text-3xl font-header font-black text-white tracking-tighter drop-shadow-[0_0_20px_rgba(255,255,255,0.1)] group-hover:text-primary transition-colors py-4">
+                            <div className="text-2xl md:text-3xl font-header font-black text-white tracking-tighter drop-shadow-[0_0_20px_rgba(255,255,255,0.1)] group-hover:text-primary transition-colors py-1.5 md:py-3">
                                 ${product.price.toLocaleString()}
                             </div>
                         )}
@@ -2682,7 +2710,7 @@ function ProductCard({
                                     onQuickAdd();
                                 } else {
                                     const altSlugs: Record<number, string> = {
-                                        2: '/shop/11-lg-8-000-btu-lw8024rd',
+                                        2: '/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm',
                                         10: '/shop/7-lg-dual-inverter-23-500-btu-lw2422ivsm',
                                         14: '/shop/15-ge-12-000-btu-ajcq12axxwa',
                                     };

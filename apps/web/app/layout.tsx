@@ -38,7 +38,7 @@ export const metadata: Metadata = {
     },
     title: {
         template: '%s | Affordable Home A/C',
-        default: 'LG & GE Window ACs Oahu ($395+) & AC Cleaning | (808) 488-1111',
+        default: 'Affordable Home A/C Oahu | LG & GE Window ACs ($395+) & Cleaning',
     },
     description: '$0 Free Estimate • (808) 488-1111. Shop in-stock LG Dual Inverter & GE Built-In Window ACs ($395–$1,200, Waipahu Pickup / $50 Delivery), Install & Cleaning.',
     robots: {
@@ -57,6 +57,8 @@ export const metadata: Metadata = {
         locale: 'en_US',
         url: 'https://www.affordablehome-ac.com',
         siteName: 'Affordable Home A/C',
+        title: 'Affordable Home A/C Oahu | LG & GE Window ACs ($395+) & Cleaning',
+        description: '$0 Free Estimate • (808) 488-1111. Shop in-stock LG Dual Inverter & GE Built-In Window ACs ($395–$1,200, Waipahu Pickup / $50 Delivery), Install & Cleaning.',
         images: [
             {
                 url: 'https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp',
@@ -68,7 +70,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'LG & GE Window ACs & AC Cleaning Oahu ($395+ In-Stock) | (808) 488-1111',
+        title: 'Affordable Home A/C Oahu | LG & GE Window ACs ($395+) & Cleaning',
         description: '$0 Free Estimate • (808) 488-1111. Shop in-stock LG Dual Inverter & GE Built-In Window ACs ($395–$1,200, Waipahu Pickup / $50 Delivery), Install & Cleaning.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp'],
     }
@@ -138,20 +140,28 @@ export default function RootLayout({
                 <script
                     dangerouslySetInnerHTML={{
                         __html: `
-                            // Activate full stylesheet cleanly after first paint settles or on first interaction
+                            // Activate full stylesheet immediately after first frame on interior routes (0ms FOUC) and cleanly on '/'
                             (function() {
                                 var activated = false;
                                 function enableFullCss() {
-                                    if (activated) return;
-                                    activated = true;
                                     var links = document.querySelectorAll('link[data-precedence="next"][media="print"]');
                                     for (var i = 0; i < links.length; i++) links[i].media = 'all';
+                                    activated = links.length > 0;
                                 }
                                 var evts = ['pointerdown', 'touchstart', 'scroll', 'keydown', 'mousemove'];
                                 for (var j = 0; j < evts.length; j++) {
                                     window.addEventListener(evts[j], enableFullCss, { once: true, passive: true });
                                 }
-                                setTimeout(enableFullCss, 5500);
+                                if (window.location.pathname !== '/') {
+                                    if (typeof requestAnimationFrame === 'function') {
+                                        requestAnimationFrame(enableFullCss);
+                                    }
+                                    setTimeout(enableFullCss, 80);
+                                    window.addEventListener('DOMContentLoaded', enableFullCss, { once: true });
+                                    window.addEventListener('load', enableFullCss, { once: true });
+                                } else {
+                                    setTimeout(function() { if (!activated) enableFullCss(); }, 2500);
+                                }
                             })();
                             // Universal Live Freshness & BFCache Sync
                             window.addEventListener('pageshow', function(event) {

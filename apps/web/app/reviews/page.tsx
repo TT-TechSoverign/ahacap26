@@ -9,14 +9,14 @@ import { ShieldCheck, Star, MapPin, ChevronRight, Home } from 'lucide-react';
 
 export const metadata: Metadata = {
     title: {
-        absolute: '142+ Oahu 5-Star Reviews (4.9★) | $395+ Window ACs & $0 Est.'
+        absolute: '142+ Oahu 5-Star Reviews (4.9★) | Affordable Home A/C'
     },
     description: 'Read 142+ verified 5-star Oahu reviews (4.9★) for Affordable Home A/C: LG & GE Window ACs ($395–$1,200), jalousie install & cleaning • (808) 488-1111.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/reviews',
     },
     openGraph: {
-        title: '142+ Oahu 5-Star Reviews (4.9★) | $395+ Window ACs & $0 Est.',
+        title: '142+ Oahu 5-Star Reviews (4.9★) | Affordable Home A/C',
         description: 'Read 142+ verified 5-star Oahu reviews (4.9★) for Affordable Home A/C: LG & GE Window ACs ($395–$1,200), jalousie install & cleaning • (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/reviews',
         siteName: 'Affordable Home A/C',
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: '142+ Oahu 5-Star Reviews (4.9★) | $395+ Window ACs & $0 Est.',
+        title: '142+ Oahu 5-Star Reviews (4.9★) | Affordable Home A/C',
         description: 'Read 142+ verified 5-star Oahu reviews (4.9★) for Affordable Home A/C: LG & GE Window ACs ($395–$1,200), jalousie install & cleaning • (808) 488-1111.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp'],
     },
