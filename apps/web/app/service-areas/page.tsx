@@ -130,7 +130,7 @@ export default function ServiceAreasPage() {
                                         "name": "How much is island-wide Window AC delivery or Waipahu warehouse pickup?",
                                         "acceptedAnswer": {
                                             "@type": "Answer",
-                                            "text": "Waipahu warehouse pickup at 94-150 Leoleo St. #203 is $0 (free by appointment), and island-wide residential delivery across all 22 Oahu service areas is a flat $50."
+                                            "text": "Waipahu warehouse pickup at 94-150 Leoleo St. #203 is $0 (free by appointment for all 22 Oahu communities), and flat-rate residential delivery across our primary Oahu delivery zones (Honolulu, Waipahu, Kapolei, Ewa Beach, Mililani, Pearl City, Aiea, Kailua, Kaneohe, Hawaii Kai, and Wahiawa) is $50."
                                         }
                                     },
         {
@@ -167,20 +167,20 @@ export default function ServiceAreasPage() {
                         {serviceAreas.description}
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-                        <Link
-                            href="/shop"
+                        <a
+                            href="#in-stock-waipahu-models"
                             className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider transition-all shadow-lg shadow-cyan-500/20"
                         >
                             <LucideIcons.ShoppingBag className="size-4" />
-                            <span>Shop In-Stock Window ACs ($395+)</span>
-                        </Link>
-                        <Link
-                            href="/contact"
+                            <span>Order In-Stock Window ACs ($395+) &darr;</span>
+                        </a>
+                        <a
+                            href="#quick-estimate"
                             className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs sm:text-sm uppercase tracking-wider transition-all"
                         >
                             <LucideIcons.Calendar className="size-4 text-emerald-400" />
-                            <span>Book $0 Free Estimate</span>
-                        </Link>
+                            <span>Book $0 Free Estimate &darr;</span>
+                        </a>
                         <a
                             href="tel:808-488-1111"
                             className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-mono text-xs font-bold transition-all"
@@ -320,7 +320,7 @@ export default function ServiceAreasPage() {
 
                 <WindowAcQuickShop
                     title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
-                    subheading="Available for Free Waipahu Pickup by appointment or $50 flat-rate delivery across all 22 Oahu communities."
+                    subheading="Available for Free Waipahu Pickup by appointment (all 22 Oahu communities) or $50 flat-rate residential delivery across Honolulu, Central, West & Windward Oahu."
                 />
 
                 <ReviewsPavilion variant="compact" title="Verified Oahu Homeowner Reviews Across All 22 Service Areas" subtitle="Rated 4.9★ across 142+ installations, cleanings & warehouse pickups island-wide" limit={6} />
@@ -351,7 +351,7 @@ export default function ServiceAreasPage() {
                                 <span className="text-cyan-400 text-xs font-mono group-open:rotate-180 transition-transform">▼</span>
                             </summary>
                             <p className="mt-3 pt-3 border-t border-slate-800/80 text-xs sm:text-sm text-slate-300 leading-relaxed">
-                                Waipahu warehouse pickup at 94-150 Leoleo St. #203 is $0 (free by appointment), and island-wide residential delivery across all 22 Oahu service areas is a flat $50.
+                                Waipahu warehouse pickup at 94-150 Leoleo St. #203 is $0 (free by appointment for all 22 Oahu communities), and flat-rate residential delivery across our primary Oahu delivery zones (Honolulu, Waipahu, Kapolei, Ewa Beach, Mililani, Pearl City, Aiea, Kailua, Kaneohe, Hawaii Kai, and Wahiawa) is $50.
                             </p>
                         </details>
                         <details className="group rounded-2xl bg-slate-900/75 border border-slate-800 p-5">

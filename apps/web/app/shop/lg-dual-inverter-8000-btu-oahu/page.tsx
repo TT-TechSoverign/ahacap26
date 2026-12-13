@@ -351,9 +351,11 @@ export default function Lg8000BtuOahuPage() {
                                 alt={product8k.name}
                                 width={580}
                                 height={420}
+                                sizes="(max-width: 768px) 90vw, 580px"
+                                quality={75}
                                 className="object-contain drop-shadow-[0_20px_40px_rgba(0,0,0,0.8)]"
                                 priority
-                                unoptimized
+                                unoptimized={(product8k.image_url || '').endsWith('.svg')}
                             />
                         </div>
 

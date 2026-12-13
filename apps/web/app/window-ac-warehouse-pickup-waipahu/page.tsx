@@ -67,23 +67,87 @@ export default function WindowAcWarehousePickupPage() {
                     </h1>
 
                     <p className="max-w-3xl mx-auto text-slate-300 text-sm sm:text-base leading-relaxed mb-8">
-                        Skip mainland shipping delays and avoid crowded big-box store lines. Pick up your in-stock LG Dual Inverter window air conditioner directly from our central Waipahu warehouse by appointment.
+                        Skip mainland shipping delays and avoid crowded big-box store lines. Order your in-stock LG Dual Inverter or GE 26&quot; Built-In Window AC online ($395–$1,200) for free 5-minute staged loading at Door #203 of our central Waipahu warehouse.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <Link 
-                            href="/shop"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                    <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+                        <a
+                            href="#in-stock-waipahu-models"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/20 hover:scale-[1.02]"
                         >
-                            Shop In-Stock Units for Pickup
+                            Order Online for Free Pickup &darr;
+                        </a>
+                        <Link
+                            href="/shop"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-primary/15 hover:bg-primary/25 border border-primary/40 text-cyan-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            Full 16-Model Catalog
                             <ArrowRight className="size-4" />
                         </Link>
-                        <TrackedPhoneLink 
+                        <TrackedPhoneLink
                             phone="8084881111"
-                            display="Call Warehouse: (808) 488-1111"
+                            display="Call Door #203: (808) 488-1111"
                             eventLabel="Warehouse Pickup Call"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
+                    </div>
+                </section>
+
+                {/* Immediate Above-the-Fold Online Pickup Quick-Shop */}
+                <WindowAcQuickShop
+                    title="In-Stock Waipahu Window ACs — Order Online for Free Pickup ($395–$1,200)"
+                    subheading="Factory-sealed LG & GE units in stock at 94-150 Leoleo St. #203, Waipahu. Pay online in 1 tap — our coordinator confirms your pickup window within 24 business hours and loads your vehicle in 5 minutes."
+                />
+
+                {/* Semantic Vehicle Trunk / SUV Fit & Box Weight Table */}
+                <section id="waipahu-vehicle-fit-guide" className="scroll-mt-28 md:scroll-mt-48 mb-16 rounded-3xl bg-slate-900/80 border border-white/10 p-6 sm:p-8">
+                    <span className="font-mono text-[10px] text-emerald-400 uppercase tracking-[0.28em] font-bold block mb-2">
+                        DOOR #203 VEHICLE LOADING MATRIX
+                    </span>
+                    <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight mb-3">
+                        Will My Window AC Fit in My Car or SUV?
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-5">
+                        Every pickup order at 94-150 Leoleo St. #203 includes free team loading with protective cardboard cushioning. Use our boxed dimensions &amp; weight chart below before arriving:
+                    </p>
+                    <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/90">
+                        <table className="w-full text-left border-collapse text-xs">
+                            <caption className="sr-only">Waipahu Warehouse Pickup Box Weight and Vehicle Fit Guide</caption>
+                            <thead>
+                                <tr className="border-b border-white/10 bg-white/[0.04] font-mono text-[10px] uppercase tracking-wider text-slate-400">
+                                    <th scope="col" className="py-3 px-4">Capacity Class</th>
+                                    <th scope="col" className="py-3 px-4">Boxed Weight</th>
+                                    <th scope="col" className="py-3 px-4">Recommended Vehicle</th>
+                                    <th scope="col" className="py-3 px-4">Transport Position</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-white/5 text-slate-200">
+                                <tr className="bg-emerald-500/[0.05]">
+                                    <th scope="row" className="py-3 px-4 font-bold text-white whitespace-nowrap">6,000 – 10,000 BTU (115V)</th>
+                                    <td className="py-3 px-4 font-mono text-cyan-300">55 – 68 lbs</td>
+                                    <td className="py-3 px-4">Standard Sedan Trunk, Backseat, Hatchback, or SUV</td>
+                                    <td className="py-3 px-4 text-emerald-300 font-semibold">Upright (Factory Box Arrows Up)</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row" className="py-3 px-4 font-bold text-white whitespace-nowrap">12,000 – 14,000 BTU (115V)</th>
+                                    <td className="py-3 px-4 font-mono text-cyan-300">82 – 98 lbs</td>
+                                    <td className="py-3 px-4">Compact SUV, Crossover, Hatchback, or Sedan Backseat</td>
+                                    <td className="py-3 px-4 text-emerald-300 font-semibold">Upright (Team 2-Person Load)</td>
+                                </tr>
+                                <tr className="bg-white/[0.02]">
+                                    <th scope="row" className="py-3 px-4 font-bold text-white whitespace-nowrap">18,000 – 23,500 BTU (230V)</th>
+                                    <td className="py-3 px-4 font-mono text-cyan-300">118 – 136 lbs</td>
+                                    <td className="py-3 px-4">SUV Cargo Bay, Minivan, or Pickup Truck Bed</td>
+                                    <td className="py-3 px-4 text-emerald-300 font-semibold">Strictly Upright (Compressor Oil Safe)</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row" className="py-3 px-4 font-bold text-white whitespace-nowrap">GE 26&quot; Built-In &amp; RAB26A Sleeve</th>
+                                    <td className="py-3 px-4 font-mono text-cyan-300">24 – 86 lbs</td>
+                                    <td className="py-3 px-4">Compact SUV, Hatchback, Truck Bed, or Full-Size Backseat</td>
+                                    <td className="py-3 px-4 text-emerald-300 font-semibold">Upright / Flat Sleeve Box</td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </section>
 
@@ -130,7 +194,7 @@ export default function WindowAcWarehousePickupPage() {
                                 <p><strong>Drive Times:</strong> 10 mins from Pearl City &bull; 12 mins from Kapolei &bull; 15 mins from Ewa Beach &bull; 20 mins from Downtown Honolulu</p>
                             </div>
                             <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 text-[11px] font-mono text-emerald-400">
-                                Prefer Delivery? Flat $50 island-wide delivery straight to your doorstep across all 22 Oahu municipalities.
+                                Prefer Delivery? Flat $50 residential delivery across Honolulu, Waipahu, Kapolei, Ewa Beach, Mililani, Pearl City, Aiea, Kailua, Kaneohe, and Hawaii Kai (free Waipahu pickup serves all 22 Oahu communities).
                             </div>
                         </div>
 
@@ -176,12 +240,7 @@ export default function WindowAcWarehousePickupPage() {
                     </div>
                 </section>
 
-                <WindowAcQuickShop
-                    title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
-                    subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
-                />
-
-                                <QuickEstimateCapture
+                <QuickEstimateCapture
                     defaultService='Waipahu Warehouse Pickup Inquiry'
                     heading='Need Same-Day Pickup Staging or Home Installation? ($0 Free Estimate)'
                     contextLabel='Service Hub: Waipahu Warehouse Pickup'

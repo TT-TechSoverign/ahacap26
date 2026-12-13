@@ -381,9 +381,11 @@ export default function LargeRoomWindowAcPage() {
                                 alt={activeUnit.name}
                                 width={600}
                                 height={450}
+                                sizes="(max-width: 768px) 90vw, 600px"
+                                quality={75}
                                 className="object-contain drop-shadow-[0_20px_40px_rgba(0,0,0,0.8)]"
                                 priority
-                                unoptimized
+                                unoptimized={(activeUnit.image_url || '').endsWith('.svg')}
                             />
                         </div>
 

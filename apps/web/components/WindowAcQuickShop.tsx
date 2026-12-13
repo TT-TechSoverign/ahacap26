@@ -3,11 +3,17 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Warehouse, Truck, ShoppingCart, Check, ArrowRight, Sparkles } from 'lucide-react';
+import { Warehouse, Truck, ShoppingCart, Check, ArrowRight, Sparkles, Lock, Loader2 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
+import { safeStorage } from '@/lib/safe-storage';
 import { generateProductSlug, isCampaignActive } from '@/lib/utils';
-import { buildGa4EcommerceItem, trackEcommerceEvent, trackFunnelEvent } from '@/lib/tracking';
+import {
+    buildGa4EcommerceItem,
+    extractGa4SessionIdentifiers,
+    trackEcommerceEvent,
+    trackFunnelEvent,
+} from '@/lib/tracking';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { getProductImages } from '@/lib/product-images';
 
@@ -30,8 +36,10 @@ const OOS_FALLBACK_MAP: Record<number, number[]> = {
 type QuickShopCategory = 'featured' | 'bedroom' | 'large' | 'wall';
 
 export function WindowAcQuickShop({ cityName, title, heading, subheading, modelIds }: WindowAcQuickShopProps) {
-    const { addToCart, openCart } = useCart();
+    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const [addedId, setAddedId] = useState<number | null>(null);
+    const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
     const [activeCategory, setActiveCategory] = useState<QuickShopCategory>('featured');
     const isPromo = isCampaignActive();
     const { products: allLiveProducts, acModels, inStockAcProducts, inStockAcCount, totalPhysicalAcUnits, minPrice, maxPrice } = useLiveInventorySummary();
@@ -108,6 +116,100 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
         setTimeout(() => setAddedId(null), 2200);
     };
 
+    const handleExpressPickup = async (product: Product) => {
+        if (product.stock <= 0 || expressLoadingId !== null) return;
+        setExpressLoadingId(product.id);
+        setExpressError(null);
+        try {
+            const activePrice = isPromo && product.promo_price ? product.promo_price : product.price;
+            const resolvedProduct = {
+                ...product,
+                price: activePrice,
+                image_url: getProductImages(product.id)[0] || product.image_url,
+            };
+            const alreadyInCart = cartItems.some((ci) => ci.id === product.id);
+            if (!alreadyInCart) {
+                addToCart(resolvedProduct);
+            }
+            const validExisting = cartItems.filter((ci) => (ci.stock ?? 1) > 0);
+            const checkoutItems = alreadyInCart
+                ? validExisting
+                : [...validExisting, { ...resolvedProduct, quantity: 1 }];
+
+            const subtotal = checkoutItems.reduce((acc, it) => acc + it.price * (it.quantity || 1), 0);
+            const totalWithTax = Number((subtotal * 1.04712).toFixed(2));
+            const ga4Items = checkoutItems.map((it, idx) => buildGa4EcommerceItem(it, it.quantity || 1, idx, it.price));
+
+            trackEcommerceEvent('begin_checkout', {
+                currency: 'USD',
+                value: Number(subtotal.toFixed(2)),
+                items: ga4Items,
+            });
+
+            const { gaClientId, gaSessionId } = extractGa4SessionIdentifiers();
+            const utmSource = safeStorage.getItem('utm_source', 'session') || safeStorage.getItem('utm_source', 'local');
+            const utmMedium = safeStorage.getItem('utm_medium', 'session') || safeStorage.getItem('utm_medium', 'local');
+            const utmCampaign = safeStorage.getItem('utm_campaign', 'session') || safeStorage.getItem('utm_campaign', 'local');
+
+            const response = await fetch('/create-checkout-session', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    items: checkoutItems,
+                    fulfillmentMode: 'pickup',
+                    gaClientId,
+                    gaSessionId,
+                    utmSource,
+                    utmMedium,
+                    utmCampaign,
+                }),
+            });
+
+            const { url, error: apiError } = await response.json();
+            if (apiError) throw new Error(apiError);
+            if (!url) throw new Error('Checkout URL missing');
+
+            try {
+                trackEcommerceEvent('add_shipping_info', {
+                    currency: 'USD',
+                    value: totalWithTax,
+                    shipping_tier: 'Waipahu Free Warehouse Pickup',
+                    items: ga4Items,
+                });
+                safeStorage.setItem(
+                    'ahac_pending_order',
+                    JSON.stringify({
+                        items: ga4Items,
+                        totalAmount: totalWithTax,
+                        shippingFee: 0,
+                        fulfillmentMode: 'pickup',
+                        createdAt: Date.now(),
+                    }),
+                    'local'
+                );
+            } catch {
+                // Non-blocking storage snapshot
+            }
+
+            await new Promise((resolve) => setTimeout(resolve, 90));
+            window.location.href = url;
+        } catch (err: any) {
+            if (err?.message === 'out_of_stock') {
+                syncInventory();
+                setExpressError({
+                    id: product.id,
+                    message: 'Stock updated — refreshing live Waipahu count.',
+                });
+            } else {
+                setExpressError({
+                    id: product.id,
+                    message: err?.message || 'Unable to start Express Pickup. Tap Cart / Delivery or call (808) 488-1111.',
+                });
+            }
+            setExpressLoadingId(null);
+        }
+    };
+
     const isPickupFirstOuterZone = Boolean(
         cityName && [
             'kahaluu', 'kaaawa', 'kaaaawa', 'hauula', 'laie', 'kahuku',
@@ -138,7 +240,7 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
     const resolvedSubheading = rawSubheading.replace(/\$395[–\-?]\$(?:1,025|1,200)/g, `$${minPrice}–$${maxPrice.toLocaleString()}`);
 
     return (
-        <section id="in-stock-waipahu-models" className="py-12 px-4 sm:px-6 rounded-3xl bg-slate-900/70 border border-white/10 shadow-2xl my-12">
+        <section id="in-stock-waipahu-models" className="scroll-mt-28 md:scroll-mt-48 py-12 px-4 sm:px-6 rounded-3xl bg-slate-900/70 border border-white/10 shadow-2xl my-12">
             <div className="max-w-7xl mx-auto space-y-6">
                 {/* Crawlable Google SERP Quick-Jump Sitelink Anchor Bar */}
                 <nav aria-label="On-Page Quick Jump" className="flex flex-wrap items-center gap-2 pb-4 border-b border-white/10 text-[11px] font-mono">
@@ -281,35 +383,60 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                                         )}
                                     </div>
 
+                                    {expressError?.id === unit.id && (
+                                        <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300 text-center">
+                                            {expressError.message}
+                                        </div>
+                                    )}
+
+                                    <button
+                                        type="button"
+                                        onClick={() => handleExpressPickup(unit)}
+                                        disabled={expressLoadingId !== null}
+                                        className="w-full py-2.5 px-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 active:scale-[0.98] transition-all disabled:opacity-60"
+                                    >
+                                        {expressLoadingId === unit.id ? (
+                                            <>
+                                                <Loader2 className="size-3.5 animate-spin shrink-0" />
+                                                <span>Opening Pickup...</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Lock className="size-3 shrink-0" />
+                                                <span>Express Pickup ($0)</span>
+                                            </>
+                                        )}
+                                    </button>
+
                                     <div className="grid grid-cols-2 gap-2">
-                                        <Link
-                                            href={`/shop/${slug}`}
-                                            prefetch={false}
-                                            className="py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-header font-bold text-[11px] uppercase tracking-wider text-center transition-colors"
-                                        >
-                                            Specs
-                                        </Link>
                                         <button
                                             type="button"
                                             onClick={() => handleAdd(unit)}
-                                            className={`py-2.5 px-3 rounded-xl font-header font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all ${
+                                            className={`py-2 px-2.5 rounded-xl font-header font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all border ${
                                                 isAdded
-                                                    ? 'bg-emerald-500 text-slate-950'
-                                                    : 'bg-primary hover:bg-cyan-300 text-slate-950 shadow-md shadow-primary/20'
+                                                    ? 'bg-emerald-500 border-emerald-400 text-slate-950'
+                                                    : 'bg-primary/15 hover:bg-primary/25 border-primary/40 text-cyan-200'
                                             }`}
                                         >
                                             {isAdded ? (
                                                 <>
-                                                    <Check className="size-3.5" />
+                                                    <Check className="size-3" />
                                                     <span>Added</span>
                                                 </>
                                             ) : (
                                                 <>
-                                                    <ShoppingCart className="size-3.5" />
-                                                    <span>Buy Now</span>
+                                                    <ShoppingCart className="size-3 shrink-0" />
+                                                    <span>Cart / Delivery</span>
                                                 </>
                                             )}
                                         </button>
+                                        <Link
+                                            href={`/shop/${slug}`}
+                                            prefetch={false}
+                                            className="py-2 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-header font-bold text-[10px] uppercase tracking-wider text-center transition-colors flex items-center justify-center"
+                                        >
+                                            3D Fit &amp; Specs
+                                        </Link>
                                     </div>
                                     <button
                                         type="button"

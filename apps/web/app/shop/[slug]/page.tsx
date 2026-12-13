@@ -757,10 +757,10 @@ export default function ProductDetailPage() {
                                 )}
                             </div>
 
-                            {/* Mobile Above-the-Fold Quick-Buy CTA Card (Eliminates 1,950px mobile scroll-to-buy friction) */}
-                            <div className="md:hidden pt-2">
+                            {/* Above-the-Fold Quick-Buy CTA Card (Mobile, Tablet & Desktop Frame-1 Waipahu Pickup & Express Pay) */}
+                            <div className="pt-2 max-w-xl mx-auto md:mx-0 w-full">
                                 {product.stock > 0 ? (
-                                    <div className="rounded-2xl bg-slate-900/95 border border-emerald-500/30 p-3 space-y-2.5 shadow-lg text-left">
+                                    <div className="rounded-2xl bg-slate-900/95 border border-emerald-500/30 p-3 sm:p-3.5 space-y-2.5 shadow-lg text-left">
                                         <div className="grid grid-cols-2 gap-1.5">
                                             <button
                                                 type="button"
@@ -769,11 +769,11 @@ export default function ProductDetailPage() {
                                                     "px-2.5 py-2 rounded-xl border text-[11px] font-header font-black uppercase flex items-center justify-center gap-1.5 transition-all",
                                                     pdpFulfillmentMode === 'pickup'
                                                         ? "bg-emerald-500/15 border-emerald-400 text-white"
-                                                        : "bg-slate-950/70 border-white/10 text-slate-400"
+                                                        : "bg-slate-950/70 border-white/10 text-slate-400 hover:text-white"
                                                 )}
                                             >
                                                 <Warehouse className="size-3.5 text-emerald-400 shrink-0" />
-                                                <span>Pickup ($0)</span>
+                                                <span>Free Waipahu Pickup ($0)</span>
                                             </button>
                                             <button
                                                 type="button"
@@ -782,18 +782,35 @@ export default function ProductDetailPage() {
                                                     "px-2.5 py-2 rounded-xl border text-[11px] font-header font-black uppercase flex items-center justify-center gap-1.5 transition-all",
                                                     pdpFulfillmentMode === 'delivery'
                                                         ? "bg-cyan-500/15 border-cyan-400 text-white"
-                                                        : "bg-slate-950/70 border-white/10 text-slate-400"
+                                                        : "bg-slate-950/70 border-white/10 text-slate-400 hover:text-white"
                                                 )}
                                             >
                                                 <Truck className="size-3.5 text-cyan-400 shrink-0" />
-                                                <span>Delivery ($50)</span>
+                                                <span>Oahu Delivery ($50)</span>
                                             </button>
                                         </div>
+                                        {pdpFulfillmentMode === 'pickup' ? (
+                                            <div className="text-[11px] text-slate-300 bg-emerald-500/[0.07] border border-emerald-500/20 rounded-xl px-2.5 py-1.5 leading-snug">
+                                                <strong className="text-emerald-300 font-bold">Door #203 Waipahu Fit:</strong>{' '}
+                                                {product.id === 16
+                                                    ? 'Fits compact SUV, hatchback, or sedan backseat • Free 5-min team loading'
+                                                    : (product.btu || 0) <= 10000 && product.subcategory !== 'ge'
+                                                        ? 'Fits standard sedan trunk/backseat or SUV • Free 5-min team loading'
+                                                        : (product.btu || 0) <= 15000 && product.subcategory !== 'ge'
+                                                            ? 'Fits compact SUV, hatchback, or sedan backseat • Free 5-min team loading'
+                                                            : 'Fits SUV, minivan, or pickup bed (transport upright) • Free team loading'}
+                                            </div>
+                                        ) : (
+                                            <div className="text-[11px] text-slate-300 bg-cyan-500/[0.07] border border-cyan-500/20 rounded-xl px-2.5 py-1.5 leading-snug">
+                                                <strong className="text-cyan-300 font-bold">$50 Flat Residential Delivery:</strong>{' '}
+                                                Honolulu, Waipahu, Kapolei, Ewa, Mililani, Pearl City, Kailua, Kaneohe &amp; Hawaii Kai.
+                                            </div>
+                                        )}
                                         <button
                                             type="button"
                                             onClick={handlePdpExpressCheckout}
                                             disabled={expressLoading}
-                                            className="w-full py-3 px-3 bg-gradient-to-r from-emerald-500 to-emerald-600 text-slate-950 font-header font-black uppercase tracking-wider text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5 active:scale-[0.99] disabled:opacity-60"
+                                            className="w-full py-3 px-3 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-header font-black uppercase tracking-wider text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5 active:scale-[0.99] transition-all disabled:opacity-60"
                                         >
                                             {expressLoading ? (
                                                 <>
@@ -818,16 +835,34 @@ export default function ProductDetailPage() {
                                                     });
                                                     openCart();
                                                 }}
-                                                className="py-2.5 px-3 bg-primary/20 border border-primary/50 text-white font-header font-black uppercase tracking-wider text-[11px] rounded-xl flex items-center justify-center gap-1.5 active:scale-[0.99]"
+                                                className="py-2.5 px-3 bg-primary/20 hover:bg-primary/30 border border-primary/50 text-white font-header font-black uppercase tracking-wider text-[11px] rounded-xl flex items-center justify-center gap-1.5 active:scale-[0.99] transition-colors"
                                             >
                                                 <ShoppingCart className="size-3.5 text-cyan-300 shrink-0" />
                                                 <span>Add to Cart</span>
                                             </button>
                                             <a
                                                 href="#quick-estimate"
-                                                className="py-2.5 px-3 bg-slate-950 border border-cyan-500/35 text-cyan-300 font-header font-bold uppercase tracking-wider text-[11px] rounded-xl flex items-center justify-center gap-1"
+                                                onClick={(e) => {
+                                                    const el = document.getElementById('quick-estimate');
+                                                    if (el) {
+                                                        e.preventDefault();
+                                                        window.dispatchEvent(
+                                                            new CustomEvent('ahac:prefill-estimate', {
+                                                                detail: {
+                                                                    service: product.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                                    notes: `Quote request for ${product.name} ($${activeUnitPrice.toLocaleString()})`,
+                                                                },
+                                                            })
+                                                        );
+                                                        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                                        window.setTimeout(() => {
+                                                            el.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });
+                                                        }, 420);
+                                                    }
+                                                }}
+                                                className="py-2.5 px-3 bg-slate-950 hover:bg-slate-900 border border-cyan-500/35 text-cyan-300 font-header font-bold uppercase tracking-wider text-[11px] rounded-xl flex items-center justify-center gap-1 transition-colors"
                                             >
-                                                <span>$0 Install Est.</span>
+                                                <span>$0 Install Est. &darr;</span>
                                             </a>
                                         </div>
                                     </div>
@@ -1753,9 +1788,10 @@ export default function ProductDetailPage() {
                                 alt={`${product.name} 3D Caliper Dimensions`} 
                                 fill 
                                 sizes="90vw"
+                                quality={75}
                                 className="object-contain p-2 md:p-4" 
                                 priority
-                                unoptimized
+                                unoptimized={cutawayImageUrl.endsWith('.svg')}
                             />
                         </div>
                         <div className="p-4 md:p-6 border-t border-white/10 bg-surface-dark/90 grid grid-cols-2 sm:grid-cols-4 gap-3 text-left">
@@ -1829,12 +1865,30 @@ export default function ProductDetailPage() {
                                     ) : null;
                                 })()
                             )}
-                            <Link
-                                href={`/contact?service=window_ac_purchase&notes=Inquiry%20for%20${encodeURIComponent(product.name)}`}
+                            <a
+                                href="#quick-estimate"
+                                onClick={(e) => {
+                                    const el = document.getElementById('quick-estimate');
+                                    if (el) {
+                                        e.preventDefault();
+                                        window.dispatchEvent(
+                                            new CustomEvent('ahac:prefill-estimate', {
+                                                detail: {
+                                                    service: product.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                    notes: `Quote request for ${product.name} ($${activeUnitPrice.toLocaleString()})`,
+                                                },
+                                            })
+                                        );
+                                        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                        window.setTimeout(() => {
+                                            el.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });
+                                        }, 420);
+                                    }
+                                }}
                                 className="h-11 px-3 bg-slate-900 border border-cyan-500/40 text-cyan-300 font-header font-bold text-xs uppercase tracking-wider rounded-xl active:scale-95 flex items-center justify-center gap-1 shrink-0"
                             >
                                 <span>$0 Estimate</span>
-                            </Link>
+                            </a>
                             <a
                                 href="tel:808-488-1111"
                                 className="h-11 w-11 shrink-0 bg-slate-800 border border-white/10 text-white rounded-xl flex items-center justify-center active:scale-95"
@@ -1858,7 +1912,15 @@ export default function ProductDetailPage() {
                             <div className="flex items-center gap-4 min-w-0">
                                 {productImages[0] && (
                                     <div className="relative w-12 h-12 rounded-xl bg-slate-900 border border-white/10 overflow-hidden shrink-0">
-                                        <Image src={productImages[0]} alt={product.name} fill sizes="48px" className="object-contain p-1" unoptimized />
+                                        <Image
+                                            src={productImages[0]}
+                                            alt={product.name}
+                                            fill
+                                            sizes="48px"
+                                            quality={70}
+                                            className="object-contain p-1"
+                                            unoptimized={productImages[0].endsWith('.svg')}
+                                        />
                                     </div>
                                 )}
                                 <div className="min-w-0 text-left">
@@ -1914,13 +1976,31 @@ export default function ProductDetailPage() {
                                         ) : null;
                                     })()
                                 )}
-                                <Link
-                                    href={`/contact?service=window_ac_purchase&notes=Inquiry%20for%20${encodeURIComponent(product.name)}`}
+                                <a
+                                    href="#quick-estimate"
+                                    onClick={(e) => {
+                                        const el = document.getElementById('quick-estimate');
+                                        if (el) {
+                                            e.preventDefault();
+                                            window.dispatchEvent(
+                                                new CustomEvent('ahac:prefill-estimate', {
+                                                    detail: {
+                                                        service: product.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                        notes: `Quote request for ${product.name} ($${activeUnitPrice.toLocaleString()})`,
+                                                    },
+                                                })
+                                            );
+                                            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                            window.setTimeout(() => {
+                                                el.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });
+                                            }, 420);
+                                        }
+                                    }}
                                     className="h-11 px-4 bg-slate-900 hover:bg-slate-800 border border-cyan-500/40 text-cyan-300 hover:text-white font-header font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center gap-1.5"
                                 >
                                     <Calendar className="size-3.5 text-cyan-400" />
-                                    <span>$0 Fit Estimate</span>
-                                </Link>
+                                    <span>$0 Fit Estimate &darr;</span>
+                                </a>
                                 <a
                                     href="tel:808-488-1111"
                                     className="h-11 px-4 bg-slate-800 hover:bg-slate-700 border border-white/10 text-white font-header font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center gap-1.5"

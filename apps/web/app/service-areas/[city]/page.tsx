@@ -233,7 +233,7 @@ export default function LocalServiceAreaPage({ params }: Props) {
             </section>
 
             {/* 2. IN-STOCK WINDOW AC QUICK SHOP (Immediate Above-Fold Inventory Access) */}
-            <div id="in-stock-waipahu-models" className="scroll-mt-28 md:scroll-mt-48 max-w-6xl mx-auto px-4 sm:px-6 w-full pt-4">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 w-full pt-4">
                 <WindowAcQuickShop cityName={cityData.name} />
             </div>
 

@@ -133,6 +133,12 @@ export function OahuPillarPageBody({
                     className="flex flex-wrap items-center justify-center gap-2 mb-8 text-[11px] font-mono"
                 >
                     <a
+                        href="#in-stock-waipahu-models"
+                        className="px-3 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold transition-colors"
+                    >
+                        Order In-Stock Units ($395+) &darr;
+                    </a>
+                    <a
                         href={`#${table.id}`}
                         className="px-3 py-1 rounded-lg bg-white/5 hover:bg-primary/15 border border-white/10 text-cyan-400 transition-colors"
                     >
@@ -181,6 +187,14 @@ export function OahuPillarPageBody({
                     />
                 </div>
             </section>
+
+            <div className="mb-16">
+                <WindowAcQuickShop
+                    modelIds={quickShopModelIds}
+                    title={quickShopTitle}
+                    subheading={quickShopSubheading}
+                />
+            </div>
 
             {/* Semantic Comparison / Engineering Table */}
             <section className="mb-16 rounded-3xl bg-slate-900/80 border border-white/10 p-6 sm:p-8">
@@ -337,14 +351,6 @@ export function OahuPillarPageBody({
                     </div>
                 </div>
             </section>
-
-            <div className="mb-16">
-                <WindowAcQuickShop
-                    modelIds={quickShopModelIds}
-                    title={quickShopTitle}
-                    subheading={quickShopSubheading}
-                />
-            </div>
 
             <QuickEstimateCapture
                 defaultService={

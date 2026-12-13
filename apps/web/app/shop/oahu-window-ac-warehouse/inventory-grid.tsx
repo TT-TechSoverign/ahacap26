@@ -14,11 +14,18 @@ import {
     Sparkles, 
     ChevronRight,
     SlidersHorizontal,
-    Info
+    Lock,
+    Loader2
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
-import { trackFunnelEvent } from '@/lib/tracking';
+import { safeStorage } from '@/lib/safe-storage';
+import {
+    buildGa4EcommerceItem,
+    extractGa4SessionIdentifiers,
+    trackEcommerceEvent,
+    trackFunnelEvent,
+} from '@/lib/tracking';
 import { isCampaignActive } from '@/lib/utils';
 
 interface WarehouseProduct extends Product {
@@ -505,10 +512,15 @@ const WAREHOUSE_INVENTORY: WarehouseProduct[] = [
     }
 ];
 
+const WAREHOUSE_PROVEN_SELLER_ORDER = [1, 5, 3, 11, 6, 7, 15, 13, 8, 9, 12, 4, 14, 16, 2, 10];
+const WAREHOUSE_RANK_MAP = new Map(WAREHOUSE_PROVEN_SELLER_ORDER.map((pid, idx) => [pid, idx]));
+
 export function WarehouseInventoryGrid() {
-    const { addToCart, openCart } = useCart();
+    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const [activeTab, setActiveTab] = useState<'all' | '115v' | '230v' | 'bedroom' | 'living' | 'wall'>('all');
     const [addedId, setAddedId] = useState<number | null>(null);
+    const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
     const [inventory, setInventory] = useState<WarehouseProduct[]>(WAREHOUSE_INVENTORY);
     const isPromo = isCampaignActive();
 
@@ -561,6 +573,13 @@ export function WarehouseInventoryGrid() {
             const aInStock = a.stock > 0 ? 0 : 1;
             const bInStock = b.stock > 0 ? 0 : 1;
             if (aInStock !== bInStock) return aInStock - bInStock;
+            // Always place non-AC wall casement sleeve (btu === 0 / ID 16) after in-stock Window AC units
+            const aIsSleeve = (a.btu || 0) <= 0 ? 1 : 0;
+            const bIsSleeve = (b.btu || 0) <= 0 ? 1 : 0;
+            if (aIsSleeve !== bIsSleeve) return aIsSleeve - bIsSleeve;
+            const aRank = WAREHOUSE_RANK_MAP.get(a.id) ?? 999;
+            const bRank = WAREHOUSE_RANK_MAP.get(b.id) ?? 999;
+            if (aRank !== bRank) return aRank - bRank;
             return (a.btu || 0) - (b.btu || 0);
         });
 
@@ -590,6 +609,126 @@ export function WarehouseInventoryGrid() {
         setAddedId(product.id);
         setTimeout(() => setAddedId(null), 2500);
         openCart();
+    };
+
+    const handleExpressPickup = async (product: WarehouseProduct) => {
+        if (product.stock <= 0 || expressLoadingId !== null) return;
+        setExpressLoadingId(product.id);
+        setExpressError(null);
+        try {
+            const activePrice = (isPromo && product.promo_price) ? product.promo_price : product.price;
+            const resolvedItem = {
+                id: product.id,
+                name: product.name,
+                price: activePrice,
+                stock: product.stock,
+                category: product.category,
+                subcategory: product.subcategory,
+                image_url: product.image_url,
+                btu: product.btu,
+                voltage: product.voltage,
+            };
+            const alreadyInCart = cartItems.some((ci) => ci.id === product.id);
+            if (!alreadyInCart) {
+                addToCart(resolvedItem);
+            }
+            const validExisting = cartItems.filter((ci) => (ci.stock ?? 1) > 0);
+            const checkoutItems = alreadyInCart
+                ? validExisting
+                : [...validExisting, { ...resolvedItem, quantity: 1 }];
+
+            const subtotal = checkoutItems.reduce((acc, it) => acc + it.price * (it.quantity || 1), 0);
+            const totalWithTax = Number((subtotal * 1.04712).toFixed(2));
+            const ga4Items = checkoutItems.map((it, idx) => buildGa4EcommerceItem(it, it.quantity || 1, idx, it.price));
+
+            trackEcommerceEvent('begin_checkout', {
+                currency: 'USD',
+                value: Number(subtotal.toFixed(2)),
+                items: ga4Items,
+            });
+
+            const { gaClientId, gaSessionId } = extractGa4SessionIdentifiers();
+            const utmSource = safeStorage.getItem('utm_source', 'session') || safeStorage.getItem('utm_source', 'local');
+            const utmMedium = safeStorage.getItem('utm_medium', 'session') || safeStorage.getItem('utm_medium', 'local');
+            const utmCampaign = safeStorage.getItem('utm_campaign', 'session') || safeStorage.getItem('utm_campaign', 'local');
+
+            const response = await fetch('/create-checkout-session', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    items: checkoutItems,
+                    fulfillmentMode: 'pickup',
+                    gaClientId,
+                    gaSessionId,
+                    utmSource,
+                    utmMedium,
+                    utmCampaign,
+                }),
+            });
+
+            const { url, error: apiError } = await response.json();
+            if (apiError) throw new Error(apiError);
+            if (!url) throw new Error('Checkout URL missing');
+
+            try {
+                trackEcommerceEvent('add_shipping_info', {
+                    currency: 'USD',
+                    value: totalWithTax,
+                    shipping_tier: 'Waipahu Free Warehouse Pickup',
+                    items: ga4Items,
+                });
+                safeStorage.setItem(
+                    'ahac_pending_order',
+                    JSON.stringify({
+                        items: ga4Items,
+                        totalAmount: totalWithTax,
+                        shippingFee: 0,
+                        fulfillmentMode: 'pickup',
+                        createdAt: Date.now(),
+                    }),
+                    'local'
+                );
+            } catch {
+                // Non-blocking storage snapshot
+            }
+
+            await new Promise((resolve) => setTimeout(resolve, 90));
+            window.location.href = url;
+        } catch (err: any) {
+            if (err?.message === 'out_of_stock') {
+                syncInventory();
+                setExpressError({
+                    id: product.id,
+                    message: 'Stock just updated — refreshing live Waipahu count.',
+                });
+            } else {
+                setExpressError({
+                    id: product.id,
+                    message: err?.message || 'Unable to start Express Pickup. Please use Add to Cart or call (808) 488-1111.',
+                });
+            }
+            setExpressLoadingId(null);
+        }
+    };
+
+    const handleEstimatePrefillJump = (product: WarehouseProduct, activePrice: number) => {
+        window.dispatchEvent(
+            new CustomEvent('ahac:prefill-estimate', {
+                detail: {
+                    service: product.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                    notes: `Quote request for ${product.name} ($${activePrice.toLocaleString()})`,
+                },
+            })
+        );
+        const el = document.getElementById('quick-estimate');
+        if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            window.setTimeout(() => {
+                el.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });
+            }, 420);
+        } else {
+            window.location.href = `/contact?service=installation&model=${encodeURIComponent(product.name)}`;
+        }
     };
 
     return (
@@ -639,6 +778,11 @@ export function WarehouseInventoryGrid() {
                                         <Warehouse className="w-3 h-3" />
                                         Out of Stock
                                     </span>
+                                ) : product.stock <= 5 ? (
+                                    <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/35">
+                                        <Warehouse className="w-3 h-3" />
+                                        Only {product.stock} Left Waipahu
+                                    </span>
                                 ) : (
                                     <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                                         <Warehouse className="w-3 h-3" />
@@ -660,8 +804,9 @@ export function WarehouseInventoryGrid() {
                                         alt={product.name}
                                         fill
                                         className="object-contain"
-                                        sizes="(max-width: 768px) 100vw, 300px"
-                                        unoptimized
+                                        sizes="(max-width: 768px) 220px, 240px"
+                                        quality={72}
+                                        unoptimized={(product.image_url || '').endsWith('.svg')}
                                     />
                                 </div>
                                 <h3 className="text-lg font-extrabold text-white mt-2">
@@ -764,55 +909,111 @@ export function WarehouseInventoryGrid() {
 
                                 {/* Action Buttons */}
                                 <div className="mt-4 flex flex-col gap-2">
+                                    {expressError?.id === product.id && (
+                                        <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-300 text-center">
+                                            {expressError.message}
+                                        </div>
+                                    )}
                                     {isOutOfStock ? (
-                                        (() => {
-                                            const altId = product.id === 2 ? 3 : product.id === 10 ? 7 : product.id === 14 ? 15 : 4;
-                                            const alt = inventory.find((item) => item.id === altId && item.stock > 0);
-                                            const altPrice = alt ? ((isPromo && alt.promo_price) ? alt.promo_price : alt.price) : 0;
-                                            return alt ? (
+                                        product.id === 2 ? (
+                                            <div className="grid grid-cols-2 gap-1.5">
+                                                {[1, 3].map((altId) => {
+                                                    const alt = inventory.find((item) => item.id === altId && item.stock > 0);
+                                                    if (!alt) return null;
+                                                    const altPrice = (isPromo && alt.promo_price) ? alt.promo_price : alt.price;
+                                                    return (
+                                                        <button
+                                                            key={alt.id}
+                                                            type="button"
+                                                            onClick={() => handleAddToCart(alt)}
+                                                            className="py-2.5 px-2 rounded-xl font-black text-[11px] uppercase tracking-wide transition-all bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/35 flex items-center justify-center gap-1"
+                                                        >
+                                                            <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
+                                                            <span>{alt.id === 1 ? '6k' : '10k'} (${altPrice})</span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        ) : (
+                                            (() => {
+                                                const altId = product.id === 10 ? 7 : product.id === 14 ? 15 : 4;
+                                                const alt = inventory.find((item) => item.id === altId && item.stock > 0);
+                                                const altPrice = alt ? ((isPromo && alt.promo_price) ? alt.promo_price : alt.price) : 0;
+                                                return alt ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleAddToCart(alt)}
+                                                        className="w-full py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/40 shadow-md"
+                                                    >
+                                                        <ShoppingCart className="w-4 h-4 shrink-0" />
+                                                        <span>In-Stock Alt: {alt.modelNumber} (${altPrice})</span>
+                                                    </button>
+                                                ) : (
+                                                    <button
+                                                        disabled
+                                                        className="w-full py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider bg-slate-800/80 text-slate-500 cursor-not-allowed border border-slate-700/50"
+                                                    >
+                                                        Out of Stock
+                                                    </button>
+                                                );
+                                            })()
+                                        )
+                                    ) : (
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleExpressPickup(product)}
+                                                disabled={expressLoadingId !== null}
+                                                className="w-full py-3 px-3 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 active:scale-[0.98] text-slate-950 shadow-md shadow-emerald-500/20 disabled:opacity-60"
+                                            >
+                                                {expressLoadingId === product.id ? (
+                                                    <>
+                                                        <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                                                        <span>Opening Stripe Pickup...</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                                                        <span>Express Pickup ($0) • Apple Pay / Card</span>
+                                                    </>
+                                                )}
+                                            </button>
+                                            <div className="grid grid-cols-2 gap-1.5">
                                                 <button
                                                     type="button"
-                                                    onClick={() => handleAddToCart(alt)}
-                                                    className="w-full py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 bg-amber-500/20 hover:bg-emerald-500 hover:text-slate-950 text-amber-300 border border-amber-500/40 shadow-md"
+                                                    onClick={() => handleAddToCart(product)}
+                                                    className="py-2.5 px-3 rounded-xl font-bold text-[11px] uppercase tracking-wider transition-all flex items-center justify-center gap-1.5 bg-slate-950 hover:bg-slate-800 text-white border border-emerald-500/35"
                                                 >
-                                                    <ShoppingCart className="w-4 h-4 shrink-0" />
-                                                    <span>Sold Out — Buy In-Stock {alt.modelNumber} (${altPrice})</span>
+                                                    {addedId === product.id ? (
+                                                        <>
+                                                            <Check className="w-3.5 h-3.5 text-emerald-400 stroke-[3]" />
+                                                            <span>Added!</span>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <ShoppingCart className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                                                            <span>Cart / Delivery</span>
+                                                        </>
+                                                    )}
                                                 </button>
-                                            ) : (
-                                                <button
-                                                    disabled
-                                                    className="w-full py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider bg-slate-800/80 text-slate-500 cursor-not-allowed border border-slate-700/50"
+                                                <Link
+                                                    href={`/shop/${product.slug}`}
+                                                    className="py-2.5 px-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-center text-[11px] font-bold uppercase tracking-wider text-slate-300 hover:text-emerald-300 transition-colors flex items-center justify-center gap-1"
                                                 >
-                                                    Out of Stock
-                                                </button>
-                                            );
-                                        })()
-                                    ) : (
-                                        <button
-                                            onClick={() => handleAddToCart(product)}
-                                            className="w-full py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 shadow-md shadow-emerald-500/20"
-                                        >
-                                            {addedId === product.id ? (
-                                                <>
-                                                    <Check className="w-4 h-4 text-slate-950 stroke-[3]" />
-                                                    <span>Added to Order!</span>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <ShoppingCart className="w-4 h-4 text-slate-950" />
-                                                    <span>Add to Order / Checkout</span>
-                                                </>
-                                            )}
-                                        </button>
+                                                    <span>3D Fit &amp; Specs</span>
+                                                    <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                                                </Link>
+                                            </div>
+                                        </>
                                     )}
 
-                                    <Link
-                                        href={`/shop/${product.slug}`}
-                                        className="w-full py-2 text-center text-xs font-semibold text-slate-400 hover:text-emerald-400 transition-colors flex items-center justify-center gap-1"
+                                    <button
+                                        type="button"
+                                        onClick={() => handleEstimatePrefillJump(product, price)}
+                                        className="w-full pt-1 text-center text-[11px] font-mono text-cyan-300/90 hover:text-cyan-200 transition-colors"
                                     >
-                                        <span>📐 3D Fit, Sizing & Factory Specs</span>
-                                        <ChevronRight className="w-3.5 h-3.5" />
-                                    </Link>
+                                        + Need Oahu Install? $0 Free Estimate &darr;
+                                    </button>
                                 </div>
                             </div>
                         </div>

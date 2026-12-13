@@ -7,7 +7,8 @@ import { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { useCart } from '../context/CartContext';
 import { cn, isCampaignActive } from '@/lib/utils';
-import { Menu, X, ShoppingCart } from 'lucide-react';
+import { trackFunnelEvent } from '@/lib/tracking';
+import { Menu, X, ShoppingCart, Phone } from 'lucide-react';
 
 const MobileDrawerMenu = dynamic(() => import('./MobileDrawerMenu'), { ssr: false });
 
@@ -80,11 +81,24 @@ export default function MobileStickyHeader() {
                             </Link>
                         </div>
 
-                        {/* Right Action: Cart (Symmetrically Balanced with Left Hamburger) */}
-                        <div className="z-30">
+                        {/* Right Actions: 1-Tap Phone Call + Cart */}
+                        <div className="z-30 flex items-center gap-0.5 -mr-2">
+                            <a
+                                href="tel:808-488-1111"
+                                onClick={() => {
+                                    trackFunnelEvent('click_to_call', {
+                                        location: 'mobile_sticky_header',
+                                        path: pathname || '/',
+                                    });
+                                }}
+                                className="text-emerald-400 hover:text-emerald-300 transition-colors p-2 min-w-[40px] min-h-[44px] flex items-center justify-center rounded-lg active:bg-white/5"
+                                aria-label="Call Waipahu Warehouse (808) 488-1111"
+                            >
+                                <Phone className="size-5" aria-hidden="true" />
+                            </a>
                             <button
                                 onClick={handleOpenCart}
-                                className="text-white hover:text-cyan-400 transition-colors p-2 min-w-[44px] min-h-[44px] flex items-center justify-center -mr-2 relative rounded-lg active:bg-white/5"
+                                className="text-white hover:text-cyan-400 transition-colors p-2 min-w-[44px] min-h-[44px] flex items-center justify-center relative rounded-lg active:bg-white/5"
                                 aria-label={cartCount > 0 ? `Open Cart, ${cartCount} items` : 'Open Cart'}
                             >
                                 <ShoppingCart className="size-6" aria-hidden="true" />

@@ -38,7 +38,10 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
                 ? `Factory-sealed LG Dual Inverter and GE Thru-The-Wall window AC units stocked locally in Waipahu for free warehouse pickup or full-service ${city} installation.`
                 : `Factory-sealed LG Dual Inverter and GE Thru-The-Wall window AC units stocked locally in Waipahu and ready for fast $50 delivery to ${city}.`,
             icon: LucideIcons.Store,
-            ctaText: 'SHOP LOCAL INVENTORY',
+            inlineCtaText: 'ORDER IN-STOCK UNITS ↑',
+            inlineTargetId: 'in-stock-waipahu-models',
+            prefillService: '',
+            secondaryText: 'View Full 16-Model Catalog →',
             route: `/shop`,
             gaCategory: 'Retail',
             ariaLabel: `Shop local window AC inventory for ${city}`
@@ -48,7 +51,10 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
             title: 'Window AC Deep Cleaning',
             description: `Professional Window AC coil, filter, and drain pan sanitization to eliminate mold, salt-air buildup, and musty odors in ${city}.`,
             icon: LucideIcons.Sparkles,
-            ctaText: 'REQUEST $0 CLEANING ESTIMATE',
+            inlineCtaText: 'BOOK $0 CLEANING ESTIMATE ↑',
+            inlineTargetId: 'quick-estimate',
+            prefillService: 'Window AC Deep Cleaning & Sanitization',
+            secondaryText: 'Cleaning Process & Oahu Details →',
             route: `/ac-cleaning-oahu?city=${encodeURIComponent(city)}`,
             gaCategory: 'Window AC Cleaning',
             ariaLabel: `Request a Window AC cleaning estimate in ${city}`
@@ -58,7 +64,10 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
             title: 'Window AC Installation',
             description: `Custom jalousie glass, horizontal slider, and 26" thru-the-wall sleeve installation tailored for your home in ${city}.`,
             icon: LucideIcons.Fan,
-            ctaText: 'REQUEST FREE ESTIMATE',
+            inlineCtaText: 'BOOK $0 INSTALL ESTIMATE ↑',
+            inlineTargetId: 'quick-estimate',
+            prefillService: 'Window AC Installation',
+            secondaryText: 'Jalousie & 26" Wall Sleeve Guide →',
             route: `/window-ac-installation?city=${encodeURIComponent(city)}`,
             gaCategory: 'Window AC Install',
             ariaLabel: `Get a free quote for window AC installation in ${city}`
@@ -68,7 +77,10 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
             title: 'Clean vs. Replace Evaluation',
             description: `Evaluate whether your aging window AC is worth cleaning or if upgrading to an LG Dual Inverter saves more on your ${city} electric bill.`,
             icon: LucideIcons.RotateCcw,
-            ctaText: 'RUN CALCULATOR',
+            inlineCtaText: 'REQUEST $0 EVALUATION ↑',
+            inlineTargetId: 'quick-estimate',
+            prefillService: 'Clean-vs-Replace Assessment',
+            secondaryText: 'Run HECO Savings Calculator →',
             route: `/clean-vs-replace-window-ac`,
             gaCategory: 'Clean vs Replace',
             ariaLabel: `Evaluate window AC clean vs replace in ${city}`
@@ -115,16 +127,47 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
                                     {service.description}
                                 </p>
 
-                                <Link 
-                                    href={service.route}
-                                    prefetch={false}
-                                    onClick={() => fireAnalytics(service.gaCategory)}
-                                    aria-label={`${service.ctaText} — ${service.ariaLabel}`}
-                                    className="mt-8 pt-6 w-full border-t border-slate-800/50 flex justify-center items-center gap-3 opacity-90 group-hover:opacity-100 transition-opacity hover:text-[#00E5FF] cursor-pointer"
-                                >
-                                    <span className="text-[10px] text-[#00E5FF] uppercase tracking-widest font-bold">{service.ctaText}</span>
-                                    <LucideIcons.ArrowRight className="w-4 h-4 text-[#00E5FF]" />
-                                </Link>
+                                <div className="mt-8 pt-6 w-full border-t border-slate-800/60 flex flex-col items-center gap-2.5">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            fireAnalytics(service.gaCategory);
+                                            const el = document.getElementById(service.inlineTargetId);
+                                            if (el) {
+                                                if (service.prefillService) {
+                                                    window.dispatchEvent(
+                                                        new CustomEvent('ahac:prefill-estimate', {
+                                                            detail: {
+                                                                service: service.prefillService,
+                                                                city,
+                                                            },
+                                                        })
+                                                    );
+                                                }
+                                                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                                if (service.inlineTargetId === 'quick-estimate') {
+                                                    window.setTimeout(() => {
+                                                        el.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });
+                                                    }, 420);
+                                                }
+                                            } else {
+                                                window.location.href = service.route;
+                                            }
+                                        }}
+                                        aria-label={`${service.inlineCtaText} — ${service.ariaLabel}`}
+                                        className="w-full py-3 px-4 rounded-xl bg-[#00E5FF]/15 hover:bg-[#00E5FF] border border-[#00E5FF]/40 text-[#00E5FF] hover:text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-all flex justify-center items-center gap-2"
+                                    >
+                                        <span>{service.inlineCtaText}</span>
+                                    </button>
+                                    <Link
+                                        href={service.route}
+                                        prefetch={false}
+                                        onClick={() => fireAnalytics(service.gaCategory)}
+                                        className="text-[11px] font-mono text-slate-400 hover:text-[#00E5FF] transition-colors"
+                                    >
+                                        {service.secondaryText}
+                                    </Link>
+                                </div>
                             </div>
                         );
                     })}

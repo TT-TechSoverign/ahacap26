@@ -438,8 +438,10 @@ export default function GeBuiltInWallAcGuidePage() {
                                             alt={product.name}
                                             width={320}
                                             height={220}
+                                            sizes="(max-width: 768px) 280px, 320px"
+                                            quality={72}
                                             className="object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.6)] group-hover:scale-105 transition-transform duration-300"
-                                            unoptimized
+                                            unoptimized={(product.image_url || '').endsWith('.svg')}
                                         />
                                         <div className="absolute top-2 right-2">
                                             {isOutOfStock ? (
