@@ -27,6 +27,7 @@ import { isCampaignActive } from '@/lib/utils';
 import { Product } from '@/types/inventory';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
@@ -670,6 +671,12 @@ export default function WindowAcPlugGuidePage() {
                 />
 
                 <ReviewsPavilion variant="compact" />
+                <QuickEstimateCapture
+                    defaultService='Window AC Installation'
+                    heading='Unsure If Your Outlet Is 115V (5-15P) or 230V (6-15/6-20)? $0 Check'
+                    contextLabel='Buyer Guide: Window AC Plug & Voltage Guide'
+                />
+
                 <OahuEEATAuthorityBar topicTitle="Oahu 115V vs 208/230V Window AC Electrical Outlet & NEMA Plug Guide" />
             </main>
 

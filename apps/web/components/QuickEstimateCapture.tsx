@@ -8,6 +8,7 @@ export interface QuickEstimateCaptureProps {
     id?: string;
     defaultCity?: string;
     defaultService?: string;
+    defaultNotes?: string;
     heading?: string;
     subheading?: string;
     contextLabel?: string;
@@ -26,6 +27,7 @@ export function QuickEstimateCapture({
     id = 'quick-estimate',
     defaultCity = 'Honolulu',
     defaultService = 'Window AC Installation',
+    defaultNotes = '',
     heading = 'Request a $0 Free Window AC Estimate',
     subheading = 'By Appointment First • Zero upfront payment or deposit. Enter your phone number and our Waipahu team will call you back to review your window, jalousie, condo wall sleeve, or cleaning scope.',
     contextLabel = 'Inline Quick Estimate',
@@ -37,7 +39,7 @@ export function QuickEstimateCapture({
     const [serviceType, setServiceType] = useState(
         SERVICE_OPTIONS.includes(defaultService) ? defaultService : SERVICE_OPTIONS[0]
     );
-    const [notes, setNotes] = useState('');
+    const [notes, setNotes] = useState(defaultNotes);
     const [faxTrap, setFaxTrap] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
@@ -46,6 +48,12 @@ export function QuickEstimateCapture({
     useEffect(() => {
         setCity(defaultCity);
     }, [defaultCity]);
+
+    useEffect(() => {
+        if (defaultNotes) {
+            setNotes((prev) => (prev ? prev : defaultNotes));
+        }
+    }, [defaultNotes]);
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
@@ -232,7 +240,7 @@ export function QuickEstimateCapture({
                                 required
                                 value={phone}
                                 onChange={(e) => setPhone(e.target.value)}
-                                placeholder="(808) 555-1234"
+                                placeholder="(808) 222-3456"
                                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
                             />
                         </div>

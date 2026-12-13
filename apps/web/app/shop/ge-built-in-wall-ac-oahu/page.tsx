@@ -19,6 +19,7 @@ import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive, generateProductSlug } from '@/lib/utils';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
@@ -615,6 +616,12 @@ export default function GeBuiltInWallAcGuidePage() {
                 />
 
                 <ReviewsPavilion variant="compact" />
+                <QuickEstimateCapture
+                    defaultService='26" Thru-The-Wall AC Replacement'
+                    heading='Request a $0 26-Inch Condo Wall-Sleeve Fit & Replacement Estimate'
+                    contextLabel='Buyer Guide: GE 26-Inch Built-In Wall AC'
+                />
+
                 <OahuEEATAuthorityBar topicTitle="GE 26-Inch Built-In Through-the-Wall AC & RAB26A Wall Sleeve Oahu Guide" />
             </main>
 

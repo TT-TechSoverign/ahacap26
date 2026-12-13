@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { WarehouseInventoryGrid } from './inventory-grid';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 
 export const metadata: Metadata = {
@@ -552,6 +553,12 @@ export default function OahuWindowAcWarehousePage() {
                 </div>
                 <div className="max-w-5xl mx-auto mt-8">
                     <ReviewsPavilion variant="compact" />
+                <QuickEstimateCapture
+                    defaultService='Waipahu Warehouse Pickup Inquiry'
+                    heading='Questions on Waipahu Pickup or Oahu Installation? Request a $0 Callback'
+                    contextLabel='Hub: Oahu Window AC Warehouse'
+                />
+
                 <OahuEEATAuthorityBar topicTitle="In-Stock Oahu LG & GE Window AC Warehouse Inventory & Fulfillment Guide" />
                 </div>
             </section>

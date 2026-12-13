@@ -32,6 +32,7 @@ import { isCampaignActive } from '@/lib/utils';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 
 const INITIAL_UNIT_18K: Product = {
@@ -646,6 +647,12 @@ export default function LargeRoomWindowAcPage() {
                     subheading="Heavy-duty LG Dual Inverter & GE units in stock at our Waipahu warehouse. Order online for free Waipahu pickup or $50 flat Oahu delivery."
                 />
 <ReviewsPavilion variant="compact" />
+                <QuickEstimateCapture
+                    defaultService='Window AC Installation'
+                    heading='Request a $0 Large-Room 14k–23.5k BTU Circuit & Mounting Estimate'
+                    contextLabel='Buyer Guide: Large Room Window AC'
+                />
+
                 <OahuEEATAuthorityBar topicTitle="14,000 to 23,500 BTU Large Room Window AC Oahu Buying & Sizing Guide" />
             </main>
 

@@ -28,6 +28,7 @@ import { isCampaignActive, generateProductSlug } from '@/lib/utils';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const INITIAL_PRODUCT_8K: Product = {
     id: 2,
@@ -264,6 +265,39 @@ export default function Lg8000BtuOahuPage() {
                     <p className="text-slate-400 text-sm sm:text-base md:text-lg max-w-2xl mx-auto font-normal leading-relaxed">
                         Library-quiet 44 dB sleep cooling, ThinQ® Smart WiFi remote control, and up to 40% energy savings under Hawaiian Electric rates. Standard 115V wall plug. Qualifying $45 Hawaii Energy cash rebate PDF included.
                     </p>
+                    {isOutOfStock && altBedroomUnits.length > 0 && (
+                        <div className="pt-2 max-w-3xl mx-auto">
+                            <div className="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 text-left space-y-2.5 shadow-xl">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <span className="text-xs font-header font-black uppercase tracking-wider text-emerald-300">
+                                        ⚡ LW8022IVSM Temporarily Sold Out — Order These In-Stock Oahu Bedroom Units Today:
+                                    </span>
+                                    <a href="#quick-estimate" className="text-[11px] font-mono text-cyan-300 hover:underline">
+                                        Or Request $0 Bedroom Install Estimate &darr;
+                                    </a>
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    {altBedroomUnits.slice(0, 3).map((alt) => (
+                                        <div key={alt.id} className="p-2.5 rounded-xl bg-slate-950/90 border border-emerald-500/30 flex flex-col justify-between gap-2">
+                                            <div>
+                                                <div className="text-[10px] font-mono text-emerald-400 font-bold">{alt.stock} In Stock • 115V</div>
+                                                <Link href={`/shop/${generateProductSlug(alt.id, alt.name)}`} className="text-xs font-header font-bold text-white hover:text-cyan-300 line-clamp-2">
+                                                    {alt.name}
+                                                </Link>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleBuyNow(alt)}
+                                                className="w-full py-1.5 px-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider"
+                                            >
+                                                Buy Now (${alt.price})
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
 
                 {/* The $35 Upgrade Anchor Banner */}
@@ -631,6 +665,13 @@ export default function Lg8000BtuOahuPage() {
                     subheading="Plug-and-play 115V LG Standard & Dual Inverter models in stock in Waipahu. Free warehouse pickup by appointment or $50 flat Oahu delivery."
                 />
 <ReviewsPavilion variant="compact" />
+                <QuickEstimateCapture
+                    defaultService="Window AC Installation"
+                    heading="Need a Quiet Bedroom Window AC Sized & Installed? Request a $0 Estimate"
+                    subheading="By Appointment First • Our Oahu team custom-fits 6,000 to 10,000 BTU LG Dual Inverter & Standard bedroom units into Hawaiian jalousie louvers and sliding windows with zero upfront deposit."
+                    contextLabel="8000 BTU Bedroom Guide"
+                />
+
                 <OahuEEATAuthorityBar topicTitle="8,000 BTU 115V Bedroom Window AC Oahu Comparison Guide ($395–$1,000)" />
             </main>
             <BackToTop />

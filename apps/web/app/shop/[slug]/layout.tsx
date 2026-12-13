@@ -121,7 +121,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         
         title = isOutOfStock
             ? `LG ${btuStr} Dual Inverter (${modelCode}) $${priceText} • Oahu Alt Ready`
-            : `LG ${btuStr} Dual Inverter (${modelCode}) $${priceText} Oahu • $45 Rebate`;
+            : `LG ${btuStr} Dual Inverter (${modelCode}) $${priceText} In-Stock Oahu • $45 Rebate`;
         
         if (isOutOfStock && product.id === 2) {
             description = `LG 8k Dual Inverter (${modelCode}, $${priceText}) — see in-stock 6k LW6023IVSM ($560) & 10k LW1022IVSM ($650) + $45 Rebate in Waipahu • (808) 488-1111.`;
@@ -168,7 +168,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         } else if (product.id === 15) {
             title = isOutOfStock
                 ? `GE 12k R-32 Wall AC (${modelCode}) $${priceText} • Oahu Alt Ready`
-                : `GE 12k R-32 Wall AC (${modelCode}) $${priceText} Oahu • $45 Rebate`;
+                : `GE 12k R-32 Wall AC (${modelCode}) $${priceText} In-Stock Oahu • $45 Rebate`;
             description = isOutOfStock
                 ? `GE 12k R-32 Inverter 26" Wall AC (${modelCode}, $${priceText}) — see in-stock GE 26" Built-In & LG 12k Dual Inverter ACs in Waipahu • (808) 488-1111.`
                 : `In-Stock Waipahu! GE 12k BTU 26" Built-In R-32 Inverter Wall AC (${modelCode}) — $${priceText} + $45 Rebate. 115V plug, $50 delivery • (808) 488-1111.`;

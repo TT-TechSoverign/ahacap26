@@ -18,6 +18,7 @@ import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const FAQS = [
     {
@@ -229,6 +230,12 @@ export default function WindowAcDeliveryServicePage() {
                 <WindowAcQuickShop
                     title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
                     subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
+                />
+
+                <QuickEstimateCapture
+                    defaultService='Window AC Installation'
+                    heading='Need Custom Window or Condo Sleeve Installation Too? ($0 Free Estimate)'
+                    contextLabel='Service Hub: $50 Oahu Delivery'
                 />
 
                 <OahuEEATAuthorityBar topicTitle="$50 Flat-Rate Oahu Window AC Delivery Service — Waipahu Warehouse Direct" />

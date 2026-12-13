@@ -11,6 +11,7 @@ import { sendGAEvent } from '@next/third-parties/google';
 import { trackFunnelEvent } from '@/lib/tracking';
 import Link from 'next/link';
 import { ProtectedEmailLink } from './ProtectedEmailLink';
+import { QuickEstimateCapture } from './QuickEstimateCapture';
 import Image from 'next/image';
 import { 
     Settings, 
@@ -912,8 +913,8 @@ export function ACSelectorWizard() {
                                                             Add to Order (${activePrice})
                                                         </button>
                                                         <div className="flex gap-2">
-                                                            <Link
-                                                                href={`/contact?service=Window+AC+Installation&notes=${encodeURIComponent(getDispatchNotes())}%20Recommended%20Unit:%20${encodeURIComponent(product.name)}`}
+                                                            <a
+                                                                href="#quick-estimate"
                                                                 onClick={() => {
                                                                     trackFunnelEvent('sizing_appointment_intent', {
                                                                         product_id: product.id,
@@ -924,8 +925,8 @@ export function ACSelectorWizard() {
                                                                 }}
                                                                 className="flex-1 py-2.5 px-3 bg-white/5 border border-white/10 hover:border-primary/40 hover:bg-white/10 text-white font-header font-bold uppercase text-[10px] tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 text-center"
                                                             >
-                                                                Schedule $0 Estimate <ArrowRight className="size-3 text-primary" />
-                                                            </Link>
+                                                                Schedule $0 Estimate &darr;
+                                                            </a>
                                                             <Link
                                                                 href={`/shop/${productSlug}`}
                                                                 className="px-3.5 py-2.5 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-mono text-[9px] uppercase tracking-widest rounded-xl transition-all flex items-center justify-center shrink-0"
@@ -954,25 +955,22 @@ export function ACSelectorWizard() {
                                 )}
                             </div>
 
-                            {/* Pro help prompt */}
-                            <div className="bg-white/[0.01] border border-white/5 rounded-3xl p-6 text-center max-w-xl mx-auto space-y-4">
-                                <h4 className="font-header font-black text-sm uppercase tracking-wider text-white">Prefer a Professional Window Assessment?</h4>
-                                <p className="font-sans text-xs text-slate-400 leading-relaxed">
-                                    Want our Oahu window AC specialists to inspect your jalousie louvers, horizontal sliding window framing, or 26&quot; wall sleeve opening? We can pre-fill our dispatch ticket with your room sizing calculations instantly.
-                                </p>
-                                <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-                                    <Link 
-                                        href={`/contact?service=Window+AC+Installation&notes=${encodeURIComponent(getDispatchNotes())}`}
-                                        onClick={handleProHelpClick}
-                                        className="w-full sm:w-auto px-8 py-3 bg-white/5 border border-white/10 hover:border-primary/50 text-slate-300 hover:text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2"
-                                    >
-                                        Pre-fill & Route to Dispatch <Wrench className="size-3.5 text-primary" />
-                                    </Link>
+                            {/* Inline $0 In-Home Sizing & Installation Capture (Pre-Filled with Calculated Room BTU) */}
+                            <div className="text-left">
+                                <QuickEstimateCapture
+                                    defaultService="Window AC Installation"
+                                    defaultNotes={getDispatchNotes()}
+                                    heading={`Request a $0 In-Home Window & Circuit Assessment (${calculation.recommendedBtu.toLocaleString()} BTU Load)`}
+                                    subheading={`By Appointment First • Your ${width}×${length} ft (${calculation.area} sq ft) room profile is automatically attached. Enter your phone number and our Oahu cooling specialists will confirm exact window fit, jalousie/bracket needs, and in-stock availability.`}
+                                    contextLabel="Oahu BTU Sizing Wizard Step 5"
+                                />
+                                <div className="text-center">
                                     <button 
+                                        type="button"
                                         onClick={() => setStep(1)}
-                                        className="w-full sm:w-auto px-6 py-3 bg-transparent hover:bg-white/5 text-slate-400 font-mono text-[9px] uppercase tracking-widest rounded-xl transition-all"
+                                        className="px-6 py-2.5 bg-white/5 border border-white/10 hover:bg-white/10 text-slate-300 font-mono text-[10px] uppercase tracking-widest rounded-xl transition-all"
                                     >
-                                        Start Over
+                                        Recalculate Another Room
                                     </button>
                                 </div>
                             </div>

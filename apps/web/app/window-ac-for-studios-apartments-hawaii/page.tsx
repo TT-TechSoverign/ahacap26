@@ -22,6 +22,7 @@ import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const FAQS = [
     {
@@ -175,7 +176,13 @@ export default function StudioApartmentWindowAcPage() {
                     subheading="Plug-and-play 115V LG Standard & Dual Inverter models in stock in Waipahu. Free warehouse pickup by appointment or $50 flat Oahu delivery."
                 />
 
-                                <OahuEEATAuthorityBar topicTitle="Window AC for Studios & Apartments — Oahu Technical & Buying Guide" />
+                                <QuickEstimateCapture
+                    defaultService='Window AC Installation'
+                    heading='Request a $0 Oahu Studio & Condo Window AC Fit Estimate'
+                    contextLabel='Buyer Guide: Studio & Apartment Window AC'
+                />
+
+                <OahuEEATAuthorityBar topicTitle="Window AC for Studios & Apartments — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 
                     variant="marquee" 

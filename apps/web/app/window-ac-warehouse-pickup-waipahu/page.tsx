@@ -23,6 +23,7 @@ import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const FAQS = [
     {
@@ -180,7 +181,13 @@ export default function WindowAcWarehousePickupPage() {
                     subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
                 />
 
-                                <OahuEEATAuthorityBar topicTitle="Waipahu Warehouse Pickup — Oahu Technical & Buying Guide" />
+                                <QuickEstimateCapture
+                    defaultService='Waipahu Warehouse Pickup Inquiry'
+                    heading='Need Same-Day Pickup Staging or Home Installation? ($0 Free Estimate)'
+                    contextLabel='Service Hub: Waipahu Warehouse Pickup'
+                />
+
+                <OahuEEATAuthorityBar topicTitle="Waipahu Warehouse Pickup — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 
                     variant="marquee" 

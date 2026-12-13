@@ -21,6 +21,7 @@ import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const FAQS = [
     {
@@ -173,7 +174,13 @@ export default function WindowAcWarrantyWaipahuPage() {
                     subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
                 />
 
-                                <OahuEEATAuthorityBar topicTitle="Window AC Warranty & Support — Oahu Technical & Buying Guide" />
+                                <QuickEstimateCapture
+                    defaultService='Window AC Diagnosis/Repair'
+                    heading='Have a Warranty or Replacement Question? Request a $0 Callback'
+                    contextLabel='Service Hub: Waipahu Warranty Support'
+                />
+
+                <OahuEEATAuthorityBar topicTitle="Window AC Warranty & Support — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 
                     variant="marquee" 

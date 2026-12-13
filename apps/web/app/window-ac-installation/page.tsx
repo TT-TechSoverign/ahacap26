@@ -321,17 +321,23 @@ export default function WindowAcInstallationPage() {
                     {/* Dual Action Top Nav Buttons */}
                     <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                         <a 
-                            href="#booking_form"
-                            className="px-6 py-3 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(0,174,239,0.35)] flex items-center gap-2"
+                            href="#install-contact-fields"
+                            className="px-6 py-3.5 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(0,174,239,0.35)] flex items-center gap-2"
                         >
-                            Book Installation ($0 Upfront Deposit) <ArrowRight className="size-3.5" />
+                            Request $0 Installation Estimate &darr; <ArrowRight className="size-3.5" />
                         </a>
                         <Link 
                             href="/shop"
-                            className="px-6 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-header font-bold text-xs uppercase tracking-wider border border-white/10 transition-all flex items-center gap-2"
+                            className="px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-header font-bold text-xs uppercase tracking-wider border border-white/10 transition-all flex items-center gap-2"
                         >
-                            <Warehouse className="size-3.5 text-primary" /> Bundle In-Stock LG Dual Inverter
+                            <Warehouse className="size-3.5 text-primary" /> Shop In-Stock Units ($395+)
                         </Link>
+                        <a
+                            href="tel:8084881111"
+                            className="px-5 py-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-header font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2"
+                        >
+                            <Phone className="size-3.5 text-emerald-400" /> (808) 488-1111
+                        </a>
                     </div>
                 </div>
 
@@ -442,6 +448,14 @@ export default function WindowAcInstallationPage() {
 
                 {/* Interactive Booking & Configuration Section */}
                 <section id="booking_form" className="bg-slate-900/70 border border-white/10 rounded-3xl p-4 sm:p-8 lg:p-10 mb-20 backdrop-blur-xl shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
+                    <div className="lg:hidden mb-4">
+                        <a
+                            href="#install-contact-fields"
+                            className="w-full py-3 px-4 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2"
+                        >
+                            <span>Jump Straight to Name &amp; Phone ($0 Estimate) &darr;</span>
+                        </a>
+                    </div>
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                         
                         {/* Selector & Specs */}
@@ -640,7 +654,7 @@ export default function WindowAcInstallationPage() {
                         </div>
 
                         {/* Booking Inquiry Form */}
-                        <div className="lg:col-span-5 bg-black/50 border border-white/15 rounded-2xl p-4 sm:p-8 relative">
+                        <div id="install-contact-fields" className="scroll-mt-28 md:scroll-mt-[192px] lg:col-span-5 bg-black/50 border border-white/15 rounded-2xl p-4 sm:p-8 relative">
                             {isSuccess ? (
                                 <div className="text-center py-10 space-y-4">
                                     <div className="size-14 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto">

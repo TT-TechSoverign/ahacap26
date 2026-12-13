@@ -27,6 +27,7 @@ import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const BEDROOM_MODELS = [
     {
@@ -366,7 +367,13 @@ export default function QuietBedroomWindowAcPage() {
 
                 {/* Reviews */}
                 <section className="mb-12">
-                                    <OahuEEATAuthorityBar topicTitle="Quiet Bedroom Window AC — Oahu Technical & Buying Guide" />
+                                    <QuickEstimateCapture
+                    defaultService='Window AC Installation'
+                    heading='Request a $0 Quiet 44dB Bedroom Jalousie / Slider Installation Quote'
+                    contextLabel='Buyer Guide: Quiet Bedroom Window AC'
+                />
+
+                <OahuEEATAuthorityBar topicTitle="Quiet Bedroom Window AC — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 
                         variant="marquee" 

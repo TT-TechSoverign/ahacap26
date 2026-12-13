@@ -125,6 +125,7 @@ export default function CartDrawer() {
                 // Non-blocking storage snapshot
             }
 
+            await new Promise((resolve) => setTimeout(resolve, 90));
             window.location.href = url;
         } catch (err: any) {
             if (err.message === 'out_of_stock') {

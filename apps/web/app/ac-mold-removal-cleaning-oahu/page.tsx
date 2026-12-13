@@ -23,6 +23,7 @@ import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const FAQS = [
     {
@@ -70,13 +71,10 @@ export default function AcMoldRemovalCleaningPage() {
                     </p>
 
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <Link 
-                            href="/ac-cleaning-oahu"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
-                        >
+                        <a href="#quick-estimate" className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]">
                             Explore Window AC Cleaning &amp; Care
                             <ArrowRight className="size-4" />
-                        </Link>
+                        </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
                             display="Call Triage Desk: (808) 488-1111"
@@ -219,7 +217,13 @@ export default function AcMoldRemovalCleaningPage() {
                     subheading="Skip expensive compressor or sealed-system repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for free Waipahu pickup or $50 flat Oahu delivery."
                 />
 
-                                <OahuEEATAuthorityBar topicTitle="AC Mold Removal & Deep Cleaning — Oahu Technical & Buying Guide" />
+                                <QuickEstimateCapture
+                    defaultService='Window AC Deep Cleaning & Sanitization'
+                    heading='Request a $0 Free Window AC Mold & Coil Sanitization Estimate'
+                    contextLabel='Cleaning Silo: Mold Removal'
+                />
+
+                <OahuEEATAuthorityBar topicTitle="AC Mold Removal & Deep Cleaning — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 
                     variant="marquee" 

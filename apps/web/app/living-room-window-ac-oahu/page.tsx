@@ -27,6 +27,7 @@ import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const LIVING_MODELS = [
     {
@@ -311,7 +312,13 @@ export default function LivingRoomWindowAcPage() {
 
                 {/* Reviews */}
                 <section className="mb-12">
-                                    <OahuEEATAuthorityBar topicTitle="Living Room Window AC — Oahu Technical & Buying Guide" />
+                                    <QuickEstimateCapture
+                    defaultService='Window AC Installation'
+                    heading='Request a $0 Living Room BTU, 115V/230V & Window Fit Estimate'
+                    contextLabel='Buyer Guide: Living Room Window ACs'
+                />
+
+                <OahuEEATAuthorityBar topicTitle="Living Room Window AC — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 
                         variant="marquee" 

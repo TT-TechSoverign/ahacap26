@@ -21,6 +21,7 @@ import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const FAQS = [
     {
@@ -87,14 +88,10 @@ export default function WindowAcBuzzingPage() {
                     </p>
 
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <Link 
-                            href="/contact?service=AC+Diagnostic+%26+Repair"
-                            prefetch={false}
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
-                        >
+                        <a href="#quick-estimate" className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]">
                             Schedule Window AC Noise Evaluation
                             <ArrowRight className="size-4" />
-                        </Link>
+                        </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
                             display="Acoustic Help: (808) 488-1111"
@@ -194,7 +191,13 @@ export default function WindowAcBuzzingPage() {
                     subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
                 />
 
-                                <OahuEEATAuthorityBar topicTitle="Window AC Making Loud Buzzing Noise — Oahu Technical & Buying Guide" />
+                                <QuickEstimateCapture
+                    defaultService='Window AC Clean-vs-Replace Assessment'
+                    heading='Request a $0 Rattling/Buzzing Repair or 44dB Swap Estimate'
+                    contextLabel='Symptom: Loud Buzzing Noise'
+                />
+
+                <OahuEEATAuthorityBar topicTitle="Window AC Making Loud Buzzing Noise — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 
                     variant="marquee" 

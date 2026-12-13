@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { BackToTop } from '@/components/BackToTop';
 import { getReviewStats, getAllReviews } from '@/lib/product-reviews';
 import { ShieldCheck, Star, MapPin, ChevronRight, Home } from 'lucide-react';
@@ -250,6 +251,15 @@ export default function ReviewsPage() {
                         </details>
                     </div>
                 </section>
+
+                <div className="mt-12">
+                    <QuickEstimateCapture
+                        defaultService="Window AC Installation"
+                        heading="Experience 4.9★ Oahu Window AC Service — Request a $0 Free Estimate"
+                        subheading="By Appointment First • Join 142+ verified Oahu homeowners who upgraded to whisper-quiet LG Dual Inverter & GE Window ACs or deep antimicrobial coil cleaning with zero upfront deposit."
+                        contextLabel="Reviews Pavilion Inline Estimate"
+                    />
+                </div>
 
                 <div className="mt-12">
                     <OahuEEATAuthorityBar topicTitle="142+ Verified Oahu Homeowner Reviews — LG & GE Window AC Sales, Installation & Cleaning" />

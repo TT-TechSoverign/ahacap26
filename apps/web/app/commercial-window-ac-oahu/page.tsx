@@ -22,6 +22,7 @@ import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const FAQS = [
     {
@@ -190,7 +191,13 @@ export default function CommercialWindowAcPage() {
                     subheading="Heavy-duty LG Dual Inverter & GE units in stock at our Waipahu warehouse. Order online for free Waipahu pickup or $50 flat Oahu delivery."
                 />
 
-                                <OahuEEATAuthorityBar topicTitle="Commercial Window AC Oahu — Oahu Technical & Buying Guide" />
+                                <QuickEstimateCapture
+                    defaultService='Window AC Installation'
+                    heading='Request a $0 Commercial Multi-Unit Quote or Installation Assessment'
+                    contextLabel='Buyer Guide: Commercial Window AC'
+                />
+
+                <OahuEEATAuthorityBar topicTitle="Commercial Window AC Oahu — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 
                     variant="marquee" 

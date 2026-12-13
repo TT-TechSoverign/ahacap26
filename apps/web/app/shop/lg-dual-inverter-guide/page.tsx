@@ -32,6 +32,7 @@ import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive, generateProductSlug } from '@/lib/utils';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
@@ -647,6 +648,12 @@ export default function LgDualInverterGuidePage() {
                 />
 
                 <ReviewsPavilion variant="compact" />
+                <QuickEstimateCapture
+                    defaultService='Window AC Installation'
+                    heading='Want an LG Dual Inverter Custom-Installed? Request a $0 Free Estimate'
+                    contextLabel='Buyer Guide: LG Dual Inverter Guide'
+                />
+
                 <OahuEEATAuthorityBar topicTitle="Complete LG Dual Inverter Window AC Oahu Buyer Guide (6,000–23,500 BTU)" />
             </main>
 

@@ -18,6 +18,7 @@ import { useContent } from '@/lib/context/ContentContext';
 import { BackToTop } from '@/components/BackToTop';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { cn, generateProductSlug, isCampaignActive as isCampaignActiveChecker } from '@/lib/utils';
 import contentData from '@/lib/content/content.json';
 
@@ -806,6 +807,12 @@ function ShopPageContent() {
                                     </button>
                                 )}
                                 <a
+                                    href="#quick-estimate"
+                                    className="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-header font-bold uppercase text-[10px] tracking-wider flex items-center gap-1"
+                                >
+                                    <span>$0 Sizing / Install Help &darr;</span>
+                                </a>
+                                <a
                                     href="tel:8084881111"
                                     className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-mono text-[10px] font-bold flex items-center gap-1"
                                 >
@@ -1287,6 +1294,15 @@ function ShopPageContent() {
 
                 <div className="max-w-7xl mx-auto">
                     <OahuEEATAuthorityBar topicTitle="Oahu In-Stock LG Dual Inverter & GE Built-In Window Air Conditioner Catalog ($395–$1,200)" />
+                </div>
+
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 w-full">
+                    <QuickEstimateCapture
+                        defaultService="Window AC Installation"
+                        heading="Not Sure Which BTU or Window Fit You Need? Request a $0 Free Estimate"
+                        subheading="By Appointment First • Have our Oahu specialists verify your single-wall room heat load, jalousie or slider window dimensions, 26-inch condo wall sleeve, or 115V/230V outlet before you buy. Zero upfront payment."
+                        contextLabel="Shop Catalog Inline Estimate"
+                    />
                 </div>
 
             </main>

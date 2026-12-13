@@ -7,6 +7,7 @@ import * as LucideIcons from 'lucide-react';
 import Link from 'next/link';
 import { BackToTop } from '@/components/BackToTop';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 
@@ -307,13 +308,13 @@ export default function ServiceAreasPage() {
                             <LucideIcons.Phone className="size-4" />
                             Call (808) 488-1111
                         </a>
-                        <Link 
-                            href="/contact" 
+                        <a 
+                            href="#quick-estimate" 
                             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-slate-800 border border-slate-700 text-white font-header font-bold text-sm tracking-wider uppercase hover:bg-slate-700 hover:border-cyan-500/40 transition-all"
                         >
-                            Schedule Consultation
+                            Request $0 Estimate &darr;
                             <LucideIcons.ArrowRight className="size-4" />
-                        </Link>
+                        </a>
                     </div>
                 </div>
 
@@ -364,6 +365,13 @@ export default function ServiceAreasPage() {
                         </details>
                     </div>
                 </section>
+
+                <QuickEstimateCapture
+                    defaultService="Window AC Installation"
+                    heading="Request a $0 Free Window AC Estimate Anywhere on Oahu"
+                    subheading="By Appointment First • Serving all 22 Oahu neighborhoods with custom jalousie & slider mounting, 26-inch condo wall sleeve replacements, and deep coil sanitization. Zero upfront payment."
+                    contextLabel="Service Areas Directory Inline Estimate"
+                />
 
                 <OahuEEATAuthorityBar topicTitle="Oahu Island-Wide LG & GE Window AC Sales, Installation & Cleaning Coverage Directory" />
             </div>

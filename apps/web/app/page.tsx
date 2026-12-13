@@ -4,6 +4,7 @@ import { BackToTop } from '@/components/BackToTop';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { HomeFeaturedInventory } from '@/components/HomeFeaturedInventory';
 import { HomeServicesDivisions } from '@/components/HomeServicesDivisions';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { HomeServiceAreasHub } from '@/components/HomeServiceAreasHub';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { HomeJsonLd } from '@/components/CoreJsonLd';
@@ -57,6 +58,16 @@ export default function Homepage() {
 
                 {/* 4. Dedicated Window AC & Cleaning Divisions */}
                 <HomeServicesDivisions />
+
+                {/* 5. Direct Homepage Inline $0 Free Estimate Capture (Zero Page-Reload Friction) */}
+                <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <QuickEstimateCapture
+                        defaultService="Window AC Installation"
+                        heading="Request a $0 Free Oahu Window AC Estimate — Install, Clean or Replace"
+                        subheading="By Appointment First • Serving Honolulu, Waipahu, Kapolei, Kailua, Kaneohe, Pearl City, Mililani & all 22 Oahu communities. Zero upfront payment or deposit — our Waipahu coordinator calls you directly."
+                        contextLabel="Homepage Inline Quick Estimate"
+                    />
+                </div>
 
                 {/* 6. Island Verified Customer Reviews Pavilion */}
                 <section className="relative py-16 px-4 sm:px-6 lg:px-8 border-t border-slate-800/80 bg-[#070b12]/95 backdrop-blur-sm">

@@ -22,6 +22,7 @@ import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const FAQS = [
     {
@@ -194,7 +195,13 @@ export default function EnergyStarWindowAcPage() {
                     subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
                 />
 
-                                <OahuEEATAuthorityBar topicTitle="Energy Star Window AC Hawaii — Oahu Technical & Buying Guide" />
+                                <QuickEstimateCapture
+                    defaultService='Window AC Installation'
+                    heading='Need an ENERGY STAR Inverter AC Installed? Request a $0 Estimate'
+                    contextLabel='Buyer Guide: Energy Star Window ACs'
+                />
+
+                <OahuEEATAuthorityBar topicTitle="Energy Star Window AC Hawaii — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 
                     variant="marquee" 

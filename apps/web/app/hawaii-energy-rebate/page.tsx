@@ -29,6 +29,7 @@ import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { trackFunnelEvent } from '@/lib/tracking';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const REBATE_PDF_URL = '/assets/he-rebate-form/Affordable-Home-AC-WINDOW-AC-PURCHASE-APP-V4-12.24.24.pdf';
 
@@ -440,7 +441,13 @@ export default function HawaiiEnergyRebatePage() {
 
                 {/* Social Proof Pavilion */}
                 <section className="mb-12">
-                                    <OahuEEATAuthorityBar topicTitle="Hawaii Energy $45 Rebate — Oahu Technical & Buying Guide" />
+                                    <QuickEstimateCapture
+                    defaultService='Window AC Installation'
+                    heading='Want a $45 Rebate-Eligible Inverter AC Sized & Installed? ($0 Estimate)'
+                    contextLabel='Program Hub: $45 Hawaii Energy Rebate'
+                />
+
+                <OahuEEATAuthorityBar topicTitle="Hawaii Energy $45 Rebate — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 
                         variant="marquee" 

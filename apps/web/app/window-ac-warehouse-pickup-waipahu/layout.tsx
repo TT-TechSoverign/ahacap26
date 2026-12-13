@@ -2,15 +2,15 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Waipahu Window AC Pickup ($395–$1,200) | 16 LG & GE Models'
+        absolute: 'Oahu Window AC Warehouse Pickup ($395+) | Affordable Home A/C'
     },
-    description: 'Same-day Waipahu warehouse pickup by appointment (94-150 Leoleo St #203) or $50 Oahu delivery! 16 in-stock LG & GE Window ACs ($395–$1,200) • (808) 488-1111.',
+    description: 'Free same-day Waipahu warehouse pickup (94-150 Leoleo St #203) or $50 Oahu delivery! In-stock LG & GE Window ACs ($395–$1,200) • Call (808) 488-1111.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/window-ac-warehouse-pickup-waipahu',
     },
     openGraph: {
-        title: 'Waipahu Window AC Pickup ($395–$1,200) | 16 LG & GE Models',
-        description: 'Same-day Waipahu warehouse pickup by appointment (94-150 Leoleo St #203) or $50 Oahu delivery! 16 in-stock LG & GE Window ACs ($395–$1,200) • (808) 488-1111.',
+        title: 'Oahu Window AC Warehouse Pickup ($395+) | Affordable Home A/C',
+        description: 'Free same-day Waipahu warehouse pickup (94-150 Leoleo St #203) or $50 Oahu delivery! In-stock LG & GE Window ACs ($395–$1,200) • Call (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/window-ac-warehouse-pickup-waipahu',
         siteName: 'Affordable Home A/C',
         type: 'website',
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Waipahu Window AC Pickup ($395–$1,200) | 16 LG & GE Models',
-        description: 'Same-day Waipahu warehouse pickup by appointment (94-150 Leoleo St #203) or $50 Oahu delivery! 16 in-stock LG & GE Window ACs ($395–$1,200) • (808) 488-1111.',
+        title: 'Oahu Window AC Warehouse Pickup ($395+) | Affordable Home A/C',
+        description: 'Free same-day Waipahu warehouse pickup (94-150 Leoleo St #203) or $50 Oahu delivery! In-stock LG & GE Window ACs ($395–$1,200) • Call (808) 488-1111.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp'],
     }
 };

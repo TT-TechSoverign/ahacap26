@@ -22,6 +22,7 @@ import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const FAQS = [
     {
@@ -197,7 +198,13 @@ export default function LowVoltageWindowAcPage() {
                     subheading="Plug-and-play 115V LG Standard & Dual Inverter models in stock in Waipahu. Free warehouse pickup by appointment or $50 flat Oahu delivery."
                 />
 
-                                <OahuEEATAuthorityBar topicTitle="115V Standard Plug Window AC — Oahu Technical & Buying Guide" />
+                                <QuickEstimateCapture
+                    defaultService='Window AC Installation'
+                    heading='Request a $0 115V Standard-Plug Room Sizing & Installation Estimate'
+                    contextLabel='Buyer Guide: 115V Window ACs'
+                />
+
+                <OahuEEATAuthorityBar topicTitle="115V Standard Plug Window AC — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 
                     variant="marquee" 

@@ -22,6 +22,7 @@ import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const FAQS = [
     {
@@ -236,7 +237,13 @@ export default function SmallRoomWindowAcPage() {
                     subheading="Plug-and-play 115V LG Dual Inverter & Standard models physically in stock in Waipahu. Free warehouse pickup by appointment or $50 flat Oahu delivery."
                 />
 
-                                <OahuEEATAuthorityBar topicTitle="Small Room Window AC (6,000 - 8,000 BTU) — Oahu Technical & Buying Guide" />
+                                <QuickEstimateCapture
+                    defaultService='Window AC Installation'
+                    heading='Request a $0 Small Bedroom 6,000–10,000 BTU Jalousie / Window Fit Quote'
+                    contextLabel='Buyer Guide: Small Room 6k-8k Window AC'
+                />
+
+                <OahuEEATAuthorityBar topicTitle="Small Room Window AC (6,000 - 8,000 BTU) — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 
                     variant="marquee" 

@@ -37,6 +37,11 @@ export default function Section1HeroHomeV2() {
                         </span>
                     </h1>
 
+                    {/* Explicit Search & Buyer Category Sub-Headline */}
+                    <p className="font-header font-bold text-xs sm:text-sm md:text-base uppercase tracking-[0.14em] text-cyan-300 drop-shadow">
+                        Oahu&apos;s In-Stock LG &amp; GE Window AC Warehouse • Jalousie Install &amp; Deep Mold Cleaning
+                    </p>
+
                     {/* Narrative */}
                     <div className="font-sans text-base sm:text-lg md:text-xl text-slate-200 font-medium leading-relaxed max-w-2xl drop-shadow-md mx-auto px-2">
                         <EditableText
@@ -73,15 +78,14 @@ export default function Section1HeroHomeV2() {
                             </span>
                         </Link>
 
-                        <Link
-                            href="/contact"
-                            prefetch={false}
+                        <a
+                            href="#quick-estimate"
                             className="w-full sm:w-auto group relative overflow-hidden bg-transparent border-2 border-white hover:border-cyan-400 text-white hover:text-cyan-400 font-header font-black text-base sm:text-xl uppercase tracking-widest py-3.5 px-6 sm:py-5 sm:px-10 rounded transition-all transform hover:-translate-y-1 backdrop-blur-sm text-center"
                         >
                             <span className="relative z-10">
-                                <EditableText contentKey="home_v2.hero.cta_quote" defaultValue="Request A Quote" />
+                                <EditableText contentKey="home_v2.hero.cta_quote" defaultValue="Request $0 Free Estimate" />
                             </span>
-                        </Link>
+                        </a>
                     </div>
 
                     {/* Free In-Home Estimates ($0 to Book) Trust Badge */}

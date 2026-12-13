@@ -54,6 +54,7 @@ import { YelpReviews } from '@/components/YelpReviews';
 import { FAQAccordion } from '@/components/FAQAccordion';
 import { RelatedProducts } from '@/components/RelatedProducts';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import dynamic from 'next/dynamic';
 
 // Lazy load interactive BTU calculator widget to minimize main-thread JS payload
@@ -534,6 +535,7 @@ export default function ProductDetailPage() {
                 // Non-blocking storage snapshot
             }
 
+            await new Promise((resolve) => setTimeout(resolve, 90));
             window.location.href = url;
         } catch (err: any) {
             if (err.message === 'out_of_stock') {
@@ -821,21 +823,49 @@ export default function ProductDetailPage() {
                                                 <ShoppingCart className="size-3.5 text-cyan-300 shrink-0" />
                                                 <span>Add to Cart</span>
                                             </button>
-                                            <Link
-                                                href={`/contact?service=window_ac_purchase&model=${encodeURIComponent(product.name)}`}
+                                            <a
+                                                href="#quick-estimate"
                                                 className="py-2.5 px-3 bg-slate-950 border border-cyan-500/35 text-cyan-300 font-header font-bold uppercase tracking-wider text-[11px] rounded-xl flex items-center justify-center gap-1"
                                             >
                                                 <span>$0 Install Est.</span>
-                                            </Link>
+                                            </a>
                                         </div>
                                     </div>
                                 ) : (
-                                    <a
-                                        href="#product-purchase-section"
-                                        className="w-full py-3 px-4 rounded-xl bg-emerald-500 text-slate-950 font-header font-black uppercase tracking-wider text-xs flex items-center justify-center gap-2 shadow-md"
-                                    >
-                                        <span>View In-Stock Oahu Replacements &amp; Waitlist &darr;</span>
-                                    </a>
+                                    <div className="rounded-2xl bg-emerald-950/35 border border-emerald-500/40 p-3 space-y-2 text-left">
+                                        <div className="text-[10px] font-header font-black uppercase tracking-wider text-emerald-300 flex items-center justify-between">
+                                            <span>⚡ Sold Out — In-Stock Oahu Options Ready Now:</span>
+                                            <a href="#product-purchase-section" className="text-cyan-300 underline font-mono text-[9px]">Waitlist ↓</a>
+                                        </div>
+                                        <div className="space-y-1.5">
+                                            {(product.id === 2 ? [1, 3, 11] : product.id === 10 ? [7, 9, 6] : [1, 5, 3])
+                                                .map((aid) => liveCatalog.find((p) => p.id === aid) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === aid))
+                                                .filter((p): p is Product => Boolean(p && p.stock > 0))
+                                                .slice(0, 2)
+                                                .map((alt) => (
+                                                    <div key={alt.id} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950/90 border border-emerald-500/25">
+                                                        <Link href={`/shop/${generateProductSlug(alt.id, alt.name)}`} className="min-w-0 flex-1">
+                                                            <div className="text-[11px] font-header font-black text-white truncate">{alt.name}</div>
+                                                            <div className="text-[10px] font-mono text-emerald-400">${alt.price.toLocaleString()} • {alt.stock} In Stock Waipahu</div>
+                                                        </Link>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                addToCart({
+                                                                    ...alt,
+                                                                    price: alt.price,
+                                                                    image_url: getProductImages(alt.id)[0] || alt.image_url,
+                                                                });
+                                                                openCart();
+                                                            }}
+                                                            className="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider shrink-0"
+                                                        >
+                                                            Buy ${alt.price}
+                                                        </button>
+                                                    </div>
+                                                ))}
+                                        </div>
+                                    </div>
                                 )}
                             </div>
                         </div>
@@ -1136,16 +1166,75 @@ export default function ProductDetailPage() {
                                     </button>
 
                                     {/* Tertiary Action: $0 In-Home Estimate & Professional Installation */}
-                                    <Link
-                                        href={`/contact?service=window_ac_purchase&model=${encodeURIComponent(product.name)}&notes=${encodeURIComponent('Fit assessment & installation quote for ' + product.name)}`}
+                                    <a
+                                        href="#quick-estimate"
                                         className="w-full h-12 py-3 px-4 bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/40 hover:border-cyan-400 text-cyan-300 hover:text-white font-header font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] text-center"
                                     >
                                         <Calendar className="size-4 text-cyan-400 shrink-0" />
-                                        <span>Request $0 In-Home Fit Assessment &amp; Installation</span>
-                                    </Link>
+                                        <span>Request $0 In-Home Fit Assessment &amp; Installation &darr;</span>
+                                    </a>
                                     <div className="text-center text-[10px] font-mono text-emerald-400">
                                         Zero Upfront Deposit • Professional Oahu Window AC Installation
                                     </div>
+
+                                    {/* Smart Same-Circuit Value & Step-Up Comparison Strip (Captures Price/BTU Shoppers Directly Into Proven In-Stock Sellers) */}
+                                    {(() => {
+                                        const compareMap: Record<number, { ids: number[]; label: string }> = {
+                                            4: { ids: [5, 3, 12], label: 'Compare Same-Plug 115V In-Stock Waipahu Options:' },
+                                            12: { ids: [3, 5, 11], label: 'Compare 115V Dual Inverter & Value Options:' },
+                                            1: { ids: [11, 3, 5], label: 'Compare Bedroom 115V Options ($395–$785):' },
+                                            3: { ids: [1, 5, 11], label: 'Compare 115V Dual Inverter & Bedroom Sizes:' },
+                                            5: { ids: [3, 6, 4], label: 'Compare Adjacent Oahu Cooling Capacities:' },
+                                            6: { ids: [5, 7, 9], label: 'Compare Large-Room 14k (115V) & 23.5k (230V) Units:' },
+                                            7: { ids: [6, 9, 5], label: 'Compare Heavy-Duty Living Room Options:' },
+                                            11: { ids: [1, 3, 8], label: 'Compare 44dB Dual Inverter (-$45 Rebate) Upgrades:' },
+                                            13: { ids: [15, 8, 14], label: 'Compare 115V R-32 Inverter & 26" Wall Options:' },
+                                            14: { ids: [15, 13, 8], label: 'Compare GE 12k R-32 Inverter (-$45 Rebate) & 26" Fit:' },
+                                            15: { ids: [13, 8, 5], label: 'Compare 26" Wall Sleeve & 115V Inverter Options:' },
+                                        };
+                                        const cfg = compareMap[product.id];
+                                        if (!cfg) return null;
+                                        const options = cfg.ids
+                                            .map((cid) => liveCatalog.find((p) => p.id === cid) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === cid))
+                                            .filter((p): p is Product => Boolean(p && p.stock > 0))
+                                            .slice(0, 3);
+                                        if (options.length === 0) return null;
+
+                                        return (
+                                            <div className="p-3 rounded-2xl bg-slate-900/80 border border-white/10 space-y-2 text-left font-sans">
+                                                <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300">
+                                                    {cfg.label}
+                                                </div>
+                                                <div className="space-y-1.5">
+                                                    {options.map((opt) => {
+                                                        const diff = opt.price - activeUnitPrice;
+                                                        const diffLabel = diff === 0 ? 'Same Price' : diff > 0 ? `+$${diff}` : `Save $${Math.abs(diff)}`;
+                                                        const hasRebate = opt.subcategory === 'dual_inverter' || opt.id === 15;
+                                                        return (
+                                                            <Link
+                                                                key={opt.id}
+                                                                href={`/shop/${generateProductSlug(opt.id, opt.name)}`}
+                                                                className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950/90 hover:bg-slate-950 border border-white/5 hover:border-cyan-500/40 transition-colors"
+                                                            >
+                                                                <div className="min-w-0">
+                                                                    <div className="text-[11px] font-header font-bold text-white truncate">
+                                                                        {opt.name}
+                                                                    </div>
+                                                                    <div className="text-[10px] font-mono text-slate-400">
+                                                                        {opt.stock} In Stock • {opt.voltage?.split('/')[0]?.trim() || '115V'}{hasRebate ? ' • -$45 Rebate' : ''}
+                                                                    </div>
+                                                                </div>
+                                                                <div className="text-right shrink-0 font-mono">
+                                                                    <div className="text-xs font-bold text-emerald-400">${opt.price.toLocaleString()}</div>
+                                                                    <div className="text-[9px] text-cyan-300">{diffLabel} &rarr;</div>
+                                                                </div>
+                                                            </Link>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        );
+                                    })()}
                                 </div>
                             ) : (
                                 <div className="space-y-3">
@@ -1269,13 +1358,13 @@ export default function ProductDetailPage() {
                                         <Phone className="size-4 shrink-0" />
                                         <span>Call (808) 488-1111</span>
                                     </a>
-                                    <Link
-                                        href={`/contact?service=window_ac_purchase&notes=Inquiry%20for%20${encodeURIComponent(product.name)}`}
+                                    <a
+                                        href="#quick-estimate"
                                         className="w-full py-3.5 px-4 bg-slate-800 hover:bg-slate-700 border border-white/10 text-white font-header font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2 active:scale-95 text-center"
                                     >
                                         <Calendar className="size-4 text-cyan-400 shrink-0" />
-                                        <span>Book Appt Form</span>
-                                    </Link>
+                                        <span>$0 Estimate Form &darr;</span>
+                                    </a>
                                 </div>
                                 <div className="text-center pt-1">
                                     <ProtectedEmailLink
@@ -1335,20 +1424,15 @@ export default function ProductDetailPage() {
                                 </button>
                             )}
 
-                            {/* Reframed Warranty / Policies Warning Card */}
-                            <div className="mt-6 bg-[#0f0505] border border-red-500/20 rounded-xl p-4 flex flex-col items-center text-center shadow-[inset_0_0_20px_rgba(239,68,68,0.05)] font-sans">
-                                <div className="flex items-center gap-2 mb-2 text-red-500">
-                                    <ShieldAlert className="size-4" />
-                                    <span className="font-header font-black uppercase tracking-[0.2em] text-[10px]">Manufacturer Warranty Coverage</span>
+                            {/* Factory-Sealed Manufacturer Warranty & Policy Disclosure */}
+                            <div className="mt-4 bg-slate-900/75 border border-white/10 rounded-xl p-3.5 flex flex-col items-center text-center font-sans">
+                                <div className="flex items-center gap-1.5 mb-1 text-emerald-400">
+                                    <ShieldCheck className="size-4" />
+                                    <span className="font-header font-black uppercase tracking-[0.16em] text-[10px] text-white">Factory-Sealed Manufacturer Warranty</span>
                                 </div>
-                                <div className="space-y-1">
-                                    <p className="text-red-400/80 text-[9px] font-bold leading-relaxed uppercase tracking-widest">
-                                        All systems are brand new and factory-sealed.
-                                    </p>
-                                    <p className="text-slate-400 text-[9px] leading-relaxed font-medium max-w-[280px] mx-auto">
-                                        Under federal regulations, all sales are final. Technical warranty claims are fully backed and processed directly through the manufacturer.
-                                    </p>
-                                </div>
+                                <p className="text-slate-300 text-[10px] leading-relaxed max-w-[320px] mx-auto">
+                                    100% brand-new factory-sealed equipment backed by official {product.id === 15 ? '2-Year Full / 5-Year Sealed System GE' : 'Manufacturer'} Warranty. All equipment sales are final.
+                                </p>
                             </div>
                         </div>
                     </div>
@@ -1376,6 +1460,9 @@ export default function ProductDetailPage() {
                     </a>
                     <a href="#related-models" className="px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-primary/15 border border-white/10 text-cyan-400 hover:text-cyan-300 transition-colors">
                         Compare Similar BTU Models
+                    </a>
+                    <a href="#quick-estimate" className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 transition-colors">
+                        $0 Fit &amp; Install Estimate
                     </a>
                     <a href="#oahu-window-ac-directory" className="px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-primary/15 border border-white/10 text-cyan-400 hover:text-cyan-300 transition-colors">
                         Oahu AC Directory
@@ -1476,6 +1563,17 @@ export default function ProductDetailPage() {
             <section id="related-models" className="px-4 md:px-8 max-w-6xl mx-auto mb-16">
                 <RelatedProducts currentProduct={product} />
             </section>
+
+            {/* Inline $0 Fit & Installation Estimate Capture (Zero Multi-Page Bounce) */}
+            <div className="px-4 md:px-8 max-w-6xl mx-auto">
+                <QuickEstimateCapture
+                    defaultService={isWallSleeve ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation'}
+                    defaultNotes={`Model Inquiry: ${product.name} ($${activeUnitPrice}) — requesting $0 fit/installation assessment`}
+                    heading={`Need ${product.name} Installed? Request a $0 Free Estimate`}
+                    subheading={`By Appointment First • Want our Oahu specialists to verify your jalousie louvers, slider frame, 26" condo wall sleeve, or electrical plug for ${product.name}? Leave your phone number below — zero upfront deposit.`}
+                    contextLabel={`PDP: ${product.name}`}
+                />
+            </div>
 
             {/* First-Hand Oahu E-E-A-T Authority & Citation Block */}
             <div className="px-4 md:px-8 max-w-6xl mx-auto">
