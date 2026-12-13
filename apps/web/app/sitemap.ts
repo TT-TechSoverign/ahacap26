@@ -11,9 +11,9 @@ import path from 'path';
 // Force dynamic rendering so this runs at request time (when API is up),
 // not at build time (when API is down).
 export const revalidate = 3600;
-const PASS17_LAST_MODIFIED = '2026-12-11';
-const CORE_LAST_MODIFIED = '2026-12-11';
-const CITY_AND_GUIDE_LAST_MODIFIED = '2026-12-11';
+const PASS17_LAST_MODIFIED = '2026-12-13';
+const CORE_LAST_MODIFIED = '2026-12-13';
+const CITY_AND_GUIDE_LAST_MODIFIED = '2026-12-13';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const baseUrl = process.env.NEXT_PUBLIC_URL || 'https://www.affordablehome-ac.com';

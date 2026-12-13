@@ -105,7 +105,7 @@ export function HomeServicesDivisions() {
             },
             secondaryCta: {
                 text: 'Book Window AC Install',
-                href: '/contact'
+                href: '/contact?service=installation'
             }
         },
         {
@@ -158,7 +158,7 @@ export function HomeServicesDivisions() {
             ],
             primaryCta: {
                 text: 'Book Window AC Cleaning ($0)',
-                href: '/contact'
+                href: '/contact?service=cleaning'
             },
             secondaryCta: {
                 text: 'Cleaning Process Details',
@@ -343,13 +343,13 @@ export function HomeServicesDivisions() {
                             <Phone className="size-4 shrink-0" />
                             <span>Call (808) 488-1111</span>
                         </a>
-                        <Link
-                            href="/contact"
+                        <a
+                            href="#quick-estimate"
                             className="w-full sm:w-auto px-6 py-4 bg-slate-800 hover:bg-slate-700 border border-white/10 text-white font-header font-bold uppercase text-xs tracking-wider rounded-xl transition-all hover:scale-[1.02] flex items-center justify-center gap-2"
                         >
                             <Calendar className="size-4 text-cyan-400 shrink-0" />
-                            <span>Book Appt Form</span>
-                        </Link>
+                            <span>$0 Free Estimate Form</span>
+                        </a>
                     </div>
                 </div>
             </div>

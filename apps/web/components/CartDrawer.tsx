@@ -419,6 +419,11 @@ export default function CartDrawer() {
                                     )}
 
                                     {/* 1-Tap Express Stripe Checkout CTA */}
+                                    <div className="text-center text-[10px] text-slate-300 font-sans leading-snug px-1">
+                                        {fulfillmentMode === 'delivery'
+                                            ? 'Waipahu coordinator confirms Oahu delivery window & plug/fit within 24 business hrs.'
+                                            : 'Waipahu coordinator confirms your staged Door #203 pickup window within 24 business hrs.'}
+                                    </div>
                                     <button
                                         type="button"
                                         onClick={handleExpressStripeCheckout}

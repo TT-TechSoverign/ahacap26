@@ -176,6 +176,9 @@ export function HomeFeaturedInventory() {
                     <a href="#oahu-window-ac-directory" className="px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-primary/15 border border-white/10 text-cyan-400 hover:text-cyan-300 transition-colors">
                         Complete Oahu AC Directory
                     </a>
+                    <a href="#quick-estimate" className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 hover:text-emerald-200 font-bold transition-colors">
+                        $0 Free Estimate Form
+                    </a>
                 </nav>
 
                 {/* Header */}

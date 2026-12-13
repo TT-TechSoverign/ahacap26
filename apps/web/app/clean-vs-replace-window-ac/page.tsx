@@ -37,6 +37,7 @@ import { ShoppingCart } from 'lucide-react';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import ACRepairFunnel from '@/components/ACRepairFunnel';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 export default function CleanVsReplacePage() {
     const { addToCart, openCart } = useCart();
@@ -644,9 +645,19 @@ export default function CleanVsReplacePage() {
                 </section>
 
                 {/* Interactive 2-Step Symptom & Clean-vs-Replace Diagnostic Wizard */}
-                <section className="max-w-4xl mx-auto mb-20">
+                <section className="max-w-4xl mx-auto mb-12">
                     <ACRepairFunnel />
                 </section>
+
+                {/* Direct 1-Screen Inline $0 Clean-vs-Replace Callback Form */}
+                <div className="max-w-4xl mx-auto mb-20">
+                    <QuickEstimateCapture
+                        defaultService="Window AC Clean-vs-Replace Assessment"
+                        heading="Request a $0 Clean-vs-Replace Window AC Callback"
+                        subheading="Unsure whether to deep-clean your unit or upgrade to an in-stock Waipahu LG Dual Inverter ($560+, $45 rebate) or Standard ($395+)? Share your phone number and our team will review your unit's age and condition."
+                        contextLabel="Clean vs Replace Pillar Inline Estimate"
+                    />
+                </div>
 
                 {/* FAQ Accordion Section */}
                 <section className="max-w-4xl mx-auto mb-16">
@@ -690,13 +701,13 @@ export default function CleanVsReplacePage() {
                             Whether you want to learn how to maintain your current unit or upgrade to a brand new whisper-quiet LG Dual Inverter picked up today in Waipahu, Affordable Home AC has you covered.
                         </p>
                         <div className="flex flex-col sm:flex-row gap-3 justify-center pt-4">
-                            <Link
-                                href="/contact"
+                            <a
+                                href="#quick-estimate"
                                 className="px-8 py-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(6,182,212,0.3)] transition-all"
                             >
-                                Free Sizing Consultation
+                                $0 Clean-vs-Replace Callback
                                 <ArrowRight className="size-4" />
-                            </Link>
+                            </a>
                             <Link
                                 href="/shop"
                                 className="px-8 py-4 rounded-xl bg-primary hover:bg-primary/90 text-white font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(0,174,239,0.3)] transition-all"

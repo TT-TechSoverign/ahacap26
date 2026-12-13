@@ -304,8 +304,8 @@
       "step2_subtitle": "Help us prioritize your request by telling us your timeline and availability.",
       "step2_urgency_label": "Urgency Level",
       "step2_contact_time_label": "Best Contact Time",
-      "step3_title": "Final Details",
-      "step3_subtitle": "Where should our team go? We'll confirm the appointment shortly.",
+      "step3_title": "Request Your $0 Estimate or Callback",
+      "step3_subtitle": "Share your best callback number — our Waipahu team will reach out to discuss your Window AC needs.",
       "field_first_name": "First Name",
       "field_last_name": "Last Name",
       "field_email": "Email",
@@ -324,6 +324,7 @@
         "Window AC Deep Cleaning",
         "Window AC Clean-vs-Replace Assessment",
         "Window AC Diagnosis/Repair",
+        "26\" Thru-The-Wall AC Replacement",
         "Waipahu Warehouse Pickup"
       ],
       "success": {
@@ -490,7 +491,7 @@
             "icon": "payments"
           },
           {
-            "title": "Save up to /year on Oahu HECO electricity",
+            "title": "Save up to $424/year on Oahu HECO electricity",
             "icon": "eco"
           },
           {
@@ -863,13 +864,13 @@
   },
   "footer_schedule": {
     "window_ac_label": "WINDOW AC & CLEANING",
-    "window_ac_estimate_date": "Next Available Pickup / Service: Oct 19-21, 2026",
-    "window_ac_install_date": "Next Available Install: Oct 21-25, 2026"
+    "window_ac_estimate_date": "Next Available Pickup / Service: 1–2 Business Days",
+    "window_ac_install_date": "Next Available Install: 3–5 Business Days"
   },
   "window_ac": {
     "hero": {
       "title": "Window AC Clean vs. Replace Assessment",
-      "description": "Evaluate whether DIY filter maintenance or upgrading to a new factory-sealed LG Dual Inverter ($560–$1,025) or GE Built-In ($1,000–$1,200) unit is more cost-effective under Hawaii's ~44.2¢/kWh HECO rates.",
+      "description": "Evaluate whether DIY filter maintenance or upgrading to a new factory-sealed LG Standard ($395–$625), LG Dual Inverter ($560–$1,025), or GE 26\" Built-In ($975–$1,200) unit is more cost-effective under Hawaii's ~44.2¢/kWh HECO rates.",
       "image": "/assets/hero-cards/window-ac-cleaning-ba-1.png"
     },
     "phases": [

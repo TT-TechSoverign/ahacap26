@@ -93,6 +93,9 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
                 // Non-blocking storage snapshot
             }
 
+            // Allow 90ms for GA4/GTM add_shipping_info beacon & storage write to flush on Mobile Safari before redirect
+            await new Promise((resolve) => setTimeout(resolve, 90));
+
             // Redirect to Stripe Hosted Checkout
             window.location.href = url;
         } catch (err: any) {

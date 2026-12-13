@@ -385,12 +385,30 @@ function CheckoutContent() {
                             Checkout
                         </h1>
                     </div>
-                    <div className="flex items-center gap-6 text-slate-500 font-header font-black text-[10px] uppercase tracking-[0.3em]">
-                        <span className={step === 'shipping' ? 'text-cyan-400' : 'opacity-40'}>01. Fulfillment</span>
-                        <div className="h-px w-8 bg-white/10"></div>
-                        <span className={step === 'payment' ? 'text-primary' : 'opacity-40'}>02. Payment</span>
+                    <div className="flex items-center gap-2 text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-3.5 py-1.5 rounded-full font-mono font-bold text-[10px] uppercase tracking-wider">
+                        <Lock className="size-3.5 shrink-0" />
+                        <span>1-Step Express Stripe Checkout • Apple Pay / Google Pay / US Card</span>
                     </div>
                 </motion.div>
+
+                {/* Mobile Above-Fold Instant Order Total & Jump-to-Pay Bar */}
+                <div className="lg:hidden flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-900/95 border border-emerald-500/30 shadow-lg">
+                    <div>
+                        <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                            {items.reduce((acc, it) => acc + (it.quantity || 1), 0)} {items.reduce((acc, it) => acc + (it.quantity || 1), 0) === 1 ? 'Unit' : 'Units'} • {fulfillment === 'delivery' ? '$50 Oahu Delivery' : 'Free Waipahu Pickup'}
+                        </div>
+                        <div className="text-xl font-header font-black text-white">
+                            ${finalTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-[10px] font-mono text-slate-400 font-normal">incl. tax</span>
+                        </div>
+                    </div>
+                    <a
+                        href="#checkout-payment-card"
+                        className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.3)] shrink-0"
+                    >
+                        <Lock className="size-3.5" />
+                        <span>Pay Now</span>
+                    </a>
+                </div>
 
                 <div className="flex flex-col lg:grid lg:grid-cols-12 gap-8">
 
@@ -415,19 +433,20 @@ function CheckoutContent() {
                                 Fulfillment Selection
                             </h2>
 
-                            <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+                            <div className="relative z-10 grid grid-cols-2 gap-2.5 md:gap-4">
                                 <button
+                                    type="button"
                                     onClick={() => setFulfillment('pickup')}
-                                    className={`p-4 md:p-8 rounded-3xl border transition-all duration-500 text-center flex flex-col items-center justify-center space-y-4 md:space-y-6 group/btn relative overflow-hidden ${fulfillment === 'pickup' ? 'bg-emerald-500/10 border-emerald-500 shadow-[0_0_40px_rgba(16,185,129,0.2)] ring-1 ring-emerald-500/30' : 'bg-[#05070a] border-white/5 hover:border-emerald-500/30'}`}
+                                    className={`p-3.5 md:p-8 rounded-2xl md:rounded-3xl border transition-all duration-500 text-center flex flex-col items-center justify-center space-y-2.5 md:space-y-6 group/btn relative overflow-hidden ${fulfillment === 'pickup' ? 'bg-emerald-500/10 border-emerald-500 shadow-[0_0_40px_rgba(16,185,129,0.2)] ring-1 ring-emerald-500/30' : 'bg-[#05070a] border-white/5 hover:border-emerald-500/30'}`}
                                 >
-                                    <div className={`p-3 md:p-4 rounded-2xl transition-colors mb-2 ${fulfillment === 'pickup' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/5 text-slate-500 group-hover/btn:text-emerald-400 group-hover/btn:bg-emerald-500/10'}`}>
-                                        <Warehouse className="size-9 group-hover/btn:scale-110 transition-transform" />
+                                    <div className={`p-2.5 md:p-4 rounded-xl md:rounded-2xl transition-colors ${fulfillment === 'pickup' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/5 text-slate-500 group-hover/btn:text-emerald-400 group-hover/btn:bg-emerald-500/10'}`}>
+                                        <Warehouse className="size-6 md:size-9 group-hover/btn:scale-110 transition-transform" />
                                     </div>
                                     <div className="space-y-1 md:space-y-2 relative z-10 w-full">
                                         <div className="flex justify-center">
-                                            <span className={`text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] px-3 py-1.5 rounded-full ${fulfillment === 'pickup' ? 'bg-emerald-500 text-[#05070a]' : 'bg-white/5 text-slate-600'}`}>FREE PICKUP</span>
+                                            <span className={`text-[9px] md:text-[10px] font-black uppercase tracking-[0.15em] md:tracking-[0.2em] px-2.5 md:px-3 py-1 md:py-1.5 rounded-full ${fulfillment === 'pickup' ? 'bg-emerald-500 text-[#05070a]' : 'bg-white/5 text-slate-400'}`}>FREE PICKUP</span>
                                         </div>
-                                        <h3 className={`text-base md:text-lg font-header font-black uppercase tracking-wider transition-colors mt-2 ${fulfillment === 'pickup' ? 'text-white' : 'text-slate-400'}`}>Waipahu Center</h3>
+                                        <h3 className={`text-sm md:text-lg font-header font-black uppercase tracking-wider transition-colors mt-1 ${fulfillment === 'pickup' ? 'text-white' : 'text-slate-400'}`}>Waipahu Center</h3>
                                         <p className="hidden md:block text-[10px] text-slate-500 leading-relaxed uppercase tracking-widest font-bold group-hover/btn:text-slate-400 transition-colors">
                                             <EditableText contentKey="logistics.pickup.pricing_notice" />
                                         </p>
@@ -435,17 +454,18 @@ function CheckoutContent() {
                                 </button>
 
                                 <button
+                                    type="button"
                                     onClick={() => setFulfillment('delivery')}
-                                    className={`p-4 md:p-8 rounded-3xl border transition-all duration-500 text-center flex flex-col items-center justify-center space-y-4 md:space-y-6 group/btn relative overflow-hidden ${fulfillment === 'delivery' ? 'bg-emerald-500/10 border-emerald-500 shadow-[0_0_40px_rgba(16,185,129,0.2)] ring-1 ring-emerald-500/30' : 'bg-[#05070a] border-white/5 hover:border-emerald-500/30'}`}
+                                    className={`p-3.5 md:p-8 rounded-2xl md:rounded-3xl border transition-all duration-500 text-center flex flex-col items-center justify-center space-y-2.5 md:space-y-6 group/btn relative overflow-hidden ${fulfillment === 'delivery' ? 'bg-emerald-500/10 border-emerald-500 shadow-[0_0_40px_rgba(16,185,129,0.2)] ring-1 ring-emerald-500/30' : 'bg-[#05070a] border-white/5 hover:border-emerald-500/30'}`}
                                 >
-                                    <div className={`p-3 md:p-4 rounded-2xl transition-colors mb-2 ${fulfillment === 'delivery' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/5 text-slate-500 group-hover/btn:text-emerald-400 group-hover/btn:bg-emerald-500/10'}`}>
-                                        <Truck className="size-9 group-hover/btn:scale-110 transition-transform" />
+                                    <div className={`p-2.5 md:p-4 rounded-xl md:rounded-2xl transition-colors ${fulfillment === 'delivery' ? 'bg-emerald-500/20 text-emerald-400' : 'bg-white/5 text-slate-500 group-hover/btn:text-emerald-400 group-hover/btn:bg-emerald-500/10'}`}>
+                                        <Truck className="size-6 md:size-9 group-hover/btn:scale-110 transition-transform" />
                                     </div>
                                     <div className="space-y-1 md:space-y-2 relative z-10 w-full">
                                         <div className="flex justify-center">
-                                            <span className={`text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] px-3 py-1.5 rounded-full ${fulfillment === 'delivery' ? 'bg-emerald-500 text-[#05070a]' : 'bg-white/5 text-slate-600'}`}>$50.00 FLAT RATE</span>
+                                            <span className={`text-[9px] md:text-[10px] font-black uppercase tracking-[0.15em] md:tracking-[0.2em] px-2.5 md:px-3 py-1 md:py-1.5 rounded-full ${fulfillment === 'delivery' ? 'bg-emerald-500 text-[#05070a]' : 'bg-white/5 text-slate-400'}`}>$50 FLAT RATE</span>
                                         </div>
-                                        <h3 className={`text-base md:text-lg font-header font-black uppercase tracking-wider transition-colors mt-2 ${fulfillment === 'delivery' ? 'text-white' : 'text-slate-400'}`}>Oahu Delivery</h3>
+                                        <h3 className={`text-sm md:text-lg font-header font-black uppercase tracking-wider transition-colors mt-1 ${fulfillment === 'delivery' ? 'text-white' : 'text-slate-400'}`}>Oahu Delivery</h3>
                                         <p className="hidden md:block text-[10px] text-slate-500 leading-relaxed uppercase tracking-widest font-bold group-hover/btn:text-slate-400 transition-colors">
                                             <EditableText contentKey="logistics.delivery.coverage" />
                                         </p>
@@ -457,12 +477,12 @@ function CheckoutContent() {
                                 <motion.div
                                     initial={{ opacity: 0, height: 0 }}
                                     animate={{ opacity: 1, height: 'auto' }}
-                                    className="mt-4 md:mt-6 p-4 md:p-5 rounded-xl border border-orange-500/20 bg-orange-500/5 text-orange-500/80"
+                                    className="mt-4 md:mt-6 p-3.5 md:p-4 rounded-xl border border-emerald-500/25 bg-emerald-500/5 text-slate-200"
                                 >
-                                    <div className="flex gap-3 md:gap-4 items-start">
-                                        <AlertTriangle className="text-orange-500 size-4 pt-0.5 animate-pulse" />
-                                        <p className="text-[9px] md:text-[10px] font-black uppercase tracking-widest leading-relaxed">
-                                            <EditableText contentKey="logistics.pickup.warning" />
+                                    <div className="flex gap-3 items-start">
+                                        <CheckCircle className="text-emerald-400 size-4 shrink-0 mt-0.5" />
+                                        <p className="text-[11px] leading-relaxed">
+                                            <strong className="text-white">Staged Waipahu Pickup (94-150 Leoleo St. #203):</strong> After payment, our coordinator calls or emails within 24 business hours to confirm your convenient pickup window so your factory-sealed unit is staged and ready at Door #203.
                                         </p>
                                     </div>
                                 </motion.div>
@@ -495,12 +515,13 @@ function CheckoutContent() {
                             )}
                         </motion.div>
 
-                        {/* 3. Payment Card */}
+                        {/* 3. Payment Card (Elevated to order-2 on mobile so Pay Now CTA is immediately reachable) */}
                         <motion.div
+                            id="checkout-payment-card"
                             initial={{ opacity: 0, x: -20 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ delay: 0.3 }}
-                            className="bg-[#0f131a] border border-emerald-500/30 bg-emerald-900/5 p-4 md:p-8 rounded-2xl shadow-xl relative overflow-hidden transition-all duration-700 ring-1 ring-emerald-500/30 order-3 lg:order-none"
+                            className="scroll-mt-24 bg-[#0f131a] border border-emerald-500/30 bg-emerald-900/5 p-4 md:p-8 rounded-2xl shadow-xl relative overflow-hidden transition-all duration-700 ring-1 ring-emerald-500/30 order-2 lg:order-none"
                         >
                             <div className="absolute top-0 right-0 p-4 opacity-[0.03] group-hover:opacity-10 transition-all duration-700 group-hover:scale-110">
                                 <CreditCard className="size-32 text-emerald-500" />
@@ -525,7 +546,7 @@ function CheckoutContent() {
                     </div>
 
                     {/* RIGHT COLUMN - SUMMARY (Sticky) */}
-                    <div className="lg:col-span-4 order-2 lg:order-none">
+                    <div className="lg:col-span-4 order-3 lg:order-none">
                         <div className="sticky top-24 md:top-28 space-y-4 md:space-y-6">
                             <motion.div
                                 initial={{ opacity: 0, x: 20 }}

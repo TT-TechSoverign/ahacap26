@@ -116,6 +116,47 @@ export default function MobileStickyBottomBar() {
 
     const cta = getCtaConfig();
 
+    const handleInlineEstimateJump = (e: React.MouseEvent<HTMLAnchorElement>) => {
+        sendGAEvent('event', cta.gaEvent, { event_category: 'Mobile Conversion', event_label: cta.gaLabel });
+        if (typeof document === 'undefined') return;
+
+        const inlineFormIds = [
+            'quick-estimate',
+            'install-contact-fields',
+            'install-form',
+            'cleaning-form',
+            'repair-triage-form',
+            'diagnostic-form',
+            'error-form',
+            'leak-form',
+            'breaker-form',
+        ];
+
+        let targetEl: HTMLElement | null = null;
+        for (const id of inlineFormIds) {
+            const candidate = document.getElementById(id);
+            if (candidate) {
+                targetEl = candidate;
+                break;
+            }
+        }
+
+        if (!targetEl) {
+            targetEl = document.querySelector<HTMLElement>('[data-lead-capture="true"]');
+        }
+
+        if (targetEl) {
+            e.preventDefault();
+            targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            window.setTimeout(() => {
+                const firstInput = targetEl?.querySelector<HTMLInputElement>(
+                    'input[type="text"]:not([tabindex="-1"]), input[type="tel"]'
+                );
+                firstInput?.focus({ preventScroll: true });
+            }, 420);
+        }
+    };
+
     return (
         <div
             style={{
@@ -182,7 +223,7 @@ export default function MobileStickyBottomBar() {
                         <Link 
                             href={cta.href}
                             prefetch={false}
-                            onClick={() => sendGAEvent('event', cta.gaEvent, { event_category: 'Mobile Conversion', event_label: cta.gaLabel })}
+                            onClick={handleInlineEstimateJump}
                             className="flex-1 bg-primary hover:bg-cyan-300 text-slate-950 font-black uppercase tracking-wider text-[11px] py-2 min-h-[48px] rounded-lg flex items-center justify-center gap-1.5 transition-colors shadow-[0_0_15px_rgba(0,174,239,0.4)] active:scale-95"
                         >
                             <cta.icon className="size-3.5 shrink-0" />

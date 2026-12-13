@@ -121,6 +121,7 @@ export function QuickEstimateCapture({
     return (
         <section
             id={id}
+            data-lead-capture="true"
             className="scroll-mt-28 md:scroll-mt-48 my-12 rounded-3xl bg-gradient-to-br from-slate-900 via-[#0b1320] to-slate-950 border border-cyan-500/30 p-5 sm:p-8 shadow-2xl"
         >
             {isSuccess ? (
