@@ -261,7 +261,7 @@ export default function AcFreezingUpPage() {
                                     value={fullName}
                                     onChange={(e) => setFullName(e.target.value)}
                                     placeholder="e.g. Jason Akana"
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-xs focus:border-primary focus:outline-none"
+                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
                                 />
                             </div>
 
@@ -276,8 +276,8 @@ export default function AcFreezingUpPage() {
                                         required
                                         value={phone}
                                         onChange={(e) => setPhone(e.target.value)}
-                                        placeholder="(808) 000-0000"
-                                        className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-xs focus:border-primary focus:outline-none"
+                                        placeholder="(808) 222-3456"
+                                        className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
                                     />
                                 </div>
                                 <div>
@@ -290,7 +290,7 @@ export default function AcFreezingUpPage() {
                                         value={city}
                                         onChange={(e) => setCity(e.target.value)}
                                         placeholder="e.g. Pearl City, Kailua"
-                                        className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-xs focus:border-primary focus:outline-none"
+                                        className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
                                     />
                                 </div>
                             </div>
@@ -304,8 +304,8 @@ export default function AcFreezingUpPage() {
                                     inputMode="email"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}
-                                    placeholder="you@example.com (optional)"
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-xs focus:border-primary focus:outline-none"
+                                    placeholder="name@email.com (optional)"
+                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
                                 />
                             </div>
 
@@ -328,7 +328,7 @@ export default function AcFreezingUpPage() {
                                     value={notes}
                                     onChange={(e) => setNotes(e.target.value)}
                                     placeholder="Where is the ice forming on the front evaporator coil? Is water leaking inside?"
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-xs focus:border-primary focus:outline-none"
+                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
                                 />
                             </div>
 

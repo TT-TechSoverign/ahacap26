@@ -346,6 +346,14 @@ export default function AcRepairOahuPage() {
                                     );
                                 })}
                             </div>
+                            <div className="lg:hidden pt-1">
+                                <a
+                                    href="#repair-contact-fields"
+                                    className="w-full py-2.5 px-4 rounded-xl bg-primary/15 hover:bg-primary/25 border border-primary/40 text-cyan-300 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                                >
+                                    <span>Jump to Callback Form ($0 Deposit) &darr;</span>
+                                </a>
+                            </div>
                         </div>
 
                         {/* Step 2: Equipment & Age */}
@@ -420,7 +428,7 @@ export default function AcRepairOahuPage() {
                     </div>
 
                     {/* Dispatch Intake Form (Right 5 Cols) */}
-                    <div className="lg:col-span-5">
+                    <div id="repair-contact-fields" className="lg:col-span-5 scroll-mt-28 md:scroll-mt-[192px]">
                         <div className="p-6 sm:p-8 rounded-3xl bg-slate-900/90 border border-white/10 shadow-2xl relative sticky top-24 md:top-[184px]">
                             <div className="border-b border-white/10 pb-4 mb-4">
                                 <div className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded mb-2">
@@ -465,7 +473,7 @@ export default function AcRepairOahuPage() {
                                             value={fullName}
                                             onChange={e => setFullName(e.target.value)}
                                             placeholder="e.g. Keanu Silva"
-                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
                                         />
                                     </div>
 
@@ -480,8 +488,8 @@ export default function AcRepairOahuPage() {
                                                 required
                                                 value={phone}
                                                 onChange={e => setPhone(e.target.value)}
-                                                placeholder="(808) 000-0000"
-                                                className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                                placeholder="(808) 222-3456"
+                                                className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
                                             />
                                         </div>
                                         <div>
@@ -494,7 +502,7 @@ export default function AcRepairOahuPage() {
                                                 value={city}
                                                 onChange={e => setCity(e.target.value)}
                                                 placeholder="e.g. Pearl City"
-                                                className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                                className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
                                             />
                                         </div>
                                     </div>
@@ -508,8 +516,8 @@ export default function AcRepairOahuPage() {
                                             inputMode="email"
                                             value={email}
                                             onChange={e => setEmail(e.target.value)}
-                                            placeholder="you@example.com (optional)"
-                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                            placeholder="name@email.com (optional)"
+                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
                                         />
                                     </div>
 
@@ -522,7 +530,7 @@ export default function AcRepairOahuPage() {
                                             value={address}
                                             onChange={e => setAddress(e.target.value)}
                                             placeholder="e.g. 94-150 Leoleo St. #203"
-                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
                                         />
                                     </div>
 
@@ -533,7 +541,7 @@ export default function AcRepairOahuPage() {
                                             value={notes}
                                             onChange={e => setNotes(e.target.value)}
                                             placeholder="Unit makes a humming sound, error code CH05 on screen..."
-                                            className="w-full px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                            className="w-full px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
                                         />
                                     </div>
 

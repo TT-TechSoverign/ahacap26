@@ -122,7 +122,9 @@ export async function GET() {
         ? 'Cool + Heat Window & Wall Air Conditioner'
         : 'Window Air Conditioner';
       const voltLabel = product.voltage && product.voltage !== 'N/A' ? ` - ${product.voltage}` : '';
-      const richTitle = `${nameWithMpn} ${categoryLabel}${voltLabel} - Oahu Waipahu Pickup & Delivery`;
+      const rebateTitleBadge = (product.subcategory === 'dual_inverter' || product.id === 15) ? ' ($45 Rebate)' : '';
+      const stockTitleBadge = product.stock > 0 ? 'In-Stock Oahu Waipahu Pickup & Delivery' : 'Oahu Waipahu Warehouse';
+      const richTitle = `${nameWithMpn} ${categoryLabel}${voltLabel}${rebateTitleBadge} - ${stockTitleBadge}`;
 
       // Google Product Taxonomy & Type
       const isCasement = product.subcategory === 'casement' || product.name.toLowerCase().includes('casement');

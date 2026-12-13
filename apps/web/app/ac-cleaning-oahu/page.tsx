@@ -528,7 +528,7 @@ export default function AcCleaningOahuPage() {
                                             value={fullName}
                                             onChange={e => setFullName(e.target.value)}
                                             placeholder="e.g. David Chun"
-                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
                                         />
                                     </div>
 
@@ -543,8 +543,8 @@ export default function AcCleaningOahuPage() {
                                                 required
                                                 value={phone}
                                                 onChange={e => setPhone(e.target.value)}
-                                                placeholder="(808) 000-0000"
-                                                className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                                placeholder="(808) 222-3456"
+                                                className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
                                             />
                                         </div>
                                         <div>
@@ -557,7 +557,7 @@ export default function AcCleaningOahuPage() {
                                                 value={city}
                                                 onChange={e => setCity(e.target.value)}
                                                 placeholder="e.g. Waipahu"
-                                                className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                                className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
                                             />
                                         </div>
                                     </div>
@@ -571,8 +571,8 @@ export default function AcCleaningOahuPage() {
                                             inputMode="email"
                                             value={email}
                                             onChange={e => setEmail(e.target.value)}
-                                            placeholder="you@example.com (optional)"
-                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                            placeholder="name@email.com (optional)"
+                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
                                         />
                                     </div>
 
@@ -585,7 +585,7 @@ export default function AcCleaningOahuPage() {
                                             value={address}
                                             onChange={e => setAddress(e.target.value)}
                                             placeholder="Street address (for on-site service)"
-                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
                                         />
                                     </div>
 
@@ -608,7 +608,7 @@ export default function AcCleaningOahuPage() {
                                             value={notes}
                                             onChange={e => setNotes(e.target.value)}
                                             placeholder="Preferred service timing, unit brand/BTU, number of window units..."
-                                            className="w-full px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                            className="w-full px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
                                         />
                                     </div>
 

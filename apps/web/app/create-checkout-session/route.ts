@@ -14,6 +14,18 @@ const ALLOWED_CHECKOUT_ORIGINS = new Set([
     'http://localhost:3001',
 ]);
 
+const AUTOMATED_SCANNER_UA_RE =
+    /\b(?:curl|wget|python-urllib|python-requests|aiohttp|httpx|go-http-client|libwww-perl|sqlmap|nuclei|nikto|zgrab|masscan|nmap|scrapy)\b/i;
+
+function extractOriginFromReferer(referer: string | null): string {
+    if (!referer) return '';
+    try {
+        return new URL(referer).origin.replace(/\/+$/, '');
+    } catch {
+        return '';
+    }
+}
+
 const CHECKOUT_RATE_WINDOW_MS = 10 * 60 * 1000;
 const CHECKOUT_RATE_LIMIT = 8;
 const checkoutRateBuckets = new Map<string, { count: number; resetAt: number }>();
@@ -68,10 +80,28 @@ function sanitizeMetaField(val: unknown, maxLen = 120): string | undefined {
 
 export async function POST(req: Request) {
     try {
-        const reqOrigin = (req.headers.get('origin') || '').trim().replace(/\/+$/, '');
-        if (reqOrigin && !ALLOWED_CHECKOUT_ORIGINS.has(reqOrigin)) {
+        const userAgent = (req.headers.get('user-agent') || '').trim();
+        if (userAgent.length < 8 || AUTOMATED_SCANNER_UA_RE.test(userAgent)) {
             return NextResponse.json(
-                { error: 'Cross-origin checkout request rejected.' },
+                { error: 'Automated non-browser checkout probe rejected.' },
+                { status: 403 }
+            );
+        }
+
+        const secFetchSite = (req.headers.get('sec-fetch-site') || '').trim().toLowerCase();
+        if (secFetchSite === 'cross-site') {
+            return NextResponse.json(
+                { error: 'Cross-site checkout request rejected.' },
+                { status: 403 }
+            );
+        }
+
+        const reqOrigin = (req.headers.get('origin') || '').trim().replace(/\/+$/, '');
+        const refererOrigin = extractOriginFromReferer(req.headers.get('referer'));
+        const effectiveBrowserOrigin = reqOrigin || refererOrigin;
+        if (!effectiveBrowserOrigin || !ALLOWED_CHECKOUT_ORIGINS.has(effectiveBrowserOrigin)) {
+            return NextResponse.json(
+                { error: 'Same-origin browser session required for checkout.' },
                 { status: 403 }
             );
         }
@@ -317,13 +347,13 @@ export async function POST(req: Request) {
                     ...(isDelivery && {
                         shipping_address: {
                             message:
-                                'OAHU RESIDENTIAL DELIVERY ($50.00 INCLUDED): Enter your Oahu street address above (delivery covers Metro Honolulu, Central, Leeward Kapolei/Ewa/Waipahu & Windward Kailua/Kaneohe; Pickup available at Waipahu Warehouse for Waikiki, North Shore, Waianae & Waimanalo). Dispatch calls within 24 business hours to confirm your window.',
+                                'Oahu Residential Delivery ($50.00 Flat Rate Included): Enter your Oahu street address above. Our Waipahu coordinator calls within 24 business hours to confirm your delivery window (free Waipahu pickup available for outer zones).',
                         },
                     }),
                     submit: {
                         message: isDelivery
-                            ? 'Backed by Factory Manufacturer Warranty • US-Issued Cards (50 US States) • All Sales Final.'
-                            : 'FREE WAIPAHU WAREHOUSE PICKUP (94-150 Leoleo St. #203, Waipahu): Coordinator calls within 24 business hours to schedule your 5-min pre-staged loading bay window. Backed by Factory Warranty • US-Issued Cards • All Sales Final.',
+                            ? 'Brand-New Factory-Sealed Unit • Full 1-Yr LG / 2-Yr GE Manufacturer Warranty • Waipahu Warehouse Support: (808) 488-1111.'
+                            : 'FREE WAIPAHU WAREHOUSE PICKUP (94-150 Leoleo St. #203): Coordinator calls within 24 business hours to schedule your 5-min pre-staged Door #203 pickup window. Brand-New Factory-Sealed Unit • Full Manufacturer Warranty.',
                     },
                 },
                 phone_number_collection: {

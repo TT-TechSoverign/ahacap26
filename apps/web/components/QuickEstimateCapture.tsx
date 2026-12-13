@@ -62,6 +62,24 @@ export function QuickEstimateCapture({
         if (cityParam && cityParam.trim()) {
             setCity(cityParam.trim());
         }
+
+        const handlePrefill = (ev: Event) => {
+            const detail = (ev as CustomEvent<{ service?: string; notes?: string; city?: string }>).detail;
+            if (!detail) return;
+            if (detail.service && SERVICE_OPTIONS.includes(detail.service)) {
+                setServiceType(detail.service);
+            }
+            if (detail.city && detail.city.trim()) {
+                setCity(detail.city.trim());
+            }
+            if (detail.notes) {
+                setNotes(detail.notes);
+            }
+            setIsSuccess(false);
+        };
+
+        window.addEventListener('ahac:prefill-estimate', handlePrefill);
+        return () => window.removeEventListener('ahac:prefill-estimate', handlePrefill);
     }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {

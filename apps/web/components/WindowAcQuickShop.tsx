@@ -221,9 +221,15 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                             >
                                 <div>
                                     <div className="flex items-center justify-between gap-2 mb-3">
-                                        <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono text-[10px] font-bold">
-                                            {unit.stock} In Stock
-                                        </span>
+                                        {unit.stock <= 5 ? (
+                                            <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 font-mono text-[10px] font-bold">
+                                                Only {unit.stock} Left Waipahu
+                                            </span>
+                                        ) : (
+                                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono text-[10px] font-bold">
+                                                {unit.stock} In Stock Waipahu
+                                            </span>
+                                        )}
                                         <span className="text-[10px] font-mono text-cyan-400 bg-cyan-950/50 px-2 py-0.5 rounded border border-cyan-800/40">
                                             {unit.voltage?.split('/')[0]?.trim() || '115V'}
                                         </span>
@@ -270,7 +276,7 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                                         </div>
                                         {(unit.subcategory === 'dual_inverter' || unit.id === 15) && (
                                             <span className="text-[10px] font-mono text-emerald-400 font-bold flex items-center gap-0.5">
-                                                <Sparkles className="size-2.5" /> -$45 Rebate
+                                                <Sparkles className="size-2.5" /> ${(activePrice - 45).toLocaleString()} Net
                                             </span>
                                         )}
                                     </div>
@@ -305,6 +311,31 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                                             )}
                                         </button>
                                     </div>
+                                    <a
+                                        href="#quick-estimate"
+                                        onClick={(e) => {
+                                            const target = document.getElementById('quick-estimate');
+                                            if (target) {
+                                                e.preventDefault();
+                                                window.dispatchEvent(
+                                                    new CustomEvent('ahac:prefill-estimate', {
+                                                        detail: {
+                                                            service: unit.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                            city: cityName || undefined,
+                                                            notes: `Quote request for ${unit.name} ($${activePrice.toLocaleString()})`,
+                                                        },
+                                                    })
+                                                );
+                                                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                                window.setTimeout(() => {
+                                                    target.querySelector<HTMLInputElement>('input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+                                                }, 420);
+                                            }
+                                        }}
+                                        className="block text-center text-[10px] font-mono text-cyan-300/90 hover:text-cyan-200 transition-colors pt-0.5"
+                                    >
+                                        + Need Oahu Install? $0 Free Estimate &darr;
+                                    </a>
                                 </div>
                             </div>
                         );

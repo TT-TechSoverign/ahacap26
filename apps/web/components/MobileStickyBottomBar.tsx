@@ -125,6 +125,7 @@ export default function MobileStickyBottomBar() {
             'install-contact-fields',
             'install-form',
             'cleaning-form',
+            'repair-contact-fields',
             'repair-triage-form',
             'diagnostic-form',
             'error-form',

@@ -564,13 +564,13 @@ function ShopPageContent() {
                             <Phone className="size-4 shrink-0" />
                             <span>Call (808) 488-1111</span>
                         </a>
-                        <Link 
-                            href="/contact"
+                        <a 
+                            href="#quick-estimate"
                             className="w-full sm:w-auto px-6 py-4 bg-slate-800 hover:bg-slate-700 border border-white/10 text-white font-header font-bold uppercase text-xs tracking-wider rounded-xl transition-all hover:scale-[1.02] flex items-center justify-center gap-2"
                         >
                             <Calendar className="size-4 text-cyan-400 shrink-0" />
-                            <span>Book Appt Form</span>
-                        </Link>
+                            <span>$0 Free Estimate Form &darr;</span>
+                        </a>
                     </div>
                 </div>
             </div>
@@ -2555,11 +2555,17 @@ function ProductCard({
                 {/* Stock Badge */}
                 <div className="absolute bottom-0 right-0 z-20">
                     {product.stock > 0 ? (
-                        <div className="bg-emerald-500/10 text-emerald-500 border-t border-l border-emerald-500/20 font-header font-black text-[8px] md:text-[9px] px-4 py-2 rounded-tl-2xl uppercase tracking-[0.2em] backdrop-blur-md">
-                            In Stock
-                        </div>
+                        product.stock <= 5 ? (
+                            <div className="bg-amber-500/20 text-amber-300 border-t border-l border-amber-500/40 font-header font-black text-[8px] md:text-[9px] px-3.5 py-2 rounded-tl-2xl uppercase tracking-[0.16em] backdrop-blur-md">
+                                Only {product.stock} Left Waipahu
+                            </div>
+                        ) : (
+                            <div className="bg-emerald-500/15 text-emerald-400 border-t border-l border-emerald-500/30 font-header font-black text-[8px] md:text-[9px] px-3.5 py-2 rounded-tl-2xl uppercase tracking-[0.16em] backdrop-blur-md">
+                                {product.stock} In Stock Waipahu
+                            </div>
+                        )
                     ) : (
-                        <div className="bg-red-500/10 text-red-500 border-t border-l border-red-500/20 font-header font-black text-[8px] md:text-[9px] px-4 py-2 rounded-tl-2xl uppercase tracking-[0.2em] backdrop-blur-md">
+                        <div className="bg-red-500/10 text-red-400 border-t border-l border-red-500/20 font-header font-black text-[8px] md:text-[9px] px-4 py-2 rounded-tl-2xl uppercase tracking-[0.2em] backdrop-blur-md">
                             Out of Stock
                         </div>
                     )}
@@ -2695,8 +2701,25 @@ function ProductCard({
                                 </span>
                             </div>
                         ) : (
-                            <div className="text-2xl md:text-3xl font-header font-black text-white tracking-tighter drop-shadow-[0_0_20px_rgba(255,255,255,0.1)] group-hover:text-primary transition-colors py-1.5 md:py-3">
-                                ${product.price.toLocaleString()}
+                            <div className="flex flex-col items-center gap-0.5 py-1 md:py-2">
+                                <div className="text-2xl md:text-3xl font-header font-black text-white tracking-tighter drop-shadow-[0_0_20px_rgba(255,255,255,0.1)] group-hover:text-primary transition-colors">
+                                    ${product.price.toLocaleString()}
+                                </div>
+                                {(product.subcategory === 'dual_inverter' || product.id === 15) && product.stock > 0 && (
+                                    <span className="text-[10px] font-mono font-bold text-emerald-400">
+                                        ${(product.price - 45).toLocaleString()} Net After $45 HECO Rebate
+                                    </span>
+                                )}
+                                {product.stock <= 0 && product.id === 2 && (
+                                    <span className="text-[10px] font-mono font-bold text-emerald-300">
+                                        In-Stock Bedroom Picks: 6k ($560) &amp; 10k ($650)
+                                    </span>
+                                )}
+                                {product.stock <= 0 && product.id === 10 && (
+                                    <span className="text-[10px] font-mono font-bold text-emerald-300">
+                                        In-Stock Upgrade: 23.5k Dual Inverter ($1,025)
+                                    </span>
+                                )}
                             </div>
                         )}
                     </div>
@@ -2748,6 +2771,35 @@ function ProductCard({
                             <span>{product.stock > 0 ? 'Add to Cart' : 'In-Stock Alt'}</span>
                         </button>
                     </div>
+                    {product.id !== 16 && (
+                        <button
+                            type="button"
+                            onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                const target = document.getElementById('quick-estimate');
+                                window.dispatchEvent(
+                                    new CustomEvent('ahac:prefill-estimate', {
+                                        detail: {
+                                            service: product.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                            notes: `Quote request for ${product.name} ($${product.price.toLocaleString()})`,
+                                        },
+                                    })
+                                );
+                                if (target) {
+                                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                    window.setTimeout(() => {
+                                        target.querySelector<HTMLInputElement>('input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+                                    }, 420);
+                                } else {
+                                    router.push(`/contact?service=installation&model=${encodeURIComponent(product.name)}`);
+                                }
+                            }}
+                            className="w-full text-center text-[10px] font-mono text-cyan-300/90 hover:text-cyan-200 transition-colors pt-0.5"
+                        >
+                            + Need Oahu Install? $0 Free Estimate &darr;
+                        </button>
+                    )}
                 </div>
             </div>
         </div>

@@ -28,9 +28,9 @@ import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Oahu Window AC Warehouse ($395–$1,200) | Free Waipahu Pickup'
+        absolute: 'In-Stock Oahu Window AC Warehouse ($395+) | Affordable Home A/C'
     },
-    description: '16 LG & GE Window ACs ($395–$1,200) in Waipahu, Oahu. Free pickup, $50 Oahu delivery & qualifying $45 Rebate • (808) 488-1111.',
+    description: 'In-Stock LG Dual Inverter & GE 26" Window ACs ($395–$1,200) at our Waipahu warehouse. Free pickup, $50 Oahu delivery & $45 Rebate • (808) 488-1111.',
     keywords: [
         'in stock window ac oahu',
         'window ac warehouse waipahu',
@@ -42,8 +42,8 @@ export const metadata: Metadata = {
         'oahu air conditioning inventory'
     ],
     openGraph: {
-        title: 'Oahu Window AC Warehouse ($395–$1,200) | Free Waipahu Pickup',
-        description: '16 LG & GE Window ACs ($395–$1,200) in Waipahu, Oahu. Free pickup, $50 Oahu delivery & qualifying $45 Rebate • (808) 488-1111.',
+        title: 'In-Stock Oahu Window AC Warehouse ($395+) | Affordable Home A/C',
+        description: 'In-Stock LG Dual Inverter & GE 26" Window ACs ($395–$1,200) at our Waipahu warehouse. Free pickup, $50 Oahu delivery & $45 Rebate • (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/shop/oahu-window-ac-warehouse',
         siteName: 'Affordable Home A/C',
         locale: 'en_US',
@@ -59,8 +59,8 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Oahu Window AC Warehouse ($395–$1,200) | Free Waipahu Pickup',
-        description: '16 LG & GE Window ACs ($395–$1,200) in Waipahu, Oahu. Free pickup, $50 Oahu delivery & qualifying $45 Rebate • (808) 488-1111.',
+        title: 'In-Stock Oahu Window AC Warehouse ($395+) | Affordable Home A/C',
+        description: 'In-Stock LG Dual Inverter & GE 26" Window ACs ($395–$1,200) at our Waipahu warehouse. Free pickup, $50 Oahu delivery & $45 Rebate • (808) 488-1111.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp']
     },
     alternates: {

@@ -142,7 +142,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         const modelCode = mpn || (product.name.match(/\(([^)]+)\)/)?.[1] ?? '');
         title = isOutOfStock
             ? `LG ${btuStr} Cool+Heat AC (${modelCode}) $${priceText} • Oahu Alt Ready`
-            : `LG ${btuStr} Cool+Heat AC (${modelCode}) $${priceText} In-Stock Oahu`;
+            : `LG ${btuStr} Cool+Heat AC (${modelCode}) $${priceText} In-Stock Oahu • 26" Fit`;
         description = isOutOfStock
             ? `LG ${btuStr} BTU Cool+Heat (${modelCode}, $${priceText}) — in-stock 23.5k LW2422IVSM ($1,025) & 18k LW1823HRSM ($925) ready in Waipahu • (808) 488-1111.`
             : `In-Stock Waipahu! LG ${btuStr} BTU Cool + Heat Window/Wall AC (${modelCode}) — $${priceText}. Fits windows or 26" sleeves • $50 delivery • (808) 488-1111.`;
@@ -151,7 +151,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         const modelCode = mpn || (product.name.match(/\(([^)]+)\)/)?.[1] ?? '');
         title = isOutOfStock
             ? `LG ${btuStr} Window AC (${modelCode}) $${priceText} • Oahu Alt Ready`
-            : `LG ${btuStr} Window AC (${modelCode}) $${priceText} In-Stock Oahu`;
+            : `LG ${btuStr} Window AC (${modelCode}) $${priceText} In-Stock Oahu • 115V Plug`;
         description = isOutOfStock
             ? `LG ${btuStr} BTU Standard Window AC (${modelCode}, $${priceText}) — see in-stock LG Dual Inverter ACs in Waipahu ($45 Rebate) • (808) 488-1111.`
             : `In-Stock Waipahu! LG ${btuStr} BTU Standard Window AC (${modelCode}) — $${priceText}. Gold Fin shield, 115V plug, free pickup or $50 delivery • (808) 488-1111.`;
@@ -175,7 +175,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         } else {
             title = isOutOfStock
                 ? `GE ${btuStr} 26" Wall AC (${modelCode}) $${priceText} • Oahu Alt Ready`
-                : `GE ${btuStr} 26" Wall AC (${modelCode}) $${priceText} In-Stock Oahu`;
+                : `GE ${btuStr} 26" Wall AC (${modelCode}) $${priceText} In-Stock Oahu • 2-Yr Wrty`;
             description = isOutOfStock
                 ? `GE ${btuStr} BTU 26" Wall AC (${modelCode}, $${priceText}) — in-stock GE 12k Inverter AJCQ12AXXWA ($1,200 + $45 Rebate) ready in Waipahu • (808) 488-1111.`
                 : `In-Stock Waipahu! GE ${btuStr} BTU 26" Built-In Wall AC (${modelCode}) — $${priceText}. Direct condo sleeve fit, free pickup or $50 delivery • (808) 488-1111.`;

@@ -363,7 +363,13 @@ export function HomeFeaturedInventory() {
                                                 <span className="text-xl font-header font-black text-white">
                                                     ${product.price.toLocaleString()}
                                                 </span>
-                                                <span className="text-[10px] text-slate-400 ml-1.5">+ 4.712% GET</span>
+                                                {(isLgInverter || product.id === 15) ? (
+                                                    <span className="text-[10px] font-mono font-bold text-emerald-400 ml-1.5">
+                                                        (${(product.price - 45).toLocaleString()} net)
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-[10px] text-slate-400 ml-1.5">+ 4.712% GET</span>
+                                                )}
                                             </div>
                                             {product.ceer_rating && product.ceer_rating !== 'N/A' && (
                                                 <span className="text-[10px] font-mono text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-800/40">
@@ -407,13 +413,30 @@ export function HomeFeaturedInventory() {
                                                 )}
                                             </button>
                                         </div>
-                                        <Link
-                                            href={`/contact?service=installation&model=${encodeURIComponent(product.name)}`}
-                                            prefetch={false}
+                                        <a
+                                            href="#quick-estimate"
+                                            onClick={(e) => {
+                                                const target = document.getElementById('quick-estimate');
+                                                if (target) {
+                                                    e.preventDefault();
+                                                    window.dispatchEvent(
+                                                        new CustomEvent('ahac:prefill-estimate', {
+                                                            detail: {
+                                                                service: isGeBuiltIn ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                                notes: `Quote request for ${product.name} ($${product.price.toLocaleString()})`,
+                                                            },
+                                                        })
+                                                    );
+                                                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                                    window.setTimeout(() => {
+                                                        target.querySelector<HTMLInputElement>('input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+                                                    }, 420);
+                                                }
+                                            }}
                                             className="mt-1.5 block text-center text-[10px] font-mono text-cyan-300/90 hover:text-cyan-200 transition-colors py-1"
                                         >
-                                            + Need Oahu Install? $0 Free Estimate &rarr;
-                                        </Link>
+                                            + Need Oahu Install? $0 Free Estimate &darr;
+                                        </a>
                                     </div>
                                 </div>
                             );

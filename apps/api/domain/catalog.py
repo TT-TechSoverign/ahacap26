@@ -105,11 +105,18 @@ async def delete_product_service(db: AsyncSession, product_id: int):
     return False
 
 async def _get_active_holds_map(db: AsyncSession, product_ids: list[int]) -> dict[int, int]:
-    """Returns active unexpired soft-hold quantities per product_id (gracefully returns {} in unit-test mocks)."""
+    """Returns active unexpired soft-hold quantities per product_id and expires stale holds."""
     if not product_ids or not isinstance(db, AsyncSession):
         return {}
     now = models.utcnow_naive()
     try:
+        stale_res = await db.execute(
+            update(models.StockReservation)
+            .where(models.StockReservation.status == "ACTIVE", models.StockReservation.expires_at <= now)
+            .values(status="EXPIRED")
+        )
+        if getattr(stale_res, "rowcount", 0):
+            await db.commit()
         res = await db.execute(
             select(
                 models.StockReservation.product_id,

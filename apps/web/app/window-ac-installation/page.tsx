@@ -718,7 +718,7 @@ export default function WindowAcInstallationPage() {
                                             value={fullName}
                                             onChange={(e) => setFullName(e.target.value)}
                                             placeholder="e.g. Keanu Akana"
-                                            className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary"
+                                            className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary"
                                         />
                                     </div>
 
@@ -733,8 +733,8 @@ export default function WindowAcInstallationPage() {
                                                 required
                                                 value={phone}
                                                 onChange={(e) => setPhone(e.target.value)}
-                                                placeholder="(808) 000-0000"
-                                                className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary"
+                                                placeholder="(808) 222-3456"
+                                                className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary"
                                             />
                                         </div>
                                         <div>
@@ -747,7 +747,7 @@ export default function WindowAcInstallationPage() {
                                                 value={city}
                                                 onChange={(e) => setCity(e.target.value)}
                                                 placeholder="e.g. Kaneohe"
-                                                className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary"
+                                                className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary"
                                             />
                                         </div>
                                     </div>
@@ -761,8 +761,8 @@ export default function WindowAcInstallationPage() {
                                             inputMode="email"
                                             value={email}
                                             onChange={(e) => setEmail(e.target.value)}
-                                            placeholder="keanu@example.com"
-                                            className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary"
+                                            placeholder="name@email.com (optional)"
+                                            className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary"
                                         />
                                     </div>
 
@@ -775,7 +775,7 @@ export default function WindowAcInstallationPage() {
                                             value={address}
                                             onChange={(e) => setAddress(e.target.value)}
                                             placeholder="e.g. 45-123 Kamehameha Hwy"
-                                            className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary"
+                                            className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary"
                                         />
                                     </div>
 
@@ -786,7 +786,7 @@ export default function WindowAcInstallationPage() {
                                             value={notes}
                                             onChange={(e) => setNotes(e.target.value)}
                                             placeholder="2nd story window, wooden frame, existing 115V or 230V outlet nearby..."
-                                            className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary resize-none"
+                                            className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary resize-none"
                                         />
                                     </div>
 
