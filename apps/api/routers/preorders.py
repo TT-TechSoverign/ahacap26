@@ -45,6 +45,7 @@ class PreorderCreateRequest(BaseModel):
     preferred_tier: Literal["deposit_priority", "free_waitlist"] = "deposit_priority"
     notes: Optional[str] = Field(default="", max_length=1200)
     website_url: Optional[str] = Field(default="", max_length=200)  # Honeypot
+    ahac_fax_ext_confirm: Optional[str] = Field(default="", max_length=200)  # Autofill-immune honeypot
 
 
 class PreorderConfirmDepositRequest(BaseModel):
@@ -178,8 +179,28 @@ async def create_preorder_request(
     background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ):
-    # 1. Honeypot trap
-    if payload.website_url and payload.website_url.strip():
+    # 1. Honeypot & DAST/scanner trap
+    if (payload.website_url and payload.website_url.strip()) or (
+        payload.ahac_fax_ext_confirm and payload.ahac_fax_ext_confirm.strip()
+    ):
+        return {"status": "success", "public_code": "PO-RECEIVED", "queue_position": 1}
+
+    from routers.leads import _is_dast_or_scanner_probe, _is_automated_spam_lead
+    if _is_dast_or_scanner_probe(
+        payload.customer_name,
+        payload.customer_email,
+        payload.customer_phone,
+        payload.city,
+        payload.notes,
+        email=payload.customer_email,
+        phone=payload.customer_phone,
+    ) or _is_automated_spam_lead(
+        payload.city,
+        "",
+        payload.notes,
+        first_name=payload.customer_name,
+        phone=payload.customer_phone,
+    ):
         return {"status": "success", "public_code": "PO-RECEIVED", "queue_position": 1}
 
     ip = get_client_ip(request)

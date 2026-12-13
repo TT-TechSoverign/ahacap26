@@ -80,6 +80,7 @@ html, body {
         './components/CartDrawer.tsx',
         './components/WindowAcQuickShop.tsx',
         './components/PreorderPriorityCard.tsx',
+        './components/QuickEstimateCapture.tsx',
     ];
 
     const sharedTheme = {

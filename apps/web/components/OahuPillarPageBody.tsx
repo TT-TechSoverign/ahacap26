@@ -14,6 +14,7 @@ import { Breadcrumb } from '@/components/Breadcrumb';
 import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 
@@ -154,6 +155,12 @@ export function OahuPillarPageBody({
                         className="px-3 py-1 rounded-lg bg-white/5 hover:bg-primary/15 border border-white/10 text-cyan-400 transition-colors"
                     >
                         Expert FAQs
+                    </a>
+                    <a
+                        href="#quick-estimate"
+                        className="px-3 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 transition-colors"
+                    >
+                        $0 Free Estimate Form
                     </a>
                 </nav>
 
@@ -338,6 +345,17 @@ export function OahuPillarPageBody({
                     subheading={quickShopSubheading}
                 />
             </div>
+
+            <QuickEstimateCapture
+                defaultService={
+                    eeatTopicTitle.toLowerCase().includes('clean')
+                        ? 'Window AC Deep Cleaning & Sanitization'
+                        : eeatTopicTitle.toLowerCase().includes('sleeve') || eeatTopicTitle.toLowerCase().includes('26')
+                            ? '26" Thru-The-Wall AC Replacement'
+                            : 'Window AC Installation'
+                }
+                contextLabel={`Pillar Guide: ${h1Main}`}
+            />
 
             {/* FAQs */}
             <section id="guide-faqs" className="scroll-mt-28 md:scroll-mt-48 mb-16">

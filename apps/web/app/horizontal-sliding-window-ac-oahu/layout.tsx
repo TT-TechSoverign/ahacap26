@@ -58,6 +58,14 @@ const sliderFaqSchema = {
                 "@type": "Answer",
                 "text": "Yes. We apply high-density closed-cell weather stripping around the slider sash and custom filler panel, blocking rain, trade wind drafts, and island insects."
             }
+        },
+        {
+            "@type": "Question",
+            "name": "How much does slider window installation cost?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "We provide a $0 Free In-Home Estimate and upfront itemized quotes by experienced technicians before any work begins, covering custom vertical filler panels and standard exterior support brackets matched to your window height and track profile."
+            }
         }
     ]
 };
@@ -190,15 +198,15 @@ export default function HorizontalSlidingAcLayout({ children }: { children: Reac
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(sliderFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(sliderFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

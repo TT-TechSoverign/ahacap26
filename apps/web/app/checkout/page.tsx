@@ -160,19 +160,49 @@ function CheckoutContent() {
 
                 const qualifiesRebate = checkItemsQualifyForRebate(purchaseItems, items);
                 setHasRebateEligibleOrder(qualifiesRebate);
-                safeStorage.setItem(rebateGuardKey, qualifiesRebate ? '1' : '0', 'local');
 
-                trackEcommerceEvent('purchase', {
-                    transaction_id: sessionId,
-                    currency: 'USD',
-                    value: Number(purchaseTotal.toFixed(2)),
-                    tax: Number(purchaseTax.toFixed(2)),
-                    shipping: Number(purchaseShipping.toFixed(2)),
-                    items: purchaseItems,
-                });
-
-                safeStorage.setItem(purchaseGuardKey, '1', 'local');
-                safeStorage.removeItem('ahac_pending_order', 'local');
+                if (purchaseItems.length > 0 && purchaseTotal > 0) {
+                    safeStorage.setItem(rebateGuardKey, qualifiesRebate ? '1' : '0', 'local');
+                    trackEcommerceEvent('purchase', {
+                        transaction_id: sessionId,
+                        currency: 'USD',
+                        value: Number(purchaseTotal.toFixed(2)),
+                        tax: Number(purchaseTax.toFixed(2)),
+                        shipping: Number(purchaseShipping.toFixed(2)),
+                        items: purchaseItems,
+                    });
+                    safeStorage.setItem(purchaseGuardKey, '1', 'local');
+                    safeStorage.removeItem('ahac_pending_order', 'local');
+                } else if (sessionId.startsWith('cs_')) {
+                    // iOS Safari Private Browsing / Cross-Tab Return Fallback: hydrate zero-PII order summary from API
+                    fetch(`/api/v1/orders/checkout-summary?session_id=${encodeURIComponent(sessionId)}`, {
+                        cache: 'no-store',
+                    })
+                        .then((r) => (r.ok ? r.json() : null))
+                        .then((summary) => {
+                            if (!summary || typeof summary.value !== 'number') return;
+                            const serverQualifies = Boolean(summary.qualifies_for_rebate);
+                            setHasRebateEligibleOrder(serverQualifies);
+                            if (summary.fulfillment_mode === 'delivery' || summary.fulfillment_mode === 'pickup') {
+                                setFulfillment(summary.fulfillment_mode);
+                            }
+                            safeStorage.setItem(rebateGuardKey, serverQualifies ? '1' : '0', 'local');
+                            if (safeStorage.getItem(purchaseGuardKey, 'local') !== '1') {
+                                trackEcommerceEvent('purchase', {
+                                    transaction_id: sessionId,
+                                    currency: 'USD',
+                                    value: Number(summary.value.toFixed(2)),
+                                    tax: Number((summary.tax || 0).toFixed(2)),
+                                    shipping: Number((summary.shipping || 0).toFixed(2)),
+                                    items: Array.isArray(summary.items) ? summary.items : [],
+                                });
+                                safeStorage.setItem(purchaseGuardKey, '1', 'local');
+                            }
+                        })
+                        .catch(() => {
+                            // Non-blocking fallback
+                        });
+                }
             }
         }
 

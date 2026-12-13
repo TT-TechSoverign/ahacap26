@@ -22,6 +22,7 @@ import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const FAQS = [
     {
@@ -34,7 +35,7 @@ const FAQS = [
     },
     {
         q: "What is included in a post-storm AC inspection by Affordable Home A/C?",
-        a: "We clear internal debris, flush wind-driven salt from coils, test the LCDI power cord and control relays, inspect window weather-seals, test electrical capacitor ratings, and run a full operational cycle for a $0 Free Estimate flat rate."
+        a: "We clear internal debris, flush wind-driven salt from coils, test the LCDI power cord and control relays, inspect window weather-seals, test electrical capacitor ratings, and run a full operational cycle starting with a $0 Free In-Home Estimate (By Appointment First)."
     },
     {
         q: "What if my AC won't power back on after the storm?",
@@ -87,19 +88,25 @@ export default function PostStormInspectionPage() {
                         Heavy Kona storm winds, torrential tropical downpours, and flying marine salt can cripple your LG & GE window air conditioner&apos;s rear condenser. Our Oahu cooling technicians inspect electrical components, clear debris, and flush salt crusting for safe restart.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <Link 
-                            href="/ac-repair-oahu"
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-4">
+                        <a 
+                            href="#quick-estimate"
                             className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
                         >
-                            Book Post-Storm Window AC Inspection
+                            Request $0 Post-Storm AC Inspection
                             <ArrowRight className="size-4" />
+                        </a>
+                        <Link 
+                            href="/shop"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            Shop Replacement ACs ($395+)
                         </Link>
                         <TrackedPhoneLink 
                             phone="8084881111"
                             display="Storm Dispatch: (808) 488-1111"
                             eventLabel="Post Storm Call"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
                 </section>
@@ -156,12 +163,19 @@ export default function PostStormInspectionPage() {
                                 <span className="font-header font-bold text-xs text-white">Included</span>
                             </div>
                             <div className="flex items-center justify-between">
-                                <span className="text-xs text-slate-300">Drop-Cloth Protection Indoors</span>
-                                <span className="font-header font-bold text-xs text-emerald-400">100% Guaranteed</span>
+                                <span className="text-xs text-slate-300">Floor Drop-Cloth Protection Indoors</span>
+                                <span className="font-header font-bold text-xs text-emerald-400">Standard on Every Visit</span>
                             </div>
                         </div>
                     </div>
                 </section>
+
+                <QuickEstimateCapture
+                    defaultService="Window AC Diagnosis/Repair"
+                    heading="Request a $0 Free Post-Storm Window AC Inspection"
+                    subheading="By Appointment First • Kona wind debris clearing, freshwater salt-spray coil flush, LCDI safety test, or fast replacement from our Waipahu warehouse ($395–$1,200)."
+                    contextLabel="Cleaning Silo: Post-Storm Inspection"
+                />
 
                 {/* FAQs */}
                 <section className="mb-16">

@@ -280,8 +280,30 @@ export default function AcCleaningOahuPage() {
                         Coil Sanitization &bull; Blower Wheel Scrub &bull; Zero Water Mess
                     </p>
                     <p className="text-slate-400 text-sm sm:text-base md:text-lg max-w-2xl mx-auto font-normal leading-relaxed">
-                        Eradicate black mold, musty odors, and salt-crusted coil blockage in your window or through-the-wall AC. Our clinical cleaning protocols restore ice-cold airflow, purify indoor air, and cut electric bills under Hawaiian Electric rates. Zero upfront booking deposit.
+                        Eradicate black mold, musty odors, and salt-crusted coil blockage in your window or through-the-wall AC. Our clinical cleaning protocols restore ice-cold airflow, purify indoor air, and cut electric bills under Hawaiian Electric rates. Zero upfront deposit.
                     </p>
+                    <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+                        <a
+                            href="#cleaning-form"
+                            className="px-6 py-3.5 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(0,174,239,0.35)] flex items-center gap-2"
+                        >
+                            <span>Request $0 Cleaning Quote &darr;</span>
+                            <ArrowRight className="size-3.5" />
+                        </a>
+                        <Link
+                            href="/shop"
+                            className="px-6 py-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center gap-2"
+                        >
+                            <span>Or Upgrade to New AC ($395+)</span>
+                        </Link>
+                        <a
+                            href="tel:808-488-1111"
+                            className="px-5 py-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-mono text-xs font-bold transition-all flex items-center gap-2"
+                        >
+                            <Phone className="size-4 text-cyan-400" />
+                            <span>(808) 488-1111</span>
+                        </a>
+                    </div>
                 </div>
 
                 {/* Service Selection Tabs */}
@@ -460,7 +482,7 @@ export default function AcCleaningOahuPage() {
                     </div>
 
                     {/* Right 5 Columns: Booking Intake */}
-                    <div className="lg:col-span-5">
+                    <div id="cleaning-form" className="lg:col-span-5 scroll-mt-28 md:scroll-mt-[192px]">
                         <div className="p-6 sm:p-8 rounded-3xl bg-slate-900/90 border border-white/10 shadow-2xl sticky top-24 md:top-[184px]">
                             <div className="border-b border-white/10 pb-4 mb-4">
                                 <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full mb-2">

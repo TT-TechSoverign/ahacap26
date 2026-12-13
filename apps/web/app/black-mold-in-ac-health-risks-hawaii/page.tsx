@@ -21,6 +21,7 @@ import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const FAQS = [
     {
@@ -90,19 +91,25 @@ export default function BlackMoldAcPage() {
                         Are black specks blowing onto your bed or furniture? In Hawaii&apos;s humid climate, mold colonies thrive inside dark AC blower wheels and coils, releasing millions of spores into your family&apos;s lungs. Learn the health signs and discover our Window AC cleaning and replacement solutions.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <Link 
-                            href="/ac-cleaning-oahu"
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-4">
+                        <a 
+                            href="#quick-estimate"
                             className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
                         >
-                            Explore Window AC Cleaning &amp; Replacement
+                            Request $0 Mold Cleaning / Replace Estimate
                             <ArrowRight className="size-4" />
+                        </a>
+                        <Link 
+                            href="/shop"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            Shop New Spore-Free ACs ($395+)
                         </Link>
                         <TrackedPhoneLink 
                             phone="8084881111"
-                            display="Clinical Triage: (808) 488-1111"
+                            display="Dispatch Desk: (808) 488-1111"
                             eventLabel="Black Mold Call"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
                 </section>
@@ -148,26 +155,33 @@ export default function BlackMoldAcPage() {
                                 Conventional wipe-downs only clean the outer plastic grille. Depending on the age and condition of your window unit, we provide targeted coil and pan sanitization or replace heavily molded legacy units with brand-new LG Dual Inverter units.
                             </p>
                             <p className="text-xs sm:text-sm text-slate-300 font-sans leading-relaxed">
-                                <strong>Clean Jobsite Guarantee:</strong> Drop cloths are laid beneath the window opening to catch every drop of dust and debris, leaving your living room pristine.
+                                <strong>Clean Jobsite Standard:</strong> Drop cloths are laid on the floor beneath the window opening to catch dust and debris during service.
                             </p>
                         </div>
 
                         <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
                             <div className="flex items-center justify-between border-b border-white/10 pb-3">
                                 <span className="text-xs text-slate-300">Window AC Cleaning &amp; Tune-Up</span>
-                                <span className="font-header font-bold text-lg text-primary">By Appointment</span>
+                                <span className="font-header font-bold text-lg text-primary">By Appointment ($0 Estimate)</span>
                             </div>
                             <div className="flex items-center justify-between border-b border-white/10 pb-3">
                                 <span className="text-xs text-slate-300">New Spore-Free Window AC</span>
                                 <span className="font-header font-bold text-sm text-white">$395–$1,200 In Stock</span>
                             </div>
                             <div className="flex items-center justify-between">
-                                <span className="text-xs text-slate-300">Drop-Cloth Protection</span>
-                                <span className="font-header font-bold text-xs text-emerald-400">100% Guaranteed</span>
+                                <span className="text-xs text-slate-300">Floor Drop-Cloth Protection</span>
+                                <span className="font-header font-bold text-xs text-emerald-400">Standard on Every Visit</span>
                             </div>
                         </div>
                     </div>
                 </section>
+
+                <QuickEstimateCapture
+                    defaultService="Window AC Deep Cleaning & Sanitization"
+                    heading="Request a $0 Free Mold Cleaning or Replacement Estimate"
+                    subheading="By Appointment First • Honest clean-vs-replace evaluation with protective floor drop cloths, antimicrobial coil & pan sanitization, or brand-new Waipahu LG & GE replacements ($395–$1,200)."
+                    contextLabel="Cleaning Silo: Black Mold Health Risks"
+                />
 
                 {/* FAQs */}
                 <section className="mb-16">

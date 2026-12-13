@@ -40,7 +40,7 @@ const narrowWindowFaqSchema = {
             "name": "What is the smallest window width that can fit an air conditioner?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "By removing standard side accordion curtains and using our custom narrow-mounting brackets, our compact 6,000 BTU LG Dual Inverter or GE Built-In unit (chassis width 19.5 inches) can fit into window openings as narrow as 20 to 21 inches wide."
+                "text": "By removing standard side accordion curtains and using our custom narrow-mounting brackets, our compact 6,000 BTU LG Dual Inverter unit (chassis width 19.5 inches) can fit into window openings as narrow as 20 to 21 inches wide."
             }
         },
         {
@@ -57,6 +57,14 @@ const narrowWindowFaqSchema = {
             "acceptedAnswer": {
                 "@type": "Answer",
                 "text": "Yes! A compact 6,000 to 8,000 BTU Dual Inverter unit delivers ample cooling power for bedrooms up to 350 sq ft, while running quietly at 44 dB."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Do narrow window ACs qualify for the $45 Hawaii Energy rebate?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes! Qualifying Energy Star certified Dual Inverter models qualify for the official $45 cash rebate from Hawaii Energy. We provide the application PDF with your receipt."
             }
         }
     ]
@@ -190,15 +198,15 @@ export default function NarrowWindowAcLayout({ children }: { children: React.Rea
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(narrowWindowFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(narrowWindowFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

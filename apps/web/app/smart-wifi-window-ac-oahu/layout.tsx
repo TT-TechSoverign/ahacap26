@@ -58,6 +58,14 @@ const smartWifiFaqSchema = {
                 "@type": "Answer",
                 "text": "With smart scheduling, you can set your AC to turn off automatically when you leave for work in the morning and turn back on 15 minutes before you return, eliminating 8 to 10 hours of unnecessary daytime power consumption."
             }
+        },
+        {
+            "@type": "Question",
+            "name": "Do I need a hub or bridge to connect the window AC to Wi-Fi?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No! The Wi-Fi receiver is built right into the AC unit itself. You only need your home Wi-Fi password and the free LG ThinQ app on your smartphone."
+            }
         }
     ]
 };

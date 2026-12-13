@@ -58,6 +58,14 @@ const renterFaqSchema = {
                 "@type": "Answer",
                 "text": "Yes! Anyone who pays an electric utility bill or lives in an eligible residential dwelling on Oahu can claim the $45 Hawaii Energy cash rebate on qualifying Energy Star window ACs."
             }
+        },
+        {
+            "@type": "Question",
+            "name": "What if my rental has horizontal sliding windows or jalousies?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "We specialize in both! We build custom tension-fit slider panels and louver brackets that mount securely without drilling into the window frame."
+            }
         }
     ]
 };
@@ -190,15 +198,15 @@ export default function RenterFriendlyAcLayout({ children }: { children: React.R
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(renterFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(renterFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

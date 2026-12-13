@@ -58,6 +58,14 @@ const highRiseFaqSchema = {
                 "@type": "Answer",
                 "text": "Yes! We coordinate directly with building managers, security, and resident associations across Waikiki, Kakaako, and urban Honolulu, providing Certificates of Insurance (COI) and booking freight elevator windows."
             }
+        },
+        {
+            "@type": "Question",
+            "name": "Are LG Dual Inverters approved for high-rise condos?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes! At 44 dB, they comply with strict multi-unit decibel limits and run on standard 115V circuits."
+            }
         }
     ]
 };

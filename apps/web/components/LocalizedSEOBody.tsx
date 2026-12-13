@@ -59,6 +59,10 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
     };
 
     const context = getRegionalContext();
+    const isOuterPickupOnlyZone = [
+        'kahaluu', 'kaaawa', 'kaaaawa', 'hauula', 'laie', 'kahuku',
+        'waimanalo', 'waianae', 'nanakuli', 'makaha', 'haleiwa', 'waialua', 'north shore', 'north-shore', 'waikiki'
+    ].includes(city.toLowerCase());
 
     return (
         <section data-version="v28.2" className="relative w-full bg-[#0F172A] py-20 px-6 border-t border-white/5">
@@ -316,7 +320,11 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                     <div className="flex flex-col items-center md:items-start text-center md:text-left gap-4 group">
                         <LucideIcons.Package className="w-10 h-10 text-[#00E5FF] opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-300" strokeWidth={1.5} />
                         <h4 className="font-header font-black text-lg text-white uppercase tracking-widest">Waipahu Warehouse</h4>
-                        <p className="text-sm text-slate-400 font-light leading-relaxed">16 LG &amp; GE models ($395–$1,200) stocked at 94-150 Leoleo St. #203, Waipahu for free pickup by appointment or $50 {city} delivery.</p>
+                        <p className="text-sm text-slate-400 font-light leading-relaxed">
+                            {isOuterPickupOnlyZone
+                                ? `16 LG & GE models ($395–$1,200) stocked at 94-150 Leoleo St. #203, Waipahu for free pickup by appointment or full-service ${city} technician installation.`
+                                : `16 LG & GE models ($395–$1,200) stocked at 94-150 Leoleo St. #203, Waipahu for free pickup by appointment or $50 ${city} delivery.`}
+                        </p>
                     </div>
                     <div className="flex flex-col items-center md:items-start text-center md:text-left gap-4 group">
                         <LucideIcons.ShieldCheck className="w-10 h-10 text-[#00E5FF] opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-300" strokeWidth={1.5} />

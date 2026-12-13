@@ -58,6 +58,14 @@ const energyStarFaqSchema = {
                 "@type": "Answer",
                 "text": "When you purchase an eligible Energy Star window AC from Affordable Home AC, we provide the pre-approved Hawaii Energy application form PDF. Simply attach your itemized receipt and submit online or by mail for your $45 cash rebate check."
             }
+        },
+        {
+            "@type": "Question",
+            "name": "Which Window AC models qualify for the $45 Hawaii Energy rebate?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "All 8 ENERGY STAR certified inverter models in our Waipahu warehouse catalog — the 7 LG Dual Inverter Window Air Conditioners (6,000 to 23,500 BTU) plus the GE AJCQ12AXXWA 12,000 BTU 115V R-32 Variable Speed Built-In Inverter — qualify for the $45 cash rebate on an active Oahu residential HECO electric account."
+            }
         }
     ]
 };

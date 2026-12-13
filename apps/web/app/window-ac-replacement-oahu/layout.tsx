@@ -40,7 +40,7 @@ const replacementFaqSchema = {
             "name": "When should I replace my window AC instead of cleaning or repairing it?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "If your window AC is over 4 to 5 years old, has severe chassis rust from salt air, is making loud bearing grinding noises, or is an older non-inverter unit driving up your HECO bill, replacing it with an LG Dual Inverter ($560 to $1,025) is far more economical than expensive component repairs."
+                "text": "If your window AC is over 4 to 5 years old, has severe chassis rust from salt air, is making loud bearing grinding noises, or is an older non-inverter unit driving up your HECO bill, replacing it with an LG Dual Inverter or GE unit ($395 to $1,200) is far more economical than expensive component repairs."
             }
         },
         {
@@ -57,6 +57,14 @@ const replacementFaqSchema = {
             "acceptedAnswer": {
                 "@type": "Answer",
                 "text": "Our technicians measure your window or jalousie opening to ensure proper fitment. We install new side accordion panels or custom filler materials to guarantee an airtight, insect-proof seal."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Does my replacement unit qualify for the $45 Hawaii Energy rebate?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes! All qualifying Energy Star certified LG Dual Inverter models qualify for an official $45 cash rebate from Hawaii Energy. We provide the application PDF with your receipt."
             }
         }
     ]

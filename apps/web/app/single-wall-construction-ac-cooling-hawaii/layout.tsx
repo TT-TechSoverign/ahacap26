@@ -48,7 +48,7 @@ const singleWallFaqSchema = {
             "name": "Can older electrical wiring in single-wall homes handle modern air conditioners?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes, when paired with LG Dual Inverter & GE R32 Inverter technology. Inverter compressors feature soft-start electronics that eliminate the 30-amp inrush current spike of older units, running safely on older 15-amp residential circuits without tripping breakers."
+                "text": "Yes, when paired with LG Dual Inverter technology. Inverter compressors feature soft-start electronics that eliminate the 30-amp inrush current spike of older units, running safely on older 15-amp residential circuits without tripping breakers."
             }
         },
         {
@@ -57,6 +57,14 @@ const singleWallFaqSchema = {
             "acceptedAnswer": {
                 "@type": "Answer",
                 "text": "Yes! Our technicians specialize in custom jalousie window framing and standard exterior support brackets, ensuring an airtight, weatherproof fit that protects historic wooden window frames."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Do units for single-wall homes qualify for the $45 Hawaii Energy rebate?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes! All qualifying Energy Star certified LG Dual Inverter models qualify for an official $45 cash rebate from Hawaii Energy. We provide the application PDF with your receipt."
             }
         }
     ]
@@ -190,15 +198,15 @@ export default function SingleWallAcLayout({ children }: { children: React.React
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(singleWallFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(singleWallFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

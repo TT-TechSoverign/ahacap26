@@ -48,7 +48,7 @@ const woodFrameFaqSchema = {
             "name": "Can older wooden window sills support a heavy air conditioner?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Older wooden sills can crack or splinter under the concentrated weight of a 70 to 140 lb unit. Our technicians install standard exterior LG & GE window AC support brackets that anchor to the exterior wall framing, transferring the load away from the wooden sill."
+                "text": "Older wooden sills can crack or splinter under the concentrated weight of a 70 to 140 lb unit. Our technicians install standard exterior window AC support brackets that anchor to the exterior wall framing, transferring the load away from the wooden sill."
             }
         },
         {
@@ -57,6 +57,14 @@ const woodFrameFaqSchema = {
             "acceptedAnswer": {
                 "@type": "Answer",
                 "text": "Our technicians inspect the wood for existing moisture damage or termite activity before mounting, and apply protective flashing pads to prevent further wear."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Can you install an AC on historic plantation home wood windows without damaging them?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes! We specialize in vintage Douglas fir and redwood windows, using non-invasive mounting brackets that preserve historic molding and framing."
             }
         }
     ]
@@ -190,15 +198,15 @@ export default function WoodFrameAcLayout({ children }: { children: React.ReactN
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(woodFrameFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(woodFrameFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

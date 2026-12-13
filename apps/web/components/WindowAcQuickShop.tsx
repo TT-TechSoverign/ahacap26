@@ -109,7 +109,10 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
     };
 
     const isPickupFirstOuterZone = Boolean(
-        cityName && ['kahaluu', 'kaaaawa', 'hauula', 'laie', 'kahuku', 'waimanalo', 'waianae', 'haleiwa'].includes(cityName.toLowerCase())
+        cityName && [
+            'kahaluu', 'kaaawa', 'kaaaawa', 'hauula', 'laie', 'kahuku',
+            'waimanalo', 'waianae', 'nanakuli', 'makaha', 'haleiwa', 'waialua', 'north shore', 'north-shore', 'waikiki'
+        ].includes(cityName.toLowerCase())
     );
     const cityQuery = cityName ? `?city=${encodeURIComponent(cityName)}` : '';
 

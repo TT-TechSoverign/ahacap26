@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 from dotenv import load_dotenv
 import os
+import re
 import sentry_sdk
 import stripe
 import logging
@@ -570,6 +571,129 @@ from dependencies import verify_admin_token, get_db, get_client_ip
 async def seed_products_endpoint(background_tasks: BackgroundTasks, force: bool = Query(False)):
     background_tasks.add_task(seed, force=force)
     return {"status": "seeding_started", "force": force}
+
+
+_STRIPE_CHECKOUT_SESSION_RE = re.compile(r"^cs_(?:live|test)_[A-Za-z0-9]{16,128}$")
+_CHECKOUT_MPN_TO_ID = {
+    "LW6023IVSM": 1,
+    "LW8022IVSM": 2,
+    "LW1022IVSM": 3,
+    "LW1022FVSM": 3,
+    "LW1222IVSM": 4,
+    "LW1522FVSM": 5,
+    "LW1522IVSM": 5,
+    "LW1822IVSM": 6,
+    "LW2422IVSM": 7,
+    "LW8023HRSM": 8,
+    "LW1823HRSM": 9,
+    "LW2423HRSM": 10,
+    "LW8024RD": 11,
+    "LW1217ERSM1": 12,
+    "AJCQ08AWJ": 13,
+    "AJCQ10AWJ": 14,
+    "AJCQ12AXXWA": 15,
+    "RAB26A": 16,
+}
+
+
+@app.get("/api/v1/orders/checkout-summary")
+async def get_checkout_return_summary(
+    request: Request,
+    session_id: str = Query(..., min_length=16, max_length=140),
+):
+    """
+    Zero-PII post-checkout return summary for /checkout?success=true&session_id=cs_...
+    Enables iOS Safari Private Browsing & cross-tab buyers (whose localStorage cart is empty)
+    to receive the $45 Hawaii Energy Rebate PDF download CTA and fire accurate GA4 purchase value,
+    while NEVER exposing customer name, email, phone, or address.
+    """
+    ip = get_client_ip(request)
+    if not await check_rate_limit(ip, "checkout_summary", limit=25, period=300):
+        raise HTTPException(status_code=429, detail="Too many requests.")
+
+    clean_sid = (session_id or "").strip()
+    if not _STRIPE_CHECKOUT_SESSION_RE.match(clean_sid):
+        raise HTTPException(status_code=400, detail="Invalid checkout session identifier.")
+
+    stripe_key = os.getenv("STRIPE_SECRET_KEY", "").strip()
+    if not stripe_key:
+        raise HTTPException(status_code=503, detail="Checkout verification unavailable.")
+
+    stripe.api_key = stripe_key
+    try:
+        sess = await asyncio.to_thread(
+            stripe.checkout.Session.retrieve,
+            clean_sid,
+            expand=["line_items.data.price.product"],
+        )
+    except Exception:
+        raise HTTPException(status_code=404, detail="Checkout session not found.")
+
+    if getattr(sess, "payment_status", None) != "paid":
+        raise HTTPException(status_code=409, detail="Checkout session not paid.")
+
+    meta = sess.metadata.to_dict() if hasattr(sess.metadata, "to_dict") else dict(sess.metadata or {})
+    fulfillment_mode = "delivery" if meta.get("fulfillment_mode") == "delivery" else "pickup"
+
+    raw_line_items = getattr(getattr(sess, "line_items", None), "data", None) or []
+    ga_items = []
+    rebate_probe_items = []
+    tax_cents = 0
+    shipping_cents = 0
+
+    for idx, li_obj in enumerate(raw_line_items):
+        li = li_obj.to_dict() if hasattr(li_obj, "to_dict") else dict(li_obj or {})
+        desc = str(li.get("description") or "").strip()
+        lower_desc = desc.lower()
+        amt_total = int(li.get("amount_total") or 0)
+        qty = max(1, int(li.get("quantity") or 1))
+
+        if "general excise tax" in lower_desc or "hawaii state tax" in lower_desc:
+            tax_cents += amt_total
+            continue
+        if "island-wide delivery" in lower_desc or "oahu delivery" in lower_desc or "flat-rate delivery" in lower_desc:
+            shipping_cents += amt_total
+            fulfillment_mode = "delivery"
+            continue
+
+        price_dict = li.get("price") or {}
+        prod_dict = price_dict.get("product") if isinstance(price_dict.get("product"), dict) else {}
+        meta_pid = (prod_dict.get("metadata") or {}).get("product_id")
+        resolved_id = str(meta_pid) if (meta_pid and str(meta_pid).isdigit()) else ""
+        if not resolved_id:
+            upper_desc = desc.upper()
+            for mpn, pid_num in _CHECKOUT_MPN_TO_ID.items():
+                if mpn in upper_desc:
+                    resolved_id = str(pid_num)
+                    break
+
+        unit_dollars = round((amt_total / qty) / 100.0, 2)
+        ga_items.append({
+            "item_id": resolved_id or desc[:40],
+            "item_name": desc or "Window AC Unit",
+            "item_brand": "GE" if "GE " in desc.upper() else "LG",
+            "item_category": "Window AC",
+            "price": unit_dollars,
+            "quantity": qty,
+            "index": idx,
+        })
+        rebate_probe_items.append({"description": desc, "quantity": qty, "amount_total": amt_total})
+
+    total_dollars = round(int(getattr(sess, "amount_total", 0) or 0) / 100.0, 2)
+    shipping_dollars = round(shipping_cents / 100.0, 2) if shipping_cents > 0 else (50.0 if fulfillment_mode == "delivery" else 0.0)
+    tax_dollars = round(tax_cents / 100.0, 2) if tax_cents > 0 else round(total_dollars * 0.04712 / 1.04712, 2)
+    qualifies_rebate = email_service.order_qualifies_for_rebate(rebate_probe_items)
+
+    return {
+        "session_id": clean_sid,
+        "currency": "USD",
+        "value": total_dollars,
+        "tax": tax_dollars,
+        "shipping": shipping_dollars,
+        "fulfillment_mode": fulfillment_mode,
+        "qualifies_for_rebate": bool(qualifies_rebate),
+        "items": ga_items,
+    }
 
 @app.post("/api/v1/admin/login")
 async def admin_login(payload: dict, request: Request, db: AsyncSession = Depends(get_db)):

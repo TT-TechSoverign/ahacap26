@@ -40,7 +40,7 @@ const lowVoltageFaqSchema = {
             "name": "What is the largest BTU window AC that runs on a standard 115V outlet?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Thanks to LG Dual Inverter & GE Built-In variable-speed compressor technology, units up to 14,000 BTU (such as the LW1522FVSM) can operate on a standard 115V 15-amp circuit with a standard NEMA 5-15P plug, cooling up to 700 sq ft (AHAM) without requiring a 230V line."
+                "text": "Thanks to LG Dual Inverter variable-speed compressor technology, units up to 14,000 BTU (such as the LW1522FVSM) can operate on a standard 115V 15-amp circuit with a standard NEMA 5-15P plug, cooling up to 700 sq ft (AHAM) without requiring a 230V line."
             }
         },
         {
@@ -48,7 +48,7 @@ const lowVoltageFaqSchema = {
             "name": "Will a 115V Dual Inverter window AC trip my home's circuit breaker?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Traditional non-inverter units draw massive startup current spikes (often 30 to 40 amps for a split second) when the compressor kicks on, tripping older breakers. LG Dual Inverter & GE Built-Ins feature soft-start electronics that gradually ramp up power, virtually eliminating breaker trips."
+                "text": "Traditional non-inverter units draw massive startup current spikes (often 30 to 40 amps for a split second) when the compressor kicks on, tripping older breakers. LG Dual Inverters feature soft-start electronics that gradually ramp up power, virtually eliminating breaker trips."
             }
         },
         {
@@ -57,6 +57,14 @@ const lowVoltageFaqSchema = {
             "acceptedAnswer": {
                 "@type": "Answer",
                 "text": "We strongly recommend plugging directly into a wall receptacle. If necessary, only use a heavy-duty, 14-gauge or 12-gauge appliance-rated extension cord rated for 15 amps to prevent overheating and voltage drop."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Do 115V window ACs qualify for the $45 Hawaii Energy cash rebate?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes! All qualifying Energy Star certified Dual Inverter window models (6,000, 8,000, 10,000, 12,000, and 14,000 BTU) qualify for an official $45 cash rebate from Hawaii Energy."
             }
         }
     ]

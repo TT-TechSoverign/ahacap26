@@ -38,7 +38,7 @@ const FAQS = [
     },
     {
         q: "Which Window AC models qualify for the $45 Hawaii Energy rebate?",
-        a: "All Energy Star certified LG Dual Inverter Window Air Conditioners in our Waipahu warehouse catalog qualify for the $45 cash rebate when installed in a residential home with an active HECO electric account."
+        a: "All 8 ENERGY STAR certified inverter models in our Waipahu warehouse catalog — the 7 LG Dual Inverter Window Air Conditioners (6,000 to 23,500 BTU) plus the GE AJCQ12AXXWA 12,000 BTU 115V R-32 Variable Speed Built-In Inverter — qualify for the $45 cash rebate on an active Oahu residential HECO electric account."
     }
 ];
 

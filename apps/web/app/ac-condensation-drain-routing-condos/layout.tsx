@@ -48,7 +48,7 @@ const condensationDrainFaqSchema = {
             "name": "How does professional condensation drain routing work?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Our technicians install a sealed drain pan adapter nozzle on the base of your LG or GE window AC and connect reinforced, UV-resistant vinyl tubing. We route the hose cleanly along the wall or railing to a dedicated lanai floor drain, drainage scupper, or discrete collection container."
+                "text": "Our technicians install a sealed drain pan adapter nozzle on the base of your window AC and connect reinforced, UV-resistant vinyl tubing. We route the hose cleanly along the wall or railing to a dedicated lanai floor drain, drainage scupper, or discrete collection container."
             }
         },
         {
@@ -57,6 +57,14 @@ const condensationDrainFaqSchema = {
             "acceptedAnswer": {
                 "@type": "Answer",
                 "text": "No. Modern window ACs are engineered with dual drain ports or sling fans. Our technicians install drain kits in compliance with factory guidelines to ensure smooth water evacuation without hindering condenser coil heat dissipation."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Can this be added to my existing window AC installation?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes! If you received an HOA violation letter or your neighbor complained about dripping water, we can retrofit a clean condensation drainage routing kit onto your existing air conditioner."
             }
         }
     ]
@@ -190,15 +198,15 @@ export default function CondensationDrainAcLayout({ children }: { children: Reac
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(condensationDrainFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(condensationDrainFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

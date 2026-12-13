@@ -48,7 +48,7 @@ const inverterVsStandardFaqSchema = {
             "name": "Is an inverter window AC really worth the higher upfront price in Hawaii?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes, absolutely. Because Hawaii has the highest electricity rates in the nation (~44.2¢/kWh), the 35% to 40% energy reduction of an inverter window AC saves \$25 to \$60 every single month. In just 6 to 9 months of island operation, the energy savings completely offset the price difference."
+                "text": "Yes, absolutely. Because Hawaii has the highest electricity rates in the nation (~44.2¢/kWh), the 35% to 40% energy reduction of an inverter window AC saves $25 to $60 every single month. In just 6 to 9 months of island operation, the energy savings completely offset the price difference."
             }
         },
         {
@@ -56,7 +56,15 @@ const inverterVsStandardFaqSchema = {
             "name": "How much quieter is a Dual Inverter window AC?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Standard window ACs typically produce 55 to 60 dB of noise, similar to a loud conversation or dishwasher. LG Dual Inverter & GE units run at just 44 dB in sleep mode—quieter than a library whisper—and eliminate the loud mechanical kick every time the compressor cycles."
+                "text": "Standard window ACs typically produce 55 to 60 dB of noise, similar to a loud conversation or dishwasher. LG Dual Inverter units run at just 44 dB in sleep mode—quieter than a library whisper—and eliminate the loud mechanical kick every time the compressor cycles."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Do Dual Inverter window ACs qualify for the $45 Hawaii Energy rebate?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes! Qualifying Energy Star certified LG Dual Inverter models qualify for an official $45 cash rebate from Hawaii Energy. We provide the application PDF upon purchase."
             }
         }
     ]

@@ -58,6 +58,14 @@ const burningSmellFaqSchema = {
                 "@type": "Answer",
                 "text": "When the plastic and resin binders in electrical circuit breakers, power relays, or terminal blocks overheat, they release pungent amine compounds that produce a strong, unmistakable fish-like chemical odor."
             }
+        },
+        {
+            "@type": "Question",
+            "name": "Can I turn the AC back on if the smell dissipates?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. The smell may decrease once the unit stops running, but the melted wiring, compromised insulation, or damaged capacitor remains a severe fire hazard. Keep the breaker OFF until an Oahu cooling technician inspects the terminals."
+            }
         }
     ]
 };
@@ -190,15 +198,15 @@ export default function AcBurningSmellLayout({ children }: { children: React.Rea
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(burningSmellFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(burningSmellFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

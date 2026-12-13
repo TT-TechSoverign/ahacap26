@@ -25,11 +25,18 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
         });
     };
 
+    const isOuterPickupOnlyZone = [
+        'kahaluu', 'kaaawa', 'kaaaawa', 'hauula', 'laie', 'kahuku',
+        'waimanalo', 'waianae', 'nanakuli', 'makaha', 'haleiwa', 'waialua', 'north shore', 'north-shore', 'waikiki'
+    ].includes(city.toLowerCase());
+
     const services = [
         {
             id: 'window-ac-upgrades',
             title: 'LG & GE Window AC Shop',
-            description: `Factory-sealed LG Dual Inverter and GE Thru-The-Wall window AC units stocked locally in Waipahu and ready for fast delivery to ${city}.`,
+            description: isOuterPickupOnlyZone
+                ? `Factory-sealed LG Dual Inverter and GE Thru-The-Wall window AC units stocked locally in Waipahu for free warehouse pickup or full-service ${city} installation.`
+                : `Factory-sealed LG Dual Inverter and GE Thru-The-Wall window AC units stocked locally in Waipahu and ready for fast $50 delivery to ${city}.`,
             icon: LucideIcons.Store,
             ctaText: 'SHOP LOCAL INVENTORY',
             route: `/shop`,

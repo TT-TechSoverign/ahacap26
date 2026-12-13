@@ -26,11 +26,16 @@ RECENT_LEAD_SUBMISSIONS = {}
 
 router = APIRouter()
 
-# Explicit automated non-Hawaii bot-farm cities & B2B cold-pitch signatures
+# Explicit automated non-Hawaii bot-farm cities, mainland state filler, & B2B cold-pitch signatures
 _NON_HAWAII_BOT_CITIES = frozenset({
     "new york", "new york city", "nyc", "los angeles", "chicago", "houston",
     "dallas", "miami", "atlanta", "toronto", "london", "manchester",
     "mumbai", "delhi", "bangalore", "karachi", "lahore", "dhaka", "lagos", "manila",
+    "texas", "california", "florida", "new jersey", "illinois", "pennsylvania",
+    "ohio", "georgia", "north carolina", "michigan", "virginia", "washington",
+    "arizona", "massachusetts", "tennessee", "indiana", "missouri", "maryland",
+    "wisconsin", "colorado", "minnesota",
+    "please see my message below for details.", "please see my message below",
 })
 _HAWAII_RESIDENCE_TOKENS = (
     "oahu", "hawaii", "honolulu", "waipahu", "waikiki", "kailua", "kaneohe",
@@ -41,6 +46,9 @@ _HAWAII_RESIDENCE_TOKENS = (
 )
 _B2B_SPAM_PHRASES = (
     "every week, homeowners in",
+    "please see my message below",
+    "build you a brand new website",
+    "license de-identified business data",
     "seo ranking",
     "search engine optimization",
     "first page of google",
@@ -51,12 +59,26 @@ _B2B_SPAM_PHRASES = (
     "high da backlinks",
     "buy backlinks",
     "virtual assistant",
+    "bookkeeping service",
+    "accounting & bookkeeping",
     "calendly.com/",
     "bit.ly/",
     "tinyurl.com/",
     "t.me/",
     "whatsapp.com/",
 )
+_KNOWN_BOT_PHONES = frozenset({
+    "5182018296",
+    "15182018296",
+})
+_DAST_INJECTION_RE = re.compile(
+    r"(?:\bpg_sleep\s*\(|\bwaitfor\s+delay\b|\bbenchmark\s*\(|\bunion\s+(?:all\s+)?select\b"
+    r"|'\s*(?:or|and)\s*'1'\s*=\s*'1|;\s*(?:select|drop|delete|insert|update)\b"
+    r"|\|\|\s*pg_sleep|<\s*script\b|javascript\s*:|\$\{\s*jndi\s*:)",
+    re.IGNORECASE,
+)
+_RFC2606_SCANNER_DOMAINS = ("example.com", "example.org", "example.net", "test.com", "localhost")
+_RFC2606_FAKE_PHONE_RE = re.compile(r"555[\-\.\s]?01\d{2}\b")
 _ALLOWED_NOTE_URL_DOMAINS = (
     "affordablehome-ac.com",
     "lg.com",
@@ -71,11 +93,58 @@ _ALLOWED_NOTE_URL_DOMAINS = (
 _URL_IN_NOTES_RE = re.compile(r"https?://([a-z0-9.\-]+)", re.IGNORECASE)
 
 
-def _is_automated_spam_lead(city: Optional[str], address: Optional[str], notes: Optional[str]) -> bool:
+def _is_dast_or_scanner_probe(
+    *text_fields: Optional[str],
+    email: Optional[str] = None,
+    phone: Optional[str] = None,
+    is_authenticated_master: bool = False,
+) -> bool:
+    """
+    Blocks automated SQLi/XSS/DAST vulnerability scanners from polluting PostgreSQL/CRM
+    or triggering notification noise, while allowing authenticated Dev OS / Swarm probes
+    and staging/pytest runs.
+    """
+    for field_val in text_fields:
+        if field_val and _DAST_INJECTION_RE.search(field_val):
+            return True
+
+    if is_authenticated_master or email_service.IS_STAGING:
+        return False
+
+    clean_em = (email or "").strip().lower()
+    if "@" in clean_em:
+        _, dom = clean_em.split("@", 1)
+        if dom in _RFC2606_SCANNER_DOMAINS or dom.endswith((".example", ".invalid", ".test")):
+            return True
+
+    raw_phone = (phone or "").strip()
+    digits_only = re.sub(r"\D", "", raw_phone)
+    if _RFC2606_FAKE_PHONE_RE.search(raw_phone) or (len(digits_only) >= 7 and digits_only[-7:-2] == "55501"):
+        return True
+
+    return False
+
+
+def _is_automated_spam_lead(
+    city: Optional[str],
+    address: Optional[str],
+    notes: Optional[str],
+    first_name: Optional[str] = None,
+    last_name: Optional[str] = None,
+    phone: Optional[str] = None,
+) -> bool:
     """
     Detects automated mainland/international B2B cold-pitch bots while NEVER blocking
     genuine Oahu residents or off-island landlords referencing a Hawaii/Oahu property or photo URL.
     """
+    clean_phone_digits = re.sub(r"\D", "", phone or "")
+    if clean_phone_digits in _KNOWN_BOT_PHONES:
+        return True
+
+    combined_name = f"{first_name or ''} {last_name or ''}".strip().lower()
+    if "please see my message" in combined_name or combined_name.endswith(" bookkeeping"):
+        return True
+
     clean_city = (city or "").strip().lower()
     combined_geo = f"{address or ''} {notes or ''}".lower()
     has_hawaii_anchor = any(tok in combined_geo for tok in _HAWAII_RESIDENCE_TOKENS)
@@ -129,15 +198,48 @@ async def create_lead(
 ):
     try:
         ip = get_client_ip(request)
+        dev_key_hdr = (request.headers.get("X-Dev-OS-Key") or "").strip()
+        expected_dev_pwd = os.getenv("DEV_OS_MASTER_PASSWORD", "").strip()
+        is_authenticated_master = bool(
+            dev_key_hdr and expected_dev_pwd and hmac.compare_digest(dev_key_hdr, expected_dev_pwd)
+        )
 
-        # Honeypot & automated non-Hawaii B2B spam trap: silent 201 decoy without DB write or SMTP dispatch
+        # Honeypot, DAST/SQLi scanner, & automated non-Hawaii B2B spam trap: silent 201 decoy without DB write or SMTP dispatch
         if (lead_data.website_url and lead_data.website_url.strip()) or (
             lead_data.ahac_fax_ext_confirm and lead_data.ahac_fax_ext_confirm.strip()
         ):
             logger.warning(f"🛡️ [HONEYPOT SHIELD] Bot lead submission discarded from {ip}")
             return {"status": "success", "lead_id": 0, "message": "Inquiry received."}
 
-        if _is_automated_spam_lead(lead_data.city, lead_data.address, lead_data.notes):
+        if _is_dast_or_scanner_probe(
+            lead_data.first_name,
+            lead_data.last_name,
+            lead_data.customer_name,
+            lead_data.full_name,
+            lead_data.email,
+            lead_data.phone,
+            lead_data.address,
+            lead_data.city,
+            lead_data.zip,
+            lead_data.service_type,
+            lead_data.service,
+            lead_data.urgency,
+            lead_data.notes,
+            email=lead_data.email,
+            phone=lead_data.phone,
+            is_authenticated_master=is_authenticated_master,
+        ):
+            logger.warning(f"🛡️ [DAST/SCANNER SHIELD] Automated vulnerability/scanner probe discarded from {ip}")
+            return {"status": "success", "lead_id": 0, "message": "Inquiry received."}
+
+        if _is_automated_spam_lead(
+            lead_data.city,
+            lead_data.address,
+            lead_data.notes,
+            first_name=lead_data.first_name or lead_data.full_name or lead_data.customer_name,
+            last_name=lead_data.last_name,
+            phone=lead_data.phone,
+        ):
             logger.warning(f"🛡️ [SPAM SHIELD] Non-Hawaii / B2B cold-pitch spam discarded from {ip}")
             return {"status": "success", "lead_id": 0, "message": "Inquiry received."}
 
@@ -193,9 +295,6 @@ async def create_lead(
                 return {"status": "success", "lead_id": prev_id, "message": "Inquiry already received (deduplicated)."}
 
         # Rate limit check (only bypassed via authenticated X-Dev-OS-Key header, never by unauthenticated email string!)
-        dev_key_hdr = (request.headers.get("X-Dev-OS-Key") or "").strip()
-        expected_dev_pwd = os.getenv("DEV_OS_MASTER_PASSWORD", "").strip()
-        is_authenticated_master = bool(dev_key_hdr and expected_dev_pwd and hmac.compare_digest(dev_key_hdr, expected_dev_pwd))
         if not is_authenticated_master:
             if not await check_rate_limit(ip, "leads", limit=10, period=3600):
                 raise HTTPException(status_code=429, detail="Too many inquiries. Please try again later.")

@@ -58,6 +58,14 @@ const securityBarsFaqSchema = {
                 "@type": "Answer",
                 "text": "Our technicians verify at least 4 to 6 inches of clearance between the exterior condenser coil and the security bar metal to prevent warm air recirculation, ensuring peak cooling efficiency."
             }
+        },
+        {
+            "@type": "Question",
+            "name": "What window AC size fits best behind security bars?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Compact 6,000 to 10,000 BTU LG Dual Inverter models feature shallower outdoor chassis depths, making them the easiest and most versatile units to fit behind exterior burglar bars."
+            }
         }
     ]
 };
@@ -190,15 +198,15 @@ export default function SecurityBarsAcLayout({ children }: { children: React.Rea
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(securityBarsFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(securityBarsFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

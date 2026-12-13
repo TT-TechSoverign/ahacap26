@@ -20,6 +20,7 @@ import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 
@@ -68,19 +69,25 @@ export default function CondoTownhouseWindowAcHoaRulesPage() {
                         Installing a window air conditioner in an Oahu condominium or townhouse association requires strict adherence to HOA covenants. Avoid fines and neighbor disputes with our HOA-approved whisper-quiet (44 dB) LG Dual Inverters, clean aesthetic paneling, and managed condensation drainage.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
+                        <a 
+                            href="#quick-estimate"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                        >
+                            Request $0 Condo HOA Install Estimate
+                            <ArrowRight className="size-4" />
+                        </a>
                         <Link 
                             href="/shop"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
                             Shop HOA-Compliant Models
-                            <ArrowRight className="size-4" />
                         </Link>
                         <TrackedPhoneLink 
                             phone="8084881111"
-                            display="Call HOA Specialist: (808) 488-1111"
+                            display="Call (808) 488-1111"
                             eventLabel="HOA AC Call"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
                 </section>
@@ -132,7 +139,7 @@ export default function CondoTownhouseWindowAcHoaRulesPage() {
 
                         <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4 text-center">
                             <FileCheck className="size-10 text-emerald-400 mx-auto" />
-                            <h3 className="font-header font-bold text-lg uppercase text-white">Full Compliance Guarantee</h3>
+                            <h3 className="font-header font-bold text-lg uppercase text-white">HOA ARC Spec-Sheet Ready</h3>
                             <p className="text-xs text-slate-300">
                                 In-stock units in Waipahu ready for immediate pickup or flat $50 island-wide delivery and installation.
                             </p>
@@ -142,6 +149,11 @@ export default function CondoTownhouseWindowAcHoaRulesPage() {
                         </div>
                     </div>
                 </section>
+
+                <QuickEstimateCapture
+                    heading="Request a $0 Free Condo / Townhouse HOA Installation Estimate"
+                    contextLabel="Install Silo: Condo HOA Rules"
+                />
 
                 {/* FAQs */}
                 <section className="mb-16">

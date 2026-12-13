@@ -58,6 +58,14 @@ const studioApartmentFaqSchema = {
                 "@type": "Answer",
                 "text": "Yes! Our technicians use non-destructive compression brackets and foam gaskets that protect window sills and frames, making removal easy when moving out so your security deposit is protected."
             }
+        },
+        {
+            "@type": "Question",
+            "name": "Do studio apartment window ACs qualify for the $45 Hawaii Energy rebate?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes! Qualifying Energy Star certified Dual Inverter window models qualify for an official $45 cash rebate from Hawaii Energy. We provide the application form PDF upon purchase."
+            }
         }
     ]
 };

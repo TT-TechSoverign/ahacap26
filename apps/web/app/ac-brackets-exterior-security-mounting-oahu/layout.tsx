@@ -56,7 +56,15 @@ const acBracketsFaqSchema = {
             "name": "Are brackets included with installation?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Standard LG & GE window AC installation covers standard mounting. Heavy-duty standard exterior support brackets and custom sill anchoring hardware are available as an additional cost option depending on window frame and exterior wall construction."
+                "text": "Standard window AC installation covers standard mounting. Heavy-duty standard exterior support brackets and custom sill anchoring hardware are available as an additional cost option depending on window frame and exterior wall construction."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "Will bracket installation damage my window sill?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Our technicians use rubber-dampened foot pads and precision mounting screws that distribute the weight without crushing wooden sills or puncturing vinyl water channels."
             }
         }
     ]
@@ -190,15 +198,15 @@ export default function AcBracketsLayout({ children }: { children: React.ReactNo
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(acBracketsFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(acBracketsFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

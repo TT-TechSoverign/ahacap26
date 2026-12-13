@@ -58,6 +58,14 @@ const commercialAcFaqSchema = {
                 "@type": "Answer",
                 "text": "Qualifying Energy Star certified window AC models are eligible for the $45 Hawaii Energy cash rebate on qualifying utility meters. We supply the pre-approved application form PDF."
             }
+        },
+        {
+            "@type": "Question",
+            "name": "How fast can we pick up units for a commercial jobsite?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Units in our Waipahu warehouse are available for same-day pickup by appointment. For multi-unit jobsite deliveries, we coordinate island-wide flat-rate transport directly to your site."
+            }
         }
     ]
 };

@@ -20,6 +20,7 @@ import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 
@@ -65,22 +66,28 @@ export default function RenterFriendlyWindowAcPage() {
                     </h1>
 
                     <p className="max-w-3xl mx-auto text-slate-300 text-sm sm:text-base leading-relaxed mb-8">
-                        Renting on Oahu doesn’t mean you have to suffer through 90°F summer nights. Our non-invasive window AC installations use compression brackets, rubber-padded sills, and removable seals that leave zero holes or frame damage—protecting your security deposit 100%.
+                        Renting on Oahu doesn’t mean you have to suffer through 90°F summer nights. Our non-invasive window AC installations use compression brackets, rubber-padded sills, and removable seals designed to avoid screw holes or frame damage—helping protect your security deposit.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
+                        <a 
+                            href="#quick-estimate"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                        >
+                            Request $0 Renter-Safe Install Estimate
+                            <ArrowRight className="size-4" />
+                        </a>
                         <Link 
                             href="/shop"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
-                            Shop Renter-Friendly Inverters
-                            <ArrowRight className="size-4" />
+                            Shop Renter-Friendly Units
                         </Link>
                         <TrackedPhoneLink 
                             phone="8084881111"
-                            display="Call Renter Desk: (808) 488-1111"
+                            display="Call (808) 488-1111"
                             eventLabel="Renter Install Call"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
                 </section>
@@ -107,7 +114,7 @@ export default function RenterFriendlyWindowAcPage() {
                         <DollarSign className="size-8 text-emerald-400" />
                         <h3 className="font-header font-bold text-lg text-white uppercase">Keep Your Deposit</h3>
                         <p className="text-slate-300 font-sans text-xs leading-relaxed">
-                            Landlords inspect window tracks closely. Our protective installation ensures you get 100% of your deposit back.
+                            Landlords inspect window tracks closely. Our non-invasive mounting helps keep frames clean at move-out.
                         </p>
                     </div>
                 </section>
@@ -142,6 +149,11 @@ export default function RenterFriendlyWindowAcPage() {
                         </div>
                     </div>
                 </section>
+
+                <QuickEstimateCapture
+                    heading="Request a $0 Free Renter-Friendly Window AC Estimate"
+                    contextLabel="Install Silo: Renter-Friendly Mounting"
+                />
 
                 {/* FAQs */}
                 <section className="mb-16">

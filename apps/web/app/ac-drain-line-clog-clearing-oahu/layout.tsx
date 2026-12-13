@@ -56,7 +56,15 @@ const drainLineFaqSchema = {
             "name": "Can pouring vinegar down the drain prevent clogs?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "A cup of white vinegar every few months can help slow minor bacterial growth, but once a dense algae jelly plug has established, mechanical vacuum extraction and pressure clearing are required to prevent overflow."
+                "text": "A cup of white vinegar every few months can help slow minor bacterial growth, but once a dense algae jelly plug has established, mechanical vacuum extraction and dedicated line flushing are required to prevent overflow."
+            }
+        },
+        {
+            "@type": "Question",
+            "name": "How quickly can you dispatch for an active water leak?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "We prioritize emergency drain overflow calls across Oahu. When an air conditioner is dripping water inside onto drywall, wood flooring, or electronics, call our dispatch desk immediately at (808) 488-1111."
             }
         }
     ]
@@ -190,15 +198,15 @@ export default function DrainLineClogLayout({ children }: { children: React.Reac
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(drainLineFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(drainLineFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

@@ -58,6 +58,14 @@ const doubleHungFaqSchema = {
                 "@type": "Answer",
                 "text": "For lightweight 6,000 to 8,000 BTU units, the window sash and sill provide sufficient support. For heavier 10,000 to 23,500 BTU models (weighing 70 to 140 lbs), our technicians install standard exterior window AC brackets to prevent sill damage."
             }
+        },
+        {
+            "@type": "Question",
+            "name": "How much is professional double-hung window AC installation?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "We provide a $0 Free In-Home Estimate and upfront itemized quote tailored to your window dimensions and BTU size. Our Oahu cooling technicians handle complete mounting, precision pitch leveling, side panel foam insulation, and electrical safety testing with zero upfront booking deposit."
+            }
         }
     ]
 };
@@ -190,15 +198,15 @@ export default function DoubleHungAcLayout({ children }: { children: React.React
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(doubleHungFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(doubleHungFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import LocalServiceFunnel from '@/components/LocalServiceFunnel';
 import LocalizedSEOBody from '@/components/LocalizedSEOBody';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { getReviewsByCity } from '@/lib/product-reviews';
@@ -152,6 +153,16 @@ export default function LocalServiceAreaPage({ params }: Props) {
         'hawaii-kai': 'Portlock, Kalama Valley, Hahaione, Mariner’s Ridge & Kuliouou',
     };
     const subAreaText = neighborhoodSubAreas[cityData.slug];
+    const isOuterPickupOnlyZone = [
+        'kahaluu', 'kaaawa', 'kaaaawa', 'hauula', 'laie', 'kahuku',
+        'waimanalo', 'waianae', 'nanakuli', 'makaha', 'haleiwa', 'waialua', 'north-shore', 'waikiki'
+    ].includes(cityData.slug);
+    const faq3Answer = isOuterPickupOnlyZone
+        ? `Yes! We provide full on-site dispatch of technicians for custom jalousie and standard window AC installation, window AC deep cleaning, and clean-vs-replace assessments directly to ${cityData.name}. Because ${cityData.name} sits outside our standard $50 curbside delivery zone, box-only unit purchases use Free Waipahu Warehouse Pickup by appointment (94-150 Leoleo St. #203) or full-service technician installation.`
+        : `Yes! We provide full on-site dispatch of technicians for custom jalousie and standard window AC installation, window AC deep cleaning, and clean-vs-replace assessments directly to ${cityData.name}. We also offer Oahu flat-rate $50 delivery or free local Waipahu warehouse pickup on all in-stock window AC purchases.`;
+    const faq4Answer = isOuterPickupOnlyZone
+        ? `Homeowners in ${cityData.name} can order factory-sealed LG Dual Inverter and GE 26-inch Built-In window air conditioners ($395–$1,200) online at affordablehome-ac.com/shop or by calling (808) 488-1111. Select Free Waipahu Warehouse Pickup by appointment (94-150 Leoleo St. #203, Waipahu, HI 96797) or request a $0 Free In-Home Estimate for ${cityData.name} technician installation, plus a $45 Hawaii Energy cash rebate on qualifying inverter models.`
+        : `Homeowners in ${cityData.name} can order factory-sealed LG Dual Inverter and GE 26-inch Built-In window air conditioners ($395–$1,200) online at affordablehome-ac.com/shop or by calling (808) 488-1111. Choose Free Waipahu Warehouse Pickup by appointment (94-150 Leoleo St. #203, Waipahu, HI 96797) or $50 flat-rate delivery to ${cityData.name}, plus a $45 Hawaii Energy cash rebate on qualifying inverter models.`;
     const cityReviews = getReviewsByCity(cityData.name, 3);
     const hasDirectCityReview = cityReviews.some(
         (r) =>
@@ -204,14 +215,13 @@ export default function LocalServiceAreaPage({ params }: Props) {
                             <span>Shop In-Stock Window ACs ($395+)</span>
                             <ArrowRight className="size-4 shrink-0" />
                         </a>
-                        <Link
-                            href={`/contact?city=${encodeURIComponent(cityData.name)}`}
-                            prefetch={false}
+                        <a
+                            href="#quick-estimate"
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
                             <Calendar className="size-4 text-emerald-400 shrink-0" />
                             <span>Book $0 Install / Clean / Repair</span>
-                        </Link>
+                        </a>
                         <TrackedPhoneLink
                             phone="8084881111"
                             display="Call (808) 488-1111"
@@ -225,6 +235,16 @@ export default function LocalServiceAreaPage({ params }: Props) {
             {/* 2. IN-STOCK WINDOW AC QUICK SHOP (Immediate Above-Fold Inventory Access) */}
             <div id="in-stock-waipahu-models" className="scroll-mt-28 md:scroll-mt-48 max-w-6xl mx-auto px-4 sm:px-6 w-full pt-4">
                 <WindowAcQuickShop cityName={cityData.name} />
+            </div>
+
+            {/* 2a. INLINE $0 FREE ESTIMATE QUICK CAPTURE (Zero Multi-Page Bounce) */}
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 w-full">
+                <QuickEstimateCapture
+                    defaultCity={cityData.name}
+                    heading={`Request a $0 Free Window AC Estimate in ${cityData.name}`}
+                    subheading={`By Appointment First • Serving ${cityData.name}${subAreaText ? ` (${subAreaText})` : ''} with custom jalousie & window AC installation, deep coil cleaning, and 26" condo sleeve replacements. Zero upfront deposit.`}
+                    contextLabel={`City Page: ${cityData.name}`}
+                />
             </div>
 
             {/* 2b. SYSTEM DIAGNOSTIC & SERVICE SCHEDULER */}
@@ -286,7 +306,7 @@ export default function LocalServiceAreaPage({ params }: Props) {
                             </span>
                         </summary>
                         <p className="mt-4 text-slate-300 text-sm leading-relaxed border-t border-slate-800/80 pt-4 font-sans">
-                            Yes! We provide full on-site dispatch of technicians for custom jalousie and standard window AC installation, window AC deep cleaning, and clean-vs-replace assessments directly to {cityData.name}. We also offer Oahu flat-rate $50 delivery or free local Waipahu warehouse pickup on all in-stock window AC purchases.
+                            {faq3Answer}
                         </p>
                     </details>
 
@@ -300,7 +320,7 @@ export default function LocalServiceAreaPage({ params }: Props) {
                             </span>
                         </summary>
                         <p className="mt-4 text-slate-300 text-sm leading-relaxed border-t border-slate-800/80 pt-4 font-sans">
-                            Homeowners in {cityData.name} can order factory-sealed LG Dual Inverter and GE 26-inch Built-In window air conditioners ($395–$1,200) online at affordablehome-ac.com/shop or by calling (808) 488-1111. Choose Free Waipahu Warehouse Pickup by appointment (94-150 Leoleo St. #203, Waipahu, HI 96797) or $50 flat-rate delivery to {cityData.name}, plus a $45 Hawaii Energy cash rebate on qualifying inverter models.
+                            {faq4Answer}
                         </p>
                     </details>
                 </div>
@@ -423,8 +443,12 @@ export default function LocalServiceAreaPage({ params }: Props) {
                             "itemListElement": [
                                 {
                                     "@type": "Service",
-                                    "name": `In-Stock LG & GE Window AC Sales & Delivery in ${cityData.name} ($395–$1,200)`,
-                                    "description": `Waipahu warehouse-direct LG Dual Inverter & GE Built-In Window ACs from $395 to $1,200 with $50 flat delivery to ${cityData.name}.`,
+                                    "name": isOuterPickupOnlyZone
+                                        ? `In-Stock LG & GE Window AC Sales for ${cityData.name} ($395–$1,200)`
+                                        : `In-Stock LG & GE Window AC Sales & Delivery in ${cityData.name} ($395–$1,200)`,
+                                    "description": isOuterPickupOnlyZone
+                                        ? `Waipahu warehouse-direct LG Dual Inverter & GE Built-In Window ACs from $395 to $1,200 with free Waipahu pickup by appointment or ${cityData.name} technician installation.`
+                                        : `Waipahu warehouse-direct LG Dual Inverter & GE Built-In Window ACs from $395 to $1,200 with $50 flat delivery to ${cityData.name}.`,
                                     "url": "https://www.affordablehome-ac.com/shop"
                                 },
                                 {
@@ -511,7 +535,7 @@ export default function LocalServiceAreaPage({ params }: Props) {
                                 "name": `Does Affordable Home A/C deliver products and dispatch technicians to ${cityData.name}?`,
                                 "acceptedAnswer": {
                                     "@type": "Answer",
-                                    "text": `Yes! We provide full on-site dispatch of technicians for custom jalousie and standard window AC installation, window AC deep cleaning, and clean-vs-replace assessments directly to ${cityData.name}. We also offer Oahu flat-rate $50 delivery or free local Waipahu warehouse pickup on all in-stock window AC purchases.`
+                                    "text": faq3Answer
                                 }
                             },
                             {
@@ -519,7 +543,7 @@ export default function LocalServiceAreaPage({ params }: Props) {
                                 "name": `Where can ${cityData.name} homeowners order an in-stock LG or GE window AC today?`,
                                 "acceptedAnswer": {
                                     "@type": "Answer",
-                                    "text": `Homeowners in ${cityData.name} can order factory-sealed LG Dual Inverter and GE 26-inch Built-In window air conditioners ($395–$1,200) online at affordablehome-ac.com/shop or by calling (808) 488-1111. Choose Free Waipahu Warehouse Pickup by appointment (94-150 Leoleo St. #203, Waipahu, HI 96797) or $50 flat-rate delivery to ${cityData.name}, plus a $45 Hawaii Energy cash rebate on qualifying inverter models.`
+                                    "text": faq4Answer
                                 }
                             }
                         ]

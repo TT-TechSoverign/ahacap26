@@ -58,6 +58,14 @@ const weatherSealFaqSchema = {
                 "@type": "Answer",
                 "text": "Yes. Our technicians install compression gaskets along top and bottom sashes and verify proper 1/4-inch backward pitch so wind-driven tropical rains drain safely outside away from your interior sills."
             }
+        },
+        {
+            "@type": "Question",
+            "name": "Can this be added to my existing window AC installation?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes! If you have drafts, gecko intrusion, or rattling accordion curtains, our technicians can reseal your existing unit with premium island-grade materials."
+            }
         }
     ]
 };
@@ -190,15 +198,15 @@ export default function WeatherSealAcLayout({ children }: { children: React.Reac
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(weatherSealFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(weatherSealFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

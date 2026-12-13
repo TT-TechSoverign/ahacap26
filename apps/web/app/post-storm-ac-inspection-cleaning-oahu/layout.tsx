@@ -56,7 +56,7 @@ const stormInspectionFaqSchema = {
             "name": "What is included in a post-storm AC inspection by Affordable Home A/C?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "We clear internal debris, flush wind-driven salt from coils, test the LCDI power cord and control relays, inspect window weather-seals, test electrical capacitor ratings, and run a full operational cycle for a $0 Free Estimate flat rate."
+                "text": "We clear internal debris, flush wind-driven salt from coils, test the LCDI power cord and control relays, inspect window weather-seals, test electrical capacitor ratings, and run a full operational cycle starting with a $0 Free In-Home Estimate (By Appointment First)."
             }
         },
         {
@@ -198,15 +198,15 @@ export default function PostStormInspectionLayout({ children }: { children: Reac
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(stormInspectionFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(stormInspectionFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

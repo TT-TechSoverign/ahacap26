@@ -58,6 +58,14 @@ const vinylWindowFaqSchema = {
                 "@type": "Answer",
                 "text": "No. Because our mounting brackets require zero drilling into the vinyl window frame or sills, your window warranty remains completely intact."
             }
+        },
+        {
+            "@type": "Question",
+            "name": "Are support brackets available for vinyl slider windows?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Yes! We specialize in both vinyl horizontal sliding windows and single-hung replacement windows across Oahu."
+            }
         }
     ]
 };
@@ -190,15 +198,15 @@ export default function VinylWindowAcLayout({ children }: { children: React.Reac
         <>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(vinylWindowFaqSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(vinylWindowFaqSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema).replace(/</g, '\\u003c') }}
             />
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(pass5RichSchema).replace(/</g, '\\u003c') }}
             />
             {children}
         </>

@@ -20,6 +20,7 @@ import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 
@@ -68,19 +69,25 @@ export default function NarrowWindowAcSolutionsPage() {
                         Have a tight, narrow window opening that standard big-box store air conditioners won’t fit into? Our compact 19.5-inch chassis LG Dual Inverters, combined with custom narrow-frame installation techniques, deliver whisper-quiet 44 dB cooling into tight island window openings.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
+                        <a 
+                            href="#quick-estimate"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                        >
+                            Request $0 Narrow Window Fit Estimate
+                            <ArrowRight className="size-4" />
+                        </a>
                         <Link 
                             href="/shop"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
-                            Shop Compact Inverter Models
-                            <ArrowRight className="size-4" />
+                            Shop Compact Models
                         </Link>
                         <TrackedPhoneLink 
                             phone="8084881111"
-                            display="Narrow Window Desk: (808) 488-1111"
+                            display="Call (808) 488-1111"
                             eventLabel="Narrow Window Call"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
                 </section>
@@ -142,6 +149,11 @@ export default function NarrowWindowAcSolutionsPage() {
                         </div>
                     </div>
                 </section>
+
+                <QuickEstimateCapture
+                    heading="Request a $0 Free Narrow Window AC Fit & Install Estimate"
+                    contextLabel="Install Silo: Narrow Window Solutions"
+                />
 
                 {/* FAQs */}
                 <section className="mb-16">
