@@ -311,31 +311,56 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                                             )}
                                         </button>
                                     </div>
-                                    <a
-                                        href="#quick-estimate"
-                                        onClick={(e) => {
-                                            const target = document.getElementById('quick-estimate');
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            window.dispatchEvent(
+                                                new CustomEvent('ahac:prefill-estimate', {
+                                                    detail: {
+                                                        service: unit.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                        city: cityName || undefined,
+                                                        notes: `Quote request for ${unit.name} ($${activePrice.toLocaleString()})`,
+                                                    },
+                                                })
+                                            );
+                                            const inlineIds = [
+                                                'quick-estimate',
+                                                'install-contact-fields',
+                                                'install-form',
+                                                'cleaning-form',
+                                                'repair-contact-fields',
+                                                'repair-triage-form',
+                                                'diagnostic-form',
+                                                'error-form',
+                                                'leak-form',
+                                                'breaker-form',
+                                            ];
+                                            let target: HTMLElement | null = null;
+                                            for (const fid of inlineIds) {
+                                                const el = document.getElementById(fid);
+                                                if (el) {
+                                                    target = el;
+                                                    break;
+                                                }
+                                            }
+                                            if (!target) {
+                                                target = document.querySelector<HTMLElement>('[data-lead-capture="true"], main form');
+                                            }
                                             if (target) {
-                                                e.preventDefault();
-                                                window.dispatchEvent(
-                                                    new CustomEvent('ahac:prefill-estimate', {
-                                                        detail: {
-                                                            service: unit.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
-                                                            city: cityName || undefined,
-                                                            notes: `Quote request for ${unit.name} ($${activePrice.toLocaleString()})`,
-                                                        },
-                                                    })
-                                                );
                                                 target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                                                 window.setTimeout(() => {
-                                                    target.querySelector<HTMLInputElement>('input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+                                                    target?.querySelector<HTMLInputElement>(
+                                                        'input[name="full_name"], input[name="first_name"], input[type="text"]:not([tabindex="-1"])'
+                                                    )?.focus({ preventScroll: true });
                                                 }, 420);
+                                            } else {
+                                                window.location.href = `/contact?service=installation&model=${encodeURIComponent(unit.name)}${cityQuery ? `&${cityQuery.slice(1)}` : ''}`;
                                             }
                                         }}
-                                        className="block text-center text-[10px] font-mono text-cyan-300/90 hover:text-cyan-200 transition-colors pt-0.5"
+                                        className="w-full text-center text-[10px] font-mono text-cyan-300/90 hover:text-cyan-200 transition-colors pt-0.5"
                                     >
                                         + Need Oahu Install? $0 Free Estimate &darr;
-                                    </a>
+                                    </button>
                                 </div>
                             </div>
                         );

@@ -93,6 +93,17 @@ export function DispatchWizard() {
             }
             setStep(3);
         }
+
+        const handlePrefill = (ev: Event) => {
+            const detail = (ev as CustomEvent<{ service?: string; notes?: string; city?: string }>).detail;
+            if (!detail) return;
+            if (detail.service) setSelectedServices([detail.service]);
+            if (detail.city) setFormData((prev) => ({ ...prev, city: detail.city || prev.city }));
+            if (detail.notes) setFormData((prev) => ({ ...prev, user_notes: detail.notes || prev.user_notes }));
+            setStep(3);
+        };
+        window.addEventListener('ahac:prefill-estimate', handlePrefill);
+        return () => window.removeEventListener('ahac:prefill-estimate', handlePrefill);
     }, []);
 
     const handleServiceToggle = (service: string) => {

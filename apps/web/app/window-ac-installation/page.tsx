@@ -80,6 +80,15 @@ export default function WindowAcInstallationPage() {
             setUnitStatus('need_unit');
         }
         if (notesParam) setNotes(notesParam);
+
+        const handlePrefill = (ev: Event) => {
+            const detail = (ev as CustomEvent<{ notes?: string; city?: string }>).detail;
+            if (!detail) return;
+            if (detail.city) setCity(detail.city);
+            if (detail.notes) setNotes(detail.notes);
+        };
+        window.addEventListener('ahac:prefill-estimate', handlePrefill);
+        return () => window.removeEventListener('ahac:prefill-estimate', handlePrefill);
     }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
