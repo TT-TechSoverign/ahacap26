@@ -20,7 +20,21 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
+    const payableItems = items
+        .filter((it) => (it.stock ?? 0) > 0)
+        .map((it) => ({ ...it, quantity: Math.min(it.quantity || 1, it.stock ?? 1) }));
+    const hasPayableItems = payableItems.length > 0;
     const hasInventoryConflict = items.some((it) => (it.stock ?? 0) <= 0 || it.quantity > (it.stock ?? 0));
+    const effectiveTotalAmount =
+        hasInventoryConflict && hasPayableItems
+            ? Number(
+                  (
+                      (payableItems.reduce((acc, it) => acc + it.price * (it.quantity || 1), 0) +
+                          (fulfillmentMode === 'delivery' ? 50 : 0)) *
+                      1.04712
+                  ).toFixed(2)
+              )
+            : totalAmount;
 
     const handleAutoFix = () => {
         for (const it of items) {
@@ -35,9 +49,13 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
     };
 
     const handleCheckout = async () => {
+        if (loading || !hasPayableItems) return;
         setLoading(true);
         setError('');
         try {
+            if (hasInventoryConflict) {
+                handleAutoFix();
+            }
             // Extract normalized GA4 identifiers for server-side Measurement Protocol stitching
             const { gaClientId, gaSessionId } = extractGa4SessionIdentifiers();
 
@@ -51,7 +69,7 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({ 
-                    items, 
+                    items: payableItems, 
                     customerEmail, 
                     fulfillmentMode,
                     gaClientId,
@@ -69,12 +87,12 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
 
             // Persist pending order snapshot so post-Stripe redirect purchase telemetry has 100% accurate items & totals
             try {
-                const ga4Items = items.map((it, idx) => buildGa4EcommerceItem(it, it.quantity || 1, idx, it.price));
+                const ga4Items = payableItems.map((it, idx) => buildGa4EcommerceItem(it, it.quantity || 1, idx, it.price));
                 const shippingFee = fulfillmentMode === 'delivery' ? 50 : 0;
                 const shippingTier = fulfillmentMode === 'delivery' ? 'Oahu Flat-Rate $50 Delivery' : 'Waipahu Free Warehouse Pickup';
                 trackEcommerceEvent('add_shipping_info', {
                     currency: 'USD',
-                    value: totalAmount,
+                    value: effectiveTotalAmount,
                     shipping_tier: shippingTier,
                     items: ga4Items,
                 });
@@ -82,7 +100,7 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
                     'ahac_pending_order',
                     JSON.stringify({
                         items: ga4Items,
-                        totalAmount,
+                        totalAmount: effectiveTotalAmount,
                         shippingFee,
                         fulfillmentMode,
                         createdAt: Date.now(),
@@ -114,7 +132,7 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
             <div className="text-center space-y-2 mb-6">
                 <p className="text-slate-400 text-xs uppercase tracking-widest font-bold">Total Due Now (Incl. 4.712% HI GET)</p>
                 <div className="text-4xl md:text-5xl font-header font-black text-white tracking-tighter shadow-cyan-glow">
-                    ${totalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    ${effectiveTotalAmount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
                     <span className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-white font-mono text-[10px] font-bold">
@@ -132,14 +150,16 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
             {hasInventoryConflict && (
                 <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl text-amber-200 text-xs space-y-2.5 text-center">
                     <p className="font-bold">
-                        One or more items in your cart exceed live Waipahu warehouse stock.
+                        {hasPayableItems
+                            ? 'Sold-out or excess-quantity items are automatically excluded — your in-stock units are ready to pay now.'
+                            : 'All items currently in your cart are out of stock at our Waipahu warehouse.'}
                     </p>
                     <button
                         type="button"
                         onClick={handleAutoFix}
                         className="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider transition-all"
                     >
-                        Auto-Fix Cart Availability
+                        Remove Sold-Out / Clamp Qty
                     </button>
                 </div>
             )}
@@ -152,7 +172,7 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
 
             <button
                 onClick={handleCheckout}
-                disabled={loading || hasInventoryConflict}
+                disabled={loading || !hasPayableItems}
                 className="w-full py-5 px-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-header font-black uppercase tracking-[0.18em] text-sm rounded-xl shadow-[0_0_30px_rgba(16,185,129,0.3)] hover:scale-[1.02] active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-1 group disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 {loading ? (

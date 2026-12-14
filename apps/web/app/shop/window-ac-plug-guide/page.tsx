@@ -18,13 +18,16 @@ import {
     Wind, 
     Info,
     Warehouse,
-    Sparkles
+    Sparkles,
+    Lock,
+    Loader2
 } from 'lucide-react';
 import { useCart } from '../../../context/CartContext';
 import { BackToTop } from '@/components/BackToTop';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive } from '@/lib/utils';
 import { Product } from '@/types/inventory';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
@@ -52,7 +55,7 @@ const INITIAL_UNITS_230V: PlugUnit[] = [
         name: "LG Dual Inverter 18,000 BTU (LW1822IVSM)",
         price: 925,
         promoPrice: 0,
-        stock: 5,
+        stock: 7,
         voltage: "208/230V - 15A (NEMA 6-15P)",
         coverage: "Up to 1,000 sq. ft. AHAM (Up to 600 sq. ft. Oahu)",
         noise: "44 / 59 dB",
@@ -66,7 +69,7 @@ const INITIAL_UNITS_230V: PlugUnit[] = [
         name: "LG Dual Inverter 23,500 BTU (LW2422IVSM)",
         price: 1025,
         promoPrice: 0,
-        stock: 15,
+        stock: 13,
         voltage: "208/230V - 15A (NEMA 6-15P)",
         coverage: "Up to 1,440 sq. ft. AHAM (Up to 800 sq. ft. Oahu)",
         noise: "53 / 62 dB",
@@ -97,7 +100,7 @@ const INITIAL_UNITS_115V: PlugUnit[] = [
         name: "LG Dual Inverter 6,000 BTU (LW6023IVSM)",
         price: 560,
         promoPrice: 0,
-        stock: 11,
+        stock: 15,
         voltage: "115V - 15A (Standard NEMA 5-15P)",
         coverage: "Up to 260 sq. ft. AHAM (Up to 220 sq. ft. Oahu)",
         noise: "44 / 54 dB",
@@ -111,7 +114,7 @@ const INITIAL_UNITS_115V: PlugUnit[] = [
         name: "LG Dual Inverter 10,000 BTU (LW1022IVSM)",
         price: 650,
         promoPrice: 0,
-        stock: 10,
+        stock: 15,
         voltage: "115V - 15A (Standard NEMA 5-15P)",
         coverage: "Up to 450 sq. ft. AHAM (Up to 330 sq. ft. Oahu)",
         noise: "44 / 58 dB",
@@ -125,7 +128,7 @@ const INITIAL_UNITS_115V: PlugUnit[] = [
         name: "LG Dual Inverter 12,000 BTU (LW1222IVSM)",
         price: 745,
         promoPrice: 0,
-        stock: 20,
+        stock: 19,
         voltage: "115V - 15A (Standard NEMA 5-15P)",
         coverage: "Up to 550 sq. ft. AHAM (Up to 380 sq. ft. Oahu)",
         noise: "44 / 58 dB",
@@ -139,7 +142,7 @@ const INITIAL_UNITS_115V: PlugUnit[] = [
         name: "LG Dual Inverter 14,000 BTU (LW1522FVSM)",
         price: 785,
         promoPrice: 0,
-        stock: 48,
+        stock: 42,
         voltage: "115V - 15A (Standard NEMA 5-15P)",
         coverage: "Up to 700 sq. ft. AHAM (Up to 450 sq. ft. Oahu)",
         noise: "44 / 58 dB",
@@ -151,11 +154,13 @@ const INITIAL_UNITS_115V: PlugUnit[] = [
 ];
 
 export default function WindowAcPlugGuidePage() {
-    const { addToCart, openCart } = useCart();
-    const [selectedPlug, setSelectedPlug] = useState<'115v' | '230v'>('230v');
+    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
+    const [selectedPlug, setSelectedPlug] = useState<'115v' | '230v'>('115v');
     const [activeFaq, setActiveFaq] = useState<number | null>(0);
     const [units230V, setUnits230V] = useState<PlugUnit[]>(INITIAL_UNITS_230V);
     const [units115V, setUnits115V] = useState<PlugUnit[]>(INITIAL_UNITS_115V);
+    const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
     const isPromo = isCampaignActive();
 
     useEffect(() => {
@@ -168,13 +173,27 @@ export default function WindowAcPlugGuidePage() {
                 setUnits230V(
                     INITIAL_UNITS_230V.map((u) => {
                         const live = liveMap.get(u.id);
-                        return live ? { ...u, price: live.price, promoPrice: live.promo_price ?? 0, stock: live.stock } : u;
+                        return live
+                            ? {
+                                  ...u,
+                                  price: live.price,
+                                  promoPrice: live.promo_price ?? 0,
+                                  stock: resolveSellableStock(live as any, u.stock),
+                              }
+                            : u;
                     }).sort((a, b) => (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0))
                 );
                 setUnits115V(
                     INITIAL_UNITS_115V.map((u) => {
                         const live = liveMap.get(u.id);
-                        return live ? { ...u, price: live.price, promoPrice: live.promo_price ?? 0, stock: live.stock } : u;
+                        return live
+                            ? {
+                                  ...u,
+                                  price: live.price,
+                                  promoPrice: live.promo_price ?? 0,
+                                  stock: resolveSellableStock(live as any, u.stock),
+                              }
+                            : u;
                     }).sort((a, b) => (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0))
                 );
             })
@@ -183,6 +202,41 @@ export default function WindowAcPlugGuidePage() {
             isMounted = false;
         };
     }, []);
+
+    const handlePlugExpressPickup = async (unit: PlugUnit, activePrice: number) => {
+        if (unit.stock <= 0 || expressLoadingId !== null) return;
+        setExpressLoadingId(unit.id);
+        setExpressError(null);
+        try {
+            const productPayload: Product = {
+                id: unit.id,
+                name: unit.name,
+                price: activePrice,
+                promo_price: isPromo && unit.promoPrice ? unit.promoPrice : undefined,
+                stock: unit.stock,
+                category: 'WINDOW_AC',
+                subcategory: unit.id === 9 ? 'universal_fit' : 'dual_inverter',
+            };
+            await startExpressPickupCheckout({
+                product: productPayload,
+                activePrice,
+                cartItems,
+                addToCart,
+                syncInventory,
+            });
+        } catch (err: any) {
+            if (err?.message === 'out_of_stock') {
+                syncInventory();
+                setExpressError({ id: unit.id, message: 'Stock updated — refreshing live Waipahu count.' });
+            } else {
+                setExpressError({
+                    id: unit.id,
+                    message: err?.message || 'Unable to start Express Pickup. Tap Cart / Delivery or call (808) 488-1111.',
+                });
+            }
+            setExpressLoadingId(null);
+        }
+    };
 
     const faqItems = [
         {
@@ -553,30 +607,57 @@ export default function WindowAcPlugGuidePage() {
                                         </div>
                                     </div>
 
-                                    <div className="mt-6 pt-4 border-t border-white/10 flex items-center justify-between gap-3">
-                                        <div>
-                                            {isPromo && unit.promoPrice && unit.price > unit.promoPrice && (
-                                                <span className="text-xs text-slate-500 line-through mr-2">${unit.price}</span>
-                                            )}
-                                            <span className="text-2xl font-header font-black text-cyan-400">${activePrice}</span>
-                                        </div>
-                                        <div className="flex gap-2">
+                                    <div className="mt-6 pt-4 border-t border-white/10 space-y-2.5">
+                                        <div className="flex items-baseline justify-between gap-3">
+                                            <div>
+                                                {isPromo && unit.promoPrice && unit.price > unit.promoPrice && (
+                                                    <span className="text-xs text-slate-500 line-through mr-2">${unit.price}</span>
+                                                )}
+                                                <span className="text-2xl font-header font-black text-cyan-400">${activePrice}</span>
+                                            </div>
                                             <Link
                                                 href={`/shop/${unit.slug}`}
-                                                className="p-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-white border border-white/10 transition-all"
-                                                title="View Specs"
+                                                className="px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-slate-200 border border-white/10 text-[11px] font-mono font-bold flex items-center gap-1.5 transition-all"
                                             >
-                                                <Eye className="size-4" />
+                                                <Eye className="size-3.5" />
+                                                <span>3D Fit &amp; Specs</span>
                                             </Link>
-                                            {isOutOfStock ? (
-                                                <Link
-                                                    href={`/shop/${unit.slug}`}
-                                                    className="px-4 py-3 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 font-header font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition-all"
-                                                >
-                                                    Alternatives
-                                                </Link>
-                                            ) : (
+                                        </div>
+                                        {expressError?.id === unit.id && (
+                                            <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300 text-center">
+                                                {expressError.message}
+                                            </div>
+                                        )}
+                                        {isOutOfStock ? (
+                                            <Link
+                                                href={`/shop/${unit.slug}`}
+                                                className="w-full py-2.5 px-4 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
+                                            >
+                                                <span>View In-Stock Alternatives</span>
+                                                <ArrowRight className="size-3.5" />
+                                            </Link>
+                                        ) : (
+                                            <div className="space-y-2">
                                                 <button
+                                                    type="button"
+                                                    onClick={() => handlePlugExpressPickup(unit, activePrice)}
+                                                    disabled={expressLoadingId !== null}
+                                                    className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 active:scale-[0.98] transition-all disabled:opacity-60"
+                                                >
+                                                    {expressLoadingId === unit.id ? (
+                                                        <>
+                                                            <Loader2 className="size-3.5 animate-spin shrink-0" />
+                                                            <span>Opening Pickup...</span>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <Lock className="size-3.5 shrink-0" />
+                                                            <span>Express Pickup ($0)</span>
+                                                        </>
+                                                    )}
+                                                </button>
+                                                <button
+                                                    type="button"
                                                     onClick={() => {
                                                         addToCart({
                                                             id: unit.id,
@@ -585,18 +666,18 @@ export default function WindowAcPlugGuidePage() {
                                                             promo_price: isPromo && unit.promoPrice ? unit.promoPrice : undefined,
                                                             stock: unit.stock,
                                                             category: 'WINDOW_AC',
-                                                            subcategory: 'dual_inverter',
+                                                            subcategory: unit.id === 9 ? 'universal_fit' : 'dual_inverter',
                                                         });
                                                         trackFunnelEvent('plug_guide_add_to_cart', { unit_id: unit.id, name: unit.name, voltage: unit.voltage });
                                                         openCart();
                                                     }}
-                                                    className="px-4 py-3 rounded-xl bg-primary hover:bg-primary/90 text-white font-header font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_15px_rgba(0,174,239,0.3)] transition-all"
+                                                    className="w-full py-2 px-3 rounded-xl bg-primary/15 hover:bg-primary/25 border border-primary/40 text-cyan-200 font-header font-bold text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
                                                 >
                                                     <ShoppingCart className="size-3.5" />
-                                                    Add to Cart
+                                                    <span>Cart / $50 Oahu Delivery</span>
                                                 </button>
-                                            )}
-                                        </div>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             );

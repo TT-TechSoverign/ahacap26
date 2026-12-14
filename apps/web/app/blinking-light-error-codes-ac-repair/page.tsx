@@ -76,6 +76,16 @@ export default function BlinkingLightErrorCodesPage() {
         const params = new URLSearchParams(window.location.search);
         const cityParam = params.get('city');
         if (cityParam) setCity(cityParam);
+
+        const handlePrefill = (ev: Event) => {
+            const detail = (ev as CustomEvent<{ notes?: string; city?: string }>).detail;
+            if (!detail) return;
+            if (detail.city && detail.city.trim()) setCity(detail.city.trim());
+            if (detail.notes) setNotes(detail.notes);
+            setIsSuccess(false);
+        };
+        window.addEventListener('ahac:prefill-estimate', handlePrefill);
+        return () => window.removeEventListener('ahac:prefill-estimate', handlePrefill);
     }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {

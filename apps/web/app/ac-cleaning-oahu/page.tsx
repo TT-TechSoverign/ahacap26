@@ -43,6 +43,16 @@ export default function AcCleaningOahuPage() {
         if (cityParam) setCity(cityParam);
         if (tierParam === 'basic' || tierParam === 'premium') setCleaningTier(tierParam);
         if (notesParam) setNotes(notesParam);
+
+        const handlePrefill = (ev: Event) => {
+            const detail = (ev as CustomEvent<{ notes?: string; city?: string }>).detail;
+            if (!detail) return;
+            if (detail.city && detail.city.trim()) setCity(detail.city.trim());
+            if (detail.notes) setNotes(detail.notes);
+            setIsSuccess(false);
+        };
+        window.addEventListener('ahac:prefill-estimate', handlePrefill);
+        return () => window.removeEventListener('ahac:prefill-estimate', handlePrefill);
     }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -389,7 +399,7 @@ export default function AcCleaningOahuPage() {
                                             4. Protective Floor Drop Cloths Laid Under Unit
                                         </div>
                                         <p className="text-slate-400 font-sans text-[11px] leading-relaxed">
-                                            Our technicians always lay clean protective drop cloths beneath your unit. Zero water mess guaranteed.
+                                            Our technicians always lay clean protective drop cloths beneath your unit to help protect your flooring and sill from wash runoff.
                                         </p>
                                     </div>
                                 </div>

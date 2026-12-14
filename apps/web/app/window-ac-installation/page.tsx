@@ -44,7 +44,7 @@ export default function WindowAcInstallationPage() {
     const [windowType, setWindowType] = useState<string>('jalousie');
     const [includeBracket, setIncludeBracket] = useState<boolean>(true);
     const [unitStatus, setUnitStatus] = useState<string>('need_unit');
-    const [selectedBtu, setSelectedBtu] = useState<string>('8000');
+    const [selectedBtu, setSelectedBtu] = useState<string>('10000');
     const [city, setCity] = useState<string>('Waipahu');
     const [activeFaq, setActiveFaq] = useState<number | null>(0);
 
@@ -625,12 +625,14 @@ export default function WindowAcInstallationPage() {
                                 <label className="text-xs font-mono uppercase tracking-widest text-slate-400">
                                     Room Cooling Capacity (BTU)
                                 </label>
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                     {[
-                                        { btu: '6000', label: '6,000 BTU', area: '100–200 sq ft' },
-                                        { btu: '8000', label: '8,000 BTU', area: '150–250 sq ft' },
-                                        { btu: '12000', label: '12,000 BTU', area: '300–450 sq ft' },
-                                        { btu: '18000', label: '18,000 BTU', area: '500+ sq ft (230V)' },
+                                        { btu: '6000', label: '6,000 BTU ($560)', area: 'Up to 220 sq ft Oahu' },
+                                        { btu: '8000', label: '8,000 BTU ($395 Std)', area: 'Up to 250 sq ft Oahu' },
+                                        { btu: '10000', label: '10,000 BTU ($650)', area: 'Up to 330 sq ft Oahu' },
+                                        { btu: '12000', label: '12,000 BTU ($745)', area: 'Up to 380 sq ft Oahu' },
+                                        { btu: '14000', label: '14,000 BTU ($785 115V)', area: 'Up to 450 sq ft Oahu' },
+                                        { btu: '18000', label: '18,000 BTU ($925 230V)', area: 'Up to 600 sq ft Oahu' },
                                     ].map((b) => (
                                         <button
                                             key={b.btu}

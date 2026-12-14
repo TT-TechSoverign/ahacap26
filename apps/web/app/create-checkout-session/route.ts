@@ -14,6 +14,14 @@ const ALLOWED_CHECKOUT_ORIGINS = new Set([
     'http://localhost:3001',
 ]);
 
+const ALLOWED_CHECKOUT_HOSTS = new Set([
+    'www.affordablehome-ac.com',
+    'affordablehome-ac.com',
+    'staging.affordablehome-ac.com',
+    'localhost:3000',
+    'localhost:3001',
+]);
+
 const AUTOMATED_SCANNER_UA_RE =
     /\b(?:curl|wget|python-urllib|python-requests|aiohttp|httpx|go-http-client|libwww-perl|sqlmap|nuclei|nikto|zgrab|masscan|nmap|scrapy)\b/i;
 
@@ -27,7 +35,7 @@ function extractOriginFromReferer(referer: string | null): string {
 }
 
 const CHECKOUT_RATE_WINDOW_MS = 10 * 60 * 1000;
-const CHECKOUT_RATE_LIMIT = 8;
+const CHECKOUT_RATE_LIMIT = 12;
 const checkoutRateBuckets = new Map<string, { count: number; resetAt: number }>();
 
 function extractClientIp(req: Request): string {
@@ -96,14 +104,31 @@ export async function POST(req: Request) {
             );
         }
 
-        const reqOrigin = (req.headers.get('origin') || '').trim().replace(/\/+$/, '');
+        const rawOrigin = (req.headers.get('origin') || '').trim().replace(/\/+$/, '');
+        const reqOrigin = rawOrigin.toLowerCase() === 'null' ? '' : rawOrigin;
         const refererOrigin = extractOriginFromReferer(req.headers.get('referer'));
         const effectiveBrowserOrigin = reqOrigin || refererOrigin;
+        const reqHost = (
+            req.headers.get('x-forwarded-host') ||
+            req.headers.get('host') ||
+            ''
+        )
+            .split(',')[0]
+            .trim()
+            .toLowerCase();
+        const isTrustedSameOriginFetch =
+            !effectiveBrowserOrigin &&
+            secFetchSite === 'same-origin' &&
+            Boolean(reqHost) &&
+            ALLOWED_CHECKOUT_HOSTS.has(reqHost);
+
         if (!effectiveBrowserOrigin || !ALLOWED_CHECKOUT_ORIGINS.has(effectiveBrowserOrigin)) {
-            return NextResponse.json(
-                { error: 'Same-origin browser session required for checkout.' },
-                { status: 403 }
-            );
+            if (!isTrustedSameOriginFetch) {
+                return NextResponse.json(
+                    { error: 'Same-origin browser session required for checkout.' },
+                    { status: 403 }
+                );
+            }
         }
         const clientIp = extractClientIp(req);
         if (!checkCheckoutRateLimit(clientIp)) {

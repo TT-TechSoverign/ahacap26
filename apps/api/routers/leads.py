@@ -89,6 +89,37 @@ _ALLOWED_NOTE_URL_DOMAINS = (
     "drive.google.com",
     "dropbox.com",
     "imgur.com",
+    "homedepot.com",
+    "lowes.com",
+    "amazon.com",
+    "a.co",
+    "costco.com",
+    "walmart.com",
+    "bestbuy.com",
+    "target.com",
+    "youtube.com",
+    "youtu.be",
+    "vimeo.com",
+    "zillow.com",
+    "redfin.com",
+    "realtor.com",
+    "hicentral.com",
+    "google.com",
+    "goo.gl",
+    "maps.app.goo.gl",
+    "yelp.com",
+    "sharepoint.com",
+    "onedrive.live.com",
+)
+_BLOCKED_SPAM_URL_DOMAINS = (
+    "bit.ly",
+    "tinyurl.com",
+    "t.me",
+    "wa.me",
+    "calendly.com",
+    "rb.gy",
+    "is.gd",
+    "cutt.ly",
 )
 _URL_IN_NOTES_RE = re.compile(r"https?://([a-z0-9.\-]+)", re.IGNORECASE)
 
@@ -148,6 +179,12 @@ def _is_automated_spam_lead(
     clean_city = (city or "").strip().lower()
     combined_geo = f"{address or ''} {notes or ''}".lower()
     has_hawaii_anchor = any(tok in combined_geo for tok in _HAWAII_RESIDENCE_TOKENS)
+    has_hawaii_city = any(tok in clean_city for tok in _HAWAII_RESIDENCE_TOKENS)
+    is_hawaii_phone = (
+        (len(clean_phone_digits) == 10 and clean_phone_digits.startswith("808"))
+        or (len(clean_phone_digits) == 11 and clean_phone_digits.startswith("1808"))
+    )
+    is_verified_local_resident = is_hawaii_phone and (has_hawaii_anchor or has_hawaii_city)
 
     if clean_city in _NON_HAWAII_BOT_CITIES and not has_hawaii_anchor:
         return True
@@ -163,9 +200,12 @@ def _is_automated_spam_lead(
         return True
 
     for match in _URL_IN_NOTES_RE.finditer(clean_notes):
-        host = match.group(1).lower().lstrip("www.")
-        if not any(host == d or host.endswith(f".{d}") for d in _ALLOWED_NOTE_URL_DOMAINS):
+        host = match.group(1).lower().lstrip("www.").rstrip(".")
+        if any(host == d or host.endswith(f".{d}") for d in _BLOCKED_SPAM_URL_DOMAINS):
             return True
+        if not any(host == d or host.endswith(f".{d}") for d in _ALLOWED_NOTE_URL_DOMAINS):
+            if not is_verified_local_resident:
+                return True
 
     return False
 

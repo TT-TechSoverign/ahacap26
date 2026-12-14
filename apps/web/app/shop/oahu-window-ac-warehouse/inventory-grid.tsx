@@ -140,7 +140,7 @@ const WAREHOUSE_INVENTORY: WarehouseProduct[] = [
         modelNumber: "LW1222IVSM",
         price: 745,
         promo_price: null,
-        stock: 20,
+        stock: 19,
         category: "WINDOW_AC",
         subcategory: "dual_inverter",
         btu: 12000,

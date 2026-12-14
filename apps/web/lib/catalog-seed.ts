@@ -100,7 +100,7 @@ export const INITIAL_CATALOG_PRODUCTS: Product[] = [
         name: 'LG Dual Inverter 12,000 BTU (LW1222IVSM)',
         key_spec: 'LW1222IVSM',
         price: 745,
-        stock: 20,
+        stock: 19,
         btu: 12000,
         voltage: '115V / 15 Amp',
         coverage: 'Up to 550 sq. ft.',

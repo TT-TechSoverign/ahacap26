@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useCart } from '../context/CartContext';
 import { isCampaignActive } from '../lib/utils';
 import { getProductImages } from '../lib/product-images';
+import { INITIAL_CATALOG_PRODUCTS } from '../lib/catalog-seed';
 import { safeStorage } from '../lib/safe-storage';
 import { buildGa4EcommerceItem, extractGa4SessionIdentifiers, trackEcommerceEvent } from '../lib/tracking';
 import { ShoppingCart, X, Snowflake, AlertCircle, Warehouse, Truck, Trash2, AlertTriangle, Loader2, Lock, Phone, Calendar, ArrowRight } from 'lucide-react';
@@ -17,7 +18,7 @@ function cn(...inputs: (string | undefined)[]) {
 }
 
 export default function CartDrawer() {
-    const { items, isOpen, closeCart, removeFromCart, updateQuantity, cartTotal, clearCart, syncInventory } = useCart();
+    const { items, isOpen, closeCart, addToCart, removeFromCart, updateQuantity, cartTotal, clearCart, syncInventory } = useCart();
     const [isCheckout, setIsCheckout] = useState(false);
     const [fulfillmentMode, setFulfillmentMode] = useState<'pickup' | 'delivery'>('pickup');
     const [loading, setLoading] = useState(false);
@@ -61,22 +62,116 @@ export default function CartDrawer() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen]);
 
+    const campaignActive = isCampaignActive();
+    const payableItems = items
+        .filter((item) => (item.stock || 0) > 0)
+        .map((item) => {
+            const clampedQty = Math.min(item.quantity || 1, item.stock || 1);
+            const activePrice =
+                campaignActive && item.promo_price && item.promo_price > 0
+                    ? item.promo_price
+                    : item.price;
+            return { ...item, price: activePrice, quantity: clampedQty };
+        });
+    const hasPayableItems = payableItems.length > 0;
+    const hasIssue = items.some((item) => (item.stock || 0) < item.quantity || (item.stock || 0) <= 0);
+    const hasOos8kBedroom = !hasPayableItems && items.some((item) => item.id === 2);
+
+    const pruneStaleCartItems = () => {
+        items.forEach((i) => {
+            const avail = i.stock || 0;
+            if (avail <= 0) {
+                removeFromCart(i.id);
+            } else if (i.quantity > avail) {
+                updateQuantity(i.id, avail);
+            }
+        });
+    };
+
+    const handleSwapBedroomReplacement = (replacementId: number) => {
+        const replacement = INITIAL_CATALOG_PRODUCTS.find((p) => p.id === replacementId);
+        if (!replacement || (replacement.stock || 0) <= 0) return;
+        removeFromCart(2);
+        addToCart({
+            ...replacement,
+            image_url: getProductImages(replacement.id)[0] || replacement.image_url,
+        });
+        syncInventory();
+    };
+
     const handleFullReviewPage = () => {
+        if (!hasPayableItems) return;
+        if (hasIssue) {
+            pruneStaleCartItems();
+        }
         closeCart();
         window.location.href = `/checkout?fulfillment=${fulfillmentMode}`;
     };
 
+    const handleCartEstimate = () => {
+        const sourceItems = hasPayableItems ? payableItems : items;
+        const modelSummary = sourceItems
+            .map((it) => `${it.name} ($${it.price.toLocaleString()})`)
+            .join(', ');
+        closeCart();
+        if (typeof window === 'undefined') return;
+        const inlineIds = [
+            'quick-estimate',
+            'install-contact-fields',
+            'install-form',
+            'cleaning-form',
+            'repair-contact-fields',
+            'repair-triage-form',
+            'diagnostic-form',
+            'error-form',
+            'leak-form',
+            'breaker-form',
+        ];
+        let target: HTMLElement | null = null;
+        for (const fid of inlineIds) {
+            const el = document.getElementById(fid);
+            if (el) {
+                target = el;
+                break;
+            }
+        }
+        if (!target) {
+            target = document.querySelector<HTMLElement>('[data-lead-capture="true"]');
+        }
+        if (target) {
+            window.dispatchEvent(
+                new CustomEvent('ahac:prefill-estimate', {
+                    detail: {
+                        service: 'Window AC Installation',
+                        notes: modelSummary
+                            ? `Quote request for ${modelSummary}`
+                            : 'Window AC installation / sizing inquiry',
+                    },
+                })
+            );
+            window.setTimeout(() => {
+                target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 120);
+        } else {
+            const firstModel = sourceItems[0]?.name || '';
+            window.location.href = `/contact?service=window_ac_purchase${firstModel ? `&model=${encodeURIComponent(firstModel)}` : ''}`;
+        }
+    };
+
     const handleExpressStripeCheckout = async () => {
-        if (loading || hasIssue || items.length === 0) return;
+        if (loading || !hasPayableItems) return;
         setLoading(true);
         setError('');
         try {
+            if (hasIssue) {
+                pruneStaleCartItems();
+            }
             const { gaClientId, gaSessionId } = extractGa4SessionIdentifiers();
             const utmSource = safeStorage.getItem('utm_source', 'session') || safeStorage.getItem('utm_source', 'local');
             const utmMedium = safeStorage.getItem('utm_medium', 'session') || safeStorage.getItem('utm_medium', 'local');
             const utmCampaign = safeStorage.getItem('utm_campaign', 'session') || safeStorage.getItem('utm_campaign', 'local');
 
-            const ga4Items = items.map((it, idx) => buildGa4EcommerceItem(it, it.quantity || 1, idx, it.price));
+            const ga4Items = payableItems.map((it, idx) => buildGa4EcommerceItem(it, it.quantity || 1, idx, it.price));
             trackEcommerceEvent('begin_checkout', {
                 currency: 'USD',
                 value: Number(validTotal.toFixed(2)),
@@ -87,7 +182,7 @@ export default function CartDrawer() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    items,
+                    items: payableItems,
                     fulfillmentMode,
                     gaClientId,
                     gaSessionId,
@@ -138,15 +233,7 @@ export default function CartDrawer() {
         }
     };
 
-    const hasIssue = items.some(item => (item.stock || 0) < item.quantity);
-    const validTotal = items.reduce((acc, item) => {
-        if ((item.stock || 0) >= item.quantity) {
-            const campaignActive = isCampaignActive();
-            const activePrice = (campaignActive && item.promo_price && item.promo_price > 0) ? item.promo_price : item.price;
-            return acc + (activePrice * item.quantity);
-        }
-        return acc;
-    }, 0);
+    const validTotal = payableItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
     const expressDeliveryFee = fulfillmentMode === 'delivery' ? 50 : 0;
     const expressTaxableSubtotal = validTotal + expressDeliveryFee;
     const expressTaxAmount = expressTaxableSubtotal * 0.04712;
@@ -379,36 +466,55 @@ export default function CartDrawer() {
                                         </div>
                                     </div>
 
-                                    {/* Critical Inventory Warning */}
+                                    {/* Inventory Status Notice (Non-Blocking When In-Stock Items Remain) */}
                                     {hasIssue && (
                                         <motion.div
                                             initial={{ opacity: 0, y: 10 }}
                                             animate={{ opacity: 1, y: 0 }}
-                                            className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl relative overflow-hidden group space-y-2"
+                                            className={`p-3 rounded-xl relative overflow-hidden group space-y-2 ${
+                                                hasPayableItems
+                                                    ? 'bg-amber-500/10 border border-amber-500/30'
+                                                    : 'bg-red-500/10 border border-red-500/20'
+                                            }`}
                                         >
-                                            <div className="absolute inset-0 bg-red-500/5 animate-pulse"></div>
                                             <div className="flex items-start gap-2.5 relative z-10">
-                                                <AlertTriangle className="size-4 text-red-500 animate-bounce shrink-0 mt-0.5" />
+                                                <AlertTriangle
+                                                    className={`size-4 shrink-0 mt-0.5 ${
+                                                        hasPayableItems ? 'text-amber-400' : 'text-red-500 animate-bounce'
+                                                    }`}
+                                                />
                                                 <p className="text-slate-200 text-[11px] font-bold leading-snug">
-                                                    Out-of-stock or over-limit items detected. Auto-adjust availability to proceed.
+                                                    {hasPayableItems
+                                                        ? 'Sold-out or excess-quantity items are automatically excluded — your in-stock units are ready to check out now.'
+                                                        : 'The selected unit in your cart is currently sold out at Waipahu.'}
                                                 </p>
                                             </div>
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    items.forEach(i => {
-                                                        const avail = i.stock || 0;
-                                                        if (avail <= 0) {
-                                                            removeFromCart(i.id);
-                                                        } else if (i.quantity > avail) {
-                                                            updateQuantity(i.id, avail);
-                                                        }
-                                                    });
-                                                }}
-                                                className="relative z-10 w-full py-2 px-3 bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 rounded-lg text-red-200 font-header font-black uppercase tracking-wider text-[10px] transition-all"
-                                            >
-                                                Auto-Fix Cart Availability
-                                            </button>
+                                            {hasOos8kBedroom ? (
+                                                <div className="relative z-10 grid grid-cols-2 gap-1.5 pt-0.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSwapBedroomReplacement(1)}
+                                                        className="py-2 px-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-lg font-header font-black uppercase tracking-wider text-[10px] transition-all"
+                                                    >
+                                                        Swap to 6k ($560)
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSwapBedroomReplacement(3)}
+                                                        className="py-2 px-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded-lg font-header font-black uppercase tracking-wider text-[10px] transition-all"
+                                                    >
+                                                        Swap to 10k ($650)
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <button
+                                                    type="button"
+                                                    onClick={pruneStaleCartItems}
+                                                    className="relative z-10 w-full py-2 px-3 bg-white/10 hover:bg-white/15 border border-white/20 rounded-lg text-slate-200 font-header font-black uppercase tracking-wider text-[10px] transition-all"
+                                                >
+                                                    Remove Sold-Out / Clamp Qty
+                                                </button>
+                                            )}
                                         </motion.div>
                                     )}
 
@@ -427,17 +533,17 @@ export default function CartDrawer() {
                                     <button
                                         type="button"
                                         onClick={handleExpressStripeCheckout}
-                                        disabled={loading || hasIssue}
-                                        className={`w-full h-14 text-slate-950 font-header font-black uppercase tracking-[0.14em] text-xs sm:text-sm rounded-xl hover:scale-[1.01] active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-0.5 group disabled:opacity-50 disabled:cursor-not-allowed ${hasIssue ? 'bg-slate-800 text-slate-400 cursor-not-allowed border border-white/5' : 'bg-gradient-to-r from-emerald-400 via-cyan-400 to-primary shadow-[0_0_28px_rgba(16,185,129,0.35)]'}`}
+                                        disabled={loading || !hasPayableItems}
+                                        className={`w-full h-14 text-slate-950 font-header font-black uppercase tracking-[0.14em] text-xs sm:text-sm rounded-xl hover:scale-[1.01] active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-0.5 group disabled:opacity-50 disabled:cursor-not-allowed ${!hasPayableItems ? 'bg-slate-800 text-slate-400 cursor-not-allowed border border-white/5' : 'bg-gradient-to-r from-emerald-400 via-cyan-400 to-primary shadow-[0_0_28px_rgba(16,185,129,0.35)]'}`}
                                     >
                                         {loading ? (
                                             <div className="flex items-center gap-2 text-slate-950">
                                                 <Loader2 className="size-4 animate-spin" />
                                                 <span>Opening Secure Stripe Checkout...</span>
                                             </div>
-                                        ) : hasIssue ? (
+                                        ) : !hasPayableItems ? (
                                             <div className="flex items-center gap-2">
-                                                <span className="text-slate-400">Inventory Locked</span>
+                                                <span className="text-slate-400">Select In-Stock Unit</span>
                                                 <Lock className="size-4 text-slate-500" />
                                             </div>
                                         ) : (
@@ -458,7 +564,7 @@ export default function CartDrawer() {
                                         <button
                                             type="button"
                                             onClick={handleFullReviewPage}
-                                            disabled={hasIssue}
+                                            disabled={!hasPayableItems}
                                             className="py-2 px-2 bg-white/5 hover:bg-white/10 text-slate-200 font-bold text-[10px] uppercase tracking-wider rounded-lg border border-white/10 text-center flex items-center justify-center gap-1 active:scale-95 transition-all disabled:opacity-40"
                                         >
                                             <span>Full Review</span>
@@ -471,14 +577,14 @@ export default function CartDrawer() {
                                             <Phone className="size-3 text-emerald-400 shrink-0" />
                                             <span>(808) 488-1111</span>
                                         </a>
-                                        <Link 
-                                            href="/contact?service=window_ac_purchase"
-                                            onClick={closeCart}
+                                        <button
+                                            type="button"
+                                            onClick={handleCartEstimate}
                                             className="py-2 px-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[10px] uppercase tracking-wider rounded-lg border border-white/10 text-center flex items-center justify-center gap-1 active:scale-95 transition-all"
                                         >
                                             <Calendar className="size-3 text-cyan-400 shrink-0" />
                                             <span>$0 Estimate</span>
-                                        </Link>
+                                        </button>
                                     </div>
                                 </div>
                             </div>

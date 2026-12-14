@@ -61,7 +61,7 @@ const jalousieFaqSchema = {
         },
         {
             "@type": "Question",
-            "name": "What is your floor drop-cloth guarantee?",
+            "name": "How do you protect floors during jalousie installation?",
             "acceptedAnswer": {
                 "@type": "Answer",
                 "text": "Our technicians always lay clean protective drop cloths directly under the window workspace to catch glass dust, acrylic shavings, or debris. We vacuum the work area and ensure your home is left cleaner than when we arrived."

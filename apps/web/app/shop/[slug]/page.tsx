@@ -14,6 +14,7 @@ import { safeStorage } from '@/lib/safe-storage';
 import { buildGa4EcommerceItem, extractGa4SessionIdentifiers, trackEcommerceEvent } from '@/lib/tracking';
 import { Product } from '@/types/inventory';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
+import { resolveSellableStock } from '@/lib/express-pickup';
 import { EditableText } from '@/components/EditableText';
 import { useContent } from '@/lib/context/ContentContext';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
@@ -271,10 +272,7 @@ export default function ProductDetailPage() {
                 if (!Array.isArray(rawAll) || rawAll.length === 0) throw new Error('Empty catalog');
                 const all: Product[] = rawAll.map((item) => ({
                     ...item,
-                    stock:
-                        typeof (item as any).sellable_stock === 'number'
-                            ? Math.max(0, Number((item as any).sellable_stock))
-                            : Math.max(0, Number(item.stock || 0)),
+                    stock: resolveSellableStock(item as any, Number(item.stock || 0)),
                 }));
                 setLiveCatalog(all);
 

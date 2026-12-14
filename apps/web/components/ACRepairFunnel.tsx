@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ProtectedEmailLink } from './ProtectedEmailLink';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -31,6 +31,27 @@ export default function ACRepairFunnel() {
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
     const [isSuccess, setIsSuccess] = useState<boolean>(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const params = new URLSearchParams(window.location.search);
+        const cityParam = params.get('city');
+        if (cityParam && cityParam.trim()) setCity(cityParam.trim());
+
+        const handlePrefill = (ev: Event) => {
+            const detail = (ev as CustomEvent<{ notes?: string; city?: string }>).detail;
+            if (!detail) return;
+            if (detail.city && detail.city.trim()) setCity(detail.city.trim());
+            if (detail.notes) setCustomNotes(detail.notes);
+            setSelectedSymptoms((prev) =>
+                prev.length > 0 ? prev : ['Clean-vs-Replace / New Window AC Quote']
+            );
+            setIsSuccess(false);
+            setStep(2);
+        };
+        window.addEventListener('ahac:prefill-estimate', handlePrefill);
+        return () => window.removeEventListener('ahac:prefill-estimate', handlePrefill);
+    }, []);
 
     const symptomsList = [
         { id: 'not_cooling', text: 'Window AC Not Cooling / Blowing Warm Air', icon: Snowflake },

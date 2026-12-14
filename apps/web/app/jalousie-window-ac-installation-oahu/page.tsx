@@ -43,7 +43,7 @@ const FAQS = [
         a: "We custom cut clear marine-grade acrylic baffles to fit the exact open section of your window, sealing the edges with closed-cell neoprene weather stripping and silicone gaskets. This forms an airtight, water-tight, and gecko-proof barrier."
     },
     {
-        q: "What is your floor drop-cloth guarantee?",
+        q: "How do you protect floors during jalousie installation?",
         a: "Our technicians always lay clean protective drop cloths directly under the window workspace to catch glass dust, acrylic shavings, or debris. We vacuum the work area and ensure your home is left cleaner than when we arrived."
     },
     {
@@ -72,6 +72,16 @@ export default function JalousieWindowAcInstallationPage() {
         const params = new URLSearchParams(window.location.search);
         const cityParam = params.get('city');
         if (cityParam) setCity(cityParam);
+
+        const handlePrefill = (ev: Event) => {
+            const detail = (ev as CustomEvent<{ notes?: string; city?: string }>).detail;
+            if (!detail) return;
+            if (detail.city && detail.city.trim()) setCity(detail.city.trim());
+            if (detail.notes) setNotes(detail.notes);
+            setIsSuccess(false);
+        };
+        window.addEventListener('ahac:prefill-estimate', handlePrefill);
+        return () => window.removeEventListener('ahac:prefill-estimate', handlePrefill);
     }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
