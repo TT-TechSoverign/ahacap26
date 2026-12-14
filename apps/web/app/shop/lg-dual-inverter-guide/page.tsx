@@ -23,10 +23,13 @@ import {
     Phone,
     Filter,
     Layers,
-    Info
+    Info,
+    Lock,
+    Loader2
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { BackToTop } from '@/components/BackToTop';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive, generateProductSlug } from '@/lib/utils';
@@ -175,10 +178,12 @@ const INITIAL_GUIDE_MODELS: GuideModel[] = [
 ];
 
 export default function LgDualInverterGuidePage() {
-    const { addToCart, openCart } = useCart();
+    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const [activeFaq, setActiveFaq] = useState<number | null>(0);
     const [selectedFilter, setSelectedFilter] = useState<'all' | '115v' | '230v' | 'bedroom' | 'living'>('all');
     const [allModels, setAllModels] = useState<GuideModel[]>(INITIAL_GUIDE_MODELS);
+    const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
     const isPromo = isCampaignActive();
 
     useEffect(() => {
@@ -196,7 +201,7 @@ export default function LgDualInverterGuidePage() {
                             ...m,
                             price: live.price,
                             promo_price: live.promo_price ?? null,
-                            stock: live.stock,
+                            stock: resolveSellableStock(live as any, m.stock),
                             coverage: live.coverage || m.coverage,
                             noise_level: live.noise_level || m.noise_level,
                             dehumidification: live.dehumidification || m.dehumidification,
@@ -530,22 +535,108 @@ export default function LgDualInverterGuidePage() {
                                         </span>
                                     </div>
 
-                                    {isOutOfStock ? (
-                                        <Link
-                                            href={`/shop/${slug}`}
-                                            className="w-full py-3 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-amber-500/30 transition-all"
-                                        >
-                                            Sold Out — View In-Stock Alternatives
-                                        </Link>
-                                    ) : (
-                                        <button
-                                            onClick={() => handleBuy(product)}
-                                            className="w-full py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-md shadow-primary/20"
-                                        >
-                                            <ShoppingCart className="size-3.5" />
-                                            Buy on Stripe (${activePrice})
-                                        </button>
+                                    {expressError?.id === product.id && (
+                                        <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-300 text-center">
+                                            {expressError.message}
+                                        </div>
                                     )}
+
+                                    {isOutOfStock ? (
+                                        product.id === 2 ? (
+                                            <div className="grid grid-cols-2 gap-2">
+                                                <Link
+                                                    href="/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm"
+                                                    className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[11px] uppercase tracking-wider text-center transition-all"
+                                                >
+                                                    Buy 6k ($560)
+                                                </Link>
+                                                <Link
+                                                    href="/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm"
+                                                    className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[11px] uppercase tracking-wider text-center transition-all"
+                                                >
+                                                    Buy 10k ($650)
+                                                </Link>
+                                            </div>
+                                        ) : (
+                                            <Link
+                                                href={`/shop/${slug}`}
+                                                className="w-full py-3 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-amber-500/30 transition-all"
+                                            >
+                                                Sold Out — View In-Stock Alternatives
+                                            </Link>
+                                        )
+                                    ) : (
+                                        <div className="space-y-2">
+                                            <button
+                                                type="button"
+                                                disabled={expressLoadingId !== null}
+                                                onClick={async () => {
+                                                    if (expressLoadingId !== null) return;
+                                                    setExpressLoadingId(product.id);
+                                                    setExpressError(null);
+                                                    try {
+                                                        await startExpressPickupCheckout({
+                                                            product,
+                                                            activePrice,
+                                                            cartItems,
+                                                            addToCart,
+                                                            syncInventory,
+                                                        });
+                                                    } catch (err: any) {
+                                                        setExpressError({
+                                                            id: product.id,
+                                                            message: err?.message || 'Unable to open Express Pickup.',
+                                                        });
+                                                        setExpressLoadingId(null);
+                                                    }
+                                                }}
+                                                className="w-full py-3 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-md shadow-emerald-500/20 disabled:opacity-60"
+                                            >
+                                                {expressLoadingId === product.id ? (
+                                                    <>
+                                                        <Loader2 className="size-3.5 animate-spin shrink-0" />
+                                                        <span>Opening Stripe Pickup...</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Lock className="size-3.5 shrink-0" />
+                                                        <span>Express Pickup ($0) • Apple Pay / Card</span>
+                                                    </>
+                                                )}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleBuy(product)}
+                                                className="w-full py-2.5 rounded-xl bg-primary/15 hover:bg-primary hover:text-slate-950 border border-primary/40 text-cyan-200 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                                            >
+                                                <ShoppingCart className="size-3.5" />
+                                                <span>Cart / $50 Oahu Delivery (${activePrice})</span>
+                                            </button>
+                                        </div>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            window.dispatchEvent(
+                                                new CustomEvent('ahac:prefill-estimate', {
+                                                    detail: {
+                                                        service: 'Window AC Installation',
+                                                        notes: `Quote request for ${product.name} ($${activePrice.toLocaleString()})`,
+                                                    },
+                                                })
+                                            );
+                                            const el = document.getElementById('quick-estimate');
+                                            if (el) {
+                                                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                                window.setTimeout(() => {
+                                                    el.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });
+                                                }, 420);
+                                            }
+                                        }}
+                                        className="w-full text-center text-[11px] font-mono text-cyan-300/90 hover:text-cyan-200 transition-colors pt-0.5"
+                                    >
+                                        + Need Oahu Install? $0 Free Estimate &darr;
+                                    </button>
                                 </div>
                             </div>
                         );

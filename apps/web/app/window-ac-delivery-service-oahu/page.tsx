@@ -65,27 +65,41 @@ export default function WindowAcDeliveryServicePage() {
                     </p>
 
                     <nav aria-label="Delivery Page Quick Jump" className="flex flex-wrap items-center justify-center gap-2 mb-8 text-[11px] font-mono">
+                        <a href="#in-stock-waipahu-models" className="px-3 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold transition-colors">Order In-Stock Units ($395+) &darr;</a>
                         <a href="#oahu-window-ac-delivery-zone-table" className="px-3 py-1 rounded-lg bg-white/5 hover:bg-primary/15 border border-white/10 text-cyan-400 transition-colors">15-Town Zone &amp; Carton Table</a>
                         <a href="#upright-handling-protocol" className="px-3 py-1 rounded-lg bg-white/5 hover:bg-primary/15 border border-white/10 text-cyan-400 transition-colors">Upright Oil Protocol</a>
                         <a href="#delivery-faqs" className="px-3 py-1 rounded-lg bg-white/5 hover:bg-primary/15 border border-white/10 text-cyan-400 transition-colors">Delivery FAQs</a>
+                        <a href="#quick-estimate" className="px-3 py-1 rounded-lg bg-white/5 hover:bg-primary/15 border border-white/10 text-cyan-300 transition-colors">$0 Install Estimate</a>
                     </nav>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+                        <a
+                            href="#in-stock-waipahu-models"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/20 hover:scale-[1.02]"
+                        >
+                            Order Online ($50 Delivery or $0 Pickup) &darr;
+                        </a>
                         <Link
                             href="/shop"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-primary/15 hover:bg-primary/25 border border-primary/40 text-cyan-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
-                            Order Online ($50 Delivery or $0 Pickup)
+                            Full 16-Model Catalog
                             <ArrowRight className="size-4" />
                         </Link>
                         <TrackedPhoneLink
                             phone="8084881111"
                             display="Call Dispatch: (808) 488-1111"
                             eventLabel="AC Delivery Call"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
                 </section>
+
+                {/* Immediate Above-the-Fold Online Delivery & Pickup Quick-Shop */}
+                <WindowAcQuickShop
+                    title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
+                    subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St. #203). Select $50 flat Oahu residential delivery in Cart or 1-tap Free Waipahu Pickup."
+                />
 
                 {/* Pricing & Guarantee Banner */}
                 <section className="mb-16 p-8 rounded-3xl bg-slate-900/80 border border-white/10">
@@ -190,9 +204,9 @@ export default function WindowAcDeliveryServicePage() {
                                 We never force installation add-ons during online unit checkout. If you want custom Hawaiian jalousie glass retrofitting, exterior cantilever brackets, or a 26&quot; condo wall-sleeve swap, request a <strong className="text-white">$0 Free In-Home Estimate</strong> — our technicians lay clean floor drop cloths and quote your exact opening upfront.
                             </p>
                             <div className="flex flex-wrap gap-2">
-                                <Link href="/window-ac-installation" className="inline-flex px-4 py-2 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
-                                    Request $0 Install Estimate
-                                </Link>
+                                <a href="#quick-estimate" className="inline-flex px-4 py-2 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
+                                    Request $0 Install Estimate &darr;
+                                </a>
                                 <Link href="/window-ac-installation-cost-oahu" className="inline-flex px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-cyan-300 font-mono text-xs hover:bg-white/10">
                                     View Oahu Install Cost Factors
                                 </Link>
@@ -226,11 +240,6 @@ export default function WindowAcDeliveryServicePage() {
                         ))}
                     </div>
                 </section>
-
-                <WindowAcQuickShop
-                    title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
-                    subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
-                />
 
                 <QuickEstimateCapture
                     defaultService='Window AC Installation'

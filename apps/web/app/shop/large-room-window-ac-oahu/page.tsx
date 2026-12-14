@@ -22,10 +22,13 @@ import {
     CheckCircle2,
     Layers,
     Clock,
-    Phone
+    Phone,
+    Lock,
+    Loader2
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { BackToTop } from '@/components/BackToTop';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive } from '@/lib/utils';
@@ -78,11 +81,13 @@ const INITIAL_UNIT_23K: Product = {
 };
 
 export default function LargeRoomWindowAcPage() {
-    const { addToCart, openCart } = useCart();
+    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const [activeFaq, setActiveFaq] = useState<number | null>(0);
     const [selectedUnit, setSelectedUnit] = useState<'18k' | '23k'>('18k');
     const [unit18k, setUnit18k] = useState<Product>(INITIAL_UNIT_18K);
     const [unit23k, setUnit23k] = useState<Product>(INITIAL_UNIT_23K);
+    const [expressLoading, setExpressLoading] = useState(false);
+    const [expressError, setExpressError] = useState('');
     const isPromo = isCampaignActive();
 
     useEffect(() => {
@@ -98,7 +103,7 @@ export default function LargeRoomWindowAcPage() {
                         ...prev,
                         price: live18.price,
                         promo_price: live18.promo_price ?? prev.promo_price,
-                        stock: live18.stock,
+                        stock: resolveSellableStock(live18 as any, prev.stock),
                     }));
                 }
                 if (live23) {
@@ -106,7 +111,7 @@ export default function LargeRoomWindowAcPage() {
                         ...prev,
                         price: live23.price,
                         promo_price: live23.promo_price ?? prev.promo_price,
-                        stock: live23.stock,
+                        stock: resolveSellableStock(live23 as any, prev.stock),
                     }));
                 }
             })
@@ -494,13 +499,55 @@ export default function LargeRoomWindowAcPage() {
                                         </div>
                                     </div>
                                 ) : (
-                                    <button
-                                        onClick={() => handleBuyNow(activeUnit)}
-                                        className="w-full py-4 rounded-xl bg-primary text-slate-950 font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.01]"
-                                    >
-                                        <ShoppingCart className="size-4" />
-                                        Buy Now with Stripe (${activePrice})
-                                    </button>
+                                    <div className="space-y-2">
+                                        {expressError && (
+                                            <div role="alert" className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 text-center">
+                                                {expressError}
+                                            </div>
+                                        )}
+                                        <button
+                                            type="button"
+                                            disabled={expressLoading}
+                                            onClick={async () => {
+                                                if (expressLoading) return;
+                                                setExpressLoading(true);
+                                                setExpressError('');
+                                                try {
+                                                    await startExpressPickupCheckout({
+                                                        product: activeUnit,
+                                                        activePrice,
+                                                        cartItems,
+                                                        addToCart,
+                                                        syncInventory,
+                                                    });
+                                                } catch (err: any) {
+                                                    setExpressError(err?.message || 'Unable to open Express Pickup.');
+                                                    setExpressLoading(false);
+                                                }
+                                            }}
+                                            className="w-full py-4 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/20 hover:scale-[1.01] disabled:opacity-60"
+                                        >
+                                            {expressLoading ? (
+                                                <>
+                                                    <Loader2 className="size-4 animate-spin" />
+                                                    <span>Opening Stripe Pickup...</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Lock className="size-4" />
+                                                    <span>Express Pickup ($0) • Apple Pay / Card</span>
+                                                </>
+                                            )}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleBuyNow(activeUnit)}
+                                            className="w-full py-3 rounded-xl bg-primary/15 hover:bg-primary hover:text-slate-950 border border-primary/40 text-cyan-200 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                                        >
+                                            <ShoppingCart className="size-3.5" />
+                                            <span>Add to Cart / $50 Oahu Delivery (${activePrice})</span>
+                                        </button>
+                                    </div>
                                 )}
                                 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-center text-xs font-mono">

@@ -17,11 +17,14 @@ import {
     Wifi, 
     DollarSign,
     CheckCircle2,
-    Phone
+    Phone,
+    Lock,
+    Loader2
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { BackToTop } from '@/components/BackToTop';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive, generateProductSlug } from '@/lib/utils';
@@ -53,10 +56,12 @@ const INITIAL_PRODUCT_8K: Product = {
 };
 
 export default function Lg8000BtuOahuPage() {
-    const { addToCart, openCart } = useCart();
+    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const [activeFaq, setActiveFaq] = useState<number | null>(0);
     const [product8k, setProduct8k] = useState<Product>(INITIAL_PRODUCT_8K);
     const [liveCatalog, setLiveCatalog] = useState<Product[]>(INITIAL_CATALOG_PRODUCTS);
+    const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const [expressError, setExpressError] = useState<string>('');
     const isPromo = isCampaignActive();
 
     useEffect(() => {
@@ -65,8 +70,12 @@ export default function Lg8000BtuOahuPage() {
             .then((res) => (res.ok ? res.json() : null))
             .then((all: Product[] | null) => {
                 if (!isMounted || !Array.isArray(all) || all.length === 0) return;
-                setLiveCatalog(all);
-                const live = all.find((p) => p.id === 2);
+                const normalized = all.map((p) => ({
+                    ...p,
+                    stock: resolveSellableStock(p as any, p.stock),
+                }));
+                setLiveCatalog(normalized);
+                const live = normalized.find((p) => p.id === 2);
                 if (live) {
                     setProduct8k((prev) => ({
                         ...prev,
@@ -101,7 +110,7 @@ export default function Lg8000BtuOahuPage() {
         openCart();
     };
 
-    const altBedroomIds = [3, 11, 1, 8];
+    const altBedroomIds = [1, 3, 11, 8];
     const altBedroomUnits = altBedroomIds
         .map((id) => liveCatalog.find((p) => p.id === id) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === id))
         .filter((p): p is Product => Boolean(p && p.stock > 0));
@@ -471,27 +480,110 @@ export default function Lg8000BtuOahuPage() {
                                                                 </Link>
                                                             </div>
                                                         </div>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleBuyNow(alt)}
-                                                            className="w-full py-2 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
-                                                        >
-                                                            <ShoppingCart className="size-3.5" />
-                                                            <span>Buy Now (${altPrice})</span>
-                                                        </button>
+                                                        <div className="space-y-1.5">
+                                                            <button
+                                                                type="button"
+                                                                disabled={expressLoadingId !== null}
+                                                                onClick={async () => {
+                                                                    if (expressLoadingId !== null) return;
+                                                                    setExpressLoadingId(alt.id);
+                                                                    setExpressError('');
+                                                                    try {
+                                                                        await startExpressPickupCheckout({
+                                                                            product: alt,
+                                                                            activePrice: altPrice,
+                                                                            cartItems,
+                                                                            addToCart,
+                                                                            syncInventory,
+                                                                        });
+                                                                    } catch (err: any) {
+                                                                        setExpressError(err?.message || 'Unable to open Express Pickup.');
+                                                                        setExpressLoadingId(null);
+                                                                    }
+                                                                }}
+                                                                className="w-full py-2 px-3 rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all disabled:opacity-60"
+                                                            >
+                                                                {expressLoadingId === alt.id ? (
+                                                                    <>
+                                                                        <Loader2 className="size-3.5 animate-spin" />
+                                                                        <span>Opening Pickup...</span>
+                                                                    </>
+                                                                ) : (
+                                                                    <>
+                                                                        <Lock className="size-3" />
+                                                                        <span>Express Pickup ($0)</span>
+                                                                    </>
+                                                                )}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleBuyNow(alt)}
+                                                                className="w-full py-1.5 px-2.5 rounded-lg bg-primary/15 hover:bg-primary hover:text-slate-950 border border-primary/40 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
+                                                            >
+                                                                <ShoppingCart className="size-3" />
+                                                                <span>Cart / Delivery (${altPrice})</span>
+                                                            </button>
+                                                        </div>
                                                     </div>
                                                 );
                                             })}
                                         </div>
+                                        {expressError && (
+                                            <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-300 text-center">
+                                                {expressError}
+                                            </div>
+                                        )}
                                     </div>
                                 ) : (
-                                    <button
-                                        onClick={() => handleBuyNow(product8k)}
-                                        className="w-full py-4 rounded-xl bg-primary text-slate-950 font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.01]"
-                                    >
-                                        <ShoppingCart className="size-4" />
-                                        Buy Now with Stripe (${activePrice})
-                                    </button>
+                                    <div className="space-y-2">
+                                        {expressError && (
+                                            <div role="alert" className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 text-center">
+                                                {expressError}
+                                            </div>
+                                        )}
+                                        <button
+                                            type="button"
+                                            disabled={expressLoadingId !== null}
+                                            onClick={async () => {
+                                                if (expressLoadingId !== null) return;
+                                                setExpressLoadingId(product8k.id);
+                                                setExpressError('');
+                                                try {
+                                                    await startExpressPickupCheckout({
+                                                        product: product8k,
+                                                        activePrice,
+                                                        cartItems,
+                                                        addToCart,
+                                                        syncInventory,
+                                                    });
+                                                } catch (err: any) {
+                                                    setExpressError(err?.message || 'Unable to open Express Pickup.');
+                                                    setExpressLoadingId(null);
+                                                }
+                                            }}
+                                            className="w-full py-4 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/20 hover:scale-[1.01] disabled:opacity-60"
+                                        >
+                                            {expressLoadingId === product8k.id ? (
+                                                <>
+                                                    <Loader2 className="size-4 animate-spin" />
+                                                    <span>Opening Stripe Pickup...</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <Lock className="size-4" />
+                                                    <span>Express Pickup ($0) • Apple Pay / Card</span>
+                                                </>
+                                            )}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleBuyNow(product8k)}
+                                            className="w-full py-3 rounded-xl bg-primary/15 hover:bg-primary hover:text-slate-950 border border-primary/40 text-cyan-200 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                                        >
+                                            <ShoppingCart className="size-3.5" />
+                                            <span>Add to Cart / $50 Oahu Delivery (${activePrice})</span>
+                                        </button>
+                                    </div>
                                 )}
                                 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-center text-xs font-mono">

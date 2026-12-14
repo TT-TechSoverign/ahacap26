@@ -11,9 +11,12 @@ import {
     Shield,
     CheckCircle2,
     ArrowRight,
+    Lock,
+    Loader2,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { BackToTop } from '@/components/BackToTop';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive, generateProductSlug } from '@/lib/utils';
@@ -149,10 +152,12 @@ const INITIAL_GE_GUIDE_MODELS: GuideModel[] = [
 ];
 
 export default function GeBuiltInWallAcGuidePage() {
-    const { addToCart, openCart } = useCart();
+    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const [activeFaq, setActiveFaq] = useState<number | null>(0);
     const [selectedFilter, setSelectedFilter] = useState<'all' | 'ge_builtin' | 'lg_universal' | 'sleeve'>('all');
     const [allModels, setAllModels] = useState<GuideModel[]>(INITIAL_GE_GUIDE_MODELS);
+    const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
     const isPromo = isCampaignActive();
 
     useEffect(() => {
@@ -170,7 +175,7 @@ export default function GeBuiltInWallAcGuidePage() {
                             ...m,
                             price: live.price,
                             promo_price: live.promo_price ?? null,
-                            stock: live.stock,
+                            stock: resolveSellableStock(live as any, m.stock),
                             coverage: live.coverage || m.coverage,
                             noise_level: live.noise_level || m.noise_level,
                             dehumidification: live.dehumidification || m.dehumidification,
@@ -227,24 +232,6 @@ export default function GeBuiltInWallAcGuidePage() {
             a: 'If you have a standard jalousie, double-hung, or horizontal sliding window where the AC cabinet extends outdoors, our LG Dual Inverter Window AC lineup (6,000–23,500 BTU, $560–$1,025) offers the quietest 44 dB operation. If you have a recessed 26" through-the-wall sleeve in a condo or townhouse, the GE AJCQ Built-In series ($1,000–$1,200) is the factory-certified solution.',
         },
     ];
-
-    const getModelSchemaOffer = (modelId: number, fallbackPrice: number, fallbackStock: number) => {
-        const model = allModels.find((m) => m.id === modelId);
-        const unitPrice = model
-            ? (isPromo && model.promo_price ? model.promo_price : model.price)
-            : fallbackPrice;
-        const stockCount = model ? model.stock : fallbackStock;
-        return {
-            price: unitPrice.toFixed(2),
-            availability: stockCount > 0
-                ? 'https://schema.org/InStock'
-                : 'https://schema.org/OutOfStock',
-        };
-    };
-
-    const offer08 = getModelSchemaOffer(13, 1000, 5);
-    const offer10 = getModelSchemaOffer(14, 1100, 0);
-    const offer12 = getModelSchemaOffer(15, 1200, 4);
 
     const jsonLdData = {
         '@context': 'https://schema.org',
@@ -500,6 +487,12 @@ export default function GeBuiltInWallAcGuidePage() {
                                         </Link>
                                     </div>
 
+                                    {expressError?.id === product.id && (
+                                        <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-300 text-center">
+                                            {expressError.message}
+                                        </div>
+                                    )}
+
                                     {isOutOfStock ? (
                                         <Link
                                             href={`/shop/${slug}`}
@@ -508,12 +501,77 @@ export default function GeBuiltInWallAcGuidePage() {
                                             Sold Out — View Spec Sheet &amp; Alternatives
                                         </Link>
                                     ) : (
+                                        <div className="space-y-2">
+                                            <button
+                                                type="button"
+                                                disabled={expressLoadingId !== null}
+                                                onClick={async () => {
+                                                    if (expressLoadingId !== null) return;
+                                                    setExpressLoadingId(product.id);
+                                                    setExpressError(null);
+                                                    try {
+                                                        await startExpressPickupCheckout({
+                                                            product,
+                                                            activePrice,
+                                                            cartItems,
+                                                            addToCart,
+                                                            syncInventory,
+                                                        });
+                                                    } catch (err: any) {
+                                                        setExpressError({
+                                                            id: product.id,
+                                                            message: err?.message || 'Unable to open Express Pickup.',
+                                                        });
+                                                        setExpressLoadingId(null);
+                                                    }
+                                                }}
+                                                className="w-full py-3 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-md shadow-emerald-500/20 disabled:opacity-60"
+                                            >
+                                                {expressLoadingId === product.id ? (
+                                                    <>
+                                                        <Loader2 className="size-3.5 animate-spin shrink-0" />
+                                                        <span>Opening Stripe Pickup...</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Lock className="size-3.5 shrink-0" />
+                                                        <span>Express Pickup ($0) • Apple Pay / Card</span>
+                                                    </>
+                                                )}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => handleBuy(product)}
+                                                className="w-full py-2.5 rounded-xl bg-primary/15 hover:bg-primary hover:text-slate-950 border border-primary/40 text-cyan-200 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                                            >
+                                                <ShoppingCart className="size-3.5" />
+                                                <span>Cart / $50 Oahu Delivery (${activePrice})</span>
+                                            </button>
+                                        </div>
+                                    )}
+                                    {product.id !== 16 && (
                                         <button
-                                            onClick={() => handleBuy(product)}
-                                            className="w-full py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-md shadow-primary/20"
+                                            type="button"
+                                            onClick={() => {
+                                                window.dispatchEvent(
+                                                    new CustomEvent('ahac:prefill-estimate', {
+                                                        detail: {
+                                                            service: '26" Thru-The-Wall AC Replacement',
+                                                            notes: `Quote request for ${product.name} ($${activePrice.toLocaleString()})`,
+                                                        },
+                                                    })
+                                                );
+                                                const el = document.getElementById('quick-estimate');
+                                                if (el) {
+                                                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                                    window.setTimeout(() => {
+                                                        el.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });
+                                                    }, 420);
+                                                }
+                                            }}
+                                            className="w-full text-center text-[11px] font-mono text-cyan-300/90 hover:text-cyan-200 transition-colors pt-0.5"
                                         >
-                                            <ShoppingCart className="size-3.5" />
-                                            Buy on Stripe (${activePrice})
+                                            + Need 26&quot; Wall Install? $0 Free Estimate &darr;
                                         </button>
                                     )}
                                 </div>

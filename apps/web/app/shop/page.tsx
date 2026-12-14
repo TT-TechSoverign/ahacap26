@@ -12,6 +12,7 @@ import { Product } from '../../types/inventory';
 import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
 import { buildGa4EcommerceItem, trackEcommerceEvent } from '@/lib/tracking';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
+import { startExpressPickupCheckout } from '@/lib/express-pickup';
 import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
 import { EditableText } from '@/components/EditableText';
 import { useContent } from '@/lib/context/ContentContext';
@@ -26,7 +27,7 @@ import {
     AlertTriangle, Warehouse, Truck, Ban, Leaf, Wind, ArrowUpRight, Eye, Check, X,
     Maximize2, Snowflake, Cpu, LayoutGrid, ShoppingCart, FileText, Mail, Droplets, Sun, Gauge,
     Plug, Wrench, Sparkles, RotateCcw, Phone, Calendar, Search, SlidersHorizontal, ArrowUpDown,
-    Layers, Filter, ShieldCheck, ChevronDown
+    Layers, Filter, ShieldCheck, ChevronDown, Lock, Loader2
 } from 'lucide-react';
 
 const LucideIconMap: Record<string, React.ComponentType<any>> = {
@@ -2341,10 +2342,13 @@ function ProductCard({
     priority?: boolean;
 }) {
     const router = useRouter();
+    const { items: cartItems, addToCart, syncInventory } = useCart();
     const [mounted, setMounted] = useState(false);
     const [isTouchDevice, setIsTouchDevice] = useState(false);
     const [isHovered, setIsHovered] = useState(false);
     const [viewMode, setViewMode] = useState<'studio' | 'cutaway'>('studio');
+    const [expressLoading, setExpressLoading] = useState(false);
+    const [expressError, setExpressError] = useState('');
     const [tiltStyle, setTiltStyle] = useState({});
     const [glareStyle, setGlareStyle] = useState({ opacity: 0, transform: 'translate(-50%, -50%)' });
     const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
@@ -2724,53 +2728,143 @@ function ProductCard({
                         )}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-1.5 w-full">
-                        <button
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                const activePrice = isPromo ? (product.promo_price || product.price) : product.price;
-                                trackEcommerceEvent('select_item', {
-                                    item_list_id: 'oahu_warehouse_shop',
-                                    item_list_name: 'Oahu Waipahu In-Stock Window ACs',
-                                    items: [buildGa4EcommerceItem(product, 1, 0, activePrice)],
-                                });
-                                router.push(`/shop/${generateProductSlug(product.id, product.name)}`);
-                            }}
-                            className="bg-white/[0.04] hover:bg-white/10 text-slate-200 hover:text-white font-header font-black text-[9px] md:text-[10px] py-3 rounded-lg text-center uppercase tracking-wider transition-all border border-white/10 hover:border-primary/40 active:scale-95 flex items-center justify-center gap-1.5"
+                    {expressError && (
+                        <div
+                            role="alert"
+                            onClick={(e) => e.stopPropagation()}
+                            className="w-full p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300 text-center"
                         >
-                            <Eye className="size-3.5 text-cyan-400" />
-                            <span>View Specs</span>
-                        </button>
-                        <button
-                            onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                if (product.stock > 0) {
-                                    onQuickAdd();
-                                } else {
+                            {expressError}
+                        </div>
+                    )}
+
+                    {product.stock > 0 ? (
+                        <div className="space-y-1.5 w-full">
+                            <button
+                                type="button"
+                                disabled={expressLoading}
+                                onClick={async (e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    if (expressLoading) return;
+                                    const activePrice = isPromo ? (product.promo_price || product.price) : product.price;
+                                    setExpressLoading(true);
+                                    setExpressError('');
+                                    try {
+                                        await startExpressPickupCheckout({
+                                            product,
+                                            activePrice,
+                                            cartItems,
+                                            addToCart,
+                                            syncInventory,
+                                        });
+                                    } catch (err: any) {
+                                        setExpressError(err?.message || 'Unable to open Express Pickup.');
+                                        setExpressLoading(false);
+                                    }
+                                }}
+                                className="w-full py-2.5 px-3 rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-header font-black text-[10px] md:text-[11px] uppercase tracking-wider transition-all shadow-md shadow-emerald-500/20 active:scale-[0.98] flex items-center justify-center gap-1.5 disabled:opacity-60"
+                            >
+                                {expressLoading ? (
+                                    <>
+                                        <Loader2 className="size-3.5 animate-spin shrink-0" />
+                                        <span>Opening Stripe Pickup...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Lock className="size-3.5 shrink-0" />
+                                        <span>Express Pickup ($0) • Apple Pay / Card</span>
+                                    </>
+                                )}
+                            </button>
+                            <div className="grid grid-cols-2 gap-1.5 w-full">
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        const activePrice = isPromo ? (product.promo_price || product.price) : product.price;
+                                        trackEcommerceEvent('select_item', {
+                                            item_list_id: 'oahu_warehouse_shop',
+                                            item_list_name: 'Oahu Waipahu In-Stock Window ACs',
+                                            items: [buildGa4EcommerceItem(product, 1, 0, activePrice)],
+                                        });
+                                        router.push(`/shop/${generateProductSlug(product.id, product.name)}`);
+                                    }}
+                                    className="bg-white/[0.04] hover:bg-white/10 text-slate-200 hover:text-white font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all border border-white/10 hover:border-primary/40 active:scale-95 flex items-center justify-center gap-1"
+                                >
+                                    <Eye className="size-3 text-cyan-400 shrink-0" />
+                                    <span>View Specs</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        onQuickAdd();
+                                    }}
+                                    className="bg-primary/20 hover:bg-primary hover:text-slate-950 text-cyan-200 border border-primary/45 font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95 flex items-center justify-center gap-1"
+                                >
+                                    <ShoppingCart className="size-3 shrink-0" />
+                                    <span>Cart / Delivery</span>
+                                </button>
+                            </div>
+                        </div>
+                    ) : product.id === 2 ? (
+                        <div className="grid grid-cols-2 gap-1.5 w-full">
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    router.push('/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm');
+                                }}
+                                className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
+                            >
+                                Buy 6k ($560)
+                            </button>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    router.push('/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm');
+                                }}
+                                className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
+                            >
+                                Buy 10k ($650)
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-2 gap-1.5 w-full">
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    router.push(`/shop/${generateProductSlug(product.id, product.name)}`);
+                                }}
+                                className="bg-white/[0.04] hover:bg-white/10 text-slate-200 hover:text-white font-header font-black text-[9px] md:text-[10px] py-3 rounded-lg text-center uppercase tracking-wider transition-all border border-white/10 hover:border-primary/40 active:scale-95 flex items-center justify-center gap-1.5"
+                            >
+                                <Eye className="size-3.5 text-cyan-400" />
+                                <span>View Specs</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
                                     const altSlugs: Record<number, string> = {
-                                        2: '/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm',
                                         10: '/shop/7-lg-dual-inverter-23-500-btu-lw2422ivsm',
                                         14: '/shop/15-ge-12-000-btu-ajcq12axxwa',
                                     };
                                     router.push(altSlugs[product.id] || `/shop/${generateProductSlug(product.id, product.name)}`);
-                                }
-                            }}
-                            className={cn(
-                                "font-header font-black text-[9px] md:text-[10px] py-3 rounded-lg text-center uppercase tracking-wider transition-all flex items-center justify-center gap-1.5",
-                                product.stock > 0
-                                    ? "bg-primary hover:bg-cyan-300 text-slate-950 shadow-[0_0_20px_rgba(0,174,239,0.25)] hover:shadow-[0_0_30px_rgba(0,174,239,0.45)] active:scale-95"
-                                    : "bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 active:scale-95"
-                            )}
-                        >
-                            {product.stock > 0 ? (
-                                <ShoppingCart className="size-3.5" />
-                            ) : (
+                                }}
+                                className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-header font-black text-[9px] md:text-[10px] py-3 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95 flex items-center justify-center gap-1.5"
+                            >
                                 <Check className="size-3.5 text-emerald-400" />
-                            )}
-                            <span>{product.stock > 0 ? 'Add to Cart' : 'In-Stock Alt'}</span>
-                        </button>
-                    </div>
+                                <span>In-Stock Alt</span>
+                            </button>
+                        </div>
+                    )}
                     {product.id !== 16 && (
                         <button
                             type="button"

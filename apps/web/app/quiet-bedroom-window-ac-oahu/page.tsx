@@ -16,9 +16,12 @@ import {
     ChevronDown, 
     Clock,
     Phone,
-    ShoppingCart
+    ShoppingCart,
+    Lock,
+    Loader2
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { BackToTop } from '@/components/BackToTop';
@@ -86,9 +89,11 @@ const FAQS = [
 ];
 
 export default function QuietBedroomWindowAcPage() {
-    const { addToCart, openCart } = useCart();
+    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const { products: liveProducts } = useLiveInventorySummary();
     const [openFaq, setOpenFaq] = useState<number | null>(0);
+    const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
 
     return (
         <main className="bg-[#0a0e14] text-white min-h-screen selection:bg-primary selection:text-white pt-[92px] md:pt-[180px] pb-36 lg:pb-24">
@@ -114,19 +119,25 @@ export default function QuietBedroomWindowAcPage() {
                         Stop waking up to loud compressor shudder and rattling window frames. Our in-stock LG Dual Inverter & GE Built-In bedroom units operate at a whisper-quiet <strong>44 dB</strong> while slashing overnight HECO electric power bills.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+                        <a 
+                            href="#quiet-bedroom-models"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/20 hover:scale-[1.02]"
+                        >
+                            Order 44dB Bedroom ACs ($560+) &darr;
+                        </a>
                         <Link 
                             href="/shop"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-primary/15 hover:bg-primary/25 border border-primary/40 text-cyan-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
-                            Shop Bedroom Inverter ACs
+                            Full 16-Model Catalog
                             <ArrowRight className="size-4" />
                         </Link>
                         <TrackedPhoneLink 
                             phone="8084881111"
                             display="Call (808) 488-1111"
                             eventLabel="Quiet Bedroom Page Call"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
                 </section>
@@ -218,7 +229,7 @@ export default function QuietBedroomWindowAcPage() {
                 </section>
 
                 {/* Curated Bedroom Models */}
-                <section className="mb-16">
+                <section id="quiet-bedroom-models" className="scroll-mt-28 md:scroll-mt-48 mb-16">
                     <div className="text-center mb-10">
                         <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] font-bold block mb-1">
                             IN-STOCK WAIPAHU WAREHOUSE
@@ -232,19 +243,13 @@ export default function QuietBedroomWindowAcPage() {
                         {BEDROOM_MODELS.map((item, idx) => {
                             const idPart = parseInt(item.slug.split('-')[0], 10);
                             const liveProd = liveProducts.find(p => p.id === idPart);
-                            const altQuiet = idPart === 2
-                                ? (liveProducts.find(p => p.id === 3 && p.stock > 0) || liveProducts.find(p => p.id === 1 && p.stock > 0))
-                                : undefined;
+                            const alt6k = liveProducts.find(p => p.id === 1 && p.stock > 0);
+                            const alt10k = liveProducts.find(p => p.id === 3 && p.stock > 0);
                             const isInStock = liveProd ? liveProd.stock > 0 : false;
-                            const canBuyAlt = !isInStock && idPart === 2 && Boolean(altQuiet && altQuiet.stock > 0);
                             const activePrice = liveProd
                                 ? (liveProd.promo_price && liveProd.promo_price > 0 && liveProd.promo_price < liveProd.price ? liveProd.promo_price : liveProd.price)
                                 : null;
                             const displayPrice = activePrice ? `$${activePrice.toLocaleString()}` : item.price;
-                            const altPrice = altQuiet
-                                ? (altQuiet.promo_price && altQuiet.promo_price > 0 && altQuiet.promo_price < altQuiet.price ? altQuiet.promo_price : altQuiet.price)
-                                : 650;
-                            const altLabel = altQuiet?.id === 1 ? '6k 44dB' : '10k 44dB';
                             return (
                             <div 
                                 key={idx}
@@ -277,40 +282,114 @@ export default function QuietBedroomWindowAcPage() {
                                     </div>
                                 </div>
 
-                                <div className="border-t border-white/10 pt-4">
-                                    <div className="flex items-baseline justify-between mb-3">
+                                <div className="border-t border-white/10 pt-4 space-y-2">
+                                    <div className="flex items-baseline justify-between mb-1">
                                         <span className="text-2xl font-header font-black text-white">{displayPrice}</span>
                                         <span className="text-xs font-mono text-emerald-400">
                                             {isInStock
                                                 ? (activePrice ? `$${(activePrice - 45).toLocaleString()} after $45 rebate` : item.afterRebate)
-                                                : (canBuyAlt ? `${altLabel} In Stock ($${altPrice})` : 'Check Waipahu Availability')}
+                                                : '6k ($560) & 10k ($650) In Stock'}
                                         </span>
                                     </div>
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <button
-                                            type="button"
-                                            disabled={!isInStock && !canBuyAlt}
-                                            onClick={() => {
-                                                const target = isInStock ? liveProd : (canBuyAlt ? altQuiet : undefined);
-                                                if (target && target.stock > 0) {
-                                                    addToCart(target);
-                                                    openCart();
-                                                }
-                                            }}
-                                            className="w-full py-3 px-2 rounded-xl bg-primary hover:bg-cyan-300 disabled:opacity-40 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all shadow-md"
-                                        >
-                                            <ShoppingCart className="size-3.5 shrink-0" />
-                                            <span>
-                                                {isInStock ? `Buy (${displayPrice})` : (canBuyAlt ? `Buy ${altLabel} ($${altPrice})` : 'Sold Out')}
-                                            </span>
-                                        </button>
+                                    {expressError?.id === idPart && (
+                                        <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300 text-center">
+                                            {expressError.message}
+                                        </div>
+                                    )}
+                                    {isInStock && liveProd ? (
+                                        <>
+                                            <button
+                                                type="button"
+                                                disabled={expressLoadingId !== null}
+                                                onClick={async () => {
+                                                    if (expressLoadingId !== null) return;
+                                                    setExpressLoadingId(idPart);
+                                                    setExpressError(null);
+                                                    try {
+                                                        await startExpressPickupCheckout({
+                                                            product: liveProd,
+                                                            activePrice: activePrice || liveProd.price,
+                                                            cartItems,
+                                                            addToCart,
+                                                            syncInventory,
+                                                        });
+                                                    } catch (err: any) {
+                                                        setExpressError({
+                                                            id: idPart,
+                                                            message: err?.message || 'Unable to open Express Pickup.',
+                                                        });
+                                                        setExpressLoadingId(null);
+                                                    }
+                                                }}
+                                                className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-md disabled:opacity-60"
+                                            >
+                                                {expressLoadingId === idPart ? (
+                                                    <>
+                                                        <Loader2 className="size-3.5 animate-spin shrink-0" />
+                                                        <span>Opening Pickup...</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Lock className="size-3.5 shrink-0" />
+                                                        <span>Express Pickup ($0)</span>
+                                                    </>
+                                                )}
+                                            </button>
+                                            <div className="grid grid-cols-2 gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        addToCart(liveProd);
+                                                        openCart();
+                                                    }}
+                                                    className="w-full py-2.5 px-2 rounded-xl bg-primary/15 hover:bg-primary hover:text-slate-950 border border-primary/40 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
+                                                >
+                                                    <ShoppingCart className="size-3 shrink-0" />
+                                                    <span>Cart / Delivery</span>
+                                                </button>
+                                                <Link 
+                                                    href={`/shop/${item.slug}`}
+                                                    className="w-full py-2.5 px-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-header font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
+                                                >
+                                                    3D Fit &amp; Specs
+                                                </Link>
+                                            </div>
+                                        </>
+                                    ) : idPart === 2 && (alt6k || alt10k) ? (
+                                        <div className="grid grid-cols-2 gap-2">
+                                            {alt6k && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        addToCart(alt6k);
+                                                        openCart();
+                                                    }}
+                                                    className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all"
+                                                >
+                                                    Buy 6k (${alt6k.price})
+                                                </button>
+                                            )}
+                                            {alt10k && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        addToCart(alt10k);
+                                                        openCart();
+                                                    }}
+                                                    className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all"
+                                                >
+                                                    Buy 10k (${alt10k.price})
+                                                </button>
+                                            )}
+                                        </div>
+                                    ) : (
                                         <Link 
                                             href={`/shop/${item.slug}`}
-                                            className="w-full py-3 px-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-header font-bold text-[11px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
+                                            className="w-full py-2.5 px-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-header font-bold text-[11px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
                                         >
-                                            View Specs
+                                            View Specs &amp; Waitlist
                                         </Link>
-                                    </div>
+                                    )}
                                 </div>
                             </div>
                             );

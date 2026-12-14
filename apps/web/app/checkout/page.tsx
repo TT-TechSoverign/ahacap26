@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState, useRef, Suspense } from 'react';
 import { EditableText } from '../../components/EditableText';
 import CheckoutWrapper from '../../components/CheckoutForm';
+import { QuickEstimateCapture } from '../../components/QuickEstimateCapture';
 import { useCart } from '../../context/CartContext';
 
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -71,15 +72,18 @@ function CheckoutContent() {
     const [fulfillment, setFulfillment] = useState<'pickup' | 'delivery'>('pickup');
     const [confirmedSessionId, setConfirmedSessionId] = useState<string>('');
     const [hasRebateEligibleOrder, setHasRebateEligibleOrder] = useState<boolean>(false);
+    const [showPostOrderInstallForm, setShowPostOrderInstallForm] = useState<boolean>(false);
     const hasTrackedBeginCheckoutRef = useRef(false);
-
-    useEffect(() => {
-        syncInventory();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
 
     const searchParams = useSearchParams();
     const router = useRouter();
+
+    useEffect(() => {
+        if (searchParams.get('success') !== 'true') {
+            syncInventory();
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     useEffect(() => {
         const urlFulfillment = searchParams.get('fulfillment');
@@ -305,17 +309,41 @@ function CheckoutContent() {
                                 <span className="text-white font-header font-bold text-xs uppercase">Download Hawaii Energy Rebate Form &rarr;</span>
                             </a>
                         )}
-                        <Link
-                            href="/window-ac-installation?unit=already_own"
-                            className="p-3.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 transition-all flex flex-col justify-between gap-2"
+                        <button
+                            type="button"
+                            onClick={() => setShowPostOrderInstallForm((prev) => !prev)}
+                            aria-expanded={showPostOrderInstallForm}
+                            className="p-3.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 transition-all flex flex-col justify-between gap-2 text-left"
                         >
                             <div className="flex items-center gap-1.5 text-cyan-400 font-mono text-[10px] font-bold uppercase">
                                 <Calendar className="size-3.5 shrink-0" />
-                                <span>Need Installation?</span>
+                                <span>Need Installation? ($0 Free Estimate)</span>
                             </div>
-                            <span className="text-white font-header font-bold text-xs uppercase">Book $0 Free Install Estimate &rarr;</span>
-                        </Link>
+                            <span className="text-white font-header font-bold text-xs uppercase">
+                                {showPostOrderInstallForm ? 'Hide Inline Estimate Form ↑' : 'Request $0 Install Estimate Here ↓'}
+                            </span>
+                        </button>
                     </div>
+
+                    {showPostOrderInstallForm && (
+                        <div className="text-left">
+                            <QuickEstimateCapture
+                                defaultService="Window AC Installation"
+                                defaultNotes={`Paid Online Order (${displayRef}) — Requesting $0 Free In-Home Installation Estimate`}
+                                heading="Request $0 Free Installation Estimate for Your New Unit"
+                                subheading="By Appointment First • Enter your phone number and Oahu neighborhood—our coordinator will match your paid unit order and call with installation availability."
+                                contextLabel="Post-Purchase Order Confirmed Receipt"
+                            />
+                            <div className="text-center mt-1">
+                                <Link
+                                    href="/window-ac-installation?unit=already_own"
+                                    className="text-[11px] font-mono text-cyan-400 hover:underline"
+                                >
+                                    View Jalousie, Slider &amp; 26&quot; Condo Wall Installation Guide &rarr;
+                                </Link>
+                            </div>
+                        </div>
+                    )}
 
                     <div className="bg-[#05070a] rounded-xl border border-white/5 p-3 font-mono text-xs text-slate-500">
                         <p className="uppercase tracking-widest text-[9px] mb-1 opacity-60 text-center">Order Reference ID</p>

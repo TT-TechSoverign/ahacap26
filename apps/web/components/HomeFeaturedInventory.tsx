@@ -4,9 +4,10 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useCart } from '../context/CartContext';
-import { Warehouse, ShieldCheck, Leaf, ArrowRight, ShoppingCart, Check, Zap, Sparkles, SlidersHorizontal } from 'lucide-react';
+import { Warehouse, ShieldCheck, Leaf, ArrowRight, ShoppingCart, Check, Zap, Sparkles, SlidersHorizontal, Lock, Loader2 } from 'lucide-react';
 import { generateProductSlug, isCampaignActive } from '@/lib/utils';
 import { Product } from '../types/inventory';
+import { startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { getProductImages } from '@/lib/product-images';
 import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
@@ -97,8 +98,10 @@ function formatSeriesBadge(product: Product): string {
 }
 
 export function HomeFeaturedInventory() {
-    const { addToCart, openCart } = useCart();
+    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const [addedId, setAddedId] = useState<number | null>(null);
+    const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
     const [activeTab, setActiveTab] = useState<FeaturedTabId>('bestsellers');
     const isPromo = isCampaignActive();
 
@@ -158,8 +161,31 @@ export function HomeFeaturedInventory() {
         setTimeout(() => setAddedId(null), 2500);
     };
 
+    const handleExpressPickup = async (product: Product, e: React.MouseEvent) => {
+        e.preventDefault();
+        if (product.stock <= 0 || expressLoadingId !== null) return;
+        const activePrice = isPromo && product.promo_price ? product.promo_price : product.price;
+        setExpressLoadingId(product.id);
+        setExpressError(null);
+        try {
+            await startExpressPickupCheckout({
+                product,
+                activePrice,
+                cartItems,
+                addToCart,
+                syncInventory,
+            });
+        } catch (err: any) {
+            setExpressError({
+                id: product.id,
+                message: err?.message || 'Unable to start Express Pickup. Tap Cart / Delivery or call (808) 488-1111.',
+            });
+            setExpressLoadingId(null);
+        }
+    };
+
     return (
-        <section id="in-stock-waipahu-models" className="relative py-16 px-4 bg-slate-950/80 border-t border-slate-800/80">
+        <section id="in-stock-waipahu-models" className="scroll-mt-28 md:scroll-mt-48 relative py-16 px-4 bg-slate-950/80 border-t border-slate-800/80">
             {/* Subtle island ambient gradient */}
             <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-transparent pointer-events-none" />
 
@@ -383,36 +409,61 @@ export function HomeFeaturedInventory() {
                                     </div>
 
                                     {/* Action Buttons */}
-                                    <div className="grid grid-cols-2 gap-2 pt-2">
-                                        <Link
-                                            href={`/shop/${slug}`}
-                                            prefetch={false}
-                                            className="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 font-header font-bold text-xs uppercase tracking-wider rounded-xl transition-colors text-center border border-white/10"
-                                        >
-                                            Specs
-                                        </Link>
+                                    <div className="space-y-2 pt-2">
+                                        {expressError?.id === product.id && (
+                                            <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300 text-center">
+                                                {expressError.message}
+                                            </div>
+                                        )}
                                         <button
                                             type="button"
-                                            onClick={(e) => handleQuickAdd(product, e)}
-                                            className={`px-3 py-2.5 font-header font-black text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-md ${
-                                                isAdded
-                                                    ? 'bg-emerald-500 text-slate-950 shadow-emerald-500/20'
-                                                    : 'bg-primary hover:bg-cyan-300 text-slate-950 shadow-primary/20 hover:scale-[1.02]'
-                                            }`}
+                                            onClick={(e) => handleExpressPickup(product, e)}
+                                            disabled={expressLoadingId !== null}
+                                            className="w-full py-2.5 px-3 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-header font-black text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 active:scale-[0.98] disabled:opacity-60"
                                         >
-                                            {isAdded ? (
+                                            {expressLoadingId === product.id ? (
                                                 <>
-                                                    <Check className="size-3.5" />
-                                                    <span>Added!</span>
+                                                    <Loader2 className="size-3.5 animate-spin shrink-0" />
+                                                    <span>Opening Pickup...</span>
                                                 </>
+                                            ) : (
+                                                <>
+                                                    <Lock className="size-3.5 shrink-0" />
+                                                    <span>Express Pickup ($0)</span>
+                                                </>
+                                            )}
+                                        </button>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={(e) => handleQuickAdd(product, e)}
+                                                className={`px-2.5 py-2 font-header font-bold text-[11px] uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1 border ${
+                                                    isAdded
+                                                        ? 'bg-emerald-500 border-emerald-400 text-slate-950'
+                                                        : 'bg-primary/15 hover:bg-primary/25 border-primary/40 text-cyan-200'
+                                                }`}
+                                            >
+                                                {isAdded ? (
+                                                    <>
+                                                        <Check className="size-3" />
+                                                        <span>Added!</span>
+                                                    </>
                                                 ) : (
                                                     <>
-                                                        <ShoppingCart className="size-3.5" />
-                                                        <span>Buy / Pickup</span>
+                                                        <ShoppingCart className="size-3 shrink-0" />
+                                                        <span>Cart / Delivery</span>
                                                     </>
                                                 )}
                                             </button>
+                                            <Link
+                                                href={`/shop/${slug}`}
+                                                prefetch={false}
+                                                className="px-2.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-header font-bold text-[11px] uppercase tracking-wider rounded-xl transition-colors text-center border border-white/10 flex items-center justify-center"
+                                            >
+                                                3D Fit &amp; Specs
+                                            </Link>
                                         </div>
+                                    </div>
                                         <a
                                             href="#quick-estimate"
                                             onClick={(e) => {

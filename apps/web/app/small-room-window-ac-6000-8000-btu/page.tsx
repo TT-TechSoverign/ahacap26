@@ -69,22 +69,35 @@ export default function SmallRoomWindowAcPage() {
                         The ultimate cooling solution for bedrooms, home offices, and nursery rooms across Oahu. Operates quietly at 44 dB on standard 115V outlets without overloading older plantation home wiring.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
+                        <a 
+                            href="#in-stock-waipahu-models"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/20 hover:scale-[1.02]"
+                        >
+                            Order In-Stock 6k–10k Units ($395+) &darr;
+                        </a>
                         <Link 
                             href="/shop"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-primary/15 hover:bg-primary/25 border border-primary/40 text-cyan-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
-                            Shop 6,000 & 8,000 BTU Models
+                            Full 16-Model Catalog
                             <ArrowRight className="size-4" />
                         </Link>
                         <TrackedPhoneLink 
                             phone="8084881111"
-                            display="Call Waipahu Warehouse: (808) 488-1111"
+                            display="Call Waipahu: (808) 488-1111"
                             eventLabel="Small Room AC Call"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
                 </section>
+
+                {/* Immediate Above-the-Fold Online Pickup & Delivery Quick-Shop */}
+                <WindowAcQuickShop
+                    modelIds={[1, 3, 11, 8]}
+                    title="In-Stock 115V Bedroom & Studio Window ACs ($395–$650)"
+                    subheading="Plug-and-play 115V LG Dual Inverter & Standard models physically in stock in Waipahu. Free warehouse pickup by appointment or $50 flat Oahu residential delivery."
+                />
 
                 {/* Feature Highlights */}
                 <section className="mb-16 grid grid-cols-1 md:grid-cols-3 gap-6 font-mono text-xs">
@@ -196,11 +209,11 @@ export default function SmallRoomWindowAcPage() {
                             <Warehouse className="size-10 text-primary mx-auto" />
                             <h4 className="font-header font-bold text-base uppercase text-white">In Stock at Waipahu Warehouse</h4>
                             <p className="text-xs text-slate-300">
-                                Pick up today at 94-150 Leoleo St #203 by appointment, or choose flat $50 delivery anywhere on Oahu.
+                                Pick up at 94-150 Leoleo St. #203 by appointment ($0 free for all 22 Oahu communities), or choose flat $50 residential delivery across Honolulu, Central, West &amp; Windward Oahu.
                             </p>
-                            <Link href="/shop" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
-                                Order 6,000 or 8,000 BTU Unit
-                            </Link>
+                            <a href="#in-stock-waipahu-models" className="inline-flex px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-colors">
+                                Order In-Stock Bedroom Unit &uarr;
+                            </a>
                         </div>
                     </div>
                 </section>
@@ -231,13 +244,7 @@ export default function SmallRoomWindowAcPage() {
                     </div>
                 </section>
 
-                <WindowAcQuickShop
-                    modelIds={[1, 3, 11, 8]}
-                    title="In-Stock 115V Bedroom & Studio Window ACs ($395–$650)"
-                    subheading="Plug-and-play 115V LG Dual Inverter & Standard models physically in stock in Waipahu. Free warehouse pickup by appointment or $50 flat Oahu delivery."
-                />
-
-                                <QuickEstimateCapture
+                <QuickEstimateCapture
                     defaultService='Window AC Installation'
                     heading='Request a $0 Small Bedroom 6,000–10,000 BTU Jalousie / Window Fit Quote'
                     contextLabel='Buyer Guide: Small Room 6k-8k Window AC'

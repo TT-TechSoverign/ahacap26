@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { isCampaignActive, generateProductSlug } from '@/lib/utils';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
+import { startExpressPickupCheckout } from '@/lib/express-pickup';
 import { getProductImages } from '@/lib/product-images';
 import { useCart } from '@/context/CartContext';
 import { Button } from '@/components/ui/Button';
@@ -33,7 +34,9 @@ import {
     AlertTriangle,
     Snowflake,
     Flame,
-    ShoppingCart
+    ShoppingCart,
+    Lock,
+    Loader2
 } from 'lucide-react';
 
 interface Product {
@@ -69,10 +72,12 @@ interface Product {
 }
 
 export function ACSelectorWizard() {
-    const { addToCart, openCart } = useCart();
+    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const wizardTopRef = useRef<HTMLDivElement>(null);
     // Step state
     const [step, setStep] = useState(1);
+    const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
     
     // Core parameters (Defaults matching typical rooms)
     const [width, setWidth] = useState<number>(12);
@@ -839,17 +844,30 @@ export function ACSelectorWizard() {
                                                             <div className="space-y-1">
                                                                 <div className="flex flex-wrap items-center gap-1.5">
                                                                     <span className="font-mono text-[8px] text-slate-400 uppercase tracking-widest">{product.subcategory?.replace('_', ' ')}</span>
-                                                                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono text-[8px] font-bold uppercase">
-                                                                        Waipahu: {product.stock} In Stock
-                                                                    </span>
+                                                                    {product.stock <= 5 ? (
+                                                                        <span className="px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 font-mono text-[8px] font-bold uppercase">
+                                                                            Only {product.stock} Left Waipahu
+                                                                        </span>
+                                                                    ) : (
+                                                                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono text-[8px] font-bold uppercase">
+                                                                            Waipahu: {product.stock} In Stock
+                                                                        </span>
+                                                                    )}
                                                                 </div>
                                                                 <h4 className="font-header font-black text-sm text-white uppercase tracking-tight group-hover:text-primary transition-colors pr-20">{product.name}</h4>
-                                                                <p className="text-lg font-header font-black text-white mt-1">
-                                                                    {isPromo && (
-                                                                        <span className="text-xs text-slate-400 line-through mr-2 font-medium">${product.price}</span>
+                                                                <div className="flex flex-wrap items-baseline gap-2 mt-1">
+                                                                    <p className="text-lg font-header font-black text-white">
+                                                                        {isPromo && (
+                                                                            <span className="text-xs text-slate-400 line-through mr-2 font-medium">${product.price}</span>
+                                                                        )}
+                                                                        ${activePrice}
+                                                                    </p>
+                                                                    {(product.subcategory === 'dual_inverter' || product.id === 15) && (
+                                                                        <span className="text-[10px] font-mono font-bold text-emerald-400">
+                                                                            (${(activePrice - 45).toLocaleString()} Net After $45 Rebate)
+                                                                        </span>
                                                                     )}
-                                                                    ${activePrice}
-                                                                </p>
+                                                                </div>
                                                             </div>
                                                         </div>
 
@@ -888,55 +906,113 @@ export function ACSelectorWizard() {
                                                         </div>
                                                     </div>
 
-                                                    {/* CTA Actions - Direct 1-Tap Order + Zero-Cost Consultation */}
+                                                    {/* CTA Actions - 1-Tap Express Pickup + Cart / Delivery + Zero-Cost Consultation */}
                                                     <div className="space-y-2 pt-5 mt-4 border-t border-white/5">
+                                                        {expressError?.id === product.id && (
+                                                            <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300 text-center">
+                                                                {expressError.message}
+                                                            </div>
+                                                        )}
                                                         <button
                                                             type="button"
-                                                            onClick={() => {
-                                                                addToCart({
-                                                                    ...product,
-                                                                    price: activePrice,
-                                                                    promo_price: isPromo ? product.promo_price! : undefined,
-                                                                    image_url: unitImage,
-                                                                });
-                                                                trackFunnelEvent('sizing_add_to_cart', {
-                                                                    product_id: product.id,
-                                                                    name: product.name,
-                                                                    price: activePrice,
-                                                                    btu: product.btu
-                                                                });
-                                                                openCart();
+                                                            disabled={expressLoadingId !== null}
+                                                            onClick={async () => {
+                                                                if (expressLoadingId !== null) return;
+                                                                setExpressLoadingId(product.id);
+                                                                setExpressError(null);
+                                                                try {
+                                                                    await startExpressPickupCheckout({
+                                                                        product,
+                                                                        activePrice,
+                                                                        cartItems,
+                                                                        addToCart,
+                                                                        syncInventory,
+                                                                    });
+                                                                } catch (err: any) {
+                                                                    setExpressError({
+                                                                        id: product.id,
+                                                                        message: err?.message || 'Unable to open Express Pickup.',
+                                                                    });
+                                                                    setExpressLoadingId(null);
+                                                                }
                                                             }}
-                                                            className="w-full py-3 px-4 bg-primary hover:bg-cyan-300 hover:scale-[1.01] text-slate-950 font-header font-black uppercase text-[11px] tracking-wider rounded-xl transition-all shadow-[0_0_15px_rgba(0,174,239,0.3)] flex items-center justify-center gap-2 text-center"
+                                                            className="w-full py-3 px-4 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-header font-black uppercase text-[11px] tracking-wider rounded-xl transition-all shadow-md shadow-emerald-500/25 flex items-center justify-center gap-2 text-center disabled:opacity-60"
                                                         >
-                                                            <ShoppingCart className="size-3.5" />
-                                                            Add to Order (${activePrice})
+                                                            {expressLoadingId === product.id ? (
+                                                                <>
+                                                                    <Loader2 className="size-3.5 animate-spin shrink-0" />
+                                                                    <span>Opening Stripe Pickup...</span>
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <Lock className="size-3.5 shrink-0" />
+                                                                    <span>Express Pickup ($0) • Apple Pay / Card</span>
+                                                                </>
+                                                            )}
                                                         </button>
-                                                        <div className="flex gap-2">
+                                                        <div className="grid grid-cols-3 gap-1.5">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    addToCart({
+                                                                        ...product,
+                                                                        price: activePrice,
+                                                                        promo_price: isPromo ? product.promo_price! : undefined,
+                                                                        image_url: unitImage,
+                                                                    });
+                                                                    trackFunnelEvent('sizing_add_to_cart', {
+                                                                        product_id: product.id,
+                                                                        name: product.name,
+                                                                        price: activePrice,
+                                                                        btu: product.btu
+                                                                    });
+                                                                    openCart();
+                                                                }}
+                                                                className="py-2.5 px-2 bg-primary/20 hover:bg-primary hover:text-slate-950 border border-primary/45 text-cyan-200 font-header font-black uppercase text-[10px] tracking-wider rounded-xl transition-all flex items-center justify-center gap-1 text-center"
+                                                            >
+                                                                <ShoppingCart className="size-3 shrink-0" />
+                                                                <span>Cart / Deliv.</span>
+                                                            </button>
                                                             <a
                                                                 href="#quick-estimate"
-                                                                onClick={() => {
+                                                                onClick={(e) => {
                                                                     trackFunnelEvent('sizing_appointment_intent', {
                                                                         product_id: product.id,
                                                                         name: product.name,
                                                                         price: activePrice,
                                                                         btu: product.btu
                                                                     });
+                                                                    const el = document.getElementById('quick-estimate');
+                                                                    if (el) {
+                                                                        e.preventDefault();
+                                                                        window.dispatchEvent(
+                                                                            new CustomEvent('ahac:prefill-estimate', {
+                                                                                detail: {
+                                                                                    service: product.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                                                    notes: `${getDispatchNotes()} | Selected Unit: ${product.name} ($${activePrice})`,
+                                                                                },
+                                                                            })
+                                                                        );
+                                                                        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                                                        window.setTimeout(() => {
+                                                                            el.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });
+                                                                        }, 420);
+                                                                    }
                                                                 }}
-                                                                className="flex-1 py-2.5 px-3 bg-white/5 border border-white/10 hover:border-primary/40 hover:bg-white/10 text-white font-header font-bold uppercase text-[10px] tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 text-center"
+                                                                className="py-2.5 px-2 bg-white/5 border border-white/10 hover:border-primary/40 hover:bg-white/10 text-white font-header font-bold uppercase text-[10px] tracking-wider rounded-xl transition-all flex items-center justify-center text-center"
                                                             >
-                                                                Schedule $0 Estimate &darr;
+                                                                $0 Install Est.
                                                             </a>
                                                             <Link
                                                                 href={`/shop/${productSlug}`}
-                                                                className="px-3.5 py-2.5 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-mono text-[9px] uppercase tracking-widest rounded-xl transition-all flex items-center justify-center shrink-0"
+                                                                className="py-2.5 px-2 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-mono text-[9px] uppercase tracking-widest rounded-xl transition-all flex items-center justify-center"
                                                             >
-                                                                Specs
+                                                                3D Fit &amp; Specs
                                                             </Link>
                                                         </div>
                                                         <div className="flex items-center justify-between text-[9px] text-slate-400 px-1 pt-1">
-                                                            <span className="text-cyan-400 font-semibold flex items-center gap-1">
-                                                                <Check className="size-2.5" /> By Appointment First • Factory Warranty (All Sales Final)
+                                                            <span className="text-emerald-400 font-semibold flex items-center gap-1">
+                                                                <Check className="size-2.5" /> 1-Yr LG / 2-Yr GE Factory Warranty • Door #203 Waipahu
                                                             </span>
                                                             <a 
                                                                 href="tel:808-488-1111" 

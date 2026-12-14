@@ -17,10 +17,13 @@ import {
     Sparkles, 
     Phone,
     FileText,
-    ShoppingCart
+    ShoppingCart,
+    Lock,
+    Loader2
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
@@ -140,9 +143,11 @@ const FAQS = [
 ];
 
 export default function HawaiiEnergyRebatePage() {
-    const { addToCart, openCart } = useCart();
+    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const [openFaq, setOpenFaq] = useState<number | null>(0);
     const [liveCatalog, setLiveCatalog] = useState(INITIAL_CATALOG_PRODUCTS);
+    const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
 
     React.useEffect(() => {
         let active = true;
@@ -150,7 +155,12 @@ export default function HawaiiEnergyRebatePage() {
             .then((res) => (res.ok ? res.json() : null))
             .then((data) => {
                 if (active && Array.isArray(data) && data.length > 0) {
-                    setLiveCatalog(data);
+                    setLiveCatalog(
+                        data.map((p: any) => ({
+                            ...p,
+                            stock: resolveSellableStock(p, p.stock ?? 0),
+                        }))
+                    );
                 }
             })
             .catch(() => {
@@ -203,13 +213,12 @@ export default function HawaiiEnergyRebatePage() {
                             <Download className="size-4" />
                             Download Pre-Approved Rebate PDF ($45)
                         </a>
-                        <Link 
-                            href="/shop"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        <a 
+                            href="#qualifying-models-grid"
+                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
-                            Shop Qualifying In-Stock Units
-                            <ArrowRight className="size-4 text-primary" />
-                        </Link>
+                            Order Qualifying In-Stock Units &darr;
+                        </a>
                     </div>
 
                     <p className="text-[11px] font-mono text-slate-400 mt-4">
@@ -283,7 +292,7 @@ export default function HawaiiEnergyRebatePage() {
                 </section>
 
                 {/* In-Stock Qualifying Units Grid */}
-                <section className="mb-16">
+                <section id="qualifying-models-grid" className="scroll-mt-28 md:scroll-mt-48 mb-16">
                     <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-8 gap-4">
                         <div>
                             <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] font-bold block mb-1">
@@ -304,9 +313,10 @@ export default function HawaiiEnergyRebatePage() {
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {QUALIFYING_MODELS.map((item, idx) => {
                             const idPart = parseInt(item.slug.split('-')[0], 10);
-                            const liveItem = liveCatalog.find((p) => p.id === idPart);
-                            const isInStock = (liveItem?.stock ?? 1) > 0;
-                            const altProd = liveCatalog.find((p) => p.id === 3) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === 3);
+                            const liveItem = liveCatalog.find((p) => p.id === idPart) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === idPart);
+                            const isInStock = (liveItem?.stock ?? 0) > 0;
+                            const alt6k = liveCatalog.find((p) => p.id === 1 && p.stock > 0);
+                            const alt10k = liveCatalog.find((p) => p.id === 3 && p.stock > 0);
                             return (
                             <div key={idx} className="p-6 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-primary/40 transition-all flex flex-col justify-between">
                                 <div>
@@ -314,8 +324,8 @@ export default function HawaiiEnergyRebatePage() {
                                         <span className="px-2.5 py-1 rounded bg-primary/10 border border-primary/30 text-primary font-mono text-[10px] font-bold uppercase">
                                             {item.btu}
                                         </span>
-                                        <span className="font-mono text-xs text-emerald-400 font-bold">
-                                            {isInStock ? '$45 Rebate Eligible' : 'Out of Stock • $45 Rebate'}
+                                        <span className={`font-mono text-xs font-bold ${isInStock ? 'text-emerald-400' : 'text-amber-300'}`}>
+                                            {isInStock ? `${liveItem?.stock} In Stock • $45 Rebate` : 'Out of Stock • $45 Rebate'}
                                         </span>
                                     </div>
                                     <h3 className="font-header font-bold text-lg uppercase text-white mb-1">
@@ -328,34 +338,110 @@ export default function HawaiiEnergyRebatePage() {
                                     </div>
                                 </div>
 
-                                <div className="border-t border-white/10 pt-4">
-                                    <div className="flex items-baseline justify-between mb-3">
+                                <div className="border-t border-white/10 pt-4 space-y-2">
+                                    <div className="flex items-baseline justify-between mb-1">
                                         <span className="text-xl font-header font-black text-white">{item.price}</span>
                                         <span className="text-xs font-mono text-emerald-400 font-semibold">{item.rebatePrice}</span>
                                     </div>
-                                    <div className="grid grid-cols-2 gap-2">
-                                        <button
-                                            type="button"
-                                            disabled={!isInStock && !(idPart === 2 && altProd && altProd.stock > 0)}
-                                            onClick={() => {
-                                                const targetProd = isInStock ? liveItem : (idPart === 2 ? altProd : undefined);
-                                                if (targetProd && targetProd.stock > 0) {
-                                                    addToCart(targetProd);
-                                                    openCart();
-                                                }
-                                            }}
-                                            className="w-full py-2.5 px-2 rounded-lg bg-primary hover:bg-cyan-300 disabled:opacity-40 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all shadow-md"
-                                        >
-                                            <ShoppingCart className="size-3.5 shrink-0" />
-                                            <span>{isInStock ? `Buy (${item.price})` : (idPart === 2 && altProd && altProd.stock > 0 ? `Buy 10k Alt ($${altProd.price})` : 'Sold Out')}</span>
-                                        </button>
+                                    {expressError?.id === idPart && (
+                                        <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300 text-center">
+                                            {expressError.message}
+                                        </div>
+                                    )}
+                                    {isInStock && liveItem ? (
+                                        <>
+                                            <button
+                                                type="button"
+                                                disabled={expressLoadingId !== null}
+                                                onClick={async () => {
+                                                    if (expressLoadingId !== null) return;
+                                                    setExpressLoadingId(idPart);
+                                                    setExpressError(null);
+                                                    try {
+                                                        await startExpressPickupCheckout({
+                                                            product: liveItem,
+                                                            activePrice: liveItem.price,
+                                                            cartItems,
+                                                            addToCart,
+                                                            syncInventory,
+                                                        });
+                                                    } catch (err: any) {
+                                                        setExpressError({
+                                                            id: idPart,
+                                                            message: err?.message || 'Unable to open Express Pickup.',
+                                                        });
+                                                        setExpressLoadingId(null);
+                                                    }
+                                                }}
+                                                className="w-full py-2.5 px-2.5 rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-md disabled:opacity-60"
+                                            >
+                                                {expressLoadingId === idPart ? (
+                                                    <>
+                                                        <Loader2 className="size-3.5 animate-spin shrink-0" />
+                                                        <span>Opening Pickup...</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Lock className="size-3.5 shrink-0" />
+                                                        <span>Express Pickup ($0)</span>
+                                                    </>
+                                                )}
+                                            </button>
+                                            <div className="grid grid-cols-2 gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        addToCart(liveItem);
+                                                        openCart();
+                                                    }}
+                                                    className="w-full py-2 px-2 rounded-lg bg-primary/15 hover:bg-primary hover:text-slate-950 border border-primary/40 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
+                                                >
+                                                    <ShoppingCart className="size-3 shrink-0" />
+                                                    <span>Cart / Delivery</span>
+                                                </button>
+                                                <Link 
+                                                    href={`/shop/${item.slug}`}
+                                                    className="w-full py-2 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-white font-header font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
+                                                >
+                                                    3D Fit &amp; Specs
+                                                </Link>
+                                            </div>
+                                        </>
+                                    ) : idPart === 2 && (alt6k || alt10k) ? (
+                                        <div className="grid grid-cols-2 gap-2">
+                                            {alt6k && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        addToCart(alt6k);
+                                                        openCart();
+                                                    }}
+                                                    className="py-2.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all"
+                                                >
+                                                    Buy 6k (${alt6k.price})
+                                                </button>
+                                            )}
+                                            {alt10k && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        addToCart(alt10k);
+                                                        openCart();
+                                                    }}
+                                                    className="py-2.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all"
+                                                >
+                                                    Buy 10k (${alt10k.price})
+                                                </button>
+                                            )}
+                                        </div>
+                                    ) : (
                                         <Link 
                                             href={`/shop/${item.slug}`}
                                             className="w-full py-2.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-white font-header font-bold text-[11px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
                                         >
-                                            View Specs
+                                            View Specs &amp; Waitlist
                                         </Link>
-                                    </div>
+                                    )}
                                 </div>
                             </div>
                             );
@@ -389,7 +475,7 @@ export default function HawaiiEnergyRebatePage() {
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <ShieldCheck className="size-4 text-emerald-400 shrink-0" />
-                                    <span><strong>Official Warranty:</strong> Full 1-Year Manufacturer Warranty + Local Support</span>
+                                    <span><strong>Official Warranty:</strong> 1-Year LG &amp; 2-Year GE Manufacturer Warranty + Local Support</span>
                                 </div>
                             </div>
                         </div>
