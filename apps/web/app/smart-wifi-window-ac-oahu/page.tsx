@@ -69,22 +69,34 @@ export default function SmartWifiWindowAcPage() {
                         Never walk into a sweltering home again. Turn on your air conditioner from your smartphone while heading back from downtown Honolulu on the H-1. Enjoy whisper-quiet cooling, smart voice integration, and customized energy-saving routines.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <Link 
-                            href="/shop"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
+                        <a
+                            href="#in-stock-waipahu-models"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
                         >
-                            Shop Smart Wi-Fi Inverter Models
+                            <span>Order Smart Wi-Fi Units ($560+) &darr;</span>
                             <ArrowRight className="size-4" />
-                        </Link>
+                        </a>
+                        <a
+                            href="#quick-estimate"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            <span>Request $0 Install Estimate &darr;</span>
+                        </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
-                            display="Call Waipahu Warehouse: (808) 488-1111"
+                            display="(808) 488-1111"
                             eventLabel="Smart WiFi AC Call"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
                 </section>
+
+                <WindowAcQuickShop
+                    modelIds={[1, 5, 3, 6]}
+                    title="In-Stock LG ThinQ Smart Wi-Fi Dual Inverter ACs ($560–$975)"
+                    subheading="Factory-sealed LG Dual Inverter Window ACs with built-in Wi-Fi and $45 Hawaii Energy cash rebate eligibility. Free Waipahu pickup by appointment or $50 flat Oahu delivery."
+                />
 
                 {/* Feature Grid */}
                 <section className="mb-16 grid grid-cols-1 md:grid-cols-3 gap-6 font-mono text-xs">
@@ -135,11 +147,11 @@ export default function SmartWifiWindowAcPage() {
                             <ShieldCheck className="size-10 text-emerald-400 mx-auto" />
                             <h3 className="font-header font-bold text-lg uppercase text-white">All Models in Stock</h3>
                             <p className="text-xs text-slate-300">
-                                Every LG Dual Inverter window AC we stock (8,000 to 23,500 BTU) features integrated Wi-Fi and qualifies for the $45 Hawaii Energy cash rebate.
+                                Every LG Dual Inverter window AC we stock (6,000 to 23,500 BTU) features integrated Wi-Fi and qualifies for the $45 Hawaii Energy cash rebate.
                             </p>
-                            <Link href="/shop" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
-                                View In-Stock Wi-Fi Units
-                            </Link>
+                            <a href="#in-stock-waipahu-models" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
+                                Order In-Stock Wi-Fi Units &uarr;
+                            </a>
                         </div>
                     </div>
                 </section>
@@ -170,12 +182,7 @@ export default function SmartWifiWindowAcPage() {
                     </div>
                 </section>
 
-                <WindowAcQuickShop
-                    title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
-                    subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
-                />
-
-                                <QuickEstimateCapture
+                <QuickEstimateCapture
                     defaultService='Window AC Installation'
                     heading='Request a $0 Smart Wi-Fi Window AC Sizing & Installation Estimate'
                     contextLabel='Buyer Guide: Smart Wi-Fi Window AC'

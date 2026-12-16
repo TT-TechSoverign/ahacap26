@@ -191,6 +191,9 @@ export function middleware(request: NextRequest) {
         '/same-day-window-ac-pickup-oahu': '/window-ac-warehouse-pickup-waipahu',
         '/standard-window-ac-brackets-mounting-oahu': '/ac-brackets-exterior-security-mounting-oahu',
         '/appointment': '/contact',
+        '/contact.html': '/contact',
+        '/contacts': '/contact',
+        '/contact-us': '/contact',
         '/services': '/shop',
         '/products': '/shop',
         '/products-and-services': '/shop',
@@ -232,10 +235,13 @@ export function middleware(request: NextRequest) {
         return makePermanentRedirect(CONSOLIDATED_REDIRECTS[pathLower]);
     }
 
-    // 4b. Legacy WordPress Spec Sheet PDFs -> 301 Redirect to Matching Product Pages
-    if (pathLower.startsWith('/wp-content/uploads/') && pathLower.endsWith('.pdf')) {
+    // 4b. Legacy WordPress Product Spec Sheet PDFs & Model Gallery Images -> 301 Redirect to Matching Canonical PDPs
+    if (pathLower.startsWith('/wp-content/uploads/')) {
         if (pathLower.includes('lw2422') || pathLower.includes('lw2217') || pathLower.includes('2423')) {
             return makePermanentRedirect('/shop/7-lg-dual-inverter-23-500-btu-lw2422ivsm');
+        }
+        if (pathLower.includes('lw1823')) {
+            return makePermanentRedirect('/shop/9-lg-18-000-btu-lw1823hrsm');
         }
         if (pathLower.includes('lw1822') || pathLower.includes('1823')) {
             return makePermanentRedirect('/shop/6-lg-dual-inverter-18-000-btu-lw1822ivsm');
@@ -252,6 +258,9 @@ export function middleware(request: NextRequest) {
         if (pathLower.includes('lw1022')) {
             return makePermanentRedirect('/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm');
         }
+        if (pathLower.includes('lw8023')) {
+            return makePermanentRedirect('/shop/8-lg-7-600-btu-lw8023hrsm');
+        }
         if (pathLower.includes('lw8022') || pathLower.includes('lw8021')) {
             return makePermanentRedirect('/shop/2-lg-dual-inverter-8-000-btu-lw8022ivsm');
         }
@@ -261,7 +270,21 @@ export function middleware(request: NextRequest) {
         if (pathLower.includes('lw6023') || pathLower.includes('lw6017')) {
             return makePermanentRedirect('/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm');
         }
-        return makePermanentRedirect('/shop');
+        if (pathLower.includes('ajcq12')) {
+            return makePermanentRedirect('/shop/15-ge-12-000-btu-ajcq12axxwa');
+        }
+        if (pathLower.includes('ajcq10')) {
+            return makePermanentRedirect('/shop/14-ge-10-000-btu-ajcq10awj');
+        }
+        if (pathLower.includes('ajcq08')) {
+            return makePermanentRedirect('/shop/13-ge-8-200-btu-ajcq08awj');
+        }
+        if (pathLower.includes('rab26')) {
+            return makePermanentRedirect('/shop/16-ge-rab26a-wall-casement');
+        }
+        if (pathLower.endsWith('.pdf')) {
+            return makePermanentRedirect('/shop');
+        }
     }
 
     // 5. Legacy Route Detection & Decommissioning

@@ -69,22 +69,34 @@ export default function LowVoltageWindowAcPage() {
                         No electrician required. No expensive 230-volt rewiring. Plug our high-efficiency LG Dual Inverter & GE Built-In window air conditioners directly into any standard 15-amp, 3-prong household outlet. Available from 6,000 up to 14,000 BTU.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <Link 
-                            href="/shop"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
+                        <a 
+                            href="#in-stock-waipahu-models"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
                         >
-                            Shop 115V In-Stock Models
+                            <span>Order 115V In-Stock Models ($395+) &darr;</span>
                             <ArrowRight className="size-4" />
-                        </Link>
+                        </a>
+                        <a
+                            href="#quick-estimate"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            <span>Request $0 Install Estimate &darr;</span>
+                        </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
-                            display="Call Waipahu Desk: (808) 488-1111"
+                            display="(808) 488-1111"
                             eventLabel="115V AC Call"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
                 </section>
+
+                <WindowAcQuickShop
+                    modelIds={[1, 5, 3, 11]}
+                    title="In-Stock 115V Standard-Plug Window ACs ($395–$785)"
+                    subheading="Plug-and-play 115V LG Standard & Dual Inverter models (up to 14,000 BTU!) in stock in Waipahu. Free warehouse pickup by appointment or $50 flat Oahu delivery."
+                />
 
                 {/* 115V Lineup Grid */}
                 <section className="mb-16">
@@ -192,13 +204,7 @@ export default function LowVoltageWindowAcPage() {
                     </div>
                 </section>
 
-                <WindowAcQuickShop
-                    modelIds={[11, 1, 8, 3]}
-                    title="In-Stock 115V Bedroom & Studio Window ACs ($395–$650)"
-                    subheading="Plug-and-play 115V LG Standard & Dual Inverter models in stock in Waipahu. Free warehouse pickup by appointment or $50 flat Oahu delivery."
-                />
-
-                                <QuickEstimateCapture
+                <QuickEstimateCapture
                     defaultService='Window AC Installation'
                     heading='Request a $0 115V Standard-Plug Room Sizing & Installation Estimate'
                     contextLabel='Buyer Guide: 115V Window ACs'

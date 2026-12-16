@@ -32,7 +32,8 @@ import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { useCart } from '@/context/CartContext';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
-import { ShoppingCart } from 'lucide-react';
+import { startExpressPickupCheckout } from '@/lib/express-pickup';
+import { ShoppingCart, Lock, Loader2, Calendar } from 'lucide-react';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
@@ -40,12 +41,25 @@ import ACRepairFunnel from '@/components/ACRepairFunnel';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 export default function CleanVsReplacePage() {
-    const { addToCart, openCart } = useCart();
+    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const { products: liveCatalogProducts } = useLiveInventorySummary();
-    const handleQuickBuy = (productId: number) => {
+    const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+
+    const handleQuickExpressPickup = async (productId: number) => {
         const prod = liveCatalogProducts.find((item) => item.id === productId);
-        if (prod && prod.stock > 0) {
-            trackFunnelEvent('decision_matrix_quick_buy', { product_id: productId });
+        if (!prod || prod.stock <= 0 || expressLoadingId !== null) return;
+        setExpressLoadingId(productId);
+        trackFunnelEvent('decision_matrix_quick_buy', { product_id: productId });
+        try {
+            await startExpressPickupCheckout({
+                product: prod,
+                activePrice: prod.price,
+                cartItems,
+                addToCart,
+                syncInventory,
+            });
+        } catch {
+            setExpressLoadingId(null);
             addToCart(prod);
             openCart();
         }
@@ -254,9 +268,32 @@ export default function CleanVsReplacePage() {
                     <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-header font-black tracking-tight uppercase leading-[0.95] text-white">
                         Clean vs. Replace: <span className="text-primary">Window AC</span> Decision Matrix
                     </h1>
-                    <p className="text-slate-400 text-sm sm:text-base md:text-lg max-w-2xl mx-auto font-normal leading-relaxed">
+                    <p className="text-slate-400 text-sm sm:text-base md:text-lg max-w-2xl mx-auto font-normal leading-relaxed mb-6">
                         Don&apos;t waste hundreds trying to overhaul an obsolete, rusted power hog—and don&apos;t throw away a salvageable 2-year-old AC. Use our calibrated island calculator to make the financially smart move.
                     </p>
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
+                        <a
+                            href="#quick-estimate"
+                            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-primary/20 transition-all"
+                        >
+                            <Calendar className="size-4" />
+                            <span>Request $0 Clean-vs-Replace Assessment &darr;</span>
+                        </a>
+                        <a
+                            href="#in-stock-waipahu-models"
+                            className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            <Warehouse className="size-4" />
+                            <span>Order In-Stock Replacements ($395+) &darr;</span>
+                        </a>
+                        <a
+                            href="tel:8084881111"
+                            className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-mono text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all"
+                        >
+                            <Phone className="size-4 text-cyan-400" />
+                            <span>(808) 488-1111</span>
+                        </a>
+                    </div>
                 </div>
 
                 {/* Interactive Diagnostic Calculator */}
@@ -424,37 +461,46 @@ export default function CleanVsReplacePage() {
                                             <div className="grid grid-cols-2 gap-2">
                                                 <button
                                                     type="button"
-                                                    onClick={() => handleQuickBuy(3)}
-                                                    className="py-3 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider text-center flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all"
+                                                    disabled={expressLoadingId !== null}
+                                                    onClick={() => handleQuickExpressPickup(1)}
+                                                    className="py-3 px-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all disabled:opacity-60"
                                                 >
-                                                    <ShoppingCart className="size-3.5 shrink-0" />
-                                                    <span>Buy 10k ($650)</span>
+                                                    {expressLoadingId === 1 ? <Loader2 className="size-3.5 animate-spin shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
+                                                    <span>6k Pickup ($560)</span>
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    onClick={() => handleQuickBuy(4)}
-                                                    className="py-3 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider text-center flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all"
+                                                    disabled={expressLoadingId !== null}
+                                                    onClick={() => handleQuickExpressPickup(3)}
+                                                    className="py-3 px-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all disabled:opacity-60"
                                                 >
-                                                    <ShoppingCart className="size-3.5 shrink-0" />
-                                                    <span>Buy 12k ($745)</span>
+                                                    {expressLoadingId === 3 ? <Loader2 className="size-3.5 animate-spin shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
+                                                    <span>10k Pickup ($650)</span>
                                                 </button>
                                             </div>
-                                            <Link
-                                                href="/shop"
-                                                onClick={() => trackFunnelEvent('decision_matrix_cta_shop', { choice: 'replace', age, condition })}
-                                                className="w-full py-3.5 px-6 rounded-xl bg-primary hover:bg-primary/90 text-white font-header font-black text-sm uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(0,174,239,0.35)] transition-all"
+                                            <button
+                                                type="button"
+                                                disabled={expressLoadingId !== null}
+                                                onClick={() => handleQuickExpressPickup(5)}
+                                                className="w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs uppercase tracking-wider text-center flex items-center justify-center gap-1.5 transition-all disabled:opacity-60"
                                             >
-                                                Shop All In-Stock LG &amp; GE Units
-                                                <ArrowRight className="size-4" />
-                                            </Link>
+                                                {expressLoadingId === 5 ? <Loader2 className="size-3.5 animate-spin shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
+                                                <span>14k Max 115V Pickup ($785 • 42 In Stock)</span>
+                                            </button>
                                             <a
-                                                href="/assets/he-rebate-form/Affordable-Home-AC-WINDOW-AC-PURCHASE-APP-V4-12.24.24.pdf"
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="w-full py-2.5 px-4 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 font-mono text-xs uppercase tracking-wider text-center flex items-center justify-center gap-2 border border-white/10 transition-all"
+                                                href="#quick-estimate"
+                                                onClick={() => trackFunnelEvent('decision_matrix_cta_estimate', { choice: 'replace', age, condition })}
+                                                className="w-full py-3.5 px-6 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(0,174,239,0.35)] transition-all"
                                             >
-                                                <FileText className="size-3.5 text-emerald-400" />
-                                                Download $45 Rebate Form PDF
+                                                <span>Request $0 Replacement &amp; Install Estimate &darr;</span>
+                                                <ArrowRight className="size-4" />
+                                            </a>
+                                            <a
+                                                href="#in-stock-waipahu-models"
+                                                className="w-full py-2.5 px-4 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 font-mono text-xs uppercase tracking-wider text-center flex items-center justify-center gap-2 border border-white/10 transition-all"
+                                            >
+                                                <Warehouse className="size-3.5 text-emerald-400" />
+                                                <span>Compare All In-Stock Waipahu Units &darr;</span>
                                             </a>
                                         </div>
                                     </div>
@@ -492,14 +538,20 @@ export default function CleanVsReplacePage() {
                                         </div>
 
                                         <div className="space-y-2 pt-2">
-                                            <Link
-                                                href="/shop"
-                                                onClick={() => trackFunnelEvent('decision_matrix_cta_shop', { choice: 'shop', age, condition })}
-                                                className="w-full py-3.5 px-6 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-sm uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(0,174,239,0.35)] transition-all"
+                                            <a
+                                                href="#quick-estimate"
+                                                onClick={() => trackFunnelEvent('decision_matrix_cta_estimate', { choice: 'clean', age, condition })}
+                                                className="w-full py-3.5 px-6 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(0,174,239,0.35)] transition-all"
                                             >
-                                                Browse In-Stock Dual Inverters
+                                                <span>Request $0 On-Site Cleaning / Inspection &darr;</span>
                                                 <ArrowRight className="size-4" />
-                                            </Link>
+                                            </a>
+                                            <a
+                                                href="#in-stock-waipahu-models"
+                                                className="w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs uppercase tracking-wider text-center flex items-center justify-center gap-2 transition-all"
+                                            >
+                                                <span>Or Compare New In-Stock Inverters ($560+) &darr;</span>
+                                            </a>
                                             <a
                                                 href="tel:808-488-1111"
                                                 className="w-full py-2.5 px-4 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 font-mono text-xs uppercase tracking-wider text-center flex items-center justify-center gap-2 border border-white/10 transition-all"
@@ -625,19 +677,17 @@ export default function CleanVsReplacePage() {
                         </div>
                         <div className="flex flex-col sm:flex-row gap-3 shrink-0">
                             <a
-                                href="/assets/he-rebate-form/Affordable-Home-AC-WINDOW-AC-PURCHASE-APP-V4-12.24.24.pdf"
-                                target="_blank"
-                                rel="noopener noreferrer"
+                                href="#in-stock-waipahu-models"
                                 className="px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all"
                             >
-                                <FileText className="size-4" />
-                                Download Form PDF
+                                <Warehouse className="size-4" />
+                                <span>Order Eligible Units &darr;</span>
                             </a>
                             <Link
-                                href="/shop/lg-dual-inverter-guide"
+                                href="/hawaii-energy-rebate"
                                 className="px-6 py-3.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-white border border-white/10 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                             >
-                                View Eligible Models
+                                <span>$45 Rebate Guide</span>
                                 <ArrowRight className="size-4" />
                             </Link>
                         </div>

@@ -170,22 +170,37 @@ export function OahuPillarPageBody({
                     </a>
                 </nav>
 
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                    <Link
-                        href={primaryCta.href}
-                        prefetch={false}
-                        className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
-                    >
-                        {primaryCta.label}
-                        <ArrowRight className="size-4" />
-                    </Link>
-                    <TrackedPhoneLink
-                        phone="8084881111"
-                        display="Call Waipahu Desk: (808) 488-1111"
-                        eventLabel={phoneEventLabel}
-                        className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
-                    />
-                </div>
+                {(() => {
+                    const isEstimatePrimary = /(?:estimate|install|book|assess|quote|clean)/i.test(primaryCta.label);
+                    const primaryInPageHref = isEstimatePrimary ? '#quick-estimate' : '#in-stock-waipahu-models';
+                    const secondaryInPageHref = isEstimatePrimary ? '#in-stock-waipahu-models' : '#quick-estimate';
+                    const secondaryLabel = isEstimatePrimary
+                        ? 'Order In-Stock ACs ($395+) ↓'
+                        : 'Request $0 Free Estimate ↓';
+                    return (
+                        <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
+                            <a
+                                href={primaryInPageHref}
+                                className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                            >
+                                <span>{primaryCta.label}</span>
+                                <ArrowRight className="size-4" />
+                            </a>
+                            <a
+                                href={secondaryInPageHref}
+                                className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            >
+                                <span>{secondaryLabel}</span>
+                            </a>
+                            <TrackedPhoneLink
+                                phone="8084881111"
+                                display="(808) 488-1111"
+                                eventLabel={phoneEventLabel}
+                                className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            />
+                        </div>
+                    );
+                })()}
             </section>
 
             <div className="mb-16">

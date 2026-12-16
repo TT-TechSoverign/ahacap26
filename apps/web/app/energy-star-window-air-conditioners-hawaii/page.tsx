@@ -69,25 +69,34 @@ export default function EnergyStarWindowAcPage() {
                         With Oahu electric rates near ~44.2¢/kWh, running an inefficient, legacy window AC can add over $120 a month to your HECO bill. Our Energy Star certified LG Dual Inverter window air conditioners slash power draw by up to 40% while keeping your home ice cold.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <Link 
-                            href="/shop"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
-                        >
-                            Shop Energy Star In-Stock Units
-                            <ArrowRight className="size-4" />
-                        </Link>
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
                         <a 
-                            href="/assets/he-rebate-form/Affordable-Home-AC-WINDOW-AC-PURCHASE-APP-V4-12.24.24.pdf"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            href="#in-stock-waipahu-models"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
                         >
-                            <Download className="size-4" />
-                            Download $45 Rebate PDF
+                            <span>Order Energy Star ACs ($560+) &darr;</span>
+                            <ArrowRight className="size-4" />
                         </a>
+                        <a 
+                            href="#quick-estimate"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            <span>Request $0 Install Estimate &darr;</span>
+                        </a>
+                        <TrackedPhoneLink
+                            phone="8084881111"
+                            display="(808) 488-1111"
+                            eventLabel="Energy Star Guide Call"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        />
                     </div>
                 </section>
+
+                <WindowAcQuickShop
+                    modelIds={[1, 5, 3, 15]}
+                    title="In-Stock ENERGY STAR® Inverter ACs — $45 Hawaii Energy Rebate ($560–$1,200)"
+                    subheading="Brand-new factory-sealed LG Dual Inverter & GE R-32 Inverter units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
+                />
 
                 {/* Economics Breakdown */}
                 <section className="mb-16 p-8 rounded-3xl bg-slate-900/80 border border-white/10">
@@ -147,19 +156,24 @@ export default function EnergyStarWindowAcPage() {
 
                         <div className="p-6 rounded-2xl bg-black/40 border border-emerald-500/20 text-center space-y-4">
                             <FileText className="size-10 text-emerald-400 mx-auto" />
-                            <h4 className="font-header font-bold text-base uppercase text-white">Pre-Approved Form PDF</h4>
+                            <h4 className="font-header font-bold text-base uppercase text-white">Included With Purchase</h4>
                             <p className="text-xs text-slate-300">
-                                Download version 4 of the official Hawaii Energy Window AC Purchase Application directly:
+                                We include the pre-approved Hawaii Energy rebate form and itemized Waipahu invoice with every qualifying Energy Star purchase:
                             </p>
-                            <a 
-                                href="/assets/he-rebate-form/Affordable-Home-AC-WINDOW-AC-PURCHASE-APP-V4-12.24.24.pdf"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-emerald-500 text-slate-950 font-header font-bold text-xs uppercase tracking-wider hover:bg-emerald-400 transition-colors"
-                            >
-                                <Download className="size-4" />
-                                Download Form PDF
-                            </a>
+                            <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
+                                <a
+                                    href="#in-stock-waipahu-models"
+                                    className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-500 text-slate-950 font-header font-bold text-xs uppercase tracking-wider hover:bg-emerald-400 transition-colors"
+                                >
+                                    <span>Order Rebate Units &uarr;</span>
+                                </a>
+                                <Link
+                                    href="/hawaii-energy-rebate"
+                                    className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-header font-bold text-xs uppercase tracking-wider transition-colors"
+                                >
+                                    <span>$45 Rebate Guide &rarr;</span>
+                                </Link>
+                            </div>
                         </div>
                     </div>
                 </section>
@@ -190,12 +204,7 @@ export default function EnergyStarWindowAcPage() {
                     </div>
                 </section>
 
-                <WindowAcQuickShop
-                    title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
-                    subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
-                />
-
-                                <QuickEstimateCapture
+                <QuickEstimateCapture
                     defaultService='Window AC Installation'
                     heading='Need an ENERGY STAR Inverter AC Installed? Request a $0 Estimate'
                     contextLabel='Buyer Guide: Energy Star Window ACs'

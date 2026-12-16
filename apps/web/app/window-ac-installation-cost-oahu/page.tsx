@@ -194,10 +194,10 @@ const PAGE_DATA: OahuPillarPageProps = {
         }
     ],
     "quickShopModelIds": [
-        11,
+        1,
+        5,
         3,
-        4,
-        5
+        11
     ],
     "quickShopTitle": "Compare Published Waipahu Equipment Prices ($395–$1,200)",
     "quickShopSubheading": "Order your unit online today and request a $0 Free In-Home Installation Estimate by appointment.",

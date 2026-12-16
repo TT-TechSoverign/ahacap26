@@ -68,22 +68,33 @@ export default function WindowAcWarrantyWaipahuPage() {
                         Never worry about mainland warranty runarounds. When you buy from Affordable Home A/C, your investment is protected by a 1-year manufacturer warranty and backed by our dedicated Waipahu warehouse team and local cooling specialists.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <Link 
-                            href="/shop"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
+                        <a 
+                            href="#in-stock-waipahu-models"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
                         >
-                            Shop Warranty-Protected Inventory
+                            <span>Order Warranty-Backed Units ($395+) &darr;</span>
                             <ArrowRight className="size-4" />
-                        </Link>
+                        </a>
+                        <a
+                            href="#quick-estimate"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            <span>Request $0 Callback &darr;</span>
+                        </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
                             display="Warranty Help: (808) 488-1111"
                             eventLabel="Warranty Help Call"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
                 </section>
+
+                <WindowAcQuickShop
+                    title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
+                    subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
+                />
 
                 {/* 3 Pillars of Local Support */}
                 <section className="mb-16 grid grid-cols-1 md:grid-cols-3 gap-6 font-mono text-xs">
@@ -169,12 +180,7 @@ export default function WindowAcWarrantyWaipahuPage() {
                     </div>
                 </section>
 
-                <WindowAcQuickShop
-                    title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
-                    subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
-                />
-
-                                <QuickEstimateCapture
+                <QuickEstimateCapture
                     defaultService='Window AC Diagnosis/Repair'
                     heading='Have a Warranty or Replacement Question? Request a $0 Callback'
                     contextLabel='Service Hub: Waipahu Warranty Support'

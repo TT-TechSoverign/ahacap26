@@ -94,20 +94,25 @@ export default function WindowAcDiagnosticAssessmentPage() {
                         <a href="#diagnostic-faqs" className="px-3 py-1 rounded-lg bg-white/5 hover:bg-primary/15 border border-white/10 text-cyan-400 transition-colors">Diagnostic FAQs</a>
                     </nav>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <Link
-                            href="/contact?service=AC+Diagnostic+%26+Repair"
-                            prefetch={false}
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
+                        <a
+                            href="#symptom-selector"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
                         >
-                            Request $0 Free Assessment
+                            <span>Request $0 Free Assessment &darr;</span>
                             <ArrowRight className="size-4" />
-                        </Link>
+                        </a>
+                        <a
+                            href="#in-stock-waipahu-models"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            <span>Order In-Stock Replacements ($395+) &darr;</span>
+                        </a>
                         <TrackedPhoneLink
                             phone="8084881111"
-                            display="Call Dispatch Desk: (808) 488-1111"
+                            display="(808) 488-1111"
                             eventLabel="Diagnostic Call"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
                 </section>

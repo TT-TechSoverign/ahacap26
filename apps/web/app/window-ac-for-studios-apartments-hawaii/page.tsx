@@ -66,25 +66,37 @@ export default function StudioApartmentWindowAcPage() {
                     </h1>
 
                     <p className="max-w-3xl mx-auto text-slate-300 text-sm sm:text-base leading-relaxed mb-8">
-                        In an open studio or urban apartment, your air conditioner sits just feet away from your bed and sofa. Our 8,000 to 10,000 BTU LG Dual Inverter window units deliver 44 dB whisper cooling that won’t drown out your TV or conversations, while running on standard 115V power.
+                        In an open studio or urban apartment, your air conditioner sits just feet away from your bed and sofa. Our 6,000 to 10,000 BTU LG Dual Inverter window units deliver 44 dB whisper cooling that won’t drown out your TV or conversations, while running on standard 115V power.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <Link 
-                            href="/shop"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
+                        <a
+                            href="#in-stock-waipahu-models"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
                         >
-                            Shop Studio-Friendly Units
+                            <span>Order Studio-Quiet Units ($395+) &darr;</span>
                             <ArrowRight className="size-4" />
-                        </Link>
+                        </a>
+                        <a
+                            href="#quick-estimate"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            <span>Request $0 Fit Estimate &darr;</span>
+                        </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
-                            display="Call Waipahu Desk: (808) 488-1111"
+                            display="(808) 488-1111"
                             eventLabel="Studio AC Call"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
                 </section>
+
+                <WindowAcQuickShop
+                    modelIds={[1, 3, 11, 8]}
+                    title="In-Stock 115V Bedroom & Studio Window ACs ($395–$650)"
+                    subheading="Plug-and-play 115V LG Dual Inverter & Standard models in stock in Waipahu. Free warehouse pickup by appointment or $50 flat Oahu delivery."
+                />
 
                 {/* Why Studios Need Inverter Tech */}
                 <section className="mb-16 grid grid-cols-1 md:grid-cols-3 gap-6 font-mono text-xs">
@@ -124,7 +136,7 @@ export default function StudioApartmentWindowAcPage() {
                                 Fits In Any Car Trunk
                             </h2>
                             <p className="text-xs sm:text-sm text-slate-300 font-sans leading-relaxed">
-                                Our compact 8,000 and 10,000 BTU models weigh under 65 lbs and easily fit into the trunk or back seat of a standard sedan. Pick up at our Waipahu warehouse (94-150 Leoleo St #203) or have it delivered directly to your apartment building for a flat $50 island-wide fee.
+                                Our compact 6,000, 8,000, and 10,000 BTU models weigh under 65 lbs and easily fit into the trunk or back seat of a standard sedan. Pick up at our Waipahu warehouse (94-150 Leoleo St #203) or have it delivered directly to your apartment building for a flat $50 island-wide fee.
                             </p>
                             <p className="text-xs text-slate-300 font-sans">
                                 <strong>Our Clean Jobsite Standard:</strong> When you book professional installation, our technicians lay protective drop cloths under the window and leave your apartment cleaner than when we arrived.
@@ -137,9 +149,9 @@ export default function StudioApartmentWindowAcPage() {
                             <p className="text-xs text-slate-300">
                                 Ready for immediate pickup by appointment or doorstep delivery to McCully, Waikiki, Makiki, and across Oahu.
                             </p>
-                            <Link href="/shop" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
-                                View Studio AC Models
-                            </Link>
+                            <a href="#in-stock-waipahu-models" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
+                                Order Studio AC Models &uarr;
+                            </a>
                         </div>
                     </div>
                 </section>
@@ -170,13 +182,7 @@ export default function StudioApartmentWindowAcPage() {
                     </div>
                 </section>
 
-                <WindowAcQuickShop
-                    modelIds={[11, 1, 8, 3]}
-                    title="In-Stock 115V Bedroom & Studio Window ACs ($395–$650)"
-                    subheading="Plug-and-play 115V LG Standard & Dual Inverter models in stock in Waipahu. Free warehouse pickup by appointment or $50 flat Oahu delivery."
-                />
-
-                                <QuickEstimateCapture
+                <QuickEstimateCapture
                     defaultService='Window AC Installation'
                     heading='Request a $0 Oahu Studio & Condo Window AC Fit Estimate'
                     contextLabel='Buyer Guide: Studio & Apartment Window AC'

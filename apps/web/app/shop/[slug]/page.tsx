@@ -1238,9 +1238,20 @@ export default function ProductDetailPage() {
                                                 </div>
                                                 <div className="space-y-1.5">
                                                     {options.map((opt) => {
-                                                        const diff = opt.price - activeUnitPrice;
-                                                        const diffLabel = diff === 0 ? 'Same Price' : diff > 0 ? `+$${diff}` : `Save $${Math.abs(diff)}`;
                                                         const hasRebate = opt.subcategory === 'dual_inverter' || opt.id === 15;
+                                                        const currentHasRebate = product.subcategory === 'dual_inverter' || product.id === 15;
+                                                        const optNetPrice = hasRebate ? opt.price - 45 : opt.price;
+                                                        const currentNetPrice = currentHasRebate ? activeUnitPrice - 45 : activeUnitPrice;
+                                                        const diff = opt.price - activeUnitPrice;
+                                                        const netDiff = optNetPrice - currentNetPrice;
+                                                        const diffLabel =
+                                                            hasRebate && !currentHasRebate && netDiff < 0
+                                                                ? `$${optNetPrice.toLocaleString()} Net (-$${Math.abs(netDiff)})`
+                                                                : diff === 0
+                                                                ? 'Same Price'
+                                                                : diff > 0
+                                                                ? `+$${diff}`
+                                                                : `Save $${Math.abs(diff)}`;
                                                         return (
                                                             <Link
                                                                 key={opt.id}
