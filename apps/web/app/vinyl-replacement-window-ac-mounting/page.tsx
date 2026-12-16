@@ -77,12 +77,12 @@ export default function VinylReplacementWindowAcMountingPage() {
                             Request $0 Vinyl Window Install Estimate
                             <ArrowRight className="size-4" />
                         </a>
-                        <Link 
-                            href="/shop"
+                        <a
+                            href="#in-stock-waipahu-models"
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
-                            Shop In-Stock Units ($395+)
-                        </Link>
+                            <span>Order In-Stock Units ($395+) &darr;</span>
+                        </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
                             display="Call (808) 488-1111"
@@ -143,9 +143,9 @@ export default function VinylReplacementWindowAcMountingPage() {
                             <p className="text-xs text-slate-300">
                                 Pick up in Waipahu or choose flat $50 island-wide delivery with installation scheduling.
                             </p>
-                            <Link href="/shop" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
-                                View Inverter Inventory
-                            </Link>
+                            <a href="#in-stock-waipahu-models" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
+                                Order In-Stock Window ACs &darr;
+                            </a>
                         </div>
                     </div>
                 </section>
@@ -153,6 +153,11 @@ export default function VinylReplacementWindowAcMountingPage() {
                 <QuickEstimateCapture
                     heading="Request a $0 Free Vinyl Replacement Window AC Estimate"
                     contextLabel="Install Silo: Vinyl Window Mounting"
+                />
+
+                <WindowAcQuickShop
+                    title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
+                    subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
                 />
 
                 {/* FAQs */}
@@ -180,12 +185,6 @@ export default function VinylReplacementWindowAcMountingPage() {
                         ))}
                     </div>
                 </section>
-
-                <WindowAcQuickShop
-                    title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
-                    subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
-                />
-
                                 <OahuEEATAuthorityBar topicTitle="Vinyl Replacement Window AC Mounting — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 

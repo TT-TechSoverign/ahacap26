@@ -26,11 +26,14 @@ import {
     Settings,
     Shield,
     Droplets,
-    ExternalLink
+    ExternalLink,
+    Lock,
+    Loader2
 } from 'lucide-react';
 import { BackToTop } from '@/components/BackToTop';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { useCart } from '@/context/CartContext';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { ShoppingCart } from 'lucide-react';
 import { trackFunnelEvent } from '@/lib/tracking';
@@ -39,8 +42,9 @@ import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 
 export default function WindowAcInstallationPage() {
-    const { addToCart, openCart } = useCart();
+    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const { products: liveProducts } = useLiveInventorySummary();
+    const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
     const [windowType, setWindowType] = useState<string>('jalousie');
     const [includeBracket, setIncludeBracket] = useState<boolean>(true);
     const [unitStatus, setUnitStatus] = useState<string>('need_unit');
@@ -335,12 +339,12 @@ export default function WindowAcInstallationPage() {
                         >
                             Request $0 Installation Estimate &darr; <ArrowRight className="size-3.5" />
                         </a>
-                        <Link 
-                            href="/shop"
+                        <a 
+                            href="#in-stock-waipahu-models"
                             className="px-6 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-header font-bold text-xs uppercase tracking-wider border border-white/10 transition-all flex items-center gap-2"
                         >
-                            <Warehouse className="size-3.5 text-primary" /> Shop In-Stock Units ($395+)
-                        </Link>
+                            <Warehouse className="size-3.5 text-primary" /> Shop In-Stock Units ($395+) &darr;
+                        </a>
                         <a
                             href="tel:8084881111"
                             className="px-5 py-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-header font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2"
@@ -883,7 +887,8 @@ export default function WindowAcInstallationPage() {
                             }
                         ].map((unit, idx) => {
                             const liveProd = liveProducts.find(p => p.id === unit.id);
-                            const isInStock = liveProd ? liveProd.stock > 0 : true;
+                            const sellableStock = liveProd ? resolveSellableStock(liveProd as any, Number(liveProd.stock || 0)) : 1;
+                            const isInStock = sellableStock > 0;
                             const activePrice = liveProd
                                 ? (liveProd.promo_price && liveProd.promo_price > 0 && liveProd.promo_price < liveProd.price ? liveProd.promo_price : liveProd.price)
                                 : null;
@@ -893,7 +898,7 @@ export default function WindowAcInstallationPage() {
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between">
                                         <span className="text-[10px] font-mono text-cyan-400 font-bold uppercase bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded">
-                                            {unit.badgePrefix} ({liveProd ? (liveProd.stock > 0 ? `${liveProd.stock} In Stock` : 'Out of Stock') : 'In Stock'})
+                                            {unit.badgePrefix} ({liveProd ? (isInStock ? `${sellableStock} In Stock` : 'Out of Stock') : 'In Stock'})
                                         </span>
                                         <span className="text-xs font-mono text-slate-400">{unit.voltage}</span>
                                     </div>
@@ -915,24 +920,49 @@ export default function WindowAcInstallationPage() {
                                 </div>
 
                                 <div className="pt-6 space-y-2">
+                                    <button
+                                        type="button"
+                                        disabled={!isInStock || expressLoadingId !== null}
+                                        onClick={async () => {
+                                            if (!liveProd || !isInStock) return;
+                                            setExpressLoadingId(liveProd.id);
+                                            try {
+                                                await startExpressPickupCheckout({
+                                                    product: { ...liveProd, stock: sellableStock },
+                                                    activePrice: activePrice ?? liveProd.price,
+                                                    cartItems,
+                                                    addToCart,
+                                                    syncInventory,
+                                                });
+                                            } catch {
+                                                addToCart({ ...liveProd, stock: sellableStock });
+                                                openCart();
+                                                setExpressLoadingId(null);
+                                            }
+                                        }}
+                                        className="w-full py-2.5 px-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-md"
+                                    >
+                                        {expressLoadingId === liveProd?.id ? <Loader2 className="size-3.5 animate-spin shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
+                                        <span>{isInStock ? `Express Pickup ($0 • ${displayPrice})` : 'Sold Out'}</span>
+                                    </button>
                                     <div className="grid grid-cols-2 gap-2">
                                         <button
                                             type="button"
                                             disabled={!isInStock}
                                             onClick={() => {
-                                                if (liveProd && liveProd.stock > 0) {
-                                                    addToCart(liveProd);
+                                                if (liveProd && isInStock) {
+                                                    addToCart({ ...liveProd, stock: sellableStock });
                                                     openCart();
                                                 }
                                             }}
-                                            className="w-full py-2.5 px-2 rounded-xl bg-primary hover:bg-cyan-300 disabled:opacity-40 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all shadow-md"
+                                            className="w-full py-2 px-2 rounded-xl bg-primary/20 hover:bg-primary hover:text-slate-950 border border-primary/40 disabled:opacity-40 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
                                         >
-                                            <ShoppingCart className="size-3.5 shrink-0" />
-                                            <span>{isInStock ? `Buy (${displayPrice})` : 'Sold Out'}</span>
+                                            <ShoppingCart className="size-3 shrink-0" />
+                                            <span>Cart / Delivery</span>
                                         </button>
                                         <Link
                                             href={`/shop/${unit.slug}`}
-                                            className="w-full py-2.5 px-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-header font-bold text-[11px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
+                                            className="w-full py-2 px-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-header font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
                                         >
                                             <span>View Specs</span>
                                             <ArrowRight className="size-3" />
@@ -964,15 +994,22 @@ export default function WindowAcInstallationPage() {
                                 When you buy and install an Energy Star LG Dual Inverter through Affordable Home AC, we provide our official pre-approved Hawaii Energy application form PDF for your $45 cash rebate.
                             </p>
                         </div>
-                        <a
-                            href="/assets/he-rebate-form/Affordable-Home-AC-WINDOW-AC-PURCHASE-APP-V4-12.24.24.pdf"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(16,185,129,0.3)] shrink-0 transition-all"
-                        >
-                            <FileText className="size-4" />
-                            Download $45 Rebate PDF
-                        </a>
+                        <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
+                            <a
+                                href="#in-stock-waipahu-models"
+                                className="px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all"
+                            >
+                                <Warehouse className="size-4" />
+                                <span>Order Rebate Units &uarr;</span>
+                            </a>
+                            <Link
+                                href="/hawaii-energy-rebate"
+                                className="px-5 py-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            >
+                                <span>$45 Rebate Guide</span>
+                                <ArrowRight className="size-4" />
+                            </Link>
+                        </div>
                     </div>
                 </section>
 

@@ -96,12 +96,12 @@ export default function PostStormInspectionPage() {
                             Request $0 Post-Storm AC Inspection
                             <ArrowRight className="size-4" />
                         </a>
-                        <Link 
-                            href="/shop"
+                        <a
+                            href="#in-stock-waipahu-models"
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
-                            Shop Replacement ACs ($395+)
-                        </Link>
+                            <span>Order Replacement ACs ($395+) &darr;</span>
+                        </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
                             display="Storm Dispatch: (808) 488-1111"
@@ -177,6 +177,12 @@ export default function PostStormInspectionPage() {
                     contextLabel="Cleaning Silo: Post-Storm Inspection"
                 />
 
+                <WindowAcQuickShop
+                    modelIds={[3, 4, 15, 6]}
+                    title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
+                    subheading="Ready for Free Waipahu Warehouse Pickup by appointment or $50 flat-rate Oahu delivery with $45 Hawaii Energy Rebate."
+                />
+
                 {/* FAQs */}
                 <section className="mb-16">
                     <div className="text-center mb-8">
@@ -202,13 +208,6 @@ export default function PostStormInspectionPage() {
                         ))}
                     </div>
                 </section>
-
-                                <WindowAcQuickShop
-                    modelIds={[3, 4, 15, 6]}
-                    title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
-                    subheading="Ready for Free Waipahu Warehouse Pickup by appointment or $50 flat-rate Oahu delivery with $45 Hawaii Energy Rebate."
-                />
-
                 <OahuEEATAuthorityBar topicTitle="Post-Storm AC Inspection & Cleaning — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 

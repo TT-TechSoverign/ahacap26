@@ -77,12 +77,12 @@ export default function RenterFriendlyWindowAcPage() {
                             Request $0 Renter-Safe Install Estimate
                             <ArrowRight className="size-4" />
                         </a>
-                        <Link 
-                            href="/shop"
+                        <a
+                            href="#in-stock-waipahu-models"
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
-                            Shop Renter-Friendly Units
-                        </Link>
+                            <span>Order Renter-Friendly Units &darr;</span>
+                        </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
                             display="Call (808) 488-1111"
@@ -91,6 +91,12 @@ export default function RenterFriendlyWindowAcPage() {
                         />
                     </div>
                 </section>
+
+                <WindowAcQuickShop
+                    modelIds={[1, 3, 11, 5]}
+                    title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
+                    subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
+                />
 
                 {/* Deposit Protection Grid */}
                 <section className="mb-16 grid grid-cols-1 md:grid-cols-3 gap-6 font-mono text-xs">
@@ -143,9 +149,9 @@ export default function RenterFriendlyWindowAcPage() {
                             <p className="text-xs text-slate-300">
                                 Pick up same-day at 94-150 Leoleo St #203 by appointment, or choose flat $50 island-wide delivery.
                             </p>
-                            <Link href="/shop" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
-                                View Inverter Inventory
-                            </Link>
+                            <a href="#in-stock-waipahu-models" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
+                                Order In-Stock Window ACs &uarr;
+                            </a>
                         </div>
                     </div>
                 </section>
@@ -180,12 +186,6 @@ export default function RenterFriendlyWindowAcPage() {
                         ))}
                     </div>
                 </section>
-
-                <WindowAcQuickShop
-                    title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
-                    subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
-                />
-
                                 <OahuEEATAuthorityBar topicTitle="Renter-Friendly Window AC Installation — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 

@@ -10,9 +10,9 @@ const PAGE_DATA: OahuPillarPageProps = {
     ],
     badge: 'Waipahu Warehouse On-Island Stock • Zero Mainland Freight Wait',
     h1Main: 'In-Stock LG Window ACs on Oahu',
-    h1Highlight: 'All 12 Waipahu Models ($395–$1,025)',
+    h1Highlight: 'Waipahu Direct Pricing ($395–$1,025)',
     leadParagraph:
-        'Finding genuine factory-sealed LG Dual Inverter, LG Cool+Heat, and LG Standard window air conditioners physically on Oahu can be difficult when mainland online listings either decline Hawaii ocean shipping or take weeks in transit. At Affordable Home A/C, we warehouse all 12 LG capacities (6,000 to 23,500 BTU) right here at 94-150 Leoleo St. #203 in Waipahu — ready for free local pickup by appointment, $50 flat-rate Oahu delivery, or $0 Free Estimate installation.',
+        'Finding genuine factory-sealed LG Dual Inverter, LG Cool+Heat, and LG Standard window air conditioners physically on Oahu can be difficult when mainland online listings either decline Hawaii ocean shipping or take weeks in transit. At Affordable Home A/C, we carry all 12 LG capacities (10 models in stock today from 6,000 to 23,500 BTU) right here at 94-150 Leoleo St. #203 in Waipahu — ready for free local pickup by appointment, $50 flat-rate Oahu delivery, or $0 Free Estimate installation.',
     primaryCta: {
         label: 'Browse Live LG Inventory & Stock Counts',
         href: '/shop',
@@ -134,7 +134,7 @@ const PAGE_DATA: OahuPillarPageProps = {
                 'At Hawaiian Electric’s ~44.2¢/kWh residential rate, that variable-speed 14.5–15.5 CEER efficiency cuts cooling electricity consumption by up to 40% (~$424.32/yr savings) and unlocks the $45 Hawaii Energy cash rebate.',
             ],
             bullets: [
-                'Official AHAC Version 4 $45 Hawaii Energy Rebate PDF included on IDs 1–7',
+                'Pre-approved $45 Hawaii Energy Rebate application included with all 7 Dual Inverter models',
                 'Built-in LG ThinQ® WiFi app scheduling & real-time kWh tracking',
             ],
         },

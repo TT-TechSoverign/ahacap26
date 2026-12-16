@@ -126,13 +126,12 @@ export default function QuietBedroomWindowAcPage() {
                         >
                             Order 44dB Bedroom ACs ($560+) &darr;
                         </a>
-                        <Link 
-                            href="/shop"
+                        <a
+                            href="#quick-estimate"
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-primary/15 hover:bg-primary/25 border border-primary/40 text-cyan-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
-                            Full 16-Model Catalog
-                            <ArrowRight className="size-4" />
-                        </Link>
+                            <span>Request $0 Install Estimate &darr;</span>
+                        </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
                             display="Call (808) 488-1111"

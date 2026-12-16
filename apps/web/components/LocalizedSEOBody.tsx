@@ -1,10 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import * as LucideIcons from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 
 interface SEOBodyProps {
@@ -13,16 +14,36 @@ interface SEOBodyProps {
 }
 
 export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
-    const { addToCart, openCart } = useCart();
+    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const { products: liveCatalog } = useLiveInventorySummary();
+    const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
 
-    const getProd = (productId: number) => liveCatalog.find((item) => item.id === productId) || INITIAL_CATALOG_PRODUCTS.find((item) => item.id === productId);
+    const getProd = (productId: number) => {
+        const found = liveCatalog.find((item) => item.id === productId) || INITIAL_CATALOG_PRODUCTS.find((item) => item.id === productId);
+        if (!found) return undefined;
+        return {
+            ...found,
+            stock: resolveSellableStock(found as any, Number(found.stock || 0)),
+        };
+    };
 
-    const handleQuickBuy = (productId: number) => {
+    const handleQuickBuy = async (productId: number) => {
+        if (expressLoadingId !== null) return;
         const prod = getProd(productId);
-        if (prod && prod.stock > 0) {
+        if (!prod || prod.stock <= 0) return;
+        setExpressLoadingId(productId);
+        try {
+            await startExpressPickupCheckout({
+                product: prod,
+                activePrice: prod.price,
+                cartItems,
+                addToCart,
+                syncInventory,
+            });
+        } catch {
             addToCart(prod);
             openCart();
+            setExpressLoadingId(null);
         }
     };
     
@@ -167,12 +188,12 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                             </h3>
                         </div>
                         <div className="flex flex-wrap gap-2.5">
-                            <Link
-                                href="/shop"
+                            <a
+                                href="#in-stock-waipahu-models"
                                 className="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-all"
                             >
-                                Order Window AC ($395–$1,200) &rarr;
-                            </Link>
+                                Order Window AC ($395–$1,200) &uarr;
+                            </a>
                             <Link
                                 href={`/ac-cleaning-oahu?city=${encodeURIComponent(city)}`}
                                 prefetch={false}

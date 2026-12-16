@@ -10,8 +10,8 @@ import { isCampaignActive } from '../lib/utils';
 import { getProductImages } from '../lib/product-images';
 import { INITIAL_CATALOG_PRODUCTS } from '../lib/catalog-seed';
 import { safeStorage } from '../lib/safe-storage';
-import { buildGa4EcommerceItem, extractGa4SessionIdentifiers, trackEcommerceEvent } from '../lib/tracking';
-import { ShoppingCart, X, Snowflake, AlertCircle, Warehouse, Truck, Trash2, AlertTriangle, Loader2, Lock, Phone, Calendar, ArrowRight } from 'lucide-react';
+import { buildGa4EcommerceItem, extractGa4SessionIdentifiers, trackEcommerceEvent, trackFunnelEvent } from '../lib/tracking';
+import { ShoppingCart, X, Snowflake, AlertCircle, Warehouse, Truck, Trash2, AlertTriangle, Loader2, Lock, Phone, Calendar, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 function cn(...inputs: (string | undefined)[]) {
     return twMerge(clsx(inputs));
@@ -24,6 +24,27 @@ export default function CartDrawer() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [orderSuccess, setOrderSuccess] = useState(false);
+    const [showHoldForm, setShowHoldForm] = useState(false);
+    const [holdMode, setHoldMode] = useState<'pickup' | 'install'>('pickup');
+    const [holdName, setHoldName] = useState('');
+    const [holdPhone, setHoldPhone] = useState('');
+    const [holdCity, setHoldCity] = useState('Waipahu');
+    const [holdFaxTrap, setHoldFaxTrap] = useState('');
+    const [holdSubmitting, setHoldSubmitting] = useState(false);
+    const [holdSuccess, setHoldSuccess] = useState(false);
+    const [holdError, setHoldError] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const onPrefill = (ev: Event) => {
+            const detail = (ev as CustomEvent)?.detail;
+            if (detail?.city && typeof detail.city === 'string') {
+                setHoldCity(detail.city);
+            }
+        };
+        window.addEventListener('ahac:prefill-estimate', onPrefill);
+        return () => window.removeEventListener('ahac:prefill-estimate', onPrefill);
+    }, []);
 
     // Sync Inventory / Reset state & Body Scroll Lock
     useEffect(() => {
@@ -56,6 +77,8 @@ export default function CartDrawer() {
                 setIsCheckout(false);
                 setOrderSuccess(false);
                 setError('');
+                setShowHoldForm(false);
+                setHoldError(null);
             }, 300);
             return () => clearTimeout(tm);
         }
@@ -106,6 +129,69 @@ export default function CartDrawer() {
         }
         closeCart();
         window.location.href = `/checkout?fulfillment=${fulfillmentMode}`;
+    };
+
+    const handleInDrawerHoldSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (holdSubmitting) return;
+        const trimmedName = holdName.trim();
+        const digits = holdPhone.replace(/\D/g, '');
+        if (!trimmedName || digits.length < 7) {
+            setHoldError('Please enter your name and a valid 10-digit phone number.');
+            return;
+        }
+        setHoldSubmitting(true);
+        setHoldError(null);
+        const sourceItems = hasPayableItems ? payableItems : items;
+        const modelSummary = sourceItems
+            .map((it) => `${it.quantity || 1}x ${it.name} ($${it.price.toLocaleString()})`)
+            .join(', ');
+        const nameParts = trimmedName.split(/\s+/);
+        const firstName = nameParts[0] || 'Customer';
+        const lastName = nameParts.slice(1).join(' ') || 'Inquiry';
+        const selectedService =
+            holdMode === 'pickup' ? 'Waipahu Warehouse Pickup Inquiry' : 'Window AC Installation';
+        try {
+            const res = await fetch('/api/v1/leads/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    first_name: firstName,
+                    last_name: lastName,
+                    phone: holdPhone.trim(),
+                    email: 'office@affordablehome-ac.com',
+                    address: '',
+                    city: holdCity.trim() || 'Waipahu',
+                    zip: '',
+                    service_type: selectedService,
+                    urgency: 'standard',
+                    notes: `Source: Cart Drawer Inline Hold/Quote | Mode: ${holdMode === 'pickup' ? 'Waipahu Pickup Hold ($0 Upfront)' : 'Unit + Oahu Installation ($0 Estimate)'} | Cart Items: ${modelSummary || 'Window AC Inquiry'}`,
+                    ahac_fax_ext_confirm: holdFaxTrap,
+                }),
+            });
+            if (!res.ok) {
+                let detail = 'Unable to submit right now. Please call our Waipahu desk at (808) 488-1111.';
+                try {
+                    const body = await res.json();
+                    if (typeof body?.detail === 'string') detail = body.detail;
+                } catch {
+                    // Fallback error text
+                }
+                setHoldError(detail);
+                return;
+            }
+            trackFunnelEvent('generate_lead', {
+                service_category: selectedService,
+                city: holdCity.trim() || 'Waipahu',
+                form_name: 'Cart Drawer Inline Hold & Quote',
+                cart_mode: holdMode,
+            });
+            setHoldSuccess(true);
+        } catch {
+            setHoldError('Network connection interrupted. Please try again or call (808) 488-1111.');
+        } finally {
+            setHoldSubmitting(false);
+        }
     };
 
     const handleCartEstimate = () => {
@@ -579,13 +665,130 @@ export default function CartDrawer() {
                                         </a>
                                         <button
                                             type="button"
-                                            onClick={handleCartEstimate}
-                                            className="py-2 px-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[10px] uppercase tracking-wider rounded-lg border border-white/10 text-center flex items-center justify-center gap-1 active:scale-95 transition-all"
+                                            onClick={() => {
+                                                setShowHoldForm((prev) => !prev);
+                                                setHoldSuccess(false);
+                                                setHoldError(null);
+                                            }}
+                                            aria-expanded={showHoldForm}
+                                            className={`py-2 px-2 font-bold text-[10px] uppercase tracking-wider rounded-lg border text-center flex items-center justify-center gap-1 active:scale-95 transition-all ${
+                                                showHoldForm
+                                                    ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/50'
+                                                    : 'bg-slate-800 hover:bg-slate-700 text-cyan-200 border-cyan-500/30'
+                                            }`}
                                         >
                                             <Calendar className="size-3 text-cyan-400 shrink-0" />
-                                            <span>$0 Estimate</span>
+                                            <span>Hold / $0 Quote</span>
                                         </button>
                                     </div>
+
+                                    {showHoldForm && (
+                                        <div className="p-3 rounded-xl bg-slate-900/95 border border-cyan-500/35 space-y-2.5">
+                                            {holdSuccess ? (
+                                                <div className="text-center py-2 space-y-1.5">
+                                                    <div className="inline-flex items-center gap-1.5 text-emerald-400 font-header font-black text-xs uppercase">
+                                                        <CheckCircle2 className="size-4 shrink-0" />
+                                                        <span>Inquiry Received — We&apos;ll Be in Touch!</span>
+                                                    </div>
+                                                    <p className="text-[11px] text-slate-300 font-sans leading-snug">
+                                                        Mahalo! Our Waipahu team received your cart request and will call{' '}
+                                                        <strong className="text-white">{holdPhone}</strong> first before any charge.
+                                                    </p>
+                                                </div>
+                                            ) : (
+                                                <form onSubmit={handleInDrawerHoldSubmit} className="space-y-2">
+                                                    <div className="flex items-center justify-between gap-2">
+                                                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300">
+                                                            $0 Zero-Pay Callback • Hold Cart Unit
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={handleCartEstimate}
+                                                            className="text-[10px] font-mono text-slate-400 hover:text-cyan-300 underline"
+                                                        >
+                                                            Full Form &rarr;
+                                                        </button>
+                                                    </div>
+                                                    <div className="grid grid-cols-2 gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setHoldMode('pickup')}
+                                                            className={`py-1.5 px-2 rounded-lg text-[10px] font-header font-bold uppercase border transition-all ${
+                                                                holdMode === 'pickup'
+                                                                    ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                                                                    : 'bg-slate-950 border-white/10 text-slate-400'
+                                                            }`}
+                                                        >
+                                                            Hold Pickup ($0)
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setHoldMode('install')}
+                                                            className={`py-1.5 px-2 rounded-lg text-[10px] font-header font-bold uppercase border transition-all ${
+                                                                holdMode === 'install'
+                                                                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                                                                    : 'bg-slate-950 border-white/10 text-slate-400'
+                                                            }`}
+                                                        >
+                                                            Unit + Install ($0 Est)
+                                                        </button>
+                                                    </div>
+                                                    <input
+                                                        type="text"
+                                                        name="ahac_fax_ext_confirm"
+                                                        value={holdFaxTrap}
+                                                        onChange={(e) => setHoldFaxTrap(e.target.value)}
+                                                        tabIndex={-1}
+                                                        autoComplete="off"
+                                                        aria-hidden="true"
+                                                        className="hidden"
+                                                    />
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                                        <input
+                                                            type="text"
+                                                            name="full_name"
+                                                            required
+                                                            value={holdName}
+                                                            onChange={(e) => setHoldName(e.target.value)}
+                                                            placeholder="Your Name *"
+                                                            autoComplete="name"
+                                                            className="w-full px-2.5 py-2 rounded-lg bg-slate-950 border border-white/15 text-base sm:text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
+                                                        />
+                                                        <input
+                                                            type="tel"
+                                                            name="phone"
+                                                            required
+                                                            value={holdPhone}
+                                                            onChange={(e) => setHoldPhone(e.target.value)}
+                                                            placeholder="(808) Phone *"
+                                                            autoComplete="tel"
+                                                            inputMode="tel"
+                                                            className="w-full px-2.5 py-2 rounded-lg bg-slate-950 border border-white/15 text-base sm:text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
+                                                        />
+                                                    </div>
+                                                    {holdError && (
+                                                        <div role="alert" className="p-2 rounded-lg bg-red-500/15 border border-red-500/40 text-red-200 text-[11px] leading-snug">
+                                                            {holdError}{' '}
+                                                            <a href="tel:8084881111" className="underline font-bold text-white">
+                                                                (808) 488-1111
+                                                            </a>
+                                                        </div>
+                                                    )}
+                                                    <button
+                                                        type="submit"
+                                                        disabled={holdSubmitting}
+                                                        className="w-full py-2.5 px-3 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider transition-all disabled:opacity-60"
+                                                    >
+                                                        {holdSubmitting
+                                                            ? 'Sending Request...'
+                                                            : holdMode === 'pickup'
+                                                            ? 'Request $0 Pickup Hold Callback'
+                                                            : 'Request $0 Unit + Install Estimate'}
+                                                    </button>
+                                                </form>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         )}

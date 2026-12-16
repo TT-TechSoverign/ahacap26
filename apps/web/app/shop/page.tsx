@@ -96,6 +96,19 @@ function ShopPageContent() {
     const [resumePickupLoading, setResumePickupLoading] = useState<boolean>(false);
     const [preorderNotice, setPreorderNotice] = useState<{ type: 'deposit' | 'balance'; code: string } | null>(null);
 
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const handleShopPrefill = (ev: Event) => {
+            const detail = (ev as CustomEvent)?.detail;
+            if (detail?.notes && typeof detail.notes === 'string') {
+                setTopCallbackNotes(detail.notes);
+            }
+            setIsTopCallbackOpen(true);
+        };
+        window.addEventListener('ahac:prefill-estimate', handleShopPrefill);
+        return () => window.removeEventListener('ahac:prefill-estimate', handleShopPrefill);
+    }, []);
+
     const handleToggleCompare = (product: Product) => {
         setCompareList(prev => {
             const exists = prev.some(p => p.id === product.id);
@@ -2953,7 +2966,6 @@ function ProductCard({
                             onClick={(e) => {
                                 e.preventDefault();
                                 e.stopPropagation();
-                                const target = document.getElementById('quick-estimate');
                                 window.dispatchEvent(
                                     new CustomEvent('ahac:prefill-estimate', {
                                         detail: {
@@ -2962,14 +2974,17 @@ function ProductCard({
                                         },
                                     })
                                 );
-                                if (target) {
-                                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                                    window.setTimeout(() => {
-                                        target.querySelector<HTMLInputElement>('input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
-                                    }, 420);
-                                } else {
-                                    router.push(`/contact?service=installation&model=${encodeURIComponent(product.name)}`);
-                                }
+                                window.setTimeout(() => {
+                                    const target = document.getElementById('shop-top-callback') || document.getElementById('quick-estimate');
+                                    if (target) {
+                                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                        window.setTimeout(() => {
+                                            target.querySelector<HTMLInputElement>('input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+                                        }, 380);
+                                    } else {
+                                        router.push(`/contact?service=installation&model=${encodeURIComponent(product.name)}`);
+                                    }
+                                }, 80);
                             }}
                             className="w-full text-center text-[10px] font-mono text-cyan-300/90 hover:text-cyan-200 transition-colors pt-0.5"
                         >

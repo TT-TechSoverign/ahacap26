@@ -77,12 +77,12 @@ export default function HorizontalSlidingWindowAcPage() {
                             Request $0 Slider Install Estimate
                             <ArrowRight className="size-4" />
                         </a>
-                        <Link 
-                            href="/shop"
+                        <a
+                            href="#in-stock-waipahu-models"
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
-                            Shop In-Stock Window ACs ($395+)
-                        </Link>
+                            <span>Order In-Stock Window ACs ($395+) &darr;</span>
+                        </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
                             display="Call (808) 488-1111"
@@ -143,9 +143,9 @@ export default function HorizontalSlidingWindowAcPage() {
                             <p className="text-xs text-slate-300">
                                 Pick up in Waipahu or choose flat $50 delivery across our 15-municipality Oahu zone with installation scheduling.
                             </p>
-                            <Link href="/shop" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
-                                Choose Your Inverter Unit
-                            </Link>
+                            <a href="#in-stock-waipahu-models" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
+                                Order In-Stock Window ACs &darr;
+                            </a>
                         </div>
                     </div>
                 </section>
@@ -153,6 +153,12 @@ export default function HorizontalSlidingWindowAcPage() {
                 <QuickEstimateCapture
                     heading="Request a $0 Free Horizontal Slider AC Installation Estimate"
                     contextLabel="Install Silo: Horizontal Sliding Window"
+                />
+
+                <WindowAcQuickShop
+                    modelIds={[13, 15, 3, 4]}
+                    title="In-Stock Condo, Wall Sleeve & Narrow Window ACs"
+                    subheading="Genuine GE 26-inch Built-In Thru-the-Wall units and whisper-quiet LG Dual Inverters in stock at our Waipahu warehouse."
                 />
 
                 {/* FAQs */}
@@ -180,13 +186,6 @@ export default function HorizontalSlidingWindowAcPage() {
                         ))}
                     </div>
                 </section>
-
-                <WindowAcQuickShop
-                    modelIds={[13, 15, 3, 4]}
-                    title="In-Stock Condo, Wall Sleeve & Narrow Window ACs"
-                    subheading="Genuine GE 26-inch Built-In Thru-the-Wall units and whisper-quiet LG Dual Inverters in stock at our Waipahu warehouse."
-                />
-
                                 <OahuEEATAuthorityBar topicTitle="Horizontal Sliding Window AC Installation — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 

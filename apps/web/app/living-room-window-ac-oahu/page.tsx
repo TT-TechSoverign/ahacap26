@@ -16,9 +16,12 @@ import {
     Sun,
     AlertCircle,
     Phone,
-    ShoppingCart
+    ShoppingCart,
+    Lock,
+    Loader2
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { BackToTop } from '@/components/BackToTop';
@@ -97,9 +100,10 @@ const FAQS = [
 ];
 
 export default function LivingRoomWindowAcPage() {
-    const { addToCart, openCart } = useCart();
+    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const { products: liveProducts } = useLiveInventorySummary();
     const [openFaq, setOpenFaq] = useState<number | null>(0);
+    const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
 
     return (
         <main className="bg-[#0a0e14] text-white min-h-screen selection:bg-primary selection:text-white pt-[92px] md:pt-[180px] pb-36 lg:pb-24">
@@ -125,22 +129,34 @@ export default function LivingRoomWindowAcPage() {
                         Cool open island living rooms, connected kitchen/dining spaces, and vaulted plantation ceilings with powerful 18,000 to 23,500 BTU Window ACs. High-capacity Dual Inverters stocked in Waipahu.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <Link 
-                            href="/shop/large-room-window-ac-oahu"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
+                        <a
+                            href="#in-stock-waipahu-models"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
                         >
-                            Shop Living Room Inverters
+                            <span>Order Living Room Inverters ($745+) &darr;</span>
                             <ArrowRight className="size-4" />
-                        </Link>
+                        </a>
+                        <a
+                            href="#quick-estimate"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            <span>Request $0 Install Estimate &darr;</span>
+                        </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
-                            display="Call (808) 488-1111"
+                            display="(808) 488-1111"
                             eventLabel="Living Room Page Call"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
                 </section>
+
+                <WindowAcQuickShop
+                    modelIds={[5, 6, 7, 4]}
+                    title="Order Living Room Window ACs Online (12,000 – 23,500 BTU)"
+                    subheading="Live Waipahu warehouse stock. 1-tap Express Pickup ($0) by appointment or $50 flat Oahu delivery."
+                />
 
                 {/* Hawaii Thermal Soak Factor Card */}
                 <section className="mb-14 p-6 sm:p-8 rounded-3xl bg-slate-900/80 border border-white/10 shadow-2xl">
@@ -187,7 +203,8 @@ export default function LivingRoomWindowAcPage() {
                         {LIVING_MODELS.map((item, idx) => {
                             const idPart = parseInt(item.href.replace('/shop/', '').split('-')[0], 10);
                             const liveProd = liveProducts.find(p => p.id === idPart);
-                            const isInStock = liveProd ? liveProd.stock > 0 : true;
+                            const sellableStock = liveProd ? resolveSellableStock(liveProd as any, Number(liveProd.stock || 0)) : 1;
+                            const isInStock = sellableStock > 0;
                             const activePrice = liveProd
                                 ? (liveProd.promo_price && liveProd.promo_price > 0 && liveProd.promo_price < liveProd.price ? liveProd.promo_price : liveProd.price)
                                 : null;
@@ -221,27 +238,54 @@ export default function LivingRoomWindowAcPage() {
                                         <span className="text-2xl font-header font-black text-white">{displayPrice}</span>
                                         <span className="text-xs font-mono text-emerald-400">{activePrice ? `$${(activePrice - 45).toLocaleString()} after $45 rebate` : item.afterRebate}</span>
                                     </div>
-                                    <div className="grid grid-cols-2 gap-2">
+                                    <div className="space-y-2">
                                         <button
                                             type="button"
-                                            disabled={!isInStock}
-                                            onClick={() => {
-                                                if (liveProd && liveProd.stock > 0) {
-                                                    addToCart(liveProd);
+                                            disabled={!isInStock || expressLoadingId !== null}
+                                            onClick={async () => {
+                                                if (!liveProd || !isInStock) return;
+                                                setExpressLoadingId(liveProd.id);
+                                                try {
+                                                    await startExpressPickupCheckout({
+                                                        product: { ...liveProd, stock: sellableStock },
+                                                        activePrice: activePrice ?? liveProd.price,
+                                                        cartItems,
+                                                        addToCart,
+                                                        syncInventory,
+                                                    });
+                                                } catch {
+                                                    addToCart({ ...liveProd, stock: sellableStock });
                                                     openCart();
+                                                    setExpressLoadingId(null);
                                                 }
                                             }}
-                                            className="w-full py-3 px-3 rounded-xl bg-primary hover:bg-cyan-300 disabled:opacity-40 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-md"
+                                            className="w-full py-3 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-md"
                                         >
-                                            <ShoppingCart className="size-3.5 shrink-0" />
-                                            <span>{isInStock ? `Buy Online (${displayPrice})` : 'Sold Out'}</span>
+                                            {expressLoadingId === liveProd?.id ? <Loader2 className="size-3.5 animate-spin shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
+                                            <span>{isInStock ? `Express Pickup ($0 • ${displayPrice})` : 'Sold Out'}</span>
                                         </button>
-                                        <Link 
-                                            href={item.href}
-                                            className="w-full py-3 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
-                                        >
-                                            View Specs
-                                        </Link>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <button
+                                                type="button"
+                                                disabled={!isInStock}
+                                                onClick={() => {
+                                                    if (liveProd && isInStock) {
+                                                        addToCart({ ...liveProd, stock: sellableStock });
+                                                        openCart();
+                                                    }
+                                                }}
+                                                className="w-full py-2.5 px-2.5 rounded-xl bg-primary/20 hover:bg-primary hover:text-slate-950 border border-primary/40 disabled:opacity-40 text-cyan-200 font-header font-bold text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
+                                            >
+                                                <ShoppingCart className="size-3.5 shrink-0" />
+                                                <span>Cart / Delivery</span>
+                                            </button>
+                                            <Link 
+                                                href={item.href}
+                                                className="w-full py-2.5 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-header font-bold text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
+                                            >
+                                                View Specs
+                                            </Link>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -249,12 +293,6 @@ export default function LivingRoomWindowAcPage() {
                         })}
                     </div>
                 </section>
-
-                <WindowAcQuickShop
-                    modelIds={[4, 5, 6, 7]}
-                    title="Order Living Room Window ACs Online (12,000 – 23,500 BTU)"
-                    subheading="Live Waipahu warehouse stock. Add directly to cart for free Waipahu pickup by appointment or $50 flat Oahu island-wide delivery."
-                />
 
                 {/* Electrical Plug Compatibility Guide */}
                 <section className="mb-16 p-8 rounded-3xl bg-surface-dark border border-white/10">

@@ -71,9 +71,12 @@ export default function AcMoldRemovalCleaningPage() {
                     </p>
 
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <a href="#quick-estimate" className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]">
-                            Explore Window AC Cleaning &amp; Care
+                        <a href="#quick-estimate" className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]">
+                            <span>Request $0 Mold Cleaning Estimate &darr;</span>
                             <ArrowRight className="size-4" />
+                        </a>
+                        <a href="#in-stock-waipahu-models" className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all">
+                            <span>Order Spore-Free ACs ($395+) &darr;</span>
                         </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
@@ -114,9 +117,9 @@ export default function AcMoldRemovalCleaningPage() {
                             </li>
                         </ul>
                         <div className="pt-2">
-                            <Link href="/ac-cleaning-oahu" className="text-xs font-header font-bold uppercase tracking-wider text-primary hover:underline inline-flex items-center gap-1">
-                                Book Window AC Cleaning &rarr;
-                            </Link>
+                            <a href="#quick-estimate" className="text-xs font-header font-bold uppercase tracking-wider text-primary hover:underline inline-flex items-center gap-1">
+                                Request $0 Cleaning Estimate &darr;
+                            </a>
                         </div>
                     </div>
 
@@ -148,9 +151,9 @@ export default function AcMoldRemovalCleaningPage() {
                             </li>
                         </ul>
                         <div className="pt-2">
-                            <Link href="/shop" className="text-xs font-header font-bold uppercase tracking-wider text-primary hover:underline inline-flex items-center gap-1">
-                                Shop In-Stock Window ACs &rarr;
-                            </Link>
+                            <a href="#in-stock-waipahu-models" className="text-xs font-header font-bold uppercase tracking-wider text-primary hover:underline inline-flex items-center gap-1">
+                                Order In-Stock Window ACs &darr;
+                            </a>
                         </div>
                     </div>
                 </section>
@@ -179,12 +182,23 @@ export default function AcMoldRemovalCleaningPage() {
                             <p className="text-xs text-slate-300">
                                 Eliminate allergens, spore circulation, and musty odors. Service available island-wide across all 22 Oahu municipalities.
                             </p>
-                            <Link href="/ac-cleaning-oahu" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
-                                Schedule Window AC Service
-                            </Link>
+                            <a href="#quick-estimate" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
+                                Request $0 Cleaning Estimate &darr;
+                            </a>
                         </div>
                     </div>
                 </section>
+
+                <WindowAcQuickShop
+                    title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
+                    subheading="Skip expensive compressor or sealed-system repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for free Waipahu pickup or $50 flat Oahu delivery."
+                />
+
+                                <QuickEstimateCapture
+                    defaultService='Window AC Deep Cleaning & Sanitization'
+                    heading='Request a $0 Free Window AC Mold & Coil Sanitization Estimate'
+                    contextLabel='Cleaning Silo: Mold Removal'
+                />
 
                 {/* FAQs */}
                 <section className="mb-16">
@@ -211,17 +225,6 @@ export default function AcMoldRemovalCleaningPage() {
                         ))}
                     </div>
                 </section>
-
-                <WindowAcQuickShop
-                    title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
-                    subheading="Skip expensive compressor or sealed-system repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for free Waipahu pickup or $50 flat Oahu delivery."
-                />
-
-                                <QuickEstimateCapture
-                    defaultService='Window AC Deep Cleaning & Sanitization'
-                    heading='Request a $0 Free Window AC Mold & Coil Sanitization Estimate'
-                    contextLabel='Cleaning Silo: Mold Removal'
-                />
 
                 <OahuEEATAuthorityBar topicTitle="AC Mold Removal & Deep Cleaning — Oahu Technical & Buying Guide" />
 

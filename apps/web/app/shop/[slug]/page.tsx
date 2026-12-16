@@ -223,6 +223,8 @@ export default function ProductDetailPage() {
     const [pdpFulfillmentMode, setPdpFulfillmentMode] = useState<'pickup' | 'delivery'>('pickup');
     const [expressLoading, setExpressLoading] = useState(false);
     const [expressError, setExpressError] = useState('');
+    const [showPdpHoldDrawer, setShowPdpHoldDrawer] = useState(false);
+    const [pdpHoldMode, setPdpHoldMode] = useState<'pickup' | 'install'>('pickup');
     
     const [mounted, setMounted] = useState(false);
     const [isTouchDevice, setIsTouchDevice] = useState(false);
@@ -1196,17 +1198,89 @@ export default function ProductDetailPage() {
                                         <span>Add to Cart &amp; Review Order</span>
                                     </button>
 
-                                    {/* Tertiary Action: $0 In-Home Estimate & Professional Installation */}
-                                    <a
-                                        href="#quick-estimate"
-                                        className="w-full h-12 py-3 px-4 bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/40 hover:border-cyan-400 text-cyan-300 hover:text-white font-header font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg active:scale-[0.99] text-center"
-                                    >
-                                        <Calendar className="size-4 text-cyan-400 shrink-0" />
-                                        <span>Request $0 In-Home Fit Assessment &amp; Installation &darr;</span>
-                                    </a>
-                                    <div className="text-center text-[10px] font-mono text-emerald-400">
-                                        Zero Upfront Deposit • Professional Oahu Window AC Installation
+                                    {/* Tertiary Actions: Zero-Scroll Hold Unit / Callback + $0 In-Home Fit & Installation */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPdpHoldDrawer((prev) => !prev)}
+                                            aria-expanded={showPdpHoldDrawer}
+                                            className={cn(
+                                                "w-full min-h-[46px] py-2.5 px-3 border font-header font-bold text-[11px] uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-lg active:scale-[0.99] text-center",
+                                                showPdpHoldDrawer
+                                                    ? "bg-emerald-500/20 border-emerald-400 text-emerald-200"
+                                                    : "bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/40 text-emerald-300 hover:text-white"
+                                            )}
+                                        >
+                                            <Warehouse className="size-3.5 text-emerald-400 shrink-0" />
+                                            <span>{showPdpHoldDrawer ? 'Hide $0 Hold Form ↑' : 'Hold Unit / $0 Callback'}</span>
+                                        </button>
+                                        <a
+                                            href="#quick-estimate"
+                                            className="w-full min-h-[46px] py-2.5 px-3 bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/40 hover:border-cyan-400 text-cyan-300 hover:text-white font-header font-bold text-[11px] uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-lg active:scale-[0.99] text-center"
+                                        >
+                                            <Calendar className="size-3.5 text-cyan-400 shrink-0" />
+                                            <span>$0 In-Home Install Est. &darr;</span>
+                                        </a>
                                     </div>
+                                    <div className="text-center text-[10px] font-mono text-emerald-400">
+                                        Zero Upfront Deposit • Hold for Waipahu Pickup or Request Oahu Installation
+                                    </div>
+
+                                    {showPdpHoldDrawer && (
+                                        <div className="rounded-2xl border border-emerald-500/35 bg-slate-950/90 p-3 space-y-2">
+                                            <div className="grid grid-cols-2 gap-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setPdpHoldMode('pickup')}
+                                                    className={cn(
+                                                        "py-2 px-2 rounded-lg text-[10px] font-header font-bold uppercase border transition-all",
+                                                        pdpHoldMode === 'pickup'
+                                                            ? "bg-emerald-500/20 border-emerald-400 text-emerald-300"
+                                                            : "bg-slate-900 border-white/10 text-slate-400 hover:text-white"
+                                                    )}
+                                                >
+                                                    Hold for Waipahu Pickup ($0)
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setPdpHoldMode('install')}
+                                                    className={cn(
+                                                        "py-2 px-2 rounded-lg text-[10px] font-header font-bold uppercase border transition-all",
+                                                        pdpHoldMode === 'install'
+                                                            ? "bg-cyan-500/20 border-cyan-400 text-cyan-200"
+                                                            : "bg-slate-900 border-white/10 text-slate-400 hover:text-white"
+                                                    )}
+                                                >
+                                                    Unit + Oahu Install ($0 Est.)
+                                                </button>
+                                            </div>
+                                            <div className="[&>section]:my-0 [&>section]:p-4">
+                                                <QuickEstimateCapture
+                                                    id="pdp-buybox-callback"
+                                                    defaultCity="Waipahu"
+                                                    defaultService={
+                                                        pdpHoldMode === 'pickup'
+                                                            ? 'Waipahu Warehouse Pickup Inquiry'
+                                                            : isWallSleeve
+                                                            ? '26" Thru-The-Wall AC Replacement'
+                                                            : 'Window AC Installation'
+                                                    }
+                                                    defaultNotes={
+                                                        pdpHoldMode === 'pickup'
+                                                            ? `Waipahu Pickup Hold / Fit Question for ${product.name} ($${activeUnitPrice.toLocaleString()})`
+                                                            : `Unit + Oahu Installation Quote for ${product.name} ($${activeUnitPrice.toLocaleString()})`
+                                                    }
+                                                    heading={
+                                                        pdpHoldMode === 'pickup'
+                                                            ? `Hold ${product.name} ($0 Upfront)`
+                                                            : `Request $0 Install Quote for ${product.name}`
+                                                    }
+                                                    subheading="By Appointment First • Leave your phone number and our Waipahu coordinator will call you back before any charge."
+                                                    contextLabel={`PDP Buy-Box ${pdpHoldMode === 'pickup' ? 'Pickup Hold' : 'Install Quote'}: ${product.name}`}
+                                                />
+                                            </div>
+                                        </div>
+                                    )}
 
                                     {/* Smart Same-Circuit Value & Step-Up Comparison Strip (Captures Price/BTU Shoppers Directly Into Proven In-Stock Sellers) */}
                                     {(() => {

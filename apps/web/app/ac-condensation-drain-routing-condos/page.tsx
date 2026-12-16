@@ -77,12 +77,12 @@ export default function AcCondensationDrainRoutingCondosPage() {
                             Request $0 Condo Drain Routing Estimate
                             <ArrowRight className="size-4" />
                         </a>
-                        <Link 
-                            href="/shop"
+                        <a
+                            href="#in-stock-waipahu-models"
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
-                            Shop Condo AC Units
-                        </Link>
+                            <span>Order Condo AC Units &darr;</span>
+                        </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
                             display="Call (808) 488-1111"
@@ -91,6 +91,12 @@ export default function AcCondensationDrainRoutingCondosPage() {
                         />
                     </div>
                 </section>
+
+                <WindowAcQuickShop
+                    modelIds={[13, 15, 8, 3]}
+                    title="In-Stock Condo, Wall Sleeve & Narrow Window ACs"
+                    subheading="Genuine GE 26-inch Built-In Thru-the-Wall units and whisper-quiet LG Dual Inverters in stock at our Waipahu warehouse."
+                />
 
                 {/* The 3 Drain Routing Features */}
                 <section className="mb-16 grid grid-cols-1 md:grid-cols-3 gap-6 font-mono text-xs">
@@ -143,9 +149,9 @@ export default function AcCondensationDrainRoutingCondosPage() {
                             <p className="text-xs text-slate-300">
                                 Pick up in Waipahu or choose flat $50 island-wide delivery with installation scheduling.
                             </p>
-                            <Link href="/shop" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
-                                View Inverter Inventory
-                            </Link>
+                            <a href="#in-stock-waipahu-models" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
+                                Order In-Stock Window ACs &uarr;
+                            </a>
                         </div>
                     </div>
                 </section>
@@ -180,13 +186,6 @@ export default function AcCondensationDrainRoutingCondosPage() {
                         ))}
                     </div>
                 </section>
-
-                <WindowAcQuickShop
-                    modelIds={[13, 15, 8, 3]}
-                    title="In-Stock Condo, Wall Sleeve & Narrow Window ACs"
-                    subheading="Genuine GE 26-inch Built-In Thru-the-Wall units and whisper-quiet LG Dual Inverters in stock at our Waipahu warehouse."
-                />
-
                                 <OahuEEATAuthorityBar topicTitle="AC Condensation Drain Routing for Condos — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 
