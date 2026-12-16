@@ -419,23 +419,107 @@ function CheckoutContent() {
                     </div>
                 </motion.div>
 
-                {/* Mobile Above-Fold Instant Order Total & Jump-to-Pay Bar */}
-                <div className="lg:hidden flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-900/95 border border-emerald-500/30 shadow-lg">
-                    <div>
-                        <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
-                            {items.reduce((acc, it) => acc + (it.quantity || 1), 0)} {items.reduce((acc, it) => acc + (it.quantity || 1), 0) === 1 ? 'Unit' : 'Units'} • {fulfillment === 'delivery' ? '$50 Oahu Delivery' : 'Free Waipahu Pickup'}
-                        </div>
-                        <div className="text-xl font-header font-black text-white">
-                            ${finalTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-[10px] font-mono text-slate-400 font-normal">incl. tax</span>
-                        </div>
+                {/* Mobile Above-Fold Visible Itemized Cart & Direct 1-Tap Pay Now Bar */}
+                <div className="lg:hidden space-y-2.5 p-3.5 rounded-2xl bg-slate-900/95 border border-emerald-500/30 shadow-lg">
+                    <div className="space-y-2">
+                        {items.map((item) => {
+                            const thumb = item.image_url || getProductImages(item.id)?.[0];
+                            const unitPrice =
+                                isCampaignActive() && item.promo_price && item.promo_price > 0
+                                    ? item.promo_price
+                                    : item.price;
+                            return (
+                                <div
+                                    key={`mob-top-${item.id}`}
+                                    className="flex items-center justify-between gap-2.5 p-2 rounded-xl bg-black/30 border border-white/10"
+                                >
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                        {thumb && (
+                                            <div className="size-10 rounded-lg bg-[#05070a] border border-white/10 relative overflow-hidden shrink-0">
+                                                <Image
+                                                    src={thumb}
+                                                    alt={item.name}
+                                                    fill
+                                                    sizes="40px"
+                                                    className="object-contain p-1"
+                                                />
+                                            </div>
+                                        )}
+                                        <div className="min-w-0">
+                                            <div className="text-[11px] font-header font-bold text-white truncate">
+                                                {item.name}
+                                            </div>
+                                            <div className="text-[10px] font-mono text-cyan-300">
+                                                ${(unitPrice * item.quantity).toLocaleString()} {item.quantity > 1 ? `(${item.quantity} × $${unitPrice.toLocaleString()})` : ''}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                        <div className="flex items-center gap-0.5 rounded-lg bg-slate-900 border border-white/10 px-1 py-0.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                                                className="size-5 flex items-center justify-center rounded text-slate-300 hover:text-white font-mono font-bold text-xs"
+                                                aria-label={`Decrease ${item.name} quantity`}
+                                            >
+                                                -
+                                            </button>
+                                            <span className="font-mono text-[11px] font-bold text-white min-w-[1.1rem] text-center">
+                                                {item.quantity}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                                                disabled={item.quantity >= (item.stock || 1)}
+                                                className="size-5 flex items-center justify-center rounded text-slate-300 hover:text-white disabled:opacity-30 font-mono font-bold text-xs"
+                                                aria-label={`Increase ${item.name} quantity`}
+                                            >
+                                                +
+                                            </button>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => removeFromCart(item.id)}
+                                            className="p-1.5 text-slate-400 hover:text-red-400 rounded-lg transition-colors"
+                                            aria-label={`Remove ${item.name}`}
+                                        >
+                                            <Trash2 className="size-3.5" />
+                                        </button>
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
-                    <a
-                        href="#checkout-payment-card"
-                        className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.3)] shrink-0"
-                    >
-                        <Lock className="size-3.5" />
-                        <span>Pay Now</span>
-                    </a>
+                    <div className="flex items-center justify-between gap-3 pt-1 border-t border-white/10">
+                        <div>
+                            <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-emerald-300 font-bold">
+                                <span>{fulfillment === 'delivery' ? '$50 Oahu Delivery' : 'Free Waipahu Pickup'}</span>
+                                <span className="text-slate-600">•</span>
+                                <a href="#checkout-payment-card" className="text-cyan-400 hover:underline">
+                                    Options &darr;
+                                </a>
+                            </div>
+                            <div className="text-xl font-header font-black text-white">
+                                ${finalTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
+                                <span className="text-[10px] font-mono text-slate-400 font-normal">incl. tax</span>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const submitBtn = document.getElementById('checkout-pay-submit-btn') as HTMLButtonElement | null;
+                                if (submitBtn && !submitBtn.disabled) {
+                                    submitBtn.click();
+                                } else {
+                                    document.getElementById('checkout-payment-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                }
+                            }}
+                            className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.3)] shrink-0 transition-all"
+                        >
+                            <Lock className="size-3.5" />
+                            <span>Pay Now</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div className="flex flex-col lg:grid lg:grid-cols-12 gap-8">

@@ -1,18 +1,23 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Calculator, CheckCircle2, AlertTriangle, ArrowRight, ShieldCheck, HelpCircle, ShoppingCart } from 'lucide-react';
+import { Calculator, CheckCircle2, AlertTriangle, ArrowRight, ShieldCheck, HelpCircle, ShoppingCart, Lock, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { cn, generateProductSlug } from '@/lib/utils';
 import { useCart } from '../context/CartContext';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 
 interface ACCalculatorProps {
+    productId?: number;
+    productSubcategory?: string;
     productBtu: number;
     productName: string;
 }
 
-export function ACCalculator({ productBtu, productName }: ACCalculatorProps) {
-    const { addToCart, openCart } = useCart();
+export function ACCalculator({ productId, productSubcategory, productBtu, productName }: ACCalculatorProps) {
+    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
+    const [expressLoading, setExpressLoading] = useState(false);
+    const [expressError, setExpressError] = useState<string | null>(null);
     const [width, setWidth] = useState<number>(12);
     const [length, setLength] = useState<number>(15);
     const [ceilHeight, setCeilHeight] = useState<'standard' | 'high' | 'vaulted'>('standard');
@@ -167,21 +172,66 @@ export function ACCalculator({ productBtu, productName }: ACCalculatorProps) {
 
     const StatusIcon = sizingStatus.icon;
 
-    // Get recommended live in-stock product and shop link based on BTU mapping
+    const isWallSleevePdp =
+        productSubcategory === 'ge' ||
+        productSubcategory === 'casement' ||
+        productName.trim().toUpperCase().startsWith('GE ');
+
+    // Get recommended live in-stock product and shop link based on BTU + chassis compatibility
     const matchedProduct = useMemo(() => {
-        const btu = calculations.recommendedBtu;
-        const candidateOrder =
-            btu <= 6800 ? [1, 11, 3]
-            : btu <= 10800 ? [3, 1, 5]
-            : btu <= 15500 ? [5, 4, 3, 6]
-            : btu <= 19800 ? [6, 9, 5, 7]
-            : [7, 6, 9, 5];
-        for (const cid of candidateOrder) {
-            const found = liveProducts.find(p => p.id === cid && (p.stock || 0) > 0);
-            if (found) return found;
+        if (calculations.compatibility === 'PERFECT') {
+            const currentInStock = liveProducts.find(
+                (p) =>
+                    ((productId && p.id === productId) || p.name === productName) &&
+                    resolveSellableStock(p as any, p.stock || 0) > 0
+            );
+            if (currentInStock) {
+                return {
+                    ...currentInStock,
+                    stock: resolveSellableStock(currentInStock as any, currentInStock.stock || 0),
+                };
+            }
         }
-        return liveProducts.find(p => (p.stock || 0) > 0 && (p.btu || 0) > 0) || INITIAL_CATALOG_PRODUCTS[0];
-    }, [calculations.recommendedBtu, liveProducts]);
+
+        const btu = calculations.recommendedBtu;
+        const candidateOrder = isWallSleevePdp
+            ? btu <= 8800
+                ? [13, 8, 15, 14]
+                : btu <= 10600
+                    ? [14, 15, 13, 8]
+                    : btu <= 14500
+                        ? [15, 14, 9, 13]
+                        : [9, 15, 14]
+            : btu <= 6800
+                ? [1, 11, 3]
+                : btu <= 10800
+                    ? [3, 1, 5]
+                    : btu <= 15500
+                        ? [5, 4, 3, 6]
+                        : btu <= 19800
+                            ? [6, 9, 5, 7]
+                            : [7, 6, 9, 5];
+
+        for (const cid of candidateOrder) {
+            const found = liveProducts.find(
+                (p) => p.id === cid && resolveSellableStock(p as any, p.stock || 0) > 0
+            );
+            if (found) {
+                return {
+                    ...found,
+                    stock: resolveSellableStock(found as any, found.stock || 0),
+                };
+            }
+        }
+        const fallback =
+            liveProducts.find(
+                (p) => resolveSellableStock(p as any, p.stock || 0) > 0 && (p.btu || 0) > 0
+            ) || INITIAL_CATALOG_PRODUCTS[0];
+        return {
+            ...fallback,
+            stock: resolveSellableStock(fallback as any, fallback.stock || 0),
+        };
+    }, [calculations.compatibility, calculations.recommendedBtu, isWallSleevePdp, liveProducts, productId, productName]);
 
     const recommendedShopLink = useMemo(
         () => `/shop/${generateProductSlug(matchedProduct.id, matchedProduct.name)}`,
@@ -366,47 +416,137 @@ export function ACCalculator({ productBtu, productName }: ACCalculatorProps) {
                         </div>
 
                         {/* Direct CTA Sizing Action Pathway */}
+                        {expressError && (
+                            <div role="alert" className="p-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-300 text-center">
+                                {expressError}
+                            </div>
+                        )}
                         {calculations.compatibility !== 'PERFECT' ? (
                             <div className="flex flex-col gap-2 w-full">
                                 <button
                                     type="button"
-                                    onClick={() => {
-                                        addToCart(matchedProduct);
-                                        openCart();
+                                    disabled={expressLoading}
+                                    onClick={async () => {
+                                        setExpressLoading(true);
+                                        setExpressError(null);
+                                        try {
+                                            await startExpressPickupCheckout({
+                                                product: matchedProduct,
+                                                activePrice: matchedProduct.price,
+                                                cartItems,
+                                                addToCart,
+                                                syncInventory,
+                                            });
+                                        } catch (err: any) {
+                                            setExpressError(err?.message || 'Unable to open Express Pickup.');
+                                            setExpressLoading(false);
+                                        }
                                     }}
-                                    className="w-full text-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-header font-black uppercase tracking-widest py-3 px-4 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 min-h-[44px]"
+                                    className="w-full text-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-header font-black uppercase tracking-widest py-3 px-4 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 min-h-[44px] disabled:opacity-60"
                                 >
-                                    <ShoppingCart className="size-3.5" />
-                                    <span>Buy Matched {matchedProduct.btu?.toLocaleString()} BTU ({matchedProduct.key_spec}) &mdash; ${matchedProduct.price}</span>
+                                    {expressLoading ? (
+                                        <>
+                                            <Loader2 className="size-3.5 animate-spin" />
+                                            <span>Opening Waipahu Pickup...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Lock className="size-3.5" />
+                                            <span>Express Pickup {matchedProduct.btu?.toLocaleString()} BTU ({matchedProduct.key_spec}) &mdash; ${matchedProduct.price}</span>
+                                        </>
+                                    )}
                                 </button>
-                                <div className="grid grid-cols-2 gap-2">
+                                <div className="grid grid-cols-3 gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            addToCart(matchedProduct);
+                                            openCart();
+                                        }}
+                                        className="w-full text-center bg-white/5 hover:bg-white/10 border border-white/15 text-white text-[10px] font-header font-bold uppercase tracking-wider py-2.5 px-2 rounded-xl transition-all flex items-center justify-center gap-1 min-h-[40px]"
+                                    >
+                                        <ShoppingCart className="size-3" />
+                                        <span>Cart / Delivery</span>
+                                    </button>
                                     <Link 
                                         href={recommendedShopLink} 
-                                        className="w-full text-center bg-primary/15 hover:bg-primary/25 border border-primary/40 text-primary text-[11px] font-header font-black uppercase tracking-wider py-2.5 px-3 rounded-xl transition-all flex items-center justify-center gap-1 min-h-[40px]"
+                                        className="w-full text-center bg-primary/15 hover:bg-primary/25 border border-primary/40 text-primary text-[10px] font-header font-black uppercase tracking-wider py-2.5 px-2 rounded-xl transition-all flex items-center justify-center gap-1 min-h-[40px]"
                                     >
                                         <span>View Specs</span>
                                         <ArrowRight className="size-3" />
                                     </Link>
-                                    <Link 
-                                        href="/contact" 
-                                        className="w-full text-center bg-transparent border border-slate-600 hover:border-primary text-slate-300 hover:text-white text-[11px] font-header font-black uppercase tracking-wider py-2.5 px-3 rounded-xl transition-all flex items-center justify-center min-h-[40px]"
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (typeof window === 'undefined') return;
+                                            window.dispatchEvent(
+                                                new CustomEvent('ahac:prefill-estimate', {
+                                                    detail: {
+                                                        service: isWallSleevePdp
+                                                            ? '26" Thru-The-Wall AC Replacement'
+                                                            : 'Window AC Installation',
+                                                        notes: `BTU Calculator (${calculations.area} sq ft -> ${calculations.recommendedBtu.toLocaleString()} BTU) — Quote request for ${matchedProduct.name} ($${matchedProduct.price})`,
+                                                    },
+                                                })
+                                            );
+                                            const inlineForm = document.getElementById('quick-estimate');
+                                            if (inlineForm) {
+                                                inlineForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                            } else {
+                                                window.location.href = `/contact?service=installation&model=${encodeURIComponent(matchedProduct.name)}`;
+                                            }
+                                        }}
+                                        className="w-full text-center bg-transparent border border-slate-600 hover:border-primary text-slate-300 hover:text-white text-[10px] font-header font-black uppercase tracking-wider py-2.5 px-2 rounded-xl transition-all flex items-center justify-center min-h-[40px]"
                                     >
-                                        $0 Free Estimate
-                                    </Link>
+                                        $0 Estimate &darr;
+                                    </button>
                                 </div>
                             </div>
                         ) : (
                             <div className="flex flex-col gap-2 w-full">
                                 <button 
                                     type="button"
+                                    disabled={expressLoading}
+                                    onClick={async () => {
+                                        setExpressLoading(true);
+                                        setExpressError(null);
+                                        try {
+                                            await startExpressPickupCheckout({
+                                                product: matchedProduct,
+                                                activePrice: matchedProduct.price,
+                                                cartItems,
+                                                addToCart,
+                                                syncInventory,
+                                            });
+                                        } catch (err: any) {
+                                            setExpressError(err?.message || 'Unable to open Express Pickup.');
+                                            setExpressLoading(false);
+                                        }
+                                    }}
+                                    className="w-full text-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-header font-black uppercase tracking-widest py-3.5 px-4 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 min-h-[44px] disabled:opacity-60"
+                                >
+                                    {expressLoading ? (
+                                        <>
+                                            <Loader2 className="size-4 animate-spin text-slate-950" />
+                                            <span>Opening Waipahu Pickup...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Lock className="size-4 text-slate-950" />
+                                            <span>Perfect Match ({matchedProduct.key_spec}) &mdash; Express Pickup (${matchedProduct.price})</span>
+                                        </>
+                                    )}
+                                </button>
+                                <button
+                                    type="button"
                                     onClick={() => {
                                         addToCart(matchedProduct);
                                         openCart();
                                     }}
-                                    className="w-full text-center bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-header font-black uppercase tracking-widest py-3.5 px-4 rounded-xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 min-h-[44px]"
+                                    className="w-full text-center bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 text-[11px] font-header font-bold uppercase tracking-wider py-2.5 px-4 rounded-xl transition-all flex items-center justify-center gap-1.5"
                                 >
-                                    <ShoppingCart className="size-4 text-slate-950" />
-                                    <span>Perfect Match &mdash; Buy Online Now (${matchedProduct.price})</span>
+                                    <ShoppingCart className="size-3.5" />
+                                    <span>Add to Cart / $50 Oahu Delivery</span>
                                 </button>
                             </div>
                         )}

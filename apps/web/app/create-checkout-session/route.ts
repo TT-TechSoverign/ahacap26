@@ -6,6 +6,8 @@ import { getProductImages } from '@/lib/product-images';
 
 export const dynamic = 'force-dynamic';
 
+const QUALIFYING_REBATE_PRODUCT_IDS = new Set<number>([1, 2, 3, 4, 5, 6, 7, 15]);
+
 const ALLOWED_CHECKOUT_ORIGINS = new Set([
     'https://www.affordablehome-ac.com',
     'https://affordablehome-ac.com',
@@ -268,11 +270,22 @@ export async function POST(req: Request) {
                 ? rawPromoPrice
                 : rawBasePrice;
 
+            const isRebateEligible = QUALIFYING_REBATE_PRODUCT_IDS.has(Number(canonicalItem.product_id));
+            const itemCheckoutDescription =
+                safeFulfillment === 'delivery'
+                    ? isRebateEligible
+                        ? 'Brand-New Factory-Sealed • $50 Oahu Residential Delivery • $45 Hawaii Energy Rebate Eligible • Full Warranty'
+                        : 'Brand-New Factory-Sealed • $50 Oahu Residential Delivery • Full Manufacturer Warranty'
+                    : isRebateEligible
+                        ? 'Brand-New Factory-Sealed • Free Waipahu Pickup (94-150 Leoleo St #203) • $45 Hawaii Energy Rebate Eligible • Full Warranty'
+                        : 'Brand-New Factory-Sealed • Free Waipahu Pickup (94-150 Leoleo St #203) • Full Manufacturer Warranty';
+
             return {
                 price_data: {
                     currency: 'usd',
                     product_data: {
                         name: displayName,
+                        description: itemCheckoutDescription,
                         images: resolvedImg ? [resolvedImg] : undefined,
                         metadata: {
                             product_id: canonicalItem.product_id.toString(),
@@ -389,7 +402,7 @@ export async function POST(req: Request) {
                     fulfillment_mode: safeFulfillment,
                     ...sharedTrackingMeta,
                 },
-                billing_address_collection: 'required',
+                billing_address_collection: isDelivery ? 'required' : 'auto',
             });
         } catch (stripeErr) {
             await fetch(`${apiUrl}/api/v1/products/release-reservation`, {

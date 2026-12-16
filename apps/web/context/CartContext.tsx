@@ -12,7 +12,7 @@ interface CartContextType {
     isOpen: boolean;
     openCart: () => void;
     closeCart: () => void;
-    addToCart: (product: Product) => void;
+    addToCart: (product: Product, options?: { openDrawer?: boolean }) => void;
     removeFromCart: (id: number) => void;
     updateQuantity: (id: number, quantity: number) => void;
     clearCart: () => void;
@@ -145,7 +145,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const openCart = () => setIsOpen(true);
     const closeCart = () => setIsOpen(false);
 
-    const addToCart = (product: Product) => {
+    const addToCart = (product: Product, options?: { openDrawer?: boolean }) => {
         const maxStock = typeof product.stock === 'number' ? product.stock : 0;
         if (maxStock <= 0) {
             return;
@@ -170,7 +170,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             items: [buildGa4EcommerceItem(product, 1, 0, activePrice)],
         });
 
-        setIsOpen(true);
+        if (options?.openDrawer !== false) {
+            setIsOpen(true);
+        }
     };
 
     const removeFromCart = (id: number) => {

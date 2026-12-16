@@ -70,7 +70,7 @@ function ShopUrlParamSync({ onSync }: { onSync: () => void }) {
 }
 
 function ShopPageContent() {
-    const { addToCart, items, openCart } = useCart();
+    const { addToCart, items, openCart, syncInventory } = useCart();
     const [products, setProducts] = useState<Product[]>(INITIAL_CATALOG_PRODUCTS);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -90,6 +90,10 @@ function ShopPageContent() {
     const [compareList, setCompareList] = useState<Product[]>([]);
     const [isCompareOpen, setIsCompareOpen] = useState<boolean>(false);
     const [isCheckoutCanceled, setIsCheckoutCanceled] = useState<boolean>(false);
+    const [canceledSku, setCanceledSku] = useState<number | null>(null);
+    const [isTopCallbackOpen, setIsTopCallbackOpen] = useState<boolean>(false);
+    const [topCallbackNotes, setTopCallbackNotes] = useState<string>('');
+    const [resumePickupLoading, setResumePickupLoading] = useState<boolean>(false);
     const [preorderNotice, setPreorderNotice] = useState<{ type: 'deposit' | 'balance'; code: string } | null>(null);
 
     const handleToggleCompare = (product: Product) => {
@@ -140,6 +144,10 @@ function ShopPageContent() {
 
         if (params.get('canceled') === 'true') {
             setIsCheckoutCanceled(true);
+            const skuNum = Number(params.get('sku'));
+            if (Number.isInteger(skuNum) && skuNum >= 1 && skuNum <= 16) {
+                setCanceledSku(skuNum);
+            }
             const releaseHold = params.get('release_hold');
             if (releaseHold && /^RSV-[A-Z0-9]{4,32}$/i.test(releaseHold)) {
                 fetch('/api/v1/products/release-reservation', {
@@ -744,6 +752,16 @@ function ShopPageContent() {
                                 <ShieldCheck className="size-3.5 shrink-0" />
                                 <span>1-Yr Factory Warranty &amp; Insured Install</span>
                             </span>
+                            <span className="text-white/20 hidden sm:inline">•</span>
+                            <button
+                                type="button"
+                                onClick={() => setIsTopCallbackOpen((prev) => !prev)}
+                                aria-expanded={isTopCallbackOpen}
+                                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 font-bold transition-colors"
+                            >
+                                <Calendar className="size-3 shrink-0 text-cyan-400" />
+                                <span>{isTopCallbackOpen ? 'Hide $0 Callback ↑' : 'Request $0 Callback / Hold Unit'}</span>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -787,49 +805,113 @@ function ShopPageContent() {
                 )}
 
                 {/* Checkout Canceled Recovery Banner */}
-                {isCheckoutCanceled && (
-                    <div className="max-w-7xl mx-auto px-2 sm:px-4 mb-4">
-                        <div className="p-4 rounded-2xl bg-amber-950/50 border border-amber-500/40 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                            <div className="flex items-center gap-2.5 text-amber-200">
-                                <AlertTriangle className="size-4 text-amber-400 shrink-0" />
-                                <span>
-                                    <strong className="text-white uppercase font-header tracking-wide">Checkout Paused:</strong> No charge was made, and your selected Window AC units remain saved in your cart.
-                                </span>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
-                                {items.length > 0 && (
+                {isCheckoutCanceled && (() => {
+                    const canceledModel =
+                        (canceledSku
+                            ? products.find((p) => p.id === canceledSku) ||
+                              INITIAL_CATALOG_PRODUCTS.find((p) => p.id === canceledSku)
+                            : null) ||
+                        (items[0] ? products.find((p) => p.id === items[0].id) || items[0] : null);
+                    const canResumeExpress = Boolean(canceledModel && (canceledModel.stock ?? 0) > 0);
+                    return (
+                        <div className="max-w-7xl mx-auto px-2 sm:px-4 mb-4">
+                            <div className="p-4 rounded-2xl bg-amber-950/60 border border-amber-500/40 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 text-xs">
+                                <div className="flex items-start gap-2.5 text-amber-200">
+                                    <AlertTriangle className="size-4 text-amber-400 shrink-0 mt-0.5" />
+                                    <span>
+                                        <strong className="text-white uppercase font-header tracking-wide">Checkout Paused — Zero Charge Made:</strong>{' '}
+                                        {canceledModel
+                                            ? `Your ${canceledModel.name} ($${canceledModel.price.toLocaleString()}) is still in stock at Waipahu. Resume fast pickup checkout (no street address required) or ask our coordinator to call you back.`
+                                            : 'Your selected Window AC units remain saved in your cart.'}
+                                    </span>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2 shrink-0 w-full lg:w-auto justify-end">
+                                    {canResumeExpress && canceledModel && (
+                                        <button
+                                            type="button"
+                                            disabled={resumePickupLoading}
+                                            onClick={async () => {
+                                                setResumePickupLoading(true);
+                                                try {
+                                                    await startExpressPickupCheckout({
+                                                        product: canceledModel,
+                                                        activePrice: canceledModel.price,
+                                                        cartItems: items,
+                                                        addToCart,
+                                                        syncInventory,
+                                                    });
+                                                } catch {
+                                                    setResumePickupLoading(false);
+                                                    openCart();
+                                                }
+                                            }}
+                                            className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black uppercase text-[10px] tracking-wider transition-all flex items-center gap-1.5 disabled:opacity-60"
+                                        >
+                                            {resumePickupLoading ? (
+                                                <Loader2 className="size-3.5 animate-spin" />
+                                            ) : (
+                                                <Lock className="size-3.5" />
+                                            )}
+                                            <span>Resume Express Pickup ($0)</span>
+                                        </button>
+                                    )}
+                                    {items.length > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={openCart}
+                                            className="px-3 py-2 rounded-xl bg-primary/20 hover:bg-primary/30 border border-primary/40 text-cyan-200 font-header font-bold uppercase text-[10px] tracking-wider transition-all flex items-center gap-1.5"
+                                        >
+                                            <ShoppingCart className="size-3.5" />
+                                            <span>Cart ({items.reduce((s, i) => s + (i.quantity || 1), 0)})</span>
+                                        </button>
+                                    )}
                                     <button
                                         type="button"
-                                        onClick={openCart}
-                                        className="px-3.5 py-2 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black uppercase text-[10px] tracking-wider transition-all flex items-center gap-1.5"
+                                        onClick={() => {
+                                            if (canceledModel) {
+                                                setTopCallbackNotes(
+                                                    `Waipahu Pickup Hold / Fit Question for ${canceledModel.name} ($${canceledModel.price.toLocaleString()}) — Please call me back`
+                                                );
+                                            }
+                                            setIsTopCallbackOpen(true);
+                                        }}
+                                        className="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-header font-bold uppercase text-[10px] tracking-wider flex items-center gap-1"
                                     >
-                                        <ShoppingCart className="size-3.5" />
-                                        <span>Resume Cart ({items.reduce((s, i) => s + (i.quantity || 1), 0)})</span>
+                                        <Calendar className="size-3" />
+                                        <span>Hold Unit / $0 Callback</span>
                                     </button>
-                                )}
-                                <a
-                                    href="#quick-estimate"
-                                    className="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-header font-bold uppercase text-[10px] tracking-wider flex items-center gap-1"
-                                >
-                                    <span>$0 Sizing / Install Help &darr;</span>
-                                </a>
-                                <a
-                                    href="tel:8084881111"
-                                    className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-mono text-[10px] font-bold flex items-center gap-1"
-                                >
-                                    <Phone className="size-3 text-cyan-400" />
-                                    <span>(808) 488-1111</span>
-                                </a>
-                                <button
-                                    type="button"
-                                    onClick={() => setIsCheckoutCanceled(false)}
-                                    className="p-1.5 rounded-lg text-slate-400 hover:text-white"
-                                    aria-label="Dismiss checkout notice"
-                                >
-                                    <X className="size-4" />
-                                </button>
+                                    <a
+                                        href="tel:8084881111"
+                                        className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-mono text-[10px] font-bold flex items-center gap-1"
+                                    >
+                                        <Phone className="size-3 text-cyan-400" />
+                                        <span>(808) 488-1111</span>
+                                    </a>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsCheckoutCanceled(false)}
+                                        className="p-1.5 rounded-lg text-slate-400 hover:text-white"
+                                        aria-label="Dismiss checkout notice"
+                                    >
+                                        <X className="size-4" />
+                                    </button>
+                                </div>
                             </div>
                         </div>
+                    );
+                })()}
+
+                {/* Above-the-Fold Instant $0 Callback / Hold Unit Drawer on /shop (Zero 9,000px Scroll) */}
+                {isTopCallbackOpen && (
+                    <div className="max-w-4xl mx-auto px-2 sm:px-4 mb-5">
+                        <QuickEstimateCapture
+                            id="shop-top-callback"
+                            defaultService="Waipahu Warehouse Pickup Inquiry"
+                            defaultNotes={topCallbackNotes || 'Shop Page Callback / Unit Sizing & Pickup Hold Inquiry'}
+                            heading="Request a $0 Waipahu Warehouse Callback or Fit Check"
+                            subheading="By Appointment First • Have a window/wall-sleeve fit question or want our coordinator to call you back before paying online? Leave your phone number below."
+                            contextLabel="Shop Above-Fold Callback & Hold Rescue"
+                        />
                     </div>
                 )}
 

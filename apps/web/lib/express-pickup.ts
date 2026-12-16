@@ -23,7 +23,7 @@ interface StartExpressPickupParams {
     product: Product;
     activePrice: number;
     cartItems: CartItem[];
-    addToCart: (product: Product) => void;
+    addToCart: (product: Product, options?: { openDrawer?: boolean }) => void;
     syncInventory?: () => Promise<void> | void;
 }
 
@@ -45,15 +45,13 @@ export async function startExpressPickupCheckout({
         image_url: resolvedImage,
     };
 
-    const alreadyInCart = cartItems.some((ci) => ci.id === product.id);
-    if (!alreadyInCart) {
-        addToCart(resolvedProduct);
+    const existingMatch = cartItems.find((ci) => ci.id === product.id);
+    if (!existingMatch) {
+        addToCart(resolvedProduct, { openDrawer: false });
     }
 
-    const validExisting = cartItems.filter((ci) => (ci.stock ?? 1) > 0);
-    const checkoutItems = alreadyInCart
-        ? validExisting
-        : [...validExisting, { ...resolvedProduct, quantity: 1 }];
+    const clampedQty = Math.min(existingMatch?.quantity || 1, Math.max(1, resolvedProduct.stock || 1));
+    const checkoutItems = [{ ...resolvedProduct, quantity: clampedQty }];
 
     const subtotal = checkoutItems.reduce((acc, it) => acc + it.price * (it.quantity || 1), 0);
     const totalWithTax = Number((subtotal * 1.04712).toFixed(2));

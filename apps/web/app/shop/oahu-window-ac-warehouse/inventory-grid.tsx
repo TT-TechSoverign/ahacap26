@@ -628,14 +628,12 @@ export function WarehouseInventoryGrid() {
                 btu: product.btu,
                 voltage: product.voltage,
             };
-            const alreadyInCart = cartItems.some((ci) => ci.id === product.id);
-            if (!alreadyInCart) {
-                addToCart(resolvedItem);
+            const existingMatch = cartItems.find((ci) => ci.id === product.id);
+            if (!existingMatch) {
+                addToCart(resolvedItem, { openDrawer: false });
             }
-            const validExisting = cartItems.filter((ci) => (ci.stock ?? 1) > 0);
-            const checkoutItems = alreadyInCart
-                ? validExisting
-                : [...validExisting, { ...resolvedItem, quantity: 1 }];
+            const clampedQty = Math.min(existingMatch?.quantity || 1, Math.max(1, resolvedItem.stock || 1));
+            const checkoutItems = [{ ...resolvedItem, quantity: clampedQty }];
 
             const subtotal = checkoutItems.reduce((acc, it) => acc + it.price * (it.quantity || 1), 0);
             const totalWithTax = Number((subtotal * 1.04712).toFixed(2));

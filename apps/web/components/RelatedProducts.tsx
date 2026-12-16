@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ChevronRight, ArrowUpRight, ShoppingCart, Check } from 'lucide-react';
+import { ChevronRight, ArrowUpRight, ShoppingCart, Check, Lock, Loader2 } from 'lucide-react';
 import { Product } from '@/types/inventory';
 import { generateProductSlug, isCampaignActive } from '@/lib/utils';
 import { useCart } from '@/context/CartContext';
@@ -11,29 +11,56 @@ import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { fetchLiveProductsClient } from '@/lib/use-live-inventory';
 import { getProductImages } from '@/lib/product-images';
 import { buildGa4EcommerceItem, trackEcommerceEvent } from '@/lib/tracking';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 
 interface RelatedProductsProps {
   currentProduct: Product;
 }
 
+const WALL_SLEEVE_COMPATIBLE_SUBCATEGORIES = new Set(['ge', 'universal_fit', 'casement']);
+
 function selectRelatedInStock(source: Product[], currentProduct: Product): Product[] {
-  return source
-    .filter((p) => p.id !== currentProduct.id && p.stock > 0 && (p.btu || 0) > 0)
+  const isWallSleeveCurrent =
+    currentProduct.subcategory === 'ge' || currentProduct.subcategory === 'casement';
+
+  const normalized = source.map((item) => ({
+    ...item,
+    stock: resolveSellableStock(item as any, Number(item.stock || 0)),
+  }));
+
+  return normalized
+    .filter((p) => {
+      if (p.id === currentProduct.id || p.stock <= 0) return false;
+      if (isWallSleeveCurrent) {
+        return WALL_SLEEVE_COMPATIBLE_SUBCATEGORIES.has(p.subcategory || '');
+      }
+      return (p.btu || 0) > 0;
+    })
     .sort((a, b) => {
-      if (a.subcategory === currentProduct.subcategory && b.subcategory !== currentProduct.subcategory) return -1;
-      if (a.subcategory !== currentProduct.subcategory && b.subcategory === currentProduct.subcategory) return 1;
+      if (isWallSleeveCurrent) {
+        const rank = (sub?: string) => (sub === 'ge' ? 0 : sub === 'universal_fit' ? 1 : 2);
+        const rDiff = rank(a.subcategory) - rank(b.subcategory);
+        if (rDiff !== 0) return rDiff;
+      } else {
+        if (a.subcategory === currentProduct.subcategory && b.subcategory !== currentProduct.subcategory) return -1;
+        if (a.subcategory !== currentProduct.subcategory && b.subcategory === currentProduct.subcategory) return 1;
+      }
       return Math.abs((a.btu || 0) - (currentProduct.btu || 0)) - Math.abs((b.btu || 0) - (currentProduct.btu || 0));
     })
     .slice(0, 4);
 }
 
 export function RelatedProducts({ currentProduct }: RelatedProductsProps) {
-  const { addToCart, openCart } = useCart();
+  const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
   const [products, setProducts] = useState<Product[]>(() =>
     selectRelatedInStock(INITIAL_CATALOG_PRODUCTS, currentProduct)
   );
   const [addedId, setAddedId] = useState<number | null>(null);
+  const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+  const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
   const isPromo = isCampaignActive();
+  const isWallSleeveCurrent =
+    currentProduct.subcategory === 'ge' || currentProduct.subcategory === 'casement';
 
   useEffect(() => {
     let active = true;
@@ -52,7 +79,9 @@ export function RelatedProducts({ currentProduct }: RelatedProductsProps) {
     <div className="space-y-6">
       <div className="flex justify-between items-baseline border-b border-border-dark/50 pb-4">
         <h2 className="font-header font-black uppercase text-lg text-white leading-none tracking-wide">
-          Compare &amp; Order Similar In-Stock Models
+          {isWallSleeveCurrent
+            ? 'Compare 26" Wall-Sleeve Compatible In-Stock Models'
+            : 'Compare & Order Similar In-Stock Models'}
         </h2>
         <Link 
           href="/shop" 
@@ -122,7 +151,14 @@ export function RelatedProducts({ currentProduct }: RelatedProductsProps) {
 
                 <div className="space-y-1.5">
                   <span className="text-[8px] font-header font-black text-primary uppercase tracking-[0.25em]">
-                    {prod.btu ? `${prod.btu.toLocaleString()} BTU • ` : ''}{prod.subcategory?.replace('_', ' ') || 'WINDOW AC'}
+                    {prod.btu ? `${prod.btu.toLocaleString()} BTU • ` : ''}
+                    {prod.subcategory === 'ge'
+                      ? 'TRUE 26" THRU-WALL'
+                      : prod.subcategory === 'universal_fit'
+                      ? 'UNIVERSAL WALL / WINDOW'
+                      : prod.subcategory === 'casement'
+                      ? '26" STEEL WALL SLEEVE'
+                      : prod.subcategory?.replace('_', ' ') || 'WINDOW AC'}
                   </span>
                   <Link href={`/shop/${slug}`} prefetch={false}>
                     <h3 className="font-header font-black uppercase text-sm text-slate-100 line-clamp-2 group-hover:text-primary transition-colors">
@@ -146,41 +182,87 @@ export function RelatedProducts({ currentProduct }: RelatedProductsProps) {
                   </Link>
                 </div>
 
+                {expressError?.id === prod.id && (
+                  <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300 text-center">
+                    {expressError.message}
+                  </div>
+                )}
+
                 <button
                   type="button"
-                  disabled={isOutOfStock}
-                  onClick={() => {
-                    if (isOutOfStock) return;
-                    addToCart({
-                      ...prod,
-                      price: activePrice,
-                    });
-                    setAddedId(prod.id);
-                    openCart();
-                    setTimeout(() => setAddedId(null), 2000);
+                  disabled={isOutOfStock || expressLoadingId !== null}
+                  onClick={async () => {
+                    if (isOutOfStock || expressLoadingId !== null) return;
+                    setExpressLoadingId(prod.id);
+                    setExpressError(null);
+                    try {
+                      await startExpressPickupCheckout({
+                        product: prod,
+                        activePrice,
+                        cartItems,
+                        addToCart,
+                        syncInventory,
+                      });
+                    } catch (err: any) {
+                      setExpressError({
+                        id: prod.id,
+                        message: err?.message || 'Unable to start Express Pickup.',
+                      });
+                      setExpressLoadingId(null);
+                    }
                   }}
                   className={`w-full py-2.5 px-3 rounded-xl font-header font-black uppercase text-[10px] tracking-widest flex items-center justify-center gap-1.5 transition-all ${
                     isOutOfStock
                       ? 'bg-slate-800/70 text-slate-500 cursor-not-allowed'
-                      : isAdded
-                      ? 'bg-emerald-500 text-slate-950'
-                      : 'bg-primary hover:bg-cyan-300 text-slate-950 shadow-md shadow-primary/20'
-                  }`}
+                      : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md shadow-emerald-500/20'
+                  } disabled:opacity-60`}
                 >
                   {isOutOfStock ? (
                     <span>Out of Stock</span>
-                  ) : isAdded ? (
+                  ) : expressLoadingId === prod.id ? (
                     <>
-                      <Check className="size-3.5" />
-                      <span>Added!</span>
+                      <Loader2 className="size-3.5 animate-spin" />
+                      <span>Opening Pickup...</span>
                     </>
                   ) : (
                     <>
-                      <ShoppingCart className="size-3.5" />
-                      <span>Add to Cart (${activePrice})</span>
+                      <Lock className="size-3.5" />
+                      <span>Express Pickup ($0)</span>
                     </>
                   )}
                 </button>
+
+                {!isOutOfStock && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      addToCart({
+                        ...prod,
+                        price: activePrice,
+                      });
+                      setAddedId(prod.id);
+                      openCart();
+                      setTimeout(() => setAddedId(null), 2000);
+                    }}
+                    className={`w-full py-2 px-3 rounded-xl font-header font-bold uppercase text-[10px] tracking-wider flex items-center justify-center gap-1.5 transition-all border ${
+                      isAdded
+                        ? 'bg-emerald-500 border-emerald-400 text-slate-950'
+                        : 'bg-primary/15 hover:bg-primary/25 border-primary/40 text-cyan-200'
+                    }`}
+                  >
+                    {isAdded ? (
+                      <>
+                        <Check className="size-3.5" />
+                        <span>Added!</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingCart className="size-3.5" />
+                        <span>Cart / $50 Delivery</span>
+                      </>
+                    )}
+                  </button>
+                )}
               </div>
             </div>
           );

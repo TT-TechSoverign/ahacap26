@@ -460,19 +460,17 @@ export default function ProductDetailPage() {
         setExpressLoading(true);
         setExpressError('');
         try {
-            const alreadyInCart = cartItems.some(ci => ci.id === product.id);
+            const existingMatch = cartItems.find(ci => ci.id === product.id);
             const resolvedProduct = {
                 ...product,
                 price: activeUnitPrice,
                 image_url: productImages[0] || product.image_url,
             };
-            if (!alreadyInCart) {
-                addToCart(resolvedProduct);
+            if (!existingMatch) {
+                addToCart(resolvedProduct, { openDrawer: false });
             }
-            const validExisting = cartItems.filter(ci => (ci.stock ?? 1) > 0);
-            const checkoutItems = alreadyInCart
-                ? validExisting
-                : [...validExisting, { ...resolvedProduct, quantity: 1 }];
+            const clampedQty = Math.min(existingMatch?.quantity || 1, Math.max(1, resolvedProduct.stock || 1));
+            const checkoutItems = [{ ...resolvedProduct, quantity: clampedQty }];
 
             const subtotal = checkoutItems.reduce((acc, it) => acc + (it.price * (it.quantity || 1)), 0);
             const shippingFee = pdpFulfillmentMode === 'delivery' ? 50 : 0;
@@ -1223,7 +1221,7 @@ export default function ProductDetailPage() {
                                             11: { ids: [1, 3, 8], label: 'Compare 44dB Dual Inverter (-$45 Rebate) Upgrades:' },
                                             13: { ids: [15, 8, 14], label: 'Compare 115V R-32 Inverter & 26" Wall Options:' },
                                             14: { ids: [15, 13, 8], label: 'Compare GE 12k R-32 Inverter (-$45 Rebate) & 26" Fit:' },
-                                            15: { ids: [13, 8, 5], label: 'Compare 26" Wall Sleeve & 115V Inverter Options:' },
+                                            15: { ids: [13, 14, 8], label: 'Compare 26" Thru-Wall & Universal Sleeve Options:' },
                                         };
                                         const cfg = compareMap[product.id];
                                         if (!cfg) return null;
@@ -1581,7 +1579,12 @@ export default function ProductDetailPage() {
                     {/* Left Column (66% Width / Span 2) */}
                     <div id="customer-reviews" className="lg:col-span-2 space-y-12">
                         {product.id !== 16 && (
-                            <ACCalculator productBtu={product.btu || 8000} productName={product.name} />
+                            <ACCalculator
+                                productId={product.id}
+                                productSubcategory={product.subcategory}
+                                productBtu={product.btu || 8000}
+                                productName={product.name}
+                            />
                         )}
                         <YelpReviews productId={product.id} />
                     </div>

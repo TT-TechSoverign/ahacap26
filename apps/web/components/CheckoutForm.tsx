@@ -171,6 +171,8 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
             )}
 
             <button
+                id="checkout-pay-submit-btn"
+                type="button"
                 onClick={handleCheckout}
                 disabled={loading || !hasPayableItems}
                 className="w-full py-5 px-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-header font-black uppercase tracking-[0.18em] text-sm rounded-xl shadow-[0_0_30px_rgba(16,185,129,0.3)] hover:scale-[1.02] active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-1 group disabled:opacity-50 disabled:cursor-not-allowed"
@@ -200,7 +202,7 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
                 <span className="text-[10px] text-slate-500 text-center">
                     {fulfillmentMode === 'delivery'
                         ? 'US billing & Oahu residential street address collected securely on Stripe.'
-                        : 'Fast mobile checkout — only billing address & callback phone required for Waipahu pickup.'}
+                        : 'Fast mobile checkout — only card ZIP & callback phone required for Waipahu pickup (no street address typing).'}
                 </span>
             </div>
         </div>
