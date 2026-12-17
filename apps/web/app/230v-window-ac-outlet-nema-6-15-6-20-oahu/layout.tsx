@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: "230V Window AC Outlet Guide Oahu (NEMA 6-15 & 6-20) | 18k–24k",
+        absolute: '230V Window AC Outlet Guide Oahu (NEMA 6-15/6-20) | Affordable Home A/C',
     },
     description: "Visual Oahu guide to 208V/230V Window AC plugs (NEMA 6-15P 15A vs 6-20P 20A) for 18,000 & 23,500 BTU LG units, plus 14k BTU 115V option • (808) 488-1111.",
     alternates: {
         canonical: "https://www.affordablehome-ac.com/230v-window-ac-outlet-nema-6-15-6-20-oahu",
     },
     openGraph: {
-        title: "230V Window AC Outlet Guide Oahu (NEMA 6-15 & 6-20) | 18k–24k",
+        title: '230V Window AC Outlet Guide Oahu (NEMA 6-15/6-20) | Affordable Home A/C',
         description: "Visual Oahu guide to 208V/230V Window AC plugs (NEMA 6-15P 15A vs 6-20P 20A) for 18,000 & 23,500 BTU LG units, plus 14k BTU 115V option • (808) 488-1111.",
         url: "https://www.affordablehome-ac.com/230v-window-ac-outlet-nema-6-15-6-20-oahu",
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: "230V Window AC Outlet Guide Oahu (NEMA 6-15 & 6-20) | 18k–24k",
+        title: '230V Window AC Outlet Guide Oahu (NEMA 6-15/6-20) | Affordable Home A/C',
         description: "Visual Oahu guide to 208V/230V Window AC plugs (NEMA 6-15P 15A vs 6-20P 20A) for 18,000 & 23,500 BTU LG units, plus 14k BTU 115V option • (808) 488-1111.",
         images: ["https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/heavy-duty-window-fit-cutaway.webp"],
     },

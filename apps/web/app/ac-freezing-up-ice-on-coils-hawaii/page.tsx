@@ -169,6 +169,9 @@ export default function AcFreezingUpPage() {
                             <Calendar className="size-4" />
                             Book Diagnostic Inspection
                         </a>
+                        <a href="#in-stock-waipahu-models" className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all">
+                            <span>In-Stock $395+ New AC Swaps &darr;</span>
+                        </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
                             display="Emergency Line: (808) 488-1111"
@@ -364,6 +367,11 @@ export default function AcFreezingUpPage() {
                     )}
                 </section>
 
+
+                <WindowAcQuickShop
+                    title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
+                    subheading="Skip expensive compressor or sealed-system repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for free Waipahu pickup or $50 flat Oahu delivery."
+                />
                 {/* FAQs */}
                 <section className="mb-16">
                     <div className="text-center mb-8">
@@ -390,10 +398,6 @@ export default function AcFreezingUpPage() {
                     </div>
                 </section>
 
-                <WindowAcQuickShop
-                    title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
-                    subheading="Skip expensive compressor or sealed-system repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for free Waipahu pickup or $50 flat Oahu delivery."
-                />
 
                 {/* Reviews */}
                 <section className="mb-12">

@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Window AC Short Cycling Oahu ($0 Estimate) | Fix Rapid On/Off Cycling'
+        absolute: 'Window AC Short Cycling Fix Oahu ($0 Estimate) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Fix Oahu Window AC short cycling & airflow blocks, or upgrade to an in-stock LG Dual Inverter ($560+).',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/ac-turning-on-and-off-rapidly-short-cycling',
     },
     openGraph: {
-        title: 'Window AC Short Cycling Oahu ($0 Estimate) | Fix Rapid On/Off Cycling',
+        title: 'Window AC Short Cycling Fix Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Fix Oahu Window AC short cycling & airflow blocks, or upgrade to an in-stock LG Dual Inverter ($560+).',
         url: 'https://www.affordablehome-ac.com/ac-turning-on-and-off-rapidly-short-cycling',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Window AC Short Cycling Oahu ($0 Estimate) | Fix Rapid On/Off Cycling',
+        title: 'Window AC Short Cycling Fix Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Fix Oahu Window AC short cycling & airflow blocks, or upgrade to an in-stock LG Dual Inverter ($560+).',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }

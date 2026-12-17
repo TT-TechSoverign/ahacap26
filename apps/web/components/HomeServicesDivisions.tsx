@@ -100,12 +100,12 @@ export function HomeServicesDivisions() {
                 }
             ],
             primaryCta: {
-                text: 'Shop In-Stock Window ACs',
-                href: '/shop'
+                text: 'Shop In-Stock Window ACs ↓',
+                href: '#in-stock-waipahu-models'
             },
             secondaryCta: {
-                text: 'Book Window AC Install',
-                href: '/contact?service=installation'
+                text: 'Book $0 Install Estimate ↓',
+                href: '#quick-estimate'
             }
         },
         {
@@ -157,8 +157,8 @@ export function HomeServicesDivisions() {
                 }
             ],
             primaryCta: {
-                text: 'Book Window AC Cleaning ($0)',
-                href: '/contact?service=cleaning'
+                text: 'Book Window AC Cleaning ($0) ↓',
+                href: '#quick-estimate'
             },
             secondaryCta: {
                 text: 'Cleaning Process Details',
@@ -296,19 +296,60 @@ export function HomeServicesDivisions() {
 
                                 {/* Division Bottom CTAs */}
                                 <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center gap-3">
-                                    <Link
-                                        href={div.primaryCta.href}
-                                        className={`w-full sm:w-auto flex-1 py-3.5 px-6 font-header font-black text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg ${div.theme.btnBg} hover:scale-[1.02]`}
-                                    >
-                                        <span>{div.primaryCta.text}</span>
-                                        <ArrowRight className="size-3.5" />
-                                    </Link>
-                                    <Link
-                                        href={div.secondaryCta.href}
-                                        className="w-full sm:w-auto py-3.5 px-5 bg-slate-800 hover:bg-slate-700 text-white font-header font-bold text-xs uppercase tracking-wider rounded-xl border border-white/10 transition-colors text-center"
-                                    >
-                                        {div.secondaryCta.text}
-                                    </Link>
+                                    {div.primaryCta.href.startsWith('#') ? (
+                                        <a
+                                            href={div.primaryCta.href}
+                                            onClick={() => {
+                                                if (div.primaryCta.href === '#quick-estimate' && typeof window !== 'undefined') {
+                                                    window.dispatchEvent(
+                                                        new CustomEvent('ahac:prefill-estimate', {
+                                                            detail: {
+                                                                service: div.id === 'window-cleaning' ? 'Window AC Deep Cleaning' : 'Window AC Installation',
+                                                            },
+                                                        })
+                                                    );
+                                                }
+                                            }}
+                                            className={`w-full sm:w-auto flex-1 py-3.5 px-6 font-header font-black text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg ${div.theme.btnBg} hover:scale-[1.02]`}
+                                        >
+                                            <span>{div.primaryCta.text}</span>
+                                            <ArrowRight className="size-3.5" />
+                                        </a>
+                                    ) : (
+                                        <Link
+                                            href={div.primaryCta.href}
+                                            className={`w-full sm:w-auto flex-1 py-3.5 px-6 font-header font-black text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg ${div.theme.btnBg} hover:scale-[1.02]`}
+                                        >
+                                            <span>{div.primaryCta.text}</span>
+                                            <ArrowRight className="size-3.5" />
+                                        </Link>
+                                    )}
+                                    {div.secondaryCta.href.startsWith('#') ? (
+                                        <a
+                                            href={div.secondaryCta.href}
+                                            onClick={() => {
+                                                if (div.secondaryCta.href === '#quick-estimate' && typeof window !== 'undefined') {
+                                                    window.dispatchEvent(
+                                                        new CustomEvent('ahac:prefill-estimate', {
+                                                            detail: {
+                                                                service: 'Window AC Installation',
+                                                            },
+                                                        })
+                                                    );
+                                                }
+                                            }}
+                                            className="w-full sm:w-auto py-3.5 px-5 bg-slate-800 hover:bg-slate-700 text-white font-header font-bold text-xs uppercase tracking-wider rounded-xl border border-white/10 transition-colors text-center"
+                                        >
+                                            {div.secondaryCta.text}
+                                        </a>
+                                    ) : (
+                                        <Link
+                                            href={div.secondaryCta.href}
+                                            className="w-full sm:w-auto py-3.5 px-5 bg-slate-800 hover:bg-slate-700 text-white font-header font-bold text-xs uppercase tracking-wider rounded-xl border border-white/10 transition-colors text-center"
+                                        >
+                                            {div.secondaryCta.text}
+                                        </Link>
+                                    )}
                                 </div>
                             </div>
                         );

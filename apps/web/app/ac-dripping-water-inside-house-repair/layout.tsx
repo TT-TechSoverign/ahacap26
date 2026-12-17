@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Window AC Leaking Water Inside Oahu ($0 Estimate) | Drain & Pitch Fix'
+        absolute: 'Window AC Leaking Water Inside Oahu ($0 Estimate) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. LG or GE Window AC dripping water indoors on Oahu? We clear algae drain pan clogs, fix window pitch & protect floors.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/ac-dripping-water-inside-house-repair',
     },
     openGraph: {
-        title: 'Window AC Leaking Water Inside Oahu ($0 Estimate) | Drain & Pitch Fix',
+        title: 'Window AC Leaking Water Inside Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. LG or GE Window AC dripping water indoors on Oahu? We clear algae drain pan clogs, fix window pitch & protect floors.',
         url: 'https://www.affordablehome-ac.com/ac-dripping-water-inside-house-repair',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Window AC Leaking Water Inside Oahu ($0 Estimate) | Drain & Pitch Fix',
+        title: 'Window AC Leaking Water Inside Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. LG or GE Window AC dripping water indoors on Oahu? We clear algae drain pan clogs, fix window pitch & protect floors.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }

@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Security Bar Window AC Installation Oahu ($0 Estimate) | (808) 488-1111'
+        absolute: 'Security Bar Window AC Install Oahu ($0 Estimate) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Custom Oahu Window AC installation for homes with exterior security burglar bars. Clearance sizing & in-stock LG/GE units.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/security-bars-window-ac-installation-oahu',
     },
     openGraph: {
-        title: 'Security Bar Window AC Installation Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Security Bar Window AC Install Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Custom Oahu Window AC installation for homes with exterior security burglar bars. Clearance sizing & in-stock LG/GE units.',
         url: 'https://www.affordablehome-ac.com/security-bars-window-ac-installation-oahu',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Security Bar Window AC Installation Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Security Bar Window AC Install Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Custom Oahu Window AC installation for homes with exterior security burglar bars. Clearance sizing & in-stock LG/GE units.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp'],
     }

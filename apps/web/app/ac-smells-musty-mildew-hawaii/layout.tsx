@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Musty Window AC Cleaning Oahu ($0 Estimate) | (808) 488-1111'
+        absolute: 'Musty Window AC Cleaning Oahu ($0 Free Estimate) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Eliminate musty mildew & dirty sock odors from your Oahu Window AC with deep evaporator coil & blower wheel sanitization.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/ac-smells-musty-mildew-hawaii',
     },
     openGraph: {
-        title: 'Musty Window AC Cleaning Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Musty Window AC Cleaning Oahu ($0 Free Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Eliminate musty mildew & dirty sock odors from your Oahu Window AC with deep evaporator coil & blower wheel sanitization.',
         url: 'https://www.affordablehome-ac.com/ac-smells-musty-mildew-hawaii',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Musty Window AC Cleaning Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Musty Window AC Cleaning Oahu ($0 Free Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Eliminate musty mildew & dirty sock odors from your Oahu Window AC with deep evaporator coil & blower wheel sanitization.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }

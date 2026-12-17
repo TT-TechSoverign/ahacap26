@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: "26\" Wall Sleeve AC Dimensions & GE RAB26A Guide Oahu ($275)",
+        absolute: '26" Wall Sleeve AC & GE RAB26A Oahu ($275+) | Affordable Home A/C',
     },
     description: "Exact 26\" condo wall sleeve dimensions (15.6\"H x 26\"W x 16.9\"D), rusted sleeve replacement & GE RAB26A ($275) + AJCQ Built-In AC fit in Oahu • (808) 488-1111.",
     alternates: {
         canonical: "https://www.affordablehome-ac.com/shop/26-inch-wall-sleeve-ac-dimensions-rab26a-oahu",
     },
     openGraph: {
-        title: "26\" Wall Sleeve AC Dimensions & GE RAB26A Guide Oahu ($275)",
+        title: '26" Wall Sleeve AC & GE RAB26A Oahu ($275+) | Affordable Home A/C',
         description: "Exact 26\" condo wall sleeve dimensions (15.6\"H x 26\"W x 16.9\"D), rusted sleeve replacement & GE RAB26A ($275) + AJCQ Built-In AC fit in Oahu • (808) 488-1111.",
         url: "https://www.affordablehome-ac.com/shop/26-inch-wall-sleeve-ac-dimensions-rab26a-oahu",
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: "26\" Wall Sleeve AC Dimensions & GE RAB26A Guide Oahu ($275)",
+        title: '26" Wall Sleeve AC & GE RAB26A Oahu ($275+) | Affordable Home A/C',
         description: "Exact 26\" condo wall sleeve dimensions (15.6\"H x 26\"W x 16.9\"D), rusted sleeve replacement & GE RAB26A ($275) + AJCQ Built-In AC fit in Oahu • (808) 488-1111.",
         images: ["https://www.affordablehome-ac.com/assets/window-unit-images/ge-units/rab26a-ge-lg-universal-casement-slider-1600x1000/RAB26A.webp"],
     },

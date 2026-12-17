@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Window AC Making Loud Buzzing Noise Oahu ($0 Estimate) | Quiet 44dB Swap'
+        absolute: 'Loud Buzzing Window AC Fix Oahu ($0 Est. / 44dB) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Fix rattling, buzzing Oahu Window ACs with bracket dampening, blower cleaning, or a 44dB LG Dual Inverter ($560+).',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/window-ac-making-loud-buzzing-noise',
     },
     openGraph: {
-        title: 'Window AC Making Loud Buzzing Noise Oahu ($0 Estimate) | Quiet 44dB Swap',
+        title: 'Loud Buzzing Window AC Fix Oahu ($0 Est. / 44dB) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Fix rattling, buzzing Oahu Window ACs with bracket dampening, blower cleaning, or a 44dB LG Dual Inverter ($560+).',
         url: 'https://www.affordablehome-ac.com/window-ac-making-loud-buzzing-noise',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Window AC Making Loud Buzzing Noise Oahu ($0 Estimate) | Quiet 44dB Swap',
+        title: 'Loud Buzzing Window AC Fix Oahu ($0 Est. / 44dB) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Fix rattling, buzzing Oahu Window ACs with bracket dampening, blower cleaning, or a 44dB LG Dual Inverter ($560+).',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }

@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'LG & GE Window AC Blinking Light Codes (CH/FL) • $0 Oahu Est.'
+        absolute: 'LG & GE Window AC Blinking Codes (Reset & $0 Est.) | Affordable Home A/C'
     },
     description: '$0 Free Oahu Estimate • (808) 488-1111. Fix blinking filter lights & CH05/CH21/FL error codes on LG & GE Window ACs, or swap for an in-stock unit ($395+).',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/blinking-light-error-codes-ac-repair',
     },
     openGraph: {
-        title: 'LG & GE Window AC Blinking Light Codes (CH/FL) • $0 Oahu Est.',
+        title: 'LG & GE Window AC Blinking Codes (Reset & $0 Est.) | Affordable Home A/C',
         description: '$0 Free Oahu Estimate • (808) 488-1111. Fix blinking filter lights & CH05/CH21/FL error codes on LG & GE Window ACs, or swap for an in-stock unit ($395+).',
         url: 'https://www.affordablehome-ac.com/blinking-light-error-codes-ac-repair',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'LG & GE Window AC Blinking Light Codes (CH/FL) • $0 Oahu Est.',
+        title: 'LG & GE Window AC Blinking Codes (Reset & $0 Est.) | Affordable Home A/C',
         description: '$0 Free Oahu Estimate • (808) 488-1111. Fix blinking filter lights & CH05/CH21/FL error codes on LG & GE Window ACs, or swap for an in-stock unit ($395+).',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }

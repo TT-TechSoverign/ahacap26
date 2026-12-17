@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Window AC Tripping Breaker Oahu ($0 Estimate) | 115V Inverter Upgrades'
+        absolute: 'Window AC Tripping Breaker Oahu ($0 Est. • 115V) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Window AC tripping your breaker on Oahu? Diagnose amp draw or upgrade to a low-amp 115V LG Dual Inverter ($560+, $45 Rebate).',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/ac-keeps-tripping-breaker-hawaii',
     },
     openGraph: {
-        title: 'Window AC Tripping Breaker Oahu ($0 Estimate) | 115V Inverter Upgrades',
+        title: 'Window AC Tripping Breaker Oahu ($0 Est. • 115V) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Window AC tripping your breaker on Oahu? Diagnose amp draw or upgrade to a low-amp 115V LG Dual Inverter ($560+, $45 Rebate).',
         url: 'https://www.affordablehome-ac.com/ac-keeps-tripping-breaker-hawaii',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Window AC Tripping Breaker Oahu ($0 Estimate) | 115V Inverter Upgrades',
+        title: 'Window AC Tripping Breaker Oahu ($0 Est. • 115V) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Window AC tripping your breaker on Oahu? Diagnose amp draw or upgrade to a low-amp 115V LG Dual Inverter ($560+, $45 Rebate).',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }

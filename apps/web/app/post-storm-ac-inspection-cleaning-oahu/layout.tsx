@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Post-Storm Window AC Inspection & Coil Wash Oahu ($0 Estimate)'
+        absolute: 'Post-Storm Window AC Cleaning Oahu ($0 Estimate) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Post-storm Oahu Window AC inspection and freshwater coil wash to remove heavy salt spray, wind debris & moisture intrusion.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/post-storm-ac-inspection-cleaning-oahu',
     },
     openGraph: {
-        title: 'Post-Storm Window AC Inspection & Coil Wash Oahu ($0 Estimate)',
+        title: 'Post-Storm Window AC Cleaning Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Post-storm Oahu Window AC inspection and freshwater coil wash to remove heavy salt spray, wind debris & moisture intrusion.',
         url: 'https://www.affordablehome-ac.com/post-storm-ac-inspection-cleaning-oahu',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Post-Storm Window AC Inspection & Coil Wash Oahu ($0 Estimate)',
+        title: 'Post-Storm Window AC Cleaning Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Post-storm Oahu Window AC inspection and freshwater coil wash to remove heavy salt spray, wind debris & moisture intrusion.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }

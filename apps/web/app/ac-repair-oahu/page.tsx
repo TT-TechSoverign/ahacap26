@@ -296,18 +296,18 @@ export default function AcRepairOahuPage() {
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
                         <a
-                            href="#repair-triage-form"
+                            href="#repair-contact-fields"
                             className="px-6 py-3.5 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider transition-all shadow-lg shadow-primary/25 flex items-center gap-2"
                         >
                             <Wrench className="size-4" />
-                            <span>Start $0 Repair Triage &darr;</span>
+                            <span>Request $0 Repair / Swap Callback &darr;</span>
                         </a>
                         <a
-                            href="#in-stock-replacements"
+                            href="#in-stock-waipahu-models"
                             className="px-6 py-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center gap-2"
                         >
                             <Snowflake className="size-4 text-emerald-400" />
-                            <span>Shop In-Stock Replacements ($395+)</span>
+                            <span>Shop In-Stock Replacements ($395+) &darr;</span>
                         </a>
                         <a
                             href="tel:808-488-1111"
@@ -321,8 +321,8 @@ export default function AcRepairOahuPage() {
 
                 {/* Main Interactive Triage & Dispatch Section */}
                 <div id="repair-triage-form" className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start mb-20 scroll-mt-28 md:scroll-mt-[192px]">
-                    {/* Diagnostic Selector (Left 7 Cols) */}
-                    <div className="lg:col-span-7 space-y-6">
+                    {/* Diagnostic Selector (Left 7 Cols — order-2 on mobile so callback form is immediately reachable) */}
+                    <div className="order-2 lg:order-1 lg:col-span-7 space-y-6">
                         {/* Step 1: Symptom Selector */}
                         <div className="p-6 sm:p-8 rounded-3xl bg-slate-900/60 border border-white/10 shadow-2xl space-y-4">
                             <div className="flex items-center justify-between">
@@ -437,8 +437,8 @@ export default function AcRepairOahuPage() {
                         )}
                     </div>
 
-                    {/* Dispatch Intake Form (Right 5 Cols) */}
-                    <div id="repair-contact-fields" className="lg:col-span-5 scroll-mt-28 md:scroll-mt-[192px]">
+                    {/* Dispatch Intake Form (Right 5 Cols — order-1 on mobile) */}
+                    <div id="repair-contact-fields" className="order-1 lg:order-2 lg:col-span-5 scroll-mt-28 md:scroll-mt-[192px]">
                         <div className="p-6 sm:p-8 rounded-3xl bg-slate-900/90 border border-white/10 shadow-2xl relative sticky top-24 md:top-[184px]">
                             <div className="border-b border-white/10 pb-4 mb-4">
                                 <div className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded mb-2">
@@ -567,7 +567,7 @@ export default function AcRepairOahuPage() {
                                         disabled={isSubmitting}
                                         className="w-full py-3.5 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
                                     >
-                                        {isSubmitting ? 'Dispatching...' : 'Submit Diagnostic Request ($0 Deposit)'}
+                                        {isSubmitting ? 'Dispatching...' : 'Request $0 Clean-vs-Replace Callback'}
                                     </button>
 
                                     <div className="text-[10px] font-mono text-slate-400 text-center leading-relaxed">
@@ -577,6 +577,14 @@ export default function AcRepairOahuPage() {
                             )}
                         </div>
                     </div>
+                </div>
+
+                <div id="in-stock-replacements" className="mb-16 scroll-mt-28 md:scroll-mt-[192px]">
+                    <WindowAcQuickShop
+                        modelIds={[11, 1, 3, 5]}
+                        title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
+                        subheading="Skip expensive compressor or sealed-system repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for Free Waipahu Pickup ($0) or $50 flat Oahu delivery."
+                    />
                 </div>
 
                 {/* Common Oahu Failure Modes Breakdown */}
@@ -651,19 +659,13 @@ export default function AcRepairOahuPage() {
                             <Phone className="size-4" />
                             Call Dispatch: (808) 488-1111
                         </a>
-                        <Link 
-                            href="/shop"
+                        <a 
+                            href="#in-stock-waipahu-models"
                             className="px-6 py-3.5 rounded-xl bg-white/5 border border-white/10 text-white font-mono text-xs font-bold hover:bg-white/10 transition-all"
                         >
-                            Browse In-Stock Replacements
-                        </Link>
+                            Browse In-Stock Replacements &uarr;
+                        </a>
                     </div>
-                </div>
-                <div id="in-stock-replacements" className="scroll-mt-28 md:scroll-mt-[192px]">
-                    <WindowAcQuickShop
-                        title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
-                        subheading="Skip expensive compressor or sealed-system repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for free Waipahu pickup or $50 flat Oahu delivery."
-                    />
                 </div>
                 {/* Contextual Oahu Window AC Diagnostic & Symptom Solvers */}
                 <section aria-label="Oahu Window AC Diagnostic & Symptom Troubleshooting Guides" className="max-w-6xl mx-auto my-12 pt-8 border-t border-white/10">

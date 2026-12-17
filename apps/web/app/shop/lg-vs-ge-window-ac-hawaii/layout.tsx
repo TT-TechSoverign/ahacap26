@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: "LG vs. GE Window & 26\" Wall ACs Hawaii | Oahu Buyer Guide",
+        absolute: 'LG vs GE Window & 26" Wall ACs Oahu ($395+) | Affordable Home A/C',
     },
     description: "Compare in-stock LG Dual Inverter ($560–$1,025) vs. GE 26\" Built-In Wall ACs ($1,000–$1,200) in Waipahu, Oahu. Window vs. condo sleeve fit • (808) 488-1111.",
     alternates: {
         canonical: "https://www.affordablehome-ac.com/shop/lg-vs-ge-window-ac-hawaii",
     },
     openGraph: {
-        title: "LG vs. GE Window & 26\" Wall ACs Hawaii | Oahu Buyer Guide",
+        title: 'LG vs GE Window & 26" Wall ACs Oahu ($395+) | Affordable Home A/C',
         description: "Compare in-stock LG Dual Inverter ($560–$1,025) vs. GE 26\" Built-In Wall ACs ($1,000–$1,200) in Waipahu, Oahu. Window vs. condo sleeve fit • (808) 488-1111.",
         url: "https://www.affordablehome-ac.com/shop/lg-vs-ge-window-ac-hawaii",
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: "LG vs. GE Window & 26\" Wall ACs Hawaii | Oahu Buyer Guide",
+        title: 'LG vs GE Window & 26" Wall ACs Oahu ($395+) | Affordable Home A/C',
         description: "Compare in-stock LG Dual Inverter ($560–$1,025) vs. GE 26\" Built-In Wall ACs ($1,000–$1,200) in Waipahu, Oahu. Window vs. condo sleeve fit • (808) 488-1111.",
         images: ["https://www.affordablehome-ac.com/assets/window-unit-images/ge-units/ge-performance-series-unit-photos-1600x1000/ge-AJCQ12AXXWA-115V-Front-1600x1000.webp"],
     },

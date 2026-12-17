@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: "Window AC Cleaning vs Repair vs Replace Oahu | $0 Estimate",
+        absolute: 'Window AC Clean vs Repair Cost Oahu ($0 Est.) | Affordable Home A/C',
     },
     description: "Should you deep-clean, repair, or replace your Oahu Window AC? Honest age, mold, rust & HECO 44.2¢/kWh ROI guide + $0 Free Estimate • Call (808) 488-1111.",
     alternates: {
         canonical: "https://www.affordablehome-ac.com/window-ac-cleaning-vs-repair-cost-oahu",
     },
     openGraph: {
-        title: "Window AC Cleaning vs Repair vs Replace Oahu | $0 Estimate",
+        title: 'Window AC Clean vs Repair Cost Oahu ($0 Est.) | Affordable Home A/C',
         description: "Should you deep-clean, repair, or replace your Oahu Window AC? Honest age, mold, rust & HECO 44.2¢/kWh ROI guide + $0 Free Estimate • Call (808) 488-1111.",
         url: "https://www.affordablehome-ac.com/window-ac-cleaning-vs-repair-cost-oahu",
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: "Window AC Cleaning vs Repair vs Replace Oahu | $0 Estimate",
+        title: 'Window AC Clean vs Repair Cost Oahu ($0 Est.) | Affordable Home A/C',
         description: "Should you deep-clean, repair, or replace your Oahu Window AC? Honest age, mold, rust & HECO 44.2¢/kWh ROI guide + $0 Free Estimate • Call (808) 488-1111.",
         images: ["https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp"],
     },

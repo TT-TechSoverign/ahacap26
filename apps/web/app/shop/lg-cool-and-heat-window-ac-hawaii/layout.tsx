@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: "LG Cool & Heat Window ACs Hawaii ($650–$1,025) | In-Stock",
+        absolute: 'LG Cool + Heat Window/Wall ACs Oahu ($650+) | Affordable Home A/C',
     },
     description: "In-Stock LG Cool + Supplemental Heat Window & Thru-Wall ACs (7,600–23,000 BTU, $650–$1,025) in Waipahu, Oahu. Ideal for Upcountry & condos • (808) 488-1111.",
     alternates: {
         canonical: "https://www.affordablehome-ac.com/shop/lg-cool-and-heat-window-ac-hawaii",
     },
     openGraph: {
-        title: "LG Cool & Heat Window ACs Hawaii ($650–$1,025) | In-Stock",
+        title: 'LG Cool + Heat Window/Wall ACs Oahu ($650+) | Affordable Home A/C',
         description: "In-Stock LG Cool + Supplemental Heat Window & Thru-Wall ACs (7,600–23,000 BTU, $650–$1,025) in Waipahu, Oahu. Ideal for Upcountry & condos • (808) 488-1111.",
         url: "https://www.affordablehome-ac.com/shop/lg-cool-and-heat-window-ac-hawaii",
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: "LG Cool & Heat Window ACs Hawaii ($650–$1,025) | In-Stock",
+        title: 'LG Cool + Heat Window/Wall ACs Oahu ($650+) | Affordable Home A/C',
         description: "In-Stock LG Cool + Supplemental Heat Window & Thru-Wall ACs (7,600–23,000 BTU, $650–$1,025) in Waipahu, Oahu. Ideal for Upcountry & condos • (808) 488-1111.",
         images: ["https://www.affordablehome-ac.com/assets/window-unit-images/lg-universal-fit-unit-photos-1600x1000/LW8023HRSM.webp"],
     },

@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Double-Hung Window AC Installation Oahu ($0 Estimate) | (808) 488-1111'
+        absolute: 'Double-Hung Window AC Install Oahu ($0 Estimate) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. LG & GE Window AC installation for double-hung sash windows on Oahu with weatherproof side panels & support brackets.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/double-hung-window-ac-installation-hawaii',
     },
     openGraph: {
-        title: 'Double-Hung Window AC Installation Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Double-Hung Window AC Install Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. LG & GE Window AC installation for double-hung sash windows on Oahu with weatherproof side panels & support brackets.',
         url: 'https://www.affordablehome-ac.com/double-hung-window-ac-installation-hawaii',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Double-Hung Window AC Installation Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Double-Hung Window AC Install Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. LG & GE Window AC installation for double-hung sash windows on Oahu with weatherproof side panels & support brackets.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp'],
     }

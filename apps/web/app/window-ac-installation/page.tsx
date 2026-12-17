@@ -419,10 +419,10 @@ export default function WindowAcInstallationPage() {
                                 </li>
                             </ul>
                             <a 
-                                href="#booking_form"
+                                href="#install-contact-fields"
                                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-all"
                             >
-                                Schedule Appointment Now <ArrowRight className="size-3.5" />
+                                Request $0 Install Estimate &darr; <ArrowRight className="size-3.5" />
                             </a>
                         </div>
 
@@ -446,15 +446,15 @@ export default function WindowAcInstallationPage() {
                                 <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
                                     <span className="text-[10px] font-mono text-slate-500 block uppercase">Fulfillment 02</span>
                                     <span className="text-white font-bold block mt-0.5">$50 Flat Delivery</span>
-                                    <span className="text-[10px] text-slate-400 block mt-0.5">Direct to your doorstep across all Oahu</span>
+                                    <span className="text-[10px] text-slate-400 block mt-0.5">Standard Honolulu, Metro, Central, Windward &amp; Leeward zones</span>
                                 </div>
                             </div>
-                            <Link 
-                                href="/shop"
+                            <a 
+                                href="#in-stock-waipahu-models"
                                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-all"
                             >
-                                Shop In-Stock Dual Inverters <ArrowRight className="size-3.5" />
-                            </Link>
+                                Shop In-Stock Dual Inverters &darr; <ArrowRight className="size-3.5" />
+                            </a>
                         </div>
                     </div>
                 </section>
@@ -471,8 +471,8 @@ export default function WindowAcInstallationPage() {
                     </div>
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                         
-                        {/* Selector & Specs */}
-                        <div className="lg:col-span-7 space-y-6">
+                        {/* Selector & Specs (order-2 on mobile so #install-contact-fields appears first) */}
+                        <div className="order-2 lg:order-1 lg:col-span-7 space-y-6">
                             <div className="p-4 rounded-2xl bg-cyan-950/40 border border-cyan-500/30 flex items-center justify-between gap-4 text-xs text-slate-300">
                                 <div className="flex items-center gap-2.5">
                                     <ShieldCheck className="size-5 text-cyan-400 shrink-0" />
@@ -668,8 +668,8 @@ export default function WindowAcInstallationPage() {
 
                         </div>
 
-                        {/* Booking Inquiry Form */}
-                        <div id="install-contact-fields" className="scroll-mt-28 md:scroll-mt-[192px] lg:col-span-5 bg-black/50 border border-white/15 rounded-2xl p-4 sm:p-8 relative">
+                        {/* Booking Inquiry Form (order-1 on mobile so Name + Phone appear immediately) */}
+                        <div id="install-contact-fields" className="order-1 lg:order-2 scroll-mt-28 md:scroll-mt-[192px] lg:col-span-5 bg-black/50 border border-white/15 rounded-2xl p-4 sm:p-8 relative">
                             {isSuccess ? (
                                 <div className="text-center py-10 space-y-4">
                                     <div className="size-14 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto">
@@ -823,7 +823,7 @@ export default function WindowAcInstallationPage() {
 
                                     <div className="text-center pt-2">
                                         <span className="text-[10px] text-slate-500">
-                                            Need a unit right away? <Link href="/shop" className="text-primary hover:underline">Shop In-Stock LG Inverters with Stripe</Link>
+                                            Need a unit right away? <a href="#in-stock-waipahu-models" className="text-primary hover:underline">Order In-Stock LG Inverters Below &darr;</a>
                                         </span>
                                     </div>
                                 </form>
@@ -874,16 +874,16 @@ export default function WindowAcInstallationPage() {
                                 highlight: "Ideal for Oahu bedrooms & single-wall homes with 15.0 CEER efficiency and ThinQ Wi-Fi smart scheduling."
                             },
                             {
-                                id: 4,
-                                model: "LW1222IVSM",
-                                slug: "4-lg-dual-inverter-12-000-btu-lw1222ivsm",
-                                btu: "12,000 BTU",
-                                sqft: "Up to 550 sq. ft.",
+                                id: 5,
+                                model: "LW1522FVSM",
+                                slug: "5-lg-dual-inverter-14-000-btu-lw1522fvsm",
+                                btu: "14,000 BTU",
+                                sqft: "Up to 700 sq. ft.",
                                 voltage: "115V (NEMA 5-15P)",
-                                price: "$745",
-                                netPrice: "$700 after $45 rebate",
-                                badgePrefix: "Master Suites & Living",
-                                highlight: "High airflow for open apartments, saves over $424/year in HECO power against old rotary window units."
+                                price: "$785",
+                                netPrice: "$740 after $45 rebate",
+                                badgePrefix: "Max 115V Living Room",
+                                highlight: "Strongest 14,000 BTU cooling on a standard 115V household plug (zero 230V rewiring) — saves up to $424/yr on HECO."
                             }
                         ].map((unit, idx) => {
                             const liveProd = liveProducts.find(p => p.id === unit.id);

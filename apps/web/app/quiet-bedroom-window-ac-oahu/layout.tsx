@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Quiet 44dB Bedroom Window AC Oahu ($560+) | $45 Rebate'
+        absolute: 'Quiet 44dB Bedroom Window AC Oahu ($515+ Net) | Affordable Home A/C'
     },
     description: 'In-Stock 44dB ultra-quiet LG Dual Inverter bedroom Window ACs ($560–$650) in Waipahu, Oahu. Standard 115V plug, $45 Rebate & $50 delivery • (808) 488-1111.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/quiet-bedroom-window-ac-oahu',
     },
     openGraph: {
-        title: 'Quiet 44dB Bedroom Window AC Oahu ($560+) | $45 Rebate',
+        title: 'Quiet 44dB Bedroom Window AC Oahu ($515+ Net) | Affordable Home A/C',
         description: 'In-Stock 44dB ultra-quiet LG Dual Inverter bedroom Window ACs ($560–$650) in Waipahu, Oahu. Standard 115V plug, $45 Rebate & $50 delivery • (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/quiet-bedroom-window-ac-oahu',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Quiet 44dB Bedroom Window AC Oahu ($560+) | $45 Rebate',
+        title: 'Quiet 44dB Bedroom Window AC Oahu ($515+ Net) | Affordable Home A/C',
         description: 'In-Stock 44dB ultra-quiet LG Dual Inverter bedroom Window ACs ($560–$650) in Waipahu, Oahu. Standard 115V plug, $45 Rebate & $50 delivery • (808) 488-1111.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp'],
     }

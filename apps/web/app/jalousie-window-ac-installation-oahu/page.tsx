@@ -153,21 +153,21 @@ export default function JalousieWindowAcInstallationPage() {
                         Over 60% of homes on Oahu feature classic jalousie glass louvers. We safely remove the necessary glass, install custom acrylic baffles, calibrate backward drainage pitch, and secure your unit with heavy-duty brackets.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
                         <a 
                             href="#install-form"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
                         >
                             <Calendar className="size-4" />
-                            Book Installation Appointment ($0 Deposit)
+                            Request $0 Jalousie Install Estimate &darr;
                         </a>
-                        <Link 
-                            href="/shop"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        <a 
+                            href="#in-stock-waipahu-models"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
-                            Shop In-Stock Window ACs (Qualifying $45 Rebate)
-                            <ArrowRight className="size-4 text-primary" />
-                        </Link>
+                            <span>In-Stock Window ACs ($395+) &darr;</span>
+                            <ArrowRight className="size-4" />
+                        </a>
                     </div>
                 </section>
 
@@ -422,6 +422,14 @@ export default function JalousieWindowAcInstallationPage() {
                     )}
                 </section>
 
+                <div className="mb-16">
+                    <WindowAcQuickShop
+                        modelIds={[11, 1, 3, 5]}
+                        title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
+                        subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment ($0) or $50 flat Oahu delivery."
+                    />
+                </div>
+
                 {/* FAQs */}
                 <section className="mb-16">
                     <div className="text-center mb-8">
@@ -447,11 +455,6 @@ export default function JalousieWindowAcInstallationPage() {
                         ))}
                     </div>
                 </section>
-
-                <WindowAcQuickShop
-                    title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
-                    subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
-                />
 
                 {/* Reviews */}
                 <section className="mb-12">

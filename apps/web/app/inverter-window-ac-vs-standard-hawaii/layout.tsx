@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Inverter vs Standard Window AC Oahu ($395+) | Save $424/yr'
+        absolute: 'Inverter vs Standard Window AC Oahu ($395–$1,025) | Affordable Home A/C'
     },
     description: 'Compare 44dB LG Dual Inverter & GE R-32 Inverter Window ACs vs standard units on Oahu. Cut HECO bills up to 40% + qualifying $45 Rebate • (808) 488-1111.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/inverter-window-ac-vs-standard-hawaii',
     },
     openGraph: {
-        title: 'Inverter vs Standard Window AC Oahu ($395+) | Save $424/yr',
+        title: 'Inverter vs Standard Window AC Oahu ($395–$1,025) | Affordable Home A/C',
         description: 'Compare 44dB LG Dual Inverter & GE R-32 Inverter Window ACs vs standard units on Oahu. Cut HECO bills up to 40% + qualifying $45 Rebate • (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/inverter-window-ac-vs-standard-hawaii',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Inverter vs Standard Window AC Oahu ($395+) | Save $424/yr',
+        title: 'Inverter vs Standard Window AC Oahu ($395–$1,025) | Affordable Home A/C',
         description: 'Compare 44dB LG Dual Inverter & GE R-32 Inverter Window ACs vs standard units on Oahu. Cut HECO bills up to 40% + qualifying $45 Rebate • (808) 488-1111.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp'],
     }

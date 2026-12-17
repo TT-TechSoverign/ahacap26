@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Vinyl Window AC Installation Oahu ($0 Estimate) | Zero Sill Crack Mount'
+        absolute: 'Vinyl Window AC Installation Oahu ($0 Estimate) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Safe LG & GE Window AC installation for hollow vinyl replacement windows on Oahu using weight-transfer support brackets.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/vinyl-replacement-window-ac-mounting',
     },
     openGraph: {
-        title: 'Vinyl Window AC Installation Oahu ($0 Estimate) | Zero Sill Crack Mount',
+        title: 'Vinyl Window AC Installation Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Safe LG & GE Window AC installation for hollow vinyl replacement windows on Oahu using weight-transfer support brackets.',
         url: 'https://www.affordablehome-ac.com/vinyl-replacement-window-ac-mounting',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Vinyl Window AC Installation Oahu ($0 Estimate) | Zero Sill Crack Mount',
+        title: 'Vinyl Window AC Installation Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Safe LG & GE Window AC installation for hollow vinyl replacement windows on Oahu using weight-transfer support brackets.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp'],
     }

@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Seasonal Window AC Cleaning Oahu ($0 Estimate) | (808) 488-1111'
+        absolute: 'Seasonal Window AC Cleaning Oahu ($0 Estimate) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Keep your Oahu Window AC ice-cold year-round with 6- and 12-month deep coil cleaning, antimicrobial pan care & amp checks.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/seasonal-ac-maintenance-plans-oahu',
     },
     openGraph: {
-        title: 'Seasonal Window AC Cleaning Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Seasonal Window AC Cleaning Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Keep your Oahu Window AC ice-cold year-round with 6- and 12-month deep coil cleaning, antimicrobial pan care & amp checks.',
         url: 'https://www.affordablehome-ac.com/seasonal-ac-maintenance-plans-oahu',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Seasonal Window AC Cleaning Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Seasonal Window AC Cleaning Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Keep your Oahu Window AC ice-cold year-round with 6- and 12-month deep coil cleaning, antimicrobial pan care & amp checks.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }

@@ -388,6 +388,14 @@ export default function BlinkingLightErrorCodesPage() {
                     )}
                 </section>
 
+                <div className="mb-16">
+                    <WindowAcQuickShop
+                        modelIds={[11, 1, 3, 5]}
+                        title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
+                        subheading="Skip expensive compressor or control-board repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for Free Waipahu Pickup ($0) or $50 flat Oahu delivery."
+                    />
+                </div>
+
                 {/* FAQs */}
                 <section className="mb-16">
                     <div className="text-center mb-8">
@@ -413,11 +421,6 @@ export default function BlinkingLightErrorCodesPage() {
                         ))}
                     </div>
                 </section>
-
-                <WindowAcQuickShop
-                    title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
-                    subheading="Skip expensive compressor or sealed-system repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for free Waipahu pickup or $50 flat Oahu delivery."
-                />
 
                 {/* Reviews */}
                 <section className="mb-12">

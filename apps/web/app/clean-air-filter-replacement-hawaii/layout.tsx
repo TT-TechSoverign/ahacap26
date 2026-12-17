@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Window AC Filter Cleaning Oahu ($0 Estimate) | (808) 488-1111'
+        absolute: 'Window AC Filter Cleaning Oahu ($0 Free Estimate) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Protect your Oahu Window AC against red dirt, vog & salt dust with routine filter care and deep evaporator coil sanitization.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/clean-air-filter-replacement-hawaii',
     },
     openGraph: {
-        title: 'Window AC Filter Cleaning Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Window AC Filter Cleaning Oahu ($0 Free Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Protect your Oahu Window AC against red dirt, vog & salt dust with routine filter care and deep evaporator coil sanitization.',
         url: 'https://www.affordablehome-ac.com/clean-air-filter-replacement-hawaii',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Window AC Filter Cleaning Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Window AC Filter Cleaning Oahu ($0 Free Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Protect your Oahu Window AC against red dirt, vog & salt dust with routine filter care and deep evaporator coil sanitization.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }

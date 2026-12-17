@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: '1-Yr Window AC Warranty Waipahu ($395+ LG & GE) | Local Help'
+        absolute: '1-Yr LG & 2-Yr GE Window AC Warranty Waipahu | Affordable Home A/C'
     },
     description: 'Every factory-sealed LG & GE Window AC ($395–$1,200) at our Waipahu warehouse includes a 1-Year Manufacturer Parts & Labor Warranty • Call (808) 488-1111.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/window-ac-warranty-waipahu',
     },
     openGraph: {
-        title: '1-Yr Window AC Warranty Waipahu ($395+ LG & GE) | Local Help',
+        title: '1-Yr LG & 2-Yr GE Window AC Warranty Waipahu | Affordable Home A/C',
         description: 'Every factory-sealed LG & GE Window AC ($395–$1,200) at our Waipahu warehouse includes a 1-Year Manufacturer Parts & Labor Warranty • Call (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/window-ac-warranty-waipahu',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: '1-Yr Window AC Warranty Waipahu ($395+ LG & GE) | Local Help',
+        title: '1-Yr LG & 2-Yr GE Window AC Warranty Waipahu | Affordable Home A/C',
         description: 'Every factory-sealed LG & GE Window AC ($395–$1,200) at our Waipahu warehouse includes a 1-Year Manufacturer Parts & Labor Warranty • Call (808) 488-1111.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp'],
     }

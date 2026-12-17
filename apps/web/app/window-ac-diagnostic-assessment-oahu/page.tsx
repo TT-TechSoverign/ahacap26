@@ -255,6 +255,11 @@ export default function WindowAcDiagnosticAssessmentPage() {
                     </div>
                 </section>
 
+
+                <WindowAcQuickShop
+                    title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
+                    subheading="Skip uneconomical compressor repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for free Waipahu pickup or $50 flat Oahu delivery."
+                />
                 {/* FAQs */}
                 <section id="diagnostic-faqs" className="scroll-mt-28 md:scroll-mt-48 mb-16">
                     <div className="text-center mb-8">
@@ -281,10 +286,6 @@ export default function WindowAcDiagnosticAssessmentPage() {
                     </div>
                 </section>
 
-                <WindowAcQuickShop
-                    title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
-                    subheading="Skip uneconomical compressor repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for free Waipahu pickup or $50 flat Oahu delivery."
-                />
 
                 <OahuEEATAuthorityBar topicTitle="Window AC Diagnostic & Clean-vs-Replace Assessment Oahu ($0 Estimate)" />
 

@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Window AC Blower Wheel Deep Cleaning Oahu ($0 Estimate) | (808) 488-1111'
+        absolute: 'Window AC Blower Wheel Cleaning Oahu ($0 Estimate) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Remove heavy mold cake & dust from your Oahu Window AC blower fan wheel. Restores ice-cold CFM airflow with zero water mess.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/air-conditioner-blower-wheel-cleaning-hawaii',
     },
     openGraph: {
-        title: 'Window AC Blower Wheel Deep Cleaning Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Window AC Blower Wheel Cleaning Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Remove heavy mold cake & dust from your Oahu Window AC blower fan wheel. Restores ice-cold CFM airflow with zero water mess.',
         url: 'https://www.affordablehome-ac.com/air-conditioner-blower-wheel-cleaning-hawaii',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Window AC Blower Wheel Deep Cleaning Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Window AC Blower Wheel Cleaning Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Remove heavy mold cake & dust from your Oahu Window AC blower fan wheel. Restores ice-cold CFM airflow with zero water mess.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }

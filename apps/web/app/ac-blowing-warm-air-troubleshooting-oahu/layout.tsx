@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Window AC Blowing Warm Air Oahu ($0 Estimate) | Repair or $395+ New AC'
+        absolute: 'Window AC Blowing Warm Air Oahu ($0 Est. / $395+) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Window AC blowing warm air on Oahu? Expert coil cleaning, capacitor checks & in-stock replacements ($395+).',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/ac-blowing-warm-air-troubleshooting-oahu',
     },
     openGraph: {
-        title: 'Window AC Blowing Warm Air Oahu ($0 Estimate) | Repair or $395+ New AC',
+        title: 'Window AC Blowing Warm Air Oahu ($0 Est. / $395+) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Window AC blowing warm air on Oahu? Expert coil cleaning, capacitor checks & in-stock replacements ($395+).',
         url: 'https://www.affordablehome-ac.com/ac-blowing-warm-air-troubleshooting-oahu',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Window AC Blowing Warm Air Oahu ($0 Estimate) | Repair or $395+ New AC',
+        title: 'Window AC Blowing Warm Air Oahu ($0 Est. / $395+) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Window AC blowing warm air on Oahu? Expert coil cleaning, capacitor checks & in-stock replacements ($395+).',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }

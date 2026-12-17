@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Sliding Window AC Install Oahu ($0 Estimate) | (808) 488-1111'
+        absolute: 'Sliding Window AC Installation Oahu ($0 Estimate) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Custom horizontal sliding Window AC installation on Oahu with vertical weather-seal filler panels, security locks & brackets.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/horizontal-sliding-window-ac-oahu',
     },
     openGraph: {
-        title: 'Sliding Window AC Install Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Sliding Window AC Installation Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Custom horizontal sliding Window AC installation on Oahu with vertical weather-seal filler panels, security locks & brackets.',
         url: 'https://www.affordablehome-ac.com/horizontal-sliding-window-ac-oahu',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Sliding Window AC Install Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Sliding Window AC Installation Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Custom horizontal sliding Window AC installation on Oahu with vertical weather-seal filler panels, security locks & brackets.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp'],
     }

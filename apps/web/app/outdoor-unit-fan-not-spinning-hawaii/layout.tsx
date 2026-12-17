@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Window AC Fan Not Spinning Oahu ($0 Estimate) | Motor & Capacitor Fix'
+        absolute: 'Window AC Fan Not Spinning Oahu ($0 Free Estimate) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. LG or GE Window AC fan not spinning on Oahu? Diagnose bad capacitors & motors, or swap with an in-stock AC ($395+).',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/outdoor-unit-fan-not-spinning-hawaii',
     },
     openGraph: {
-        title: 'Window AC Fan Not Spinning Oahu ($0 Estimate) | Motor & Capacitor Fix',
+        title: 'Window AC Fan Not Spinning Oahu ($0 Free Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. LG or GE Window AC fan not spinning on Oahu? Diagnose bad capacitors & motors, or swap with an in-stock AC ($395+).',
         url: 'https://www.affordablehome-ac.com/outdoor-unit-fan-not-spinning-hawaii',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Window AC Fan Not Spinning Oahu ($0 Estimate) | Motor & Capacitor Fix',
+        title: 'Window AC Fan Not Spinning Oahu ($0 Free Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. LG or GE Window AC fan not spinning on Oahu? Diagnose bad capacitors & motors, or swap with an in-stock AC ($395+).',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }

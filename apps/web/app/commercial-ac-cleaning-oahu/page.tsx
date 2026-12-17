@@ -92,6 +92,9 @@ export default function CommercialAcCleaningPage() {
                             Inquire About Commercial Service
                             <ArrowRight className="size-4" />
                         </a>
+                        <a href="#in-stock-waipahu-models" className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all">
+                            <span>In-Stock $395+ New AC Swaps &darr;</span>
+                        </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
                             display="Commercial Inquiries: (808) 488-1111"
@@ -156,6 +159,18 @@ export default function CommercialAcCleaningPage() {
                     </div>
                 </section>
 
+
+                <QuickEstimateCapture
+                    defaultService='Window AC Deep Cleaning & Sanitization'
+                    heading='Request a $0 Commercial & Property Manager AC Cleaning Quote'
+                    contextLabel='Commercial Window AC Cleaning'
+                />
+
+                <WindowAcQuickShop
+                    modelIds={[3, 4, 15, 6]}
+                    title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
+                    subheading="Ready for Free Waipahu Warehouse Pickup by appointment or $50 flat-rate Oahu delivery with $45 Hawaii Energy Rebate."
+                />
                 {/* FAQs */}
                 <section className="mb-16">
                     <div className="text-center mb-8">
@@ -182,17 +197,7 @@ export default function CommercialAcCleaningPage() {
                     </div>
                 </section>
 
-                                <WindowAcQuickShop
-                    modelIds={[3, 4, 15, 6]}
-                    title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
-                    subheading="Ready for Free Waipahu Warehouse Pickup by appointment or $50 flat-rate Oahu delivery with $45 Hawaii Energy Rebate."
-                />
 
-                <QuickEstimateCapture
-                    defaultService='Window AC Deep Cleaning & Sanitization'
-                    heading='Request a $0 Commercial & Property Manager AC Cleaning Quote'
-                    contextLabel='Commercial Window AC Cleaning'
-                />
 
                 <OahuEEATAuthorityBar topicTitle="Commercial AC Cleaning Oahu — Oahu Technical & Buying Guide" />
 

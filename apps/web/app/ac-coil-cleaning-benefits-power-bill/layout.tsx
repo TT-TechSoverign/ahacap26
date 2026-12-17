@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Window AC Coil Cleaning Oahu ($0 Estimate) | Cut HECO Power Bills 30%'
+        absolute: 'Window AC Coil Cleaning Oahu ($0 Est. • Save 30%) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Cut Oahu HECO electric bills up to 30% with deep LG & GE Window AC evaporator & condenser coil cleaning or a $45 Rebate AC.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/ac-coil-cleaning-benefits-power-bill',
     },
     openGraph: {
-        title: 'Window AC Coil Cleaning Oahu ($0 Estimate) | Cut HECO Power Bills 30%',
+        title: 'Window AC Coil Cleaning Oahu ($0 Est. • Save 30%) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Cut Oahu HECO electric bills up to 30% with deep LG & GE Window AC evaporator & condenser coil cleaning or a $45 Rebate AC.',
         url: 'https://www.affordablehome-ac.com/ac-coil-cleaning-benefits-power-bill',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Window AC Coil Cleaning Oahu ($0 Estimate) | Cut HECO Power Bills 30%',
+        title: 'Window AC Coil Cleaning Oahu ($0 Est. • Save 30%) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Cut Oahu HECO electric bills up to 30% with deep LG & GE Window AC evaporator & condenser coil cleaning or a $45 Rebate AC.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }

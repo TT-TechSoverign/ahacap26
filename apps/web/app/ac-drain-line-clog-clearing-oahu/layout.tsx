@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Window AC Drain Clog Clearing Oahu ($0 Estimate) | (808) 488-1111'
+        absolute: 'Window AC Drain Clog Clearing Oahu ($0 Estimate) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Clear clogged Oahu Window AC drain pans & algae slime with floor drop-cloth protection. Fast indoor leak prevention.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/ac-drain-line-clog-clearing-oahu',
     },
     openGraph: {
-        title: 'Window AC Drain Clog Clearing Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Window AC Drain Clog Clearing Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Clear clogged Oahu Window AC drain pans & algae slime with floor drop-cloth protection. Fast indoor leak prevention.',
         url: 'https://www.affordablehome-ac.com/ac-drain-line-clog-clearing-oahu',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Window AC Drain Clog Clearing Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Window AC Drain Clog Clearing Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Clear clogged Oahu Window AC drain pans & algae slime with floor drop-cloth protection. Fast indoor leak prevention.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }

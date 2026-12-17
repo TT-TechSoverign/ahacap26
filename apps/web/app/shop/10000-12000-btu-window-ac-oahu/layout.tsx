@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: "10k & 12k BTU Window ACs Oahu ($625–$1,200) | 115V In-Stock",
+        absolute: '10,000 & 12,000 BTU Window ACs Oahu ($625+) | Affordable Home A/C',
     },
     description: "In-Stock 10,000 & 12,000 BTU LG Dual Inverter & GE 26\" Built-In Window ACs ($625–$1,200) in Waipahu, Oahu. 115V plug & $45 Rebate • (808) 488-1111.",
     alternates: {
         canonical: "https://www.affordablehome-ac.com/shop/10000-12000-btu-window-ac-oahu",
     },
     openGraph: {
-        title: "10k & 12k BTU Window ACs Oahu ($625–$1,200) | 115V In-Stock",
+        title: '10,000 & 12,000 BTU Window ACs Oahu ($625+) | Affordable Home A/C',
         description: "In-Stock 10,000 & 12,000 BTU LG Dual Inverter & GE 26\" Built-In Window ACs ($625–$1,200) in Waipahu, Oahu. 115V plug & $45 Rebate • (808) 488-1111.",
         url: "https://www.affordablehome-ac.com/shop/10000-12000-btu-window-ac-oahu",
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: "10k & 12k BTU Window ACs Oahu ($625–$1,200) | 115V In-Stock",
+        title: '10,000 & 12,000 BTU Window ACs Oahu ($625+) | Affordable Home A/C',
         description: "In-Stock 10,000 & 12,000 BTU LG Dual Inverter & GE 26\" Built-In Window ACs ($625–$1,200) in Waipahu, Oahu. 115V plug & $45 Rebate • (808) 488-1111.",
         images: ["https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp"],
     },

@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Studio & Apartment Window ACs Oahu ($395–$650) | 44dB LG'
+        absolute: 'Studio & Apartment Window ACs Oahu ($395–$650) | Affordable Home A/C'
     },
     description: 'In-Stock compact 6,000–10,000 BTU LG & GE Window ACs ($395–$650) for Honolulu studios & Waikiki apartments. 115V plug, 44dB quiet & $45 Rebate • (808) 488-1111.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/window-ac-for-studios-apartments-hawaii',
     },
     openGraph: {
-        title: 'Studio & Apartment Window ACs Oahu ($395–$650) | 44dB LG',
+        title: 'Studio & Apartment Window ACs Oahu ($395–$650) | Affordable Home A/C',
         description: 'In-Stock compact 6,000–10,000 BTU LG & GE Window ACs ($395–$650) for Honolulu studios & Waikiki apartments. 115V plug, 44dB quiet & $45 Rebate • (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/window-ac-for-studios-apartments-hawaii',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Studio & Apartment Window ACs Oahu ($395–$650) | 44dB LG',
+        title: 'Studio & Apartment Window ACs Oahu ($395–$650) | Affordable Home A/C',
         description: 'In-Stock compact 6,000–10,000 BTU LG & GE Window ACs ($395–$650) for Honolulu studios & Waikiki apartments. 115V plug, 44dB quiet & $45 Rebate • (808) 488-1111.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/ge-units/ge-performance-series-unit-photos-1600x1000/ge-AJCQ12AXXWA-115V-Front-1600x1000.webp'],
     }

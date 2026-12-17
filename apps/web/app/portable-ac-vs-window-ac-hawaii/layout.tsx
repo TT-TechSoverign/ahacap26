@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: "Portable AC vs Window AC in Hawaii | Single-Wall & HECO Math",
+        absolute: 'Portable vs Window AC Hawaii ($395+ In-Stock Oahu) | Affordable Home A/C',
     },
     description: "Why Window ACs beat Portable Hose ACs in Hawaii single-wall & jalousie homes: negative pressure humidity, 44dB noise & 44.2¢/kWh HECO cost • (808) 488-1111.",
     alternates: {
         canonical: "https://www.affordablehome-ac.com/portable-ac-vs-window-ac-hawaii",
     },
     openGraph: {
-        title: "Portable AC vs Window AC in Hawaii | Single-Wall & HECO Math",
+        title: 'Portable vs Window AC Hawaii ($395+ In-Stock Oahu) | Affordable Home A/C',
         description: "Why Window ACs beat Portable Hose ACs in Hawaii single-wall & jalousie homes: negative pressure humidity, 44dB noise & 44.2¢/kWh HECO cost • (808) 488-1111.",
         url: "https://www.affordablehome-ac.com/portable-ac-vs-window-ac-hawaii",
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: "Portable AC vs Window AC in Hawaii | Single-Wall & HECO Math",
+        title: 'Portable vs Window AC Hawaii ($395+ In-Stock Oahu) | Affordable Home A/C',
         description: "Why Window ACs beat Portable Hose ACs in Hawaii single-wall & jalousie homes: negative pressure humidity, 44dB noise & 44.2¢/kWh HECO cost • (808) 488-1111.",
         images: ["https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/compact-window-fit-cutaway.webp"],
     },

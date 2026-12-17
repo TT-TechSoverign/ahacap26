@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Window AC Frozen Coils & Ice Oahu ($0 Estimate) | (808) 488-1111'
+        absolute: 'Window AC Frozen Coils & Ice Oahu ($0 Estimate) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Is your Oahu Window AC frozen with ice on the coils? Fast thaw steps, deep airflow coil wash & in-stock LG/GE units ($395+).',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/ac-freezing-up-ice-on-coils-hawaii',
     },
     openGraph: {
-        title: 'Window AC Frozen Coils & Ice Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Window AC Frozen Coils & Ice Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Is your Oahu Window AC frozen with ice on the coils? Fast thaw steps, deep airflow coil wash & in-stock LG/GE units ($395+).',
         url: 'https://www.affordablehome-ac.com/ac-freezing-up-ice-on-coils-hawaii',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Window AC Frozen Coils & Ice Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Window AC Frozen Coils & Ice Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Is your Oahu Window AC frozen with ice on the coils? Fast thaw steps, deep airflow coil wash & in-stock LG/GE units ($395+).',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }

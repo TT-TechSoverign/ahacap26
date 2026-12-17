@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Living Room Window ACs Oahu ($625+ In-Stock) | 12k–23.5k BTU'
+        absolute: 'Living Room Window ACs Oahu ($625+ • 12k–23.5k) | Affordable Home A/C'
     },
     description: 'Cool open Oahu living rooms with 12,000–23,500 BTU LG & GE Window ACs ($625–$1,200) in Waipahu. Qualifying $45 Rebate & $0 Estimate • (808) 488-1111.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/living-room-window-ac-oahu',
     },
     openGraph: {
-        title: 'Living Room Window ACs Oahu ($625+ In-Stock) | 12k–23.5k BTU',
+        title: 'Living Room Window ACs Oahu ($625+ • 12k–23.5k) | Affordable Home A/C',
         description: 'Cool open Oahu living rooms with 12,000–23,500 BTU LG & GE Window ACs ($625–$1,200) in Waipahu. Qualifying $45 Rebate & $0 Estimate • (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/living-room-window-ac-oahu',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Living Room Window ACs Oahu ($625+ In-Stock) | 12k–23.5k BTU',
+        title: 'Living Room Window ACs Oahu ($625+ • 12k–23.5k) | Affordable Home A/C',
         description: 'Cool open Oahu living rooms with 12,000–23,500 BTU LG & GE Window ACs ($625–$1,200) in Waipahu. Qualifying $45 Rebate & $0 Estimate • (808) 488-1111.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_6_fit_cutaway.webp'],
     }

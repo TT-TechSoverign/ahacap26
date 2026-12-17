@@ -300,12 +300,12 @@ export default function AcCleaningOahuPage() {
                             <span>Request $0 Cleaning Quote &darr;</span>
                             <ArrowRight className="size-3.5" />
                         </a>
-                        <Link
-                            href="/shop"
+                        <a
+                            href="#in-stock-waipahu-models"
                             className="px-6 py-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs sm:text-sm uppercase tracking-wider transition-all flex items-center gap-2"
                         >
-                            <span>Or Upgrade to New AC ($395+)</span>
-                        </Link>
+                            <span>Or Upgrade to New AC ($395+) &darr;</span>
+                        </a>
                         <a
                             href="tel:808-488-1111"
                             className="px-5 py-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-mono text-xs font-bold transition-all flex items-center gap-2"
@@ -346,8 +346,8 @@ export default function AcCleaningOahuPage() {
 
                 {/* Service Details & Booking Form Grid */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start mb-20">
-                    {/* Left 7 Columns: Process Details */}
-                    <div className="lg:col-span-7 space-y-6">
+                    {/* Left 7 Columns: Process Details (order-2 on mobile so #cleaning-form appears first above the fold) */}
+                    <div className="order-2 lg:order-1 lg:col-span-7 space-y-6">
                         {cleaningTier === 'basic' ? (
                             <div className="p-6 sm:p-8 rounded-3xl bg-slate-900/60 border border-white/10 shadow-2xl space-y-6">
                                 <div className="border-b border-white/10 pb-4">
@@ -491,8 +491,8 @@ export default function AcCleaningOahuPage() {
                         </div>
                     </div>
 
-                    {/* Right 5 Columns: Booking Intake */}
-                    <div id="cleaning-form" className="lg:col-span-5 scroll-mt-28 md:scroll-mt-[192px]">
+                    {/* Right 5 Columns: Booking Intake (order-1 on mobile so Name + Phone appear immediately) */}
+                    <div id="cleaning-form" className="order-1 lg:order-2 lg:col-span-5 scroll-mt-28 md:scroll-mt-[192px]">
                         <div className="p-6 sm:p-8 rounded-3xl bg-slate-900/90 border border-white/10 shadow-2xl sticky top-24 md:top-[184px]">
                             <div className="border-b border-white/10 pb-4 mb-4">
                                 <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full mb-2">
@@ -646,6 +646,14 @@ export default function AcCleaningOahuPage() {
                     </div>
                 </div>
 
+                <div className="mb-16">
+                    <WindowAcQuickShop
+                        modelIds={[11, 1, 3, 5]}
+                        title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
+                        subheading="Old unit severely rusted or 5+ years old? Order a brand-new factory-sealed unit online for Free Waipahu Pickup ($0) or $50 flat-rate Oahu delivery (qualifying inverters earn $45 Hawaii Energy Rebate)."
+                    />
+                </div>
+
                 {/* FAQ Accordion */}
                 <div className="max-w-3xl mx-auto space-y-4 mb-16">
                     <div className="text-center mb-8">
@@ -670,11 +678,6 @@ export default function AcCleaningOahuPage() {
                         </div>
                     ))}
                 </div>
-<WindowAcQuickShop
-                    modelIds={[3, 4, 15, 6]}
-                    title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
-                    subheading="Ready for Free Waipahu Warehouse Pickup by appointment or $50 flat-rate Oahu delivery with $45 Hawaii Energy Rebate."
-                />
 
                 {/* Contextual Oahu Coil Cleaning & Mold Remediation Cluster */}
                 <section aria-label="Oahu Window AC Cleaning & Mold Guides" className="max-w-6xl mx-auto my-12 pt-8 border-t border-white/10">

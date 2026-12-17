@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: "In-Stock LG Window ACs Oahu ($395–$1,025) | Waipahu Direct",
+        absolute: 'In-Stock LG Window ACs Oahu ($395–$1,025) | Affordable Home A/C',
     },
     description: "Shop LG Dual Inverter, Cool+Heat & Standard Window ACs ($395–$1,025) in stock at our Waipahu, Oahu warehouse. $45 Rebate & $50 delivery • (808) 488-1111.",
     alternates: {
         canonical: "https://www.affordablehome-ac.com/shop/in-stock-lg-window-ac-oahu",
     },
     openGraph: {
-        title: "In-Stock LG Window ACs Oahu ($395–$1,025) | Waipahu Direct",
+        title: 'In-Stock LG Window ACs Oahu ($395–$1,025) | Affordable Home A/C',
         description: "Shop LG Dual Inverter, Cool+Heat & Standard Window ACs ($395–$1,025) in stock at our Waipahu, Oahu warehouse. $45 Rebate & $50 delivery • (808) 488-1111.",
         url: "https://www.affordablehome-ac.com/shop/in-stock-lg-window-ac-oahu",
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: "In-Stock LG Window ACs Oahu ($395–$1,025) | Waipahu Direct",
+        title: 'In-Stock LG Window ACs Oahu ($395–$1,025) | Affordable Home A/C',
         description: "Shop LG Dual Inverter, Cool+Heat & Standard Window ACs ($395–$1,025) in stock at our Waipahu, Oahu warehouse. $45 Rebate & $50 delivery • (808) 488-1111.",
         images: ["https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp"],
     },

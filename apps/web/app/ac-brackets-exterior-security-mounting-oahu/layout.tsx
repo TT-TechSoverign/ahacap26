@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Exterior Window AC Support Brackets Oahu ($0 Estimate) | (808) 488-1111'
+        absolute: 'Window AC Exterior Support Brackets Oahu ($0 Est.) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Heavy-duty exterior Window AC support brackets & mounting across Oahu for 6,000–23,500 BTU LG & GE units. Zero sill damage.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/ac-brackets-exterior-security-mounting-oahu',
     },
     openGraph: {
-        title: 'Exterior Window AC Support Brackets Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Window AC Exterior Support Brackets Oahu ($0 Est.) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Heavy-duty exterior Window AC support brackets & mounting across Oahu for 6,000–23,500 BTU LG & GE units. Zero sill damage.',
         url: 'https://www.affordablehome-ac.com/ac-brackets-exterior-security-mounting-oahu',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Exterior Window AC Support Brackets Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Window AC Exterior Support Brackets Oahu ($0 Est.) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Heavy-duty exterior Window AC support brackets & mounting across Oahu for 6,000–23,500 BTU LG & GE units. Zero sill damage.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp'],
     }

@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Window AC Compressor Not Turning On Oahu ($0 Estimate) | (808) 488-1111'
+        absolute: 'Window AC Compressor Not Turning On Oahu ($0 Est.) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Fan running but Window AC compressor not cooling on Oahu? Honest clean-vs-replace testing & in-stock LG/GE units ($395+).',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/ac-compressor-not-turning-on-oahu',
     },
     openGraph: {
-        title: 'Window AC Compressor Not Turning On Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Window AC Compressor Not Turning On Oahu ($0 Est.) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Fan running but Window AC compressor not cooling on Oahu? Honest clean-vs-replace testing & in-stock LG/GE units ($395+).',
         url: 'https://www.affordablehome-ac.com/ac-compressor-not-turning-on-oahu',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Window AC Compressor Not Turning On Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Window AC Compressor Not Turning On Oahu ($0 Est.) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Fan running but Window AC compressor not cooling on Oahu? Honest clean-vs-replace testing & in-stock LG/GE units ($395+).',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }

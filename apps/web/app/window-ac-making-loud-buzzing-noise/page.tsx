@@ -92,6 +92,9 @@ export default function WindowAcBuzzingPage() {
                             Schedule Window AC Noise Evaluation
                             <ArrowRight className="size-4" />
                         </a>
+                        <a href="#in-stock-waipahu-models" className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all">
+                            <span>In-Stock $395+ New AC Swaps &darr;</span>
+                        </a>
                         <TrackedPhoneLink 
                             phone="8084881111"
                             display="Acoustic Help: (808) 488-1111"
@@ -160,6 +163,17 @@ export default function WindowAcBuzzingPage() {
                     </div>
                 </section>
 
+
+                <QuickEstimateCapture
+                    defaultService='Window AC Clean-vs-Replace Assessment'
+                    heading='Request a $0 Rattling/Buzzing Repair or 44dB Swap Estimate'
+                    contextLabel='Symptom: Loud Buzzing Noise'
+                />
+
+                <WindowAcQuickShop
+                    title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
+                    subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
+                />
                 {/* FAQs */}
                 <section className="mb-16">
                     <div className="text-center mb-8">
@@ -186,16 +200,7 @@ export default function WindowAcBuzzingPage() {
                     </div>
                 </section>
 
-                <WindowAcQuickShop
-                    title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
-                    subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
-                />
 
-                                <QuickEstimateCapture
-                    defaultService='Window AC Clean-vs-Replace Assessment'
-                    heading='Request a $0 Rattling/Buzzing Repair or 44dB Swap Estimate'
-                    contextLabel='Symptom: Loud Buzzing Noise'
-                />
 
                 <OahuEEATAuthorityBar topicTitle="Window AC Making Loud Buzzing Noise — Oahu Technical & Buying Guide" />
 

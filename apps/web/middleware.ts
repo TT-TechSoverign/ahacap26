@@ -235,18 +235,18 @@ export function middleware(request: NextRequest) {
         return makePermanentRedirect(CONSOLIDATED_REDIRECTS[pathLower]);
     }
 
-    // 4b. Legacy WordPress Product Spec Sheet PDFs & Model Gallery Images -> 301 Redirect to Matching Canonical PDPs
+    // 4b. Legacy WordPress Product Spec Sheet PDFs & Model/Gallery Images -> 301 Redirect to Matching Canonical PDPs & Shop
     if (pathLower.startsWith('/wp-content/uploads/')) {
-        if (pathLower.includes('lw2422') || pathLower.includes('lw2217') || pathLower.includes('2423')) {
+        if (pathLower.includes('lw2422') || pathLower.includes('lw2217') || pathLower.includes('2423') || pathLower.includes('24k-windowac')) {
             return makePermanentRedirect('/shop/7-lg-dual-inverter-23-500-btu-lw2422ivsm');
         }
         if (pathLower.includes('lw1823')) {
             return makePermanentRedirect('/shop/9-lg-18-000-btu-lw1823hrsm');
         }
-        if (pathLower.includes('lw1822') || pathLower.includes('1823')) {
+        if (pathLower.includes('lw1822') || pathLower.includes('1823') || pathLower.includes('18k-windowac')) {
             return makePermanentRedirect('/shop/6-lg-dual-inverter-18-000-btu-lw1822ivsm');
         }
-        if (pathLower.includes('lw1522')) {
+        if (pathLower.includes('lw1522') || pathLower.includes('14k-windowac')) {
             return makePermanentRedirect('/shop/5-lg-dual-inverter-14-000-btu-lw1522fvsm');
         }
         if (pathLower.includes('lw1222')) {
@@ -255,7 +255,7 @@ export function middleware(request: NextRequest) {
         if (pathLower.includes('lw1217')) {
             return makePermanentRedirect('/shop/12-lg-12-000-btu-lw1217ersm1');
         }
-        if (pathLower.includes('lw1022')) {
+        if (pathLower.includes('lw1022') || pathLower.includes('10k-windowac')) {
             return makePermanentRedirect('/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm');
         }
         if (pathLower.includes('lw8023')) {
@@ -279,10 +279,25 @@ export function middleware(request: NextRequest) {
         if (pathLower.includes('ajcq08')) {
             return makePermanentRedirect('/shop/13-ge-8-200-btu-ajcq08awj');
         }
-        if (pathLower.includes('rab26')) {
+        if (pathLower.includes('rab26') || pathLower.includes('wallcase')) {
             return makePermanentRedirect('/shop/16-ge-rab26a-wall-casement');
         }
+        if (pathLower.includes('ge_series') || pathLower.includes('-ttw-')) {
+            return makePermanentRedirect('/shop/ge-built-in-wall-ac-oahu');
+        }
+        if (pathLower.includes('installation-kit')) {
+            return makePermanentRedirect('/window-ac-installation');
+        }
+        if (pathLower.includes('filter-check')) {
+            return makePermanentRedirect('/clean-air-filter-replacement-hawaii');
+        }
+        if (pathLower.includes('favicon')) {
+            return makePermanentRedirect('/icon-192.png');
+        }
         if (pathLower.endsWith('.pdf')) {
+            return makePermanentRedirect('/shop');
+        }
+        if (/\.(?:avif|webp|jpe?g|png)$/i.test(pathLower)) {
             return makePermanentRedirect('/shop');
         }
     }
@@ -360,20 +375,36 @@ export function middleware(request: NextRequest) {
         // Product URLs: /product/...
         if (pathLower.startsWith('/product/')) {
             const productSlug = pathLower.replace('/product/', '');
-            if (productSlug.includes('2421') || productSlug.includes('23000') || productSlug.includes('23500') || productSlug.includes('2422') || productSlug.includes('2423')) {
+            if (productSlug.includes('rab26') || productSlug.includes('wall-sleeve')) {
+                destination = '/shop/16-ge-rab26a-wall-casement';
+            } else if (productSlug.includes('ajcq12')) {
+                destination = '/shop/15-ge-12-000-btu-ajcq12axxwa';
+            } else if (productSlug.includes('ajcq10')) {
+                destination = '/shop/14-ge-10-000-btu-ajcq10awj';
+            } else if (productSlug.includes('ajcq08')) {
+                destination = '/shop/13-ge-8-200-btu-ajcq08awj';
+            } else if (productSlug.includes('2421') || productSlug.includes('23000') || productSlug.includes('23500') || productSlug.includes('2422') || productSlug.includes('2423')) {
                 destination = '/shop/7-lg-dual-inverter-23-500-btu-lw2422ivsm';
-            } else if (productSlug.includes('1822') || productSlug.includes('18000') || productSlug.includes('1823')) {
+            } else if (productSlug.includes('1823')) {
+                destination = '/shop/9-lg-18-000-btu-lw1823hrsm';
+            } else if (productSlug.includes('1822') || productSlug.includes('18000')) {
                 destination = '/shop/6-lg-dual-inverter-18-000-btu-lw1822ivsm';
             } else if (productSlug.includes('1522') || productSlug.includes('14000')) {
                 destination = '/shop/5-lg-dual-inverter-14-000-btu-lw1522fvsm';
+            } else if (productSlug.includes('1217')) {
+                destination = '/shop/12-lg-12-000-btu-lw1217ersm1';
             } else if (productSlug.includes('1222') || productSlug.includes('12000')) {
                 destination = '/shop/4-lg-dual-inverter-12-000-btu-lw1222ivsm';
             } else if (productSlug.includes('1022') || productSlug.includes('10000')) {
                 destination = '/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm';
             } else if (productSlug.includes('8024')) {
                 destination = '/shop/11-lg-8-000-btu-lw8024rd';
-            } else if (productSlug.includes('8021') || productSlug.includes('7500') || productSlug.includes('8000') || productSlug.includes('8022')) {
+            } else if (productSlug.includes('8023') || productSlug.includes('7500') || productSlug.includes('7600')) {
+                destination = '/shop/8-lg-7-600-btu-lw8023hrsm';
+            } else if (productSlug.includes('8022') || productSlug.includes('8021')) {
                 destination = '/shop/2-lg-dual-inverter-8-000-btu-lw8022ivsm';
+            } else if (productSlug.includes('8000')) {
+                destination = '/shop/lg-dual-inverter-8000-btu-oahu';
             } else if (productSlug.includes('6023') || productSlug.includes('6000')) {
                 destination = '/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm';
             } else {

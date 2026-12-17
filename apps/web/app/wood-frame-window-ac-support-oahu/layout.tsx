@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Wood-Frame Window AC Support Oahu ($0 Estimate) | (808) 488-1111'
+        absolute: 'Wood-Frame Window AC Support Oahu ($0 Estimate) | Affordable Home A/C'
     },
     description: '$0 Free Estimate • (808) 488-1111. Protect Oahu single-wall redwood window sills from rot and heavy AC weight with exterior support brackets & proper pitch.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/wood-frame-window-ac-support-oahu',
     },
     openGraph: {
-        title: 'Wood-Frame Window AC Support Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Wood-Frame Window AC Support Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Protect Oahu single-wall redwood window sills from rot and heavy AC weight with exterior support brackets & proper pitch.',
         url: 'https://www.affordablehome-ac.com/wood-frame-window-ac-support-oahu',
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Wood-Frame Window AC Support Oahu ($0 Estimate) | (808) 488-1111',
+        title: 'Wood-Frame Window AC Support Oahu ($0 Estimate) | Affordable Home A/C',
         description: '$0 Free Estimate • (808) 488-1111. Protect Oahu single-wall redwood window sills from rot and heavy AC weight with exterior support brackets & proper pitch.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp'],
     }
