@@ -66,6 +66,7 @@ def test_pass40_ai_and_merchant_feeds_use_real_16_spec_pdfs_and_sellable_stock()
 
     mw_src = (WEB_ROOT / "middleware.ts").read_text(encoding="utf-8")
     assert "LEGACY_SPEC_PDF_MAP" in mw_src
+    assert "'/assets/specs/:path*'" in mw_src
     assert "'/leadership': '/reviews'" in mw_src
     assert "'/shop/null': '/shop'" in mw_src
 
