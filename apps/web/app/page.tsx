@@ -56,10 +56,7 @@ export default function Homepage() {
                 {/* 3. Featured In-Stock Oahu Inventory (Waipahu Warehouse Direct) */}
                 <HomeFeaturedInventory />
 
-                {/* 4. Dedicated Window AC & Cleaning Divisions */}
-                <HomeServicesDivisions />
-
-                {/* 5. Direct Homepage Inline $0 Free Estimate Capture (Zero Page-Reload Friction) */}
+                {/* 4. Direct Homepage Inline $0 Free Estimate Capture (Elevated Immediately Below Featured Inventory) */}
                 <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
                     <QuickEstimateCapture
                         defaultService="Window AC Installation"
@@ -68,6 +65,9 @@ export default function Homepage() {
                         contextLabel="Homepage Inline Quick Estimate"
                     />
                 </div>
+
+                {/* 5. Dedicated Window AC & Cleaning Divisions */}
+                <HomeServicesDivisions />
 
                 {/* 6. Island Verified Customer Reviews Pavilion */}
                 <section className="relative py-16 px-4 sm:px-6 lg:px-8 border-t border-slate-800/80 bg-[#070b12]/95 backdrop-blur-sm">

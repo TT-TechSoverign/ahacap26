@@ -442,15 +442,14 @@ function ShopPageContent() {
                             <span>$45 Rebate &darr;</span>
                         </a>
                     </div>
-                    <a 
-                        href="/assets/he-rebate-form/Affordable-Home-AC-WINDOW-AC-PURCHASE-APP-V4-12.24.24.pdf"
-                        target="_blank"
-                        rel="noopener noreferrer"
+                    <Link
+                        href="/hawaii-energy-rebate"
+                        prefetch={false}
                         className="inline-flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 font-mono text-[11px] font-bold hover:underline shrink-0"
                     >
                         <FileText className="size-3.5" />
-                        <span>$45 Rebate PDF &rarr;</span>
-                    </a>
+                        <span>$45 Rebate Guide &rarr;</span>
+                    </Link>
                 </div>
 
                 <ProductGrid
@@ -459,7 +458,7 @@ function ShopPageContent() {
                     rebate="$45 Hawaii Energy Rebate"
                     compareList={compareList}
                     onToggleCompare={handleToggleCompare}
-                    priorityFirst={true}
+                    priorityFirst={false}
                 />
             </div>
         ),
@@ -1288,14 +1287,67 @@ function ShopPageContent() {
                             </>
                         )
                     ) : (
-                        sectionOrder.map((sectionId) => (
-                            <div
-                                key={sectionId}
-                                className="relative group/section"
-                            >
-                                {sectionMap[sectionId] || null}
-                            </div>
-                        ))
+                        <>
+                            {(() => {
+                                const topPickIds = [11, 1, 3, 5];
+                                const topWaipahuPicks = topPickIds
+                                    .map((id) => products.find((p) => p.id === id))
+                                    .filter((p): p is Product => Boolean(p && p.stock > 0));
+                                if (topWaipahuPicks.length === 0) return null;
+                                return (
+                                    <section
+                                        id="in-stock-waipahu-models"
+                                        aria-label="Most Popular Waipahu In-Stock Window ACs"
+                                        className="max-w-7xl mx-auto px-3 md:px-4 scroll-mt-28 md:scroll-mt-[192px]"
+                                    >
+                                        <div className="rounded-3xl bg-gradient-to-b from-emerald-500/[0.06] via-slate-900/50 to-slate-950/40 border border-emerald-500/25 p-4 md:p-6 space-y-4 shadow-[0_16px_50px_rgba(0,0,0,0.4)]">
+                                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 border-b border-white/10 pb-3.5">
+                                                <div>
+                                                    <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-[10px] font-bold uppercase tracking-wider mb-1.5">
+                                                        <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                                        Ready for Same-Day Waipahu Pickup ($0) or $50 Oahu Delivery
+                                                    </div>
+                                                    <h2 className="text-lg md:text-2xl font-header font-black text-white uppercase tracking-tight">
+                                                        Most Popular In-Stock Oahu Picks <span className="text-emerald-400">($395–$785)</span>
+                                                    </h2>
+                                                </div>
+                                                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                                                    <a
+                                                        href="#dual_inverter"
+                                                        className="px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/10 border border-white/10 text-slate-200 hover:text-white transition-colors"
+                                                    >
+                                                        All 16 Models Below &darr;
+                                                    </a>
+                                                    <a
+                                                        href="#ge"
+                                                        className="px-3 py-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 hover:text-white font-bold transition-colors"
+                                                    >
+                                                        26&quot; Condo Wall Units &darr;
+                                                    </a>
+                                                </div>
+                                            </div>
+                                            <ProductGrid
+                                                products={topWaipahuPicks}
+                                                onQuickAdd={addToCart}
+                                                compareList={compareList}
+                                                onToggleCompare={handleToggleCompare}
+                                                priorityFirst={true}
+                                                preserveOrder={true}
+                                                fourColumnDesktop={true}
+                                            />
+                                        </div>
+                                    </section>
+                                );
+                            })()}
+                            {sectionOrder.map((sectionId) => (
+                                <div
+                                    key={sectionId}
+                                    className="relative group/section"
+                                >
+                                    {sectionMap[sectionId] || null}
+                                </div>
+                            ))}
+                        </>
                     )}
                 </div>
 
@@ -2373,7 +2425,9 @@ function ProductGrid({
     rebate,
     compareList = [],
     onToggleCompare,
-    priorityFirst = false
+    priorityFirst = false,
+    preserveOrder = false,
+    fourColumnDesktop = false
 }: { 
     products: Product[]; 
     onQuickAdd: (p: Product) => void; 
@@ -2381,6 +2435,8 @@ function ProductGrid({
     compareList?: Product[];
     onToggleCompare?: (p: Product) => void;
     priorityFirst?: boolean;
+    preserveOrder?: boolean;
+    fourColumnDesktop?: boolean;
 }) {
     if (products.length === 0) {
         return (
@@ -2394,18 +2450,24 @@ function ProductGrid({
     const GRID_PRIORITY_RANK: Record<number, number> = {
         1: 1, 5: 2, 3: 3, 11: 4, 6: 5, 7: 6, 15: 7, 13: 8, 8: 9, 9: 10, 12: 11, 4: 12, 14: 13, 16: 14, 2: 15, 10: 16,
     };
-    const sortedProducts = [...products].sort((a, b) => {
-        const stockDiff = (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0);
-        if (stockDiff !== 0) return stockDiff;
-        return (GRID_PRIORITY_RANK[a.id] ?? 99) - (GRID_PRIORITY_RANK[b.id] ?? 99);
-    });
+    const sortedProducts = preserveOrder
+        ? products
+        : [...products].sort((a, b) => {
+            const stockDiff = (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0);
+            if (stockDiff !== 0) return stockDiff;
+            return (GRID_PRIORITY_RANK[a.id] ?? 99) - (GRID_PRIORITY_RANK[b.id] ?? 99);
+        });
 
     return (
         <div className="flex flex-wrap justify-center gap-3 md:gap-4">
             {sortedProducts.map((product, idx) => (
                 <div
                     key={product.id}
-                    className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1rem)] max-w-[360px]"
+                    className={
+                        fourColumnDesktop
+                            ? "w-full sm:w-[calc(50%-0.75rem)] xl:w-[calc(25%-0.85rem)] max-w-[360px]"
+                            : "w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1rem)] max-w-[360px]"
+                    }
                 >
                     <ProductCard 
                         product={product} 
@@ -2903,6 +2965,30 @@ function ProductCard({
                                     <span>Cart / Delivery</span>
                                 </button>
                             </div>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    if (typeof window !== 'undefined') {
+                                        window.dispatchEvent(
+                                            new CustomEvent('ahac:prefill-estimate', {
+                                                detail: {
+                                                    notes: `Hold / Fit Check: ${product.name} ($${product.price.toLocaleString()})`,
+                                                },
+                                            })
+                                        );
+                                        setTimeout(() => {
+                                            document
+                                                .getElementById('shop-top-callback')
+                                                ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                        }, 60);
+                                    }
+                                }}
+                                className="w-full py-1.5 text-[10px] font-mono font-bold text-slate-400 hover:text-cyan-300 transition-colors text-center"
+                            >
+                                Hold Unit or Ask Window Fit ($0) &rarr;
+                            </button>
                         </div>
                     ) : product.id === 2 ? (
                         <div className="grid grid-cols-2 gap-1.5 w-full">

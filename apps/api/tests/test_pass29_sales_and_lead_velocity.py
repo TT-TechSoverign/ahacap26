@@ -10,13 +10,14 @@ PRODUCTS_SEED = REPO_ROOT / "apps" / "api" / "content" / "products_seed.json"
 
 def test_pdp_and_city_serp_ctr_titles_include_in_stock_within_bounds():
     pdp_layout = (WEB_APP / "shop" / "[slug]" / "layout.tsx").read_text(encoding="utf-8")
-    assert "In-Stock Oahu • $45 Rebate" in pdp_layout
+    assert ("In-Stock Oahu • $45 Rebate" in pdp_layout) or ("($${netPriceText} Net) | Waipahu, Oahu" in pdp_layout)
+    assert "In-Stock Waipahu, Oahu" in pdp_layout
 
     city_page = (WEB_APP / "service-areas" / "[city]" / "page.tsx").read_text(encoding="utf-8")
-    assert "In-Stock Window ACs ($395+) • $0 Install & Clean Est." in city_page
+    assert "Window ACs ($395+) & $0 Estimate | Affordable Home A/C" in city_page
 
     # Longest city name ("Waipio Gentry") must remain well within the <= 76 char SERP title cap
-    longest_city_title = "Waipio Gentry In-Stock Window ACs ($395+) • $0 Install & Clean Est."
+    longest_city_title = "Waipio Gentry Window ACs ($395+) & $0 Estimate | Affordable Home A/C"
     assert len(longest_city_title) <= 76
 
     warehouse_pickup_layout = (

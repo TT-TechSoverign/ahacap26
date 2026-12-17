@@ -22,8 +22,8 @@ export default function MobileStickyBottomBar() {
     useEffect(() => {
         const handleScroll = () => {
             const latest = window.scrollY;
-            if (latest > 300 && !isVisible) setIsVisible(true);
-            if (latest <= 300 && isVisible) setIsVisible(false);
+            if (latest > 80 && !isVisible) setIsVisible(true);
+            if (latest <= 80 && isVisible) setIsVisible(false);
         };
         window.addEventListener('scroll', handleScroll, { passive: true });
         return () => window.removeEventListener('scroll', handleScroll);
@@ -116,11 +116,40 @@ export default function MobileStickyBottomBar() {
 
     const cta = getCtaConfig();
 
+    const handleInlineShopJump = (e: React.MouseEvent<HTMLAnchorElement>) => {
+        sendGAEvent('event', 'click_to_shop_sticky', { event_category: 'Mobile Conversion', event_label: 'Sticky Bottom Shop ACs' });
+        if (typeof document === 'undefined') return;
+        const modelsEl = document.getElementById('in-stock-waipahu-models') || document.getElementById('quiet-bedroom-models');
+        if (modelsEl) {
+            e.preventDefault();
+            modelsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    };
+
     const handleInlineEstimateJump = (e: React.MouseEvent<HTMLAnchorElement>) => {
         sendGAEvent('event', cta.gaEvent, { event_category: 'Mobile Conversion', event_label: cta.gaLabel });
         if (typeof document === 'undefined') return;
 
+        if (isOnShopPage && typeof window !== 'undefined') {
+            e.preventDefault();
+            window.dispatchEvent(
+                new CustomEvent('ahac:prefill-estimate', {
+                    detail: {
+                        service: 'Waipahu Warehouse Pickup Inquiry',
+                        notes: 'Mobile Sticky Bar Callback / Hold Unit Inquiry on /shop',
+                    },
+                })
+            );
+            window.setTimeout(() => {
+                const topForm = document.getElementById('shop-top-callback') || document.getElementById('quick-estimate');
+                topForm?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 80);
+            return;
+        }
+
         const inlineFormIds = [
+            'hero-quick-callback',
+            'shop-top-callback',
             'quick-estimate',
             'install-contact-fields',
             'install-form',
@@ -214,7 +243,7 @@ export default function MobileStickyBottomBar() {
                             <Link
                                 href="/shop"
                                 prefetch={false}
-                                onClick={() => sendGAEvent('event', 'click_to_shop_sticky', { event_category: 'Mobile Conversion', event_label: 'Sticky Bottom Shop ACs' })}
+                                onClick={handleInlineShopJump}
                                 className="flex-1 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-black uppercase tracking-wider text-[11px] py-2 min-h-[48px] rounded-lg flex items-center justify-center gap-1.5 transition-colors active:scale-95"
                             >
                                 <ShoppingCart className="size-3.5 text-emerald-400 shrink-0" />

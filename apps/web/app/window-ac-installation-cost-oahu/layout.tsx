@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: "Window AC & Installation Cost Oahu (2026) | $0 Free Estimate",
+        absolute: "Window AC & Install Cost Oahu ($395+ / $0 Est.) | Affordable Home A/C",
     },
     description: "Transparent Oahu Window AC unit ($395–$1,200) & custom jalousie, slider, bracket & 26\" wall sleeve installation cost guide. $0 Free Estimate • (808) 488-1111.",
     alternates: {
         canonical: "https://www.affordablehome-ac.com/window-ac-installation-cost-oahu",
     },
     openGraph: {
-        title: "Window AC & Installation Cost Oahu (2026) | $0 Free Estimate",
+        title: "Window AC & Install Cost Oahu ($395+ / $0 Est.) | Affordable Home A/C",
         description: "Transparent Oahu Window AC unit ($395–$1,200) & custom jalousie, slider, bracket & 26\" wall sleeve installation cost guide. $0 Free Estimate • (808) 488-1111.",
         url: "https://www.affordablehome-ac.com/window-ac-installation-cost-oahu",
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: "Window AC & Installation Cost Oahu (2026) | $0 Free Estimate",
+        title: "Window AC & Install Cost Oahu ($395+ / $0 Est.) | Affordable Home A/C",
         description: "Transparent Oahu Window AC unit ($395–$1,200) & custom jalousie, slider, bracket & 26\" wall sleeve installation cost guide. $0 Free Estimate • (808) 488-1111.",
         images: ["https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp"],
     },

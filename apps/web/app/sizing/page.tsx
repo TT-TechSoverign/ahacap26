@@ -9,14 +9,14 @@ import { Suspense } from 'react';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Oahu Window AC BTU Sizing Calculator ($395+ In-Stock) | (808) 488-1111'
+        absolute: 'Oahu Window AC BTU Sizing Calculator ($395+) | Affordable Home A/C'
     },
     description: 'Calculate the exact BTU Window AC for your Oahu room in 30 seconds! Hawaii single-wall sizing, in-stock LG & GE ACs ($395–$1,200) • (808) 488-1111.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/sizing',
     },
     openGraph: {
-        title: 'Oahu Window AC BTU Sizing Calculator ($395+ In-Stock) | (808) 488-1111',
+        title: 'Oahu Window AC BTU Sizing Calculator ($395+) | Affordable Home A/C',
         description: 'Calculate the exact BTU Window AC for your Oahu room in 30 seconds! Hawaii single-wall sizing, in-stock LG & GE ACs ($395–$1,200) • (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/sizing',
         siteName: 'Affordable Home A/C',
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Oahu Window AC BTU Sizing Calculator ($395+ In-Stock) | (808) 488-1111',
+        title: 'Oahu Window AC BTU Sizing Calculator ($395+) | Affordable Home A/C',
         description: 'Calculate the exact BTU Window AC for your Oahu room in 30 seconds! Hawaii single-wall sizing, in-stock LG & GE ACs ($395–$1,200) • (808) 488-1111.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp'],
     }

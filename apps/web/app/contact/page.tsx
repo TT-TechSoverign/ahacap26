@@ -15,57 +15,32 @@ export default function ContactPage() {
     return (
         <div className="bg-background-dark min-h-screen text-white selection:bg-primary selection:text-white pb-36 lg:pb-32">
             <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-[92px] md:pt-[180px]">
-                <div className="text-center mb-8 lg:mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
-                    <div className="inline-flex items-center gap-3 px-6 py-2 bg-primary/5 border border-primary/20 rounded-md text-primary font-mono text-[9px] lg:text-[10px] font-black tracking-[0.4em] uppercase mb-6 shadow-[0_0_20px_rgba(0,174,239,0.1)] backdrop-blur-sm relative overflow-hidden group/badge">
-                        <div className="absolute inset-0 bg-primary/5 -translate-x-full group-hover/badge:translate-x-full transition-transform duration-1000"></div>
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse shadow-[0_0_10px_rgba(0,174,239,0.5)]"></span>
+                <div className="text-center mb-5 lg:mb-6">
+                    <div className="inline-flex items-center gap-2.5 px-4 py-1.5 bg-primary/10 border border-primary/25 rounded-full text-primary font-mono text-[10px] font-black tracking-[0.25em] uppercase mb-3">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                         <EditableText contentKey="contact.badge" />
                     </div>
-                    <h1 className="text-4xl md:text-6xl lg:text-7xl font-header font-bold uppercase tracking-tight mb-6">
-                        <EditableText contentKey="contact.title" /> <span className="text-primary italic font-black shadow-primary/20 drop-shadow-2xl">
+                    <h1 className="text-2xl sm:text-4xl lg:text-5xl font-header font-bold uppercase tracking-tight mb-2">
+                        <EditableText contentKey="contact.title" />{' '}
+                        <span className="text-primary italic font-black">
                             <EditableText contentKey="contact.title_highlight" />
                         </span>
                     </h1>
-                    <p className="font-mono text-[10px] md:text-[11px] lg:text-[12px] font-black tracking-[0.3em] uppercase text-white max-w-3xl mx-auto leading-relaxed opacity-90">
-                        <EditableText contentKey="contact.description" />
+                    <p className="font-sans text-xs sm:text-sm text-slate-300 max-w-2xl mx-auto leading-relaxed">
+                        $0 Free In-Home Estimates • Waipahu Door #203 Pickup Staging • Direct Oahu Dispatch:{' '}
+                        <a href="tel:808-488-1111" className="text-cyan-300 font-bold hover:underline">(808) 488-1111</a>{' '}
+                        or <ProtectedEmailLink className="text-primary font-bold hover:underline" eventLabel="Contact Banner Email" />
                     </p>
                 </div>
 
-
                 <div className="flex flex-col gap-6 lg:gap-8">
-                    {/* Free Estimates & Upfront Pricing Banner */}
-                    <div className="max-w-5xl mx-auto w-full bg-slate-900/90 border border-primary/30 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-center justify-between gap-4 text-xs shadow-lg">
-                        <div className="flex items-start sm:items-center gap-3">
-                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0 mt-1 sm:mt-0"></span>
-                            <span className="text-slate-200 font-sans leading-relaxed">
-                                <strong className="text-white">Zero Cost For In-Home Estimates ($0):</strong> It is $0 to book an appointment for estimates on new or replacement LG & GE window AC installations, Waipahu warehouse pickups, and in-place window AC cleaning or troubleshooting. Call <a href="tel:808-488-1111" className="text-primary font-bold hover:underline">(808) 488-1111</a> or email <ProtectedEmailLink className="text-primary font-bold hover:underline" eventLabel="Contact Banner Email" />.
-                            </span>
-                        </div>
-                        <span className="font-mono text-[10px] uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-full shrink-0">
-                            $0 Estimates
-                        </span>
-                    </div>
+                    {/* Frame-1 Fast Callback & $0 Estimate Card */}
+                    <div className="w-full">
+                        <div className="bg-slate-900/75 border border-cyan-500/25 p-4 sm:p-6 lg:p-7 rounded-2xl shadow-[0_0_80px_rgba(0,0,0,0.55)] relative overflow-hidden backdrop-blur-md max-w-5xl mx-auto">
+                            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80%] h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent"></div>
 
-                    {/* section 2: Dispatch Wizard - Main Section */}
-                    <div className="w-full animate-in fade-in slide-in-from-bottom-4 duration-700">
-                        <div className="bg-background-dark/50 border border-white/10 p-6 lg:p-8 rounded-2xl shadow-[0_0_100px_rgba(0,0,0,0.6)] relative overflow-hidden backdrop-blur-md group max-w-5xl mx-auto">
-                            {/* Decorative Elements */}
-                            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80%] h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent shadow-[0_0_30px_rgba(0,174,239,0.3)]"></div>
-
-                            <div className="flex flex-col items-center text-center mb-6 border-b border-white/5 pb-6 relative z-10">
-                                <span className="font-mono text-[9px] font-black tracking-[0.5em] uppercase mb-4 text-primary opacity-60">
-                                    {contentData.contact.wizard_interface}
-                                </span>
-                                <h2 className="text-3xl md:text-5xl lg:text-6xl font-header font-bold text-white uppercase tracking-tight mb-4">
-                                    <EditableText contentKey="contact.wizard_title" />
-                                </h2>
-                                <p className="font-mono text-[10px] font-black tracking-[0.4em] uppercase italic text-white opacity-80">
-                                    <EditableText contentKey="contact.wizard_subtitle" />
-                                </p>
-                            </div>
-
-                            <div className="relative z-10 px-0 md:px-4">
-                                <Suspense fallback={<div className="p-8 text-center text-primary font-mono text-[10px] uppercase tracking-widest animate-pulse">Loading Wizard Interface...</div>}>
+                            <div className="relative z-10">
+                                <Suspense fallback={<div className="p-6 text-center text-primary font-mono text-[10px] uppercase tracking-widest animate-pulse">Loading Form...</div>}>
                                     <DispatchWizard />
                                 </Suspense>
                             </div>

@@ -2,15 +2,15 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: '$45 Hawaii Energy Window AC Rebate PDF (2026) | Oahu In-Stock'
+        absolute: '$45 Hawaii Energy Window AC Rebate ($515+ Net) | Affordable Home A/C'
     },
-    description: 'Instant $45 Hawaii Energy Window AC Rebate PDF Download! Eligible LG Dual Inverter & GE ACs ($560+, $515 net) in stock in Waipahu • (808) 488-1111.',
+    description: 'Claim your $45 Hawaii Energy Window AC cash rebate on Oahu! 8 qualifying ENERGY STAR LG & GE Inverter ACs ($560+, $515 net) in Waipahu • (808) 488-1111.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/hawaii-energy-rebate',
     },
     openGraph: {
-        title: '$45 Hawaii Energy Window AC Rebate PDF (2026) | Oahu In-Stock',
-        description: 'Instant $45 Hawaii Energy Window AC Rebate PDF Download! Eligible LG Dual Inverter & GE ACs ($560+, $515 net) in stock in Waipahu • (808) 488-1111.',
+        title: '$45 Hawaii Energy Window AC Rebate ($515+ Net) | Affordable Home A/C',
+        description: 'Claim your $45 Hawaii Energy Window AC cash rebate on Oahu! 8 qualifying ENERGY STAR LG & GE Inverter ACs ($560+, $515 net) in Waipahu • (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/hawaii-energy-rebate',
         siteName: 'Affordable Home A/C',
         type: 'website',
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: '$45 Hawaii Energy Window AC Rebate PDF (2026) | Oahu In-Stock',
-        description: 'Instant $45 Hawaii Energy Window AC Rebate PDF Download! Eligible LG Dual Inverter & GE ACs ($560+, $515 net) in stock in Waipahu • (808) 488-1111.',
+        title: '$45 Hawaii Energy Window AC Rebate ($515+ Net) | Affordable Home A/C',
+        description: 'Claim your $45 Hawaii Energy Window AC cash rebate on Oahu! 8 qualifying ENERGY STAR LG & GE Inverter ACs ($560+, $515 net) in Waipahu • (808) 488-1111.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp'],
     }
 };

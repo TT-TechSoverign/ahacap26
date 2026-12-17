@@ -132,13 +132,19 @@ export function DispatchWizard() {
             if (selectedPreferences.length > 0) combinedNotesParts.push(`Preferences: ${selectedPreferences.join(', ')}`);
             if (formData.user_notes) combinedNotesParts.push(`Note: ${formData.user_notes}`);
 
+            const rawName = formData.first_name.trim();
+            const rawLast = formData.last_name.trim();
+            const nameParts = rawName.split(/\s+/);
+            const resolvedFirstName = rawLast ? rawName : (nameParts[0] || 'Valued');
+            const resolvedLastName = rawLast || (nameParts.length > 1 ? nameParts.slice(1).join(' ') : 'Customer');
+
             const payload = {
-                first_name: formData.first_name,
-                last_name: formData.last_name,
-                email: formData.email,
-                phone: formData.phone,
+                first_name: resolvedFirstName,
+                last_name: resolvedLastName,
+                email: formData.email.trim(),
+                phone: formData.phone.trim(),
                 address: formData.address || 'Callback / Pickup Inquiry',
-                city: formData.city,
+                city: formData.city.trim() || 'Oahu',
                 zip: formData.zip,
                 urgency: formData.urgency || 'ASAP',
                 service_type: selectedServices.join(', ') || 'General Inquiry',
@@ -229,27 +235,29 @@ export function DispatchWizard() {
     }
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-8">
+        <form onSubmit={handleSubmit} data-lead-capture="true" className="space-y-5">
             <input type="text" name="ahac_fax_ext_confirm" value={formData.ahac_fax_ext_confirm} onChange={handleChange} tabIndex={-1} autoComplete="new-password" aria-hidden="true" style={{ display: 'none' }} />
-            {/* Progress Bar */}
-            <div className="flex items-center justify-center gap-8 lg:gap-16 mb-12 relative">
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 w-[60%] h-0.5 bg-white/5 -z-10"></div>
-                <div
-                    className="active-step-line absolute top-1/2 left-1/2 -translate-x-1/2 h-0.5 bg-primary transition-all duration-500"
-                    style={{ width: `${((step - 1) / 2) * 60}%` }}
-                ></div>
+            {/* Show Progress Bar only if user opted into multi-step Day/Time customization */}
+            {step !== 3 && (
+                <div className="flex items-center justify-center gap-8 lg:gap-16 mb-8 relative">
+                    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 w-[60%] h-0.5 bg-white/5 -z-10"></div>
+                    <div
+                        className="active-step-line absolute top-1/2 left-1/2 -translate-x-1/2 h-0.5 bg-primary transition-all duration-500"
+                        style={{ width: `${((step - 1) / 2) * 60}%` }}
+                    ></div>
 
-                {[1, 2, 3].map((s) => (
-                    <div key={s} className="flex flex-col items-center gap-3 cursor-pointer relative z-10 group/step" onClick={() => setStep(s)}>
-                        <div className={`size-10 lg:size-12 rounded-full flex items-center justify-center text-xs font-black border-2 transition-all duration-500 ${step >= s ? 'bg-primary border-primary text-black shadow-[0_0_20px_rgba(0,174,239,0.4)]' : 'bg-background-dark border-white/10 text-slate-300 group-hover/step:border-white/20'}`}>
-                            {s === 1 ? <Settings className="size-4.5 lg:size-5" /> : s === 2 ? <Calendar className="size-4.5 lg:size-5" /> : <User className="size-4.5 lg:size-5" />}
+                    {[1, 2, 3].map((s) => (
+                        <div key={s} className="flex flex-col items-center gap-3 cursor-pointer relative z-10 group/step" onClick={() => setStep(s)}>
+                            <div className={`size-10 lg:size-12 rounded-full flex items-center justify-center text-xs font-black border-2 transition-all duration-500 ${step >= s ? 'bg-primary border-primary text-black shadow-[0_0_20px_rgba(0,174,239,0.4)]' : 'bg-background-dark border-white/10 text-slate-300 group-hover/step:border-white/20'}`}>
+                                {s === 1 ? <Settings className="size-4.5 lg:size-5" /> : s === 2 ? <Calendar className="size-4.5 lg:size-5" /> : <User className="size-4.5 lg:size-5" />}
+                            </div>
+                            <span className={`font-mono text-[9px] lg:text-[10px] uppercase tracking-[0.3em] font-black transition-colors duration-300 ${step >= s ? 'text-white' : 'text-slate-300 group-hover/step:text-slate-400'}`}>
+                                {s === 1 ? 'Service' : s === 2 ? 'Urgency' : 'Details'}
+                            </span>
                         </div>
-                        <span className={`font-mono text-[9px] lg:text-[10px] uppercase tracking-[0.3em] font-black transition-colors duration-300 ${step >= s ? 'text-white' : 'text-slate-300 group-hover/step:text-slate-400'}`}>
-                            {s === 1 ? 'Service' : s === 2 ? 'Urgency' : 'Details'}
-                        </span>
-                    </div>
-                ))}
-            </div>
+                    ))}
+                </div>
+            )}
 
             {/* Step 1: Service Needs */}
             {step === 1 && (
@@ -397,30 +405,70 @@ export function DispatchWizard() {
                 </div>
             )}
 
-            {/* Step 3: Logistics & Review */}
+            {/* Step 3: Frame-1 Fast Callback & $0 Estimate Form */}
             {step === 3 && (
-                <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
-                    <div className="text-center mb-6">
-                        <h3 className="text-2xl lg:text-3xl font-header font-black text-white uppercase tracking-tight mb-3">
-                            <EditableText contentKey="contact.wizard.step3_title" />
-                        </h3>
-                        <p className="font-mono text-[10px] font-black uppercase tracking-[0.3em] text-white opacity-90">
-                            <EditableText contentKey="contact.wizard.step3_subtitle" />
-                        </p>
+                <div className="space-y-4">
+                    {/* Primary Above-the-Fold Inputs FIRST: Name + Phone + Oahu City + Submit */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="space-y-1.5 group">
+                            <label className="font-mono text-[10px] text-slate-300 uppercase tracking-wider font-bold group-hover:text-primary transition-colors">
+                                Your Name <span className="text-primary">*</span>
+                            </label>
+                            <input
+                                name="first_name"
+                                value={formData.first_name}
+                                onChange={handleChange}
+                                className="w-full bg-slate-950/80 border border-white/20 rounded-xl focus:ring-1 focus:ring-primary focus:border-primary text-base sm:text-sm p-3 text-white placeholder-slate-500 transition-all hover:border-white/30"
+                                type="text"
+                                autoComplete="name"
+                                placeholder="e.g. Keanu Akana"
+                                required
+                            />
+                        </div>
+                        <div className="space-y-1.5 group">
+                            <label className="font-mono text-[10px] text-slate-300 uppercase tracking-wider font-bold group-hover:text-primary transition-colors">
+                                Phone Number <span className="text-primary">*</span>
+                            </label>
+                            <input
+                                name="phone"
+                                value={formData.phone}
+                                onChange={handleChange}
+                                className="w-full bg-slate-950/80 border border-white/20 rounded-xl focus:ring-1 focus:ring-primary focus:border-primary text-base sm:text-sm p-3 text-white placeholder-slate-500 transition-all hover:border-white/30"
+                                type="tel"
+                                autoComplete="tel"
+                                inputMode="tel"
+                                placeholder="(808) 222-3456"
+                                required
+                            />
+                        </div>
+                        <div className="space-y-1.5 group">
+                            <label className="font-mono text-[10px] text-slate-300 uppercase tracking-wider font-bold group-hover:text-primary transition-colors">
+                                Oahu City / Town
+                            </label>
+                            <input
+                                name="city"
+                                value={formData.city}
+                                onChange={handleChange}
+                                className="w-full bg-slate-950/80 border border-white/20 rounded-xl focus:ring-1 focus:ring-primary focus:border-primary text-base sm:text-sm p-3 text-white placeholder-slate-500 transition-all hover:border-white/30"
+                                type="text"
+                                autoComplete="address-level2"
+                                placeholder="Honolulu, Waipahu, Kailua..."
+                            />
+                        </div>
                     </div>
 
                     {/* Active Service Chips & Inline Urgency Bar (1-Screen Fast-Track — Zero Multi-Step Gate) */}
-                    <div className="bg-slate-900/90 border border-primary/30 rounded-xl p-3.5 sm:p-4 space-y-3">
-                        <div className="space-y-2">
+                    <div className="bg-slate-950/75 border border-primary/25 rounded-xl p-3 space-y-2.5">
+                        <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-1.5">
                                     <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
                                     <span className="font-mono text-[10px] uppercase tracking-wider text-slate-300 font-bold">
                                         1. Tap Service Needed (Select One or More):
                                     </span>
                                 </div>
                                 <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-400 font-bold">
-                                    $0 Free Estimate
+                                    $0 Free Estimate • Zero Deposit
                                 </span>
                             </div>
                             <div className="flex flex-wrap gap-1.5">
@@ -431,9 +479,9 @@ export function DispatchWizard() {
                                             key={service}
                                             type="button"
                                             onClick={() => handleServiceToggle(service)}
-                                            className={`px-3 py-1.5 rounded-lg text-[11px] font-header font-bold uppercase tracking-wide border transition-all flex items-center gap-1.5 ${
+                                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-header font-bold uppercase tracking-wide border transition-all flex items-center gap-1 ${
                                                 isChecked
-                                                    ? 'bg-primary text-slate-950 border-primary shadow-[0_0_15px_rgba(0,174,239,0.25)]'
+                                                    ? 'bg-primary text-slate-950 border-primary shadow-[0_0_12px_rgba(0,174,239,0.25)]'
                                                     : 'bg-white/[0.03] border-white/10 text-slate-300 hover:border-primary/40 hover:text-white'
                                             }`}
                                         >
@@ -444,8 +492,8 @@ export function DispatchWizard() {
                                 })}
                             </div>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-white/10">
-                            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-300 font-bold mr-1">2. Timing:</span>
+                        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-white/10">
+                            <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400 font-bold mr-1">2. Timing:</span>
                             {["ASAP", "Within 30 days", "No rush, just shopping"].map((time) => (
                                 <button
                                     key={time}
@@ -463,64 +511,29 @@ export function DispatchWizard() {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-2 group">
-                            <label className="font-mono text-[9px] text-slate-400 uppercase tracking-widest font-black group-hover:text-primary transition-colors">
-                                <EditableText contentKey="contact.wizard.field_first_name" /> <span className="text-primary">*</span>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                            <label className="font-mono text-[10px] text-slate-400 uppercase tracking-wider font-bold">
+                                Model / Window Notes <span className="text-slate-500">(Optional)</span>
                             </label>
                             <input
-                                name="first_name"
-                                value={formData.first_name}
+                                name="user_notes"
+                                value={formData.user_notes}
                                 onChange={handleChange}
-                                className="w-full bg-transparent border border-white/15 rounded-lg focus:ring-1 focus:ring-primary focus:border-primary text-base p-3 text-white placeholder-slate-500 transition-all hover:border-white/25"
                                 type="text"
-                                autoComplete="name"
-                                placeholder="Your First or Full Name"
-                                required
+                                className="w-full bg-slate-950/70 border border-white/15 rounded-xl focus:ring-1 focus:ring-primary focus:border-primary text-base sm:text-sm p-2.5 text-white placeholder-slate-500 transition-all"
+                                placeholder="Jalousie, slider, 26&quot; wall sleeve, or unit to hold..."
                             />
                         </div>
-                        <div className="space-y-2 group">
-                            <label className="font-mono text-[9px] text-slate-400 uppercase tracking-widest font-black group-hover:text-primary transition-colors">
-                                <EditableText contentKey="contact.wizard.field_phone" /> <span className="text-primary">*</span>
-                            </label>
-                            <input
-                                name="phone"
-                                value={formData.phone}
-                                onChange={handleChange}
-                                className="w-full bg-transparent border border-white/15 rounded-lg focus:ring-1 focus:ring-primary focus:border-primary text-base p-3 text-white placeholder-slate-500 transition-all hover:border-white/25"
-                                type="tel"
-                                autoComplete="tel"
-                                inputMode="tel"
-                                placeholder="(808) 222-3456"
-                                required
-                            />
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="space-y-2 group">
-                            <label className="font-mono text-[9px] text-slate-400 uppercase tracking-widest font-black group-hover:text-primary transition-colors">
-                                Oahu Neighborhood / <EditableText contentKey="contact.wizard.field_city" />
-                            </label>
-                            <input
-                                name="city"
-                                value={formData.city}
-                                onChange={handleChange}
-                                className="w-full bg-transparent border border-white/15 rounded-lg focus:ring-1 focus:ring-primary focus:border-primary text-base p-3 text-white placeholder-slate-500 transition-all hover:border-white/25"
-                                type="text"
-                                autoComplete="address-level2"
-                                placeholder="e.g. Honolulu, Pearl City, Kailua, Kapolei"
-                            />
-                        </div>
-                        <div className="space-y-2 group">
-                            <label className="font-mono text-[9px] text-slate-400 uppercase tracking-widest font-black group-hover:text-primary transition-colors">
-                                <EditableText contentKey="contact.wizard.field_email" /> <span className="text-slate-500">(Optional — For Written Quote)</span>
+                        <div className="space-y-1.5">
+                            <label className="font-mono text-[10px] text-slate-400 uppercase tracking-wider font-bold">
+                                Email <span className="text-slate-500">(Optional — For Written Quote)</span>
                             </label>
                             <input
                                 name="email"
                                 value={formData.email}
                                 onChange={handleChange}
-                                className="w-full bg-transparent border border-white/15 rounded-lg focus:ring-1 focus:ring-primary focus:border-primary text-base p-3 text-white placeholder-slate-500 transition-all hover:border-white/25"
+                                className="w-full bg-slate-950/70 border border-white/15 rounded-xl focus:ring-1 focus:ring-primary focus:border-primary text-base sm:text-sm p-2.5 text-white placeholder-slate-500 transition-all"
                                 type="email"
                                 autoComplete="email"
                                 inputMode="email"
@@ -529,21 +542,34 @@ export function DispatchWizard() {
                         </div>
                     </div>
 
-                    <div className="space-y-2">
-                        <label className="font-mono text-[9px] text-slate-400 uppercase tracking-widest font-black">
-                            <EditableText contentKey="contact.wizard.field_notes" /> <span className="text-slate-500">(Optional)</span>
-                        </label>
-                        <textarea
-                            name="user_notes"
-                            value={formData.user_notes}
-                            onChange={handleChange}
-                            className="w-full bg-transparent border border-white/15 rounded-lg focus:ring-1 focus:ring-primary focus:border-primary text-base p-3 text-white placeholder-slate-500 transition-all hover:border-white/25"
-                            rows={2}
-                            placeholder="Window type (jalousie / slider / 26&quot; wall sleeve), room size, or model question..."
-                        ></textarea>
+                    {errorMessage && (
+                        <div role="alert" className="text-red-400 text-xs font-bold text-center bg-red-500/10 p-3.5 rounded-lg border border-red-500/25 space-y-1">
+                            <div>{errorMessage}</div>
+                            <div>
+                                Call Waipahu Dispatch directly at{' '}
+                                <a href="tel:8084881111" className="underline text-white hover:text-cyan-300">
+                                    (808) 488-1111
+                                </a>{' '}
+                                for immediate scheduling.
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                        <Button variant="ghost" type="button" onClick={() => setStep(2)} className="w-full sm:flex-1 py-3.5 lg:py-4 uppercase font-black tracking-[0.2em] text-[10px] border border-white/10 hover:bg-white/5 text-slate-400 hover:text-white transition-all rounded-xl order-2 sm:order-1">
+                            <Calendar className="mr-2 size-4" />
+                            <span>Customize Day / Time</span>
+                        </Button>
+                        <Button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className="w-full sm:flex-[2] py-4 lg:py-4.5 text-xs lg:text-sm font-black tracking-[0.22em] uppercase hover:scale-[1.01] shadow-[0_0_30px_rgba(0,174,239,0.28)] hover:shadow-[0_0_45px_rgba(0,174,239,0.45)] transition-all rounded-xl order-1 sm:order-2 disabled:opacity-50"
+                        >
+                            {isSubmitting ? 'Transmitting...' : 'Request $0 Free Estimate / Callback'}
+                        </Button>
                     </div>
 
-                    <details className="rounded-xl border border-white/10 bg-white/[0.02] p-3.5 text-xs">
+                    <details className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs">
                         <summary className="cursor-pointer font-mono text-[10px] uppercase tracking-wider text-cyan-400 hover:text-cyan-300 font-bold select-none">
                             + Add Optional Street Address, Last Name, Zip or Referral Source
                         </summary>
@@ -610,33 +636,6 @@ export function DispatchWizard() {
                             </div>
                         </div>
                     </details>
-
-                    {errorMessage && (
-                        <div role="alert" className="text-red-400 text-xs font-bold text-center bg-red-500/10 p-3.5 rounded-lg border border-red-500/25 space-y-1">
-                            <div>{errorMessage}</div>
-                            <div>
-                                Call Waipahu Dispatch directly at{' '}
-                                <a href="tel:8084881111" className="underline text-white hover:text-cyan-300">
-                                    (808) 488-1111
-                                </a>{' '}
-                                for immediate scheduling.
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="flex flex-col sm:flex-row gap-4 pt-4">
-                        <Button variant="ghost" type="button" onClick={() => setStep(2)} className="w-full sm:flex-1 py-4 lg:py-5 uppercase font-black tracking-[0.25em] text-[10px] border border-white/10 hover:bg-white/5 text-slate-400 hover:text-white transition-all rounded-xl order-2 sm:order-1">
-                            <Calendar className="mr-2 size-4" />
-                            <span>Customize Day / Time</span>
-                        </Button>
-                        <Button
-                            type="submit"
-                            disabled={isSubmitting}
-                            className="w-full sm:flex-[2] py-4 lg:py-5 text-xs lg:text-sm font-black tracking-[0.25em] uppercase hover:scale-[1.02] shadow-[0_0_30px_rgba(0,174,239,0.25)] hover:shadow-[0_0_50px_rgba(0,174,239,0.4)] transition-all rounded-xl order-1 sm:order-2 disabled:opacity-50"
-                        >
-                            {isSubmitting ? 'Transmitting...' : 'Request $0 Free Estimate / Callback'}
-                        </Button>
-                    </div>
 
                     <div className="pt-4 text-center space-y-1 border-t border-white/5">
                         <div className="inline-flex items-center gap-2 text-emerald-400 font-mono text-xs font-bold uppercase tracking-wider">

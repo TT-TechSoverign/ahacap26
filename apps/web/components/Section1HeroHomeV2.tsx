@@ -1,12 +1,16 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { EditableText } from './EditableText';
-import { ArrowRight } from 'lucide-react';
+import { QuickEstimateCapture } from './QuickEstimateCapture';
+import { ArrowRight, Calendar, Warehouse } from 'lucide-react';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
+import { trackFunnelEvent } from '@/lib/tracking';
 
 export default function Section1HeroHomeV2() {
     const { inStockAcCount, minPrice, maxPrice } = useLiveInventorySummary();
+    const [showHeroCallback, setShowHeroCallback] = useState(false);
 
     return (
         <section className="relative w-full min-h-[500px] md:min-h-[580px] flex items-center justify-center bg-transparent py-10 md:py-14">
@@ -21,8 +25,11 @@ export default function Section1HeroHomeV2() {
                         <span>Affordable Home A/C • Waipahu Warehouse Direct • Est. 2005</span>
                     </div>
 
-                    {/* Header */}
+                    {/* Header (Includes Brand + Window AC Entity inside H1 for Google Brand/Category Grounding) */}
                     <h1 className="font-header font-black text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white leading-[0.95] md:leading-[0.9] tracking-tighter uppercase drop-shadow-2xl">
+                        <span className="block font-mono text-[11px] sm:text-sm md:text-base tracking-[0.18em] text-cyan-300 font-bold mb-2 sm:mb-3">
+                            Affordable Home A/C • Oahu LG &amp; GE Window ACs (${minPrice}+)
+                        </span>
                         <EditableText
                             contentKey="home_v2.hero.title_line1"
                             defaultValue="COMFORT FOR"
@@ -66,27 +73,52 @@ export default function Section1HeroHomeV2() {
                     </Link>
 
                     {/* Buttons */}
-                    <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mt-1 sm:mt-3 w-full sm:w-auto justify-center items-center">
+                    <div className="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-3.5 mt-1 sm:mt-3 w-full sm:w-auto justify-center items-center">
+                        <a
+                            href="#in-stock-waipahu-models"
+                            className="w-full sm:w-auto group relative overflow-hidden bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-header font-black text-sm sm:text-lg uppercase tracking-wider py-3.5 px-6 sm:py-4 sm:px-8 rounded-xl shadow-[0_10px_30px_rgba(16,185,129,0.38)] transition-all transform hover:-translate-y-0.5 text-center"
+                        >
+                            <span className="relative z-10 flex items-center justify-center gap-2">
+                                <Warehouse className="size-4 sm:size-5 shrink-0" />
+                                <span>Buy In-Stock Units (${minPrice}+) &darr;</span>
+                            </span>
+                        </a>
+
+                        <button
+                            type="button"
+                            onClick={() => setShowHeroCallback((prev) => !prev)}
+                            aria-expanded={showHeroCallback}
+                            className="w-full sm:w-auto group relative overflow-hidden bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-header font-black text-sm sm:text-lg uppercase tracking-wider py-3.5 px-6 sm:py-4 sm:px-8 rounded-xl shadow-[0_10px_30px_rgba(34,211,238,0.35)] transition-all transform hover:-translate-y-0.5 text-center"
+                        >
+                            <span className="relative z-10 flex items-center justify-center gap-2">
+                                <Calendar className="size-4 sm:size-5 shrink-0" />
+                                <EditableText contentKey="home_v2.hero.cta_quote" defaultValue="Request $0 Free Estimate" />
+                            </span>
+                        </button>
+
                         <Link
                             href="/shop"
                             prefetch={false}
-                            className="w-full sm:w-auto group relative overflow-hidden bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-header font-black text-base sm:text-xl uppercase tracking-widest py-3.5 px-6 sm:py-5 sm:px-10 rounded shadow-[0_10px_30px_rgba(34,211,238,0.4)] transition-all transform hover:-translate-y-1 text-center"
+                            className="w-full sm:w-auto group relative overflow-hidden bg-slate-900/85 border border-white/25 hover:border-cyan-400 text-white hover:text-cyan-300 font-header font-bold text-xs sm:text-sm uppercase tracking-wider py-3 px-5 sm:py-4 sm:px-6 rounded-xl transition-all backdrop-blur-sm text-center"
                         >
-                            <span className="relative z-10 flex items-center justify-center gap-2">
-                                <EditableText contentKey="home_v2.hero.cta_shop" defaultValue="Shop Window AC Units" />
-                                <ArrowRight className="size-5 sm:size-6 group-hover:translate-x-1 transition-transform" />
+                            <span className="relative z-10 flex items-center justify-center gap-1.5">
+                                <EditableText contentKey="home_v2.hero.cta_shop" defaultValue="Full 16-Model Shop" />
+                                <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
                             </span>
                         </Link>
-
-                        <a
-                            href="#quick-estimate"
-                            className="w-full sm:w-auto group relative overflow-hidden bg-transparent border-2 border-white hover:border-cyan-400 text-white hover:text-cyan-400 font-header font-black text-base sm:text-xl uppercase tracking-widest py-3.5 px-6 sm:py-5 sm:px-10 rounded transition-all transform hover:-translate-y-1 backdrop-blur-sm text-center"
-                        >
-                            <span className="relative z-10">
-                                <EditableText contentKey="home_v2.hero.cta_quote" defaultValue="Request $0 Free Estimate" />
-                            </span>
-                        </a>
                     </div>
+
+                    {showHeroCallback && (
+                        <div className="w-full max-w-3xl mx-auto text-left [&>section]:my-2 [&>section]:p-4 sm:[&>section]:p-6">
+                            <QuickEstimateCapture
+                                id="hero-quick-callback"
+                                defaultService="Window AC Installation"
+                                heading="60-Second $0 Oahu Window AC Callback — Install, Clean or Hold Unit"
+                                subheading="By Appointment First • Leave your name & (808) phone number and our Waipahu coordinator will call you back before any charge."
+                                contextLabel="Homepage Hero Zero-Scroll Callback"
+                            />
+                        </div>
+                    )}
 
                     {/* Free In-Home Estimates ($0 to Book) Trust Badge */}
                     <div className="inline-flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2 bg-slate-900/90 border border-cyan-500/30 rounded-2xl backdrop-blur-md shadow-lg mt-1 sm:mt-2 text-center">
@@ -96,7 +128,14 @@ export default function Section1HeroHomeV2() {
                         </div>
                         <span className="hidden sm:inline text-slate-500">•</span>
                         <span className="text-slate-300 text-[11px] sm:text-xs font-sans">
-                            Direct Dispatch: <a href="tel:808-488-1111" className="text-cyan-300 font-bold hover:underline">(808) 488-1111</a>
+                            Direct Dispatch:{' '}
+                            <a
+                                href="tel:808-488-1111"
+                                onClick={() => trackFunnelEvent('click_to_call', { category: 'Hero Call', cta_location: 'home_hero', phone_number: '808-488-1111' })}
+                                className="text-cyan-300 font-bold hover:underline"
+                            >
+                                (808) 488-1111
+                            </a>
                         </span>
                     </div>
                 </div>

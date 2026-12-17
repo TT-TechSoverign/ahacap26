@@ -68,7 +68,7 @@ export function generateMetadata({ params }: Props): Metadata {
     
     if (!cityData) return { title: 'Service Area Not Found' };
  
-    const title = `${cityData.name} In-Stock Window ACs ($395+) • $0 Install & Clean Est.`;
+    const title = `${cityData.name} Window ACs ($395+) & $0 Estimate | Affordable Home A/C`;
     
     let description = `$0 Free Estimate in ${cityData.name} • (808) 488-1111. In-stock LG & GE Window ACs ($395–$1,200, $45 Rebate), custom jalousie install, cleaning & repair.`;
     if (cityData.regionId === 'windward') {

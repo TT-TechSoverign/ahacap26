@@ -115,70 +115,77 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     let description = `${stockStatusDesc} ${displayNameWithMpn} ($${priceText}${discountText}) • Free Waipahu pickup or $50 Oahu delivery • (808) 488-1111.${coverageTextDesc}`;
 
     if (product.name.toLowerCase().includes('lg dual inverter')) {
-        const btuStr = specs.btu.replace(',000', 'k').replace(',500', '.5k').replace(' BTU', '');
+        const btuFull = specs.btu || `${product.btu?.toLocaleString() || ''} BTU`;
+        const btuStr = btuFull.replace(',000', 'k').replace(',500', '.5k').replace(' BTU', '');
         const modelCode = mpn || (product.name.match(/\(([^)]+)\)/)?.[1] ?? '');
-        const btuLabel = product.id === 7 ? btuStr : `${btuStr} BTU`;
+        const netPriceText = Math.max(0, activePrice - 45).toFixed(0);
         
         title = isOutOfStock
-            ? `LG ${btuStr} Dual Inverter (${modelCode}) $${priceText} • Oahu Alt Ready`
-            : `LG ${btuStr} Dual Inverter (${modelCode}) $${priceText} In-Stock Oahu • $45 Rebate`;
+            ? (product.id === 2
+                ? `LG 8,000 BTU (${modelCode}) • In-Stock 6k ($560) & 10k ($650) Waipahu`
+                : `LG ${btuFull} Dual Inverter (${modelCode}) • Oahu In-Stock Alts Ready`)
+            : `LG ${btuFull} Dual Inverter (${modelCode}) $${priceText} ($${netPriceText} Net) | Waipahu, Oahu`;
         
         if (isOutOfStock && product.id === 2) {
-            description = `LG 8k Dual Inverter (${modelCode}, $${priceText}) — see in-stock 6k LW6023IVSM ($560) & 10k LW1022IVSM ($650) + $45 Rebate in Waipahu • (808) 488-1111.`;
+            description = `LG 8,000 BTU Dual Inverter (${modelCode}) — see in-stock 6,000 BTU ($560 / $515 net) & 10,000 BTU ($650 / $605 net) in Waipahu • (808) 488-1111.`;
         } else if (isOutOfStock) {
-            description = `LG ${btuLabel} Dual Inverter (${modelCode}, $${priceText}) — view in-stock Oahu LG Dual Inverter alternatives in Waipahu ($45 Rebate) • (808) 488-1111.`;
+            description = `LG ${btuFull} Dual Inverter (${modelCode}, $${priceText}) — view in-stock Oahu LG Dual Inverter alternatives in Waipahu ($45 Rebate) • (808) 488-1111.`;
         } else {
-            const techShort = product.id === 1 ? '44dB ($515 net after $45 Rebate; 8k Std $395).'
-                : product.id === 3 ? 'ENERGY STAR ($605 net after $45 Rebate).'
-                : product.id === 4 ? 'Gold Fin ($700 net after $45 Rebate).'
-                : product.id === 5 ? '14k on 115V ($740 net after $45 Rebate).'
-                : product.id === 6 ? '230V 500 CFM ($880 net after $45 Rebate).'
-                : product.id === 7 ? 'Whole-floor ($980 after $45 Rebate).'
-                : 'Quiet Oahu energy saver.';
-            description = `In-Stock Waipahu! LG ${btuStr} BTU Dual Inverter AC (${modelCode}) — $${priceText}. Waipahu pickup / $50 delivery • (808) 488-1111. ${techShort}`;
+            const techShort = product.id === 1 ? '44dB; 8k Std $395.'
+                : product.id === 3 ? 'ENERGY STAR 115V.'
+                : product.id === 4 ? 'Gold Fin shield.'
+                : product.id === 5 ? 'Max 14k on 115V.'
+                : product.id === 6 ? '230V living AC.'
+                : product.id === 7 ? 'Whole-floor 230V.'
+                : 'Quiet Oahu AC.';
+            description = `In-Stock Waipahu! LG ${btuFull} Dual Inverter (${modelCode}) $${priceText} ($${netPriceText} net after $45 Rebate). $0 pickup / $50 delivery • (808) 488-1111. ${techShort}`;
         }
     } else if (product.subcategory === 'universal_fit' || (product.id >= 8 && product.id <= 10)) {
-        const btuStr = specs.btu ? specs.btu.replace(',000', 'k').replace(',500', '.5k').replace(' BTU', '') : '';
+        const btuFull = specs.btu || `${product.btu?.toLocaleString() || ''} BTU`;
+        const btuStr = btuFull.replace(',000', 'k').replace(',500', '.5k').replace(' BTU', '');
         const modelCode = mpn || (product.name.match(/\(([^)]+)\)/)?.[1] ?? '');
         title = isOutOfStock
-            ? `LG ${btuStr} Cool+Heat AC (${modelCode}) $${priceText} • Oahu Alt Ready`
-            : `LG ${btuStr} Cool+Heat AC (${modelCode}) $${priceText} In-Stock Oahu • 26" Fit`;
+            ? `LG ${btuFull} Cool+Heat (${modelCode}) • In-Stock 23.5k Upgrade Waipahu`
+            : `LG ${btuFull} Cool+Heat AC (${modelCode}) — $${priceText} In-Stock Waipahu, Oahu`;
         description = isOutOfStock
             ? `LG ${btuStr} BTU Cool+Heat (${modelCode}, $${priceText}) — in-stock 23.5k LW2422IVSM ($1,025) & 18k LW1823HRSM ($925) ready in Waipahu • (808) 488-1111.`
-            : `In-Stock Waipahu! LG ${btuStr} BTU Cool + Heat Window/Wall AC (${modelCode}) — $${priceText}. Fits windows or 26" sleeves • $50 delivery • (808) 488-1111.`;
+            : `In-Stock Waipahu ($0 Pickup / $50 Delivery)! LG ${btuFull} Cool + Heat AC (${modelCode}) — $${priceText}. Fits windows or 26" sleeves • (808) 488-1111.`;
     } else if (product.subcategory === 'base' || product.id === 11 || product.id === 12) {
-        const btuStr = specs.btu ? specs.btu.replace(',000', 'k').replace(',500', '.5k').replace(' BTU', '') : '';
+        const btuFull = specs.btu || `${product.btu?.toLocaleString() || ''} BTU`;
+        const btuStr = btuFull.replace(',000', 'k').replace(',500', '.5k').replace(' BTU', '');
         const modelCode = mpn || (product.name.match(/\(([^)]+)\)/)?.[1] ?? '');
         title = isOutOfStock
-            ? `LG ${btuStr} Window AC (${modelCode}) $${priceText} • Oahu Alt Ready`
-            : `LG ${btuStr} Window AC (${modelCode}) $${priceText} In-Stock Oahu • 115V Plug`;
+            ? `LG ${btuFull} Window AC (${modelCode}) • Oahu In-Stock Upgrades Ready`
+            : `LG ${btuFull} Window AC (${modelCode}) — $${priceText} In-Stock Waipahu, Oahu`;
         description = isOutOfStock
-            ? `LG ${btuStr} BTU Standard Window AC (${modelCode}, $${priceText}) — see in-stock LG Dual Inverter ACs in Waipahu ($45 Rebate) • (808) 488-1111.`
-            : `In-Stock Waipahu! LG ${btuStr} BTU Standard Window AC (${modelCode}) — $${priceText}. Gold Fin shield, 115V plug, free pickup or $50 delivery • (808) 488-1111.`;
+            ? `LG ${btuStr} BTU Standard Window AC (${modelCode}, $${priceText}) — see in-stock LG Window ACs at Affordable Home A/C Waipahu • (808) 488-1111.`
+            : `In-Stock at Affordable Home A/C Waipahu! LG ${btuFull} Window AC (${modelCode}) — $${priceText}. 115V plug, $0 pickup or $50 delivery • (808) 488-1111.`;
     } else if (product.name.toLowerCase().includes('ge ') || product.id >= 13) {
-        const btuStr = specs.btu ? specs.btu.replace(',000', 'k').replace(',500', '.5k').replace(' BTU', '') : '';
+        const btuFull = specs.btu || `${product.btu?.toLocaleString() || ''} BTU`;
+        const btuStr = btuFull.replace(',000', 'k').replace(',500', '.5k').replace(' BTU', '');
         const modelCode = mpn || (product.name.match(/\(([^)]+)\)/)?.[1] ?? '');
         if (product.id === 16) {
             title = isOutOfStock
-                ? `GE RAB26A 26" Wall AC Sleeve — $${priceText} • Call Waipahu`
-                : `GE RAB26A 26" Wall AC Sleeve — $${priceText} In-Stock Oahu`;
+                ? `GE RAB26A 26" Condo Wall AC Sleeve — $${priceText} • Call Waipahu, Oahu`
+                : `GE RAB26A 26" Condo Wall AC Sleeve — $${priceText} In-Stock Waipahu, Oahu`;
             description = isOutOfStock
-                ? `GE RAB26A 26" Through-the-Wall Sleeve ($${priceText}) for Oahu condos & built-in ACs. Call (808) 488-1111 for Waipahu restock & installation.`
-                : `In-Stock Waipahu! GE RAB26A 26" Through-the-Wall Sleeve ($${priceText}) for Oahu condos & built-in ACs. Free pickup or $50 delivery • (808) 488-1111.`;
+                ? `GE RAB26A 26" Through-the-Wall Sleeve ($${priceText}) for Oahu condos & built-in ACs. Call Affordable Home A/C at (808) 488-1111 for Waipahu restock.`
+                : `In-Stock at Affordable Home A/C Waipahu! GE RAB26A 26" Through-the-Wall Sleeve ($${priceText}) for Oahu condos. $0 pickup / $50 delivery • (808) 488-1111.`;
         } else if (product.id === 15) {
+            const netPriceText = Math.max(0, activePrice - 45).toFixed(0);
             title = isOutOfStock
-                ? `GE 12k R-32 Wall AC (${modelCode}) $${priceText} • Oahu Alt Ready`
-                : `GE 12k R-32 Wall AC (${modelCode}) $${priceText} In-Stock Oahu • $45 Rebate`;
+                ? `GE 12,000 BTU R-32 26" Wall AC (${modelCode}) • Oahu In-Stock Alts`
+                : `GE 12,000 BTU R-32 26" Wall AC (${modelCode}) $${priceText} ($${netPriceText} Net) | Oahu`;
             description = isOutOfStock
-                ? `GE 12k R-32 Inverter 26" Wall AC (${modelCode}, $${priceText}) — see in-stock GE 26" Built-In & LG 12k Dual Inverter ACs in Waipahu • (808) 488-1111.`
-                : `In-Stock Waipahu! GE 12k BTU 26" Built-In R-32 Inverter Wall AC (${modelCode}) — $${priceText} + $45 Rebate. 115V plug, $50 delivery • (808) 488-1111.`;
+                ? `GE 12,000 BTU R-32 Inverter 26" Wall AC (${modelCode}, $${priceText}) — see in-stock GE 26" Built-In & LG 12k ACs in Waipahu • (808) 488-1111.`
+                : `In-Stock Waipahu! GE 12,000 BTU 26" Built-In R-32 Inverter Wall AC (${modelCode}) $${priceText} ($${netPriceText} net after $45 Rebate), 115V • (808) 488-1111.`;
         } else {
             title = isOutOfStock
-                ? `GE ${btuStr} 26" Wall AC (${modelCode}) $${priceText} • Oahu Alt Ready`
-                : `GE ${btuStr} 26" Wall AC (${modelCode}) $${priceText} In-Stock Oahu • 2-Yr Wrty`;
+                ? `GE ${btuFull} 26" Wall AC (${modelCode}) • Oahu In-Stock Upgrades Ready`
+                : `GE ${btuFull} 26" Built-In Wall AC (${modelCode}) — $${priceText} In-Stock Oahu`;
             description = isOutOfStock
-                ? `GE ${btuStr} BTU 26" Wall AC (${modelCode}, $${priceText}) — in-stock GE 12k Inverter AJCQ12AXXWA ($1,200 + $45 Rebate) ready in Waipahu • (808) 488-1111.`
-                : `In-Stock Waipahu! GE ${btuStr} BTU 26" Built-In Wall AC (${modelCode}) — $${priceText}. Direct condo sleeve fit, free pickup or $50 delivery • (808) 488-1111.`;
+                ? `GE ${btuStr} BTU 26" Wall AC (${modelCode}, $${priceText}) — in-stock GE 12k Inverter AJCQ12AXXWA ($1,200) ready in Waipahu • (808) 488-1111.`
+                : `In-Stock at Affordable Home A/C Waipahu! GE ${btuFull} 26" Built-In Condo Wall AC (${modelCode}) — $${priceText}. $0 pickup / $50 delivery • (808) 488-1111.`;
         }
     }
 
