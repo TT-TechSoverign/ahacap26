@@ -3,8 +3,6 @@ import { Product } from '@/types/inventory';
 import { generateProductSlug } from '@/lib/utils';
 import { getProductImages } from '@/lib/product-images';
 import contentData from '@/lib/content/content.json';
-import fs from 'fs';
-import path from 'path';
 
 // Robust Sitemap Generation
 // This ensures the build never fails even if the API is down.
@@ -19,35 +17,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const baseUrl = process.env.NEXT_PUBLIC_URL || 'https://www.affordablehome-ac.com';
     const isBuildPhase = process.env.NEXT_PHASE === 'phase-production-build';
 
-    let data = contentData;
-    if (!isBuildPhase) {
-        try {
-            // Monorepo-aware path resolution
-            const pathsToTry = [
-                path.join(process.cwd(), 'lib/content/content.json.LIVE'),
-                path.join(process.cwd(), 'apps/web/lib/content/content.json.LIVE'),
-            ];
-            
-            let resolvedPath = '';
-            for (const p of pathsToTry) {
-                if (fs.existsSync(p)) {
-                    resolvedPath = p;
-                    break;
-                }
-            }
-
-            if (resolvedPath) {
-                const raw = fs.readFileSync(resolvedPath, 'utf8');
-                data = JSON.parse(raw);
-                console.log(`[Sitemap] Successfully read live content from ${resolvedPath}`);
-            }
-        } catch (e) {
-            console.warn('[Sitemap] Failed to read live content, falling back to static content.', e);
-        }
-    }
-
-    // Extract service area cities
-    const content = data as any;
+    // Extract service area cities from single canonical content.json
+    const content = contentData as any;
     const regions = content?.landing_legacy?.service_areas?.regions || [];
     const cityRoutes: string[] = [];
     regions.forEach((region: any) => {

@@ -126,7 +126,7 @@ const FAQS = [
     },
     {
         q: "Which window air conditioners are eligible for this rebate?",
-        a: "This program applies to qualifying Energy Star certified room window AC units, including our 6,000 BTU to 23,500 BTU LG Dual Inverter & GE models stocked in Waipahu. At Affordable Home A/C, we provide honest direct warehouse pricing plus your official $45 rebate application."
+        a: "Exactly 8 ENERGY STAR certified variable-speed inverter models in our Waipahu catalog qualify: all 7 LG Dual Inverter models (LW6023IVSM 6,000 BTU through LW2422IVSM 23,500 BTU) plus the GE AJCQ12AXXWA 12,000 BTU R-32 26-inch Built-In Inverter. Standard non-inverter and Cool+Heat units do not carry the $45 rebate."
     },
     {
         q: "Do I get the official pre-approved rebate application with my purchase?",

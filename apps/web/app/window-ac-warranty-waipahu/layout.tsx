@@ -4,13 +4,13 @@ export const metadata: Metadata = {
     title: {
         absolute: '1-Yr LG & 2-Yr GE Window AC Warranty Waipahu | Affordable Home A/C'
     },
-    description: 'Every factory-sealed LG & GE Window AC ($395–$1,200) at our Waipahu warehouse includes a 1-Year Manufacturer Parts & Labor Warranty • Call (808) 488-1111.',
+    description: 'Factory-sealed LG & GE Window ACs ($395–$1,200) in Waipahu include 1-Year LG & 2-Year GE Full Manufacturer Warranties • Call (808) 488-1111.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/window-ac-warranty-waipahu',
     },
     openGraph: {
         title: '1-Yr LG & 2-Yr GE Window AC Warranty Waipahu | Affordable Home A/C',
-        description: 'Every factory-sealed LG & GE Window AC ($395–$1,200) at our Waipahu warehouse includes a 1-Year Manufacturer Parts & Labor Warranty • Call (808) 488-1111.',
+        description: 'Factory-sealed LG & GE Window ACs ($395–$1,200) in Waipahu include 1-Year LG & 2-Year GE Full Manufacturer Warranties • Call (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/window-ac-warranty-waipahu',
         siteName: 'Affordable Home A/C',
         type: 'website',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     twitter: {
         card: 'summary_large_image',
         title: '1-Yr LG & 2-Yr GE Window AC Warranty Waipahu | Affordable Home A/C',
-        description: 'Every factory-sealed LG & GE Window AC ($395–$1,200) at our Waipahu warehouse includes a 1-Year Manufacturer Parts & Labor Warranty • Call (808) 488-1111.',
+        description: 'Factory-sealed LG & GE Window ACs ($395–$1,200) in Waipahu include 1-Year LG & 2-Year GE Full Manufacturer Warranties • Call (808) 488-1111.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp'],
     }
 };
@@ -40,7 +40,7 @@ const warrantyFaqSchema = {
             "name": "What warranty comes with LG Dual Inverter & GE Built-In window air conditioners?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Every new LG Dual Inverter and GE Built-In window AC purchased from Affordable Home A/C includes a full 1-year limited manufacturer warranty on parts and labor (plus 2-year full / 5-year sealed-system coverage on the GE AJCQ12AXXWA R-32 Inverter and extended Dual Inverter compressor protection)."
+                "text": "Every new LG Window AC purchased from Affordable Home A/C includes a full 1-year manufacturer parts and labor warranty (plus 10-year compressor coverage on LG Dual Inverter models), and every GE AJCQ 26-inch Built-In model includes a 2-year full parts & labor plus 5-year sealed-system manufacturer warranty."
             }
         },
         {
@@ -89,7 +89,7 @@ const breadcrumbSchema = {
         {
             "@type": "ListItem",
             "position": 3,
-            "name": "1-Year Window AC Factory Warranty",
+            "name": "1-Yr LG & 2-Yr GE Factory Warranty",
             "item": "https://www.affordablehome-ac.com/window-ac-warranty-waipahu"
         }
     ]

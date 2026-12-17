@@ -65,14 +65,15 @@ _B2B_SPAM_PHRASES = (
     "guest post",
     "high da backlinks",
     "buy backlinks",
-    "virtual assistant",
+    "hire a virtual assistant",
+    "virtual assistant service",
+    "dedicated virtual assistant",
     "bookkeeping service",
     "accounting & bookkeeping",
     "calendly.com/",
     "bit.ly/",
     "tinyurl.com/",
     "t.me/",
-    "whatsapp.com/",
 )
 _KNOWN_BOT_PHONES = frozenset({
     "5182018296",
@@ -122,7 +123,6 @@ _BLOCKED_SPAM_URL_DOMAINS = (
     "bit.ly",
     "tinyurl.com",
     "t.me",
-    "wa.me",
     "calendly.com",
     "rb.gy",
     "is.gd",
@@ -184,14 +184,24 @@ def _is_automated_spam_lead(
         return True
 
     clean_city = (city or "").strip().lower()
-    combined_geo = f"{address or ''} {notes or ''}".lower()
+    clean_addr = (address or "").strip().lower()
+    non_default_addr = "" if clean_addr in ("oahu, hi", "oahu", "callback / pickup inquiry") else clean_addr
+    combined_geo = f"{non_default_addr} {notes or ''}".lower()
     has_hawaii_anchor = any(tok in combined_geo for tok in _HAWAII_RESIDENCE_TOKENS)
     has_hawaii_city = any(tok in clean_city for tok in _HAWAII_RESIDENCE_TOKENS)
+    has_valid_phone = len(clean_phone_digits) >= 10
     is_hawaii_phone = (
         (len(clean_phone_digits) == 10 and clean_phone_digits.startswith("808"))
         or (len(clean_phone_digits) == 11 and clean_phone_digits.startswith("1808"))
     )
-    is_verified_local_resident = is_hawaii_phone and (has_hawaii_anchor or has_hawaii_city)
+    has_ac_property_intent = any(
+        kw in (notes or "").lower()
+        for kw in ("window", "ac ", "a/c", "jalousie", "condo", "aoao", "hoa", "sleeve", "btu", "install", "clean", "lg", "ge ")
+    )
+    is_verified_local_resident = (
+        (is_hawaii_phone and (has_hawaii_anchor or has_hawaii_city))
+        or (has_valid_phone and (has_hawaii_anchor or (has_hawaii_city and has_ac_property_intent)))
+    )
 
     if clean_city in _NON_HAWAII_BOT_CITIES and not has_hawaii_anchor:
         return True
@@ -210,6 +220,14 @@ def _is_automated_spam_lead(
         host = match.group(1).lower().lstrip("www.").rstrip(".")
         if any(host == d or host.endswith(f".{d}") for d in _BLOCKED_SPAM_URL_DOMAINS):
             return True
+        if host.endswith((".biz", ".xyz", ".top", ".click")) or any(
+            bad_tok in host for bad_tok in ("backlink", "outreach", "seo-", "-seo")
+        ):
+            return True
+        if host in ("wa.me", "whatsapp.com") or host.endswith(".whatsapp.com"):
+            if not is_verified_local_resident:
+                return True
+            continue
         if not any(host == d or host.endswith(f".{d}") for d in _ALLOWED_NOTE_URL_DOMAINS):
             if not is_verified_local_resident:
                 return True
@@ -317,7 +335,8 @@ async def create_lead(
         clean_phone = re.sub(r'\D', '', lead_data.phone or "")
         if len(clean_phone) < 7:
             raise HTTPException(status_code=400, detail="Please enter a valid 7- to 10-digit phone number.")
-        dedup_key = f"{clean_phone}:{svc.lower()}"
+        notes_sig = re.sub(r"\s+", " ", (lead_data.notes or "").strip().lower())[:40]
+        dedup_key = f"{clean_phone}:{svc.lower()}:{notes_sig}"
         redis_dedup_key = f"lead_dedup:{dedup_key}"
         now_ts = time.time()
 

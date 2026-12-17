@@ -346,12 +346,12 @@ function ShopPageContent() {
             6: 5,  // 18k Dual Inverter ($925)
             7: 6,  // 23.5k Dual Inverter ($1,025)
             15: 7, // GE 12k R-32 Built-In Inverter ($1,200)
-            13: 8, // GE 8.2k Built-In ($775)
-            8: 9,  // LG 7.6k Cool+Heat ($585)
+            13: 8, // GE 8.2k Built-In ($1,000)
+            8: 9,  // LG 7.6k Cool+Heat ($650)
             9: 10, // LG 18k Cool+Heat ($925)
             12: 11,// LG 12k Universal ($625)
             4: 12, // LG 12k Dual Inverter ($745)
-            14: 13,// GE 10k Built-In ($815)
+            14: 13,// GE 10k Built-In ($1,100)
             16: 14,// GE RAB26A 26" Wall Sleeve ($275)
             2: 15, // LG 8k Dual Inverter ($595)
             10: 16,// LG 23k Cool+Heat ($1,025)
@@ -762,7 +762,7 @@ function ShopPageContent() {
                             <span className="text-white/20 hidden md:inline">•</span>
                             <span className="inline-flex items-center gap-1.5 text-amber-400">
                                 <ShieldCheck className="size-3.5 shrink-0" />
-                                <span>1-Yr Factory Warranty &amp; Insured Install</span>
+                                <span>1-Yr LG / 2-Yr GE Warranty &amp; Insured Install</span>
                             </span>
                             <span className="text-white/20 hidden sm:inline">•</span>
                             <button
@@ -1415,7 +1415,7 @@ function ShopPageContent() {
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                         {[
-                            { title: '6,000–8,000 BTU Bedroom ACs', sub: '$395–$595 • 115V Standard Plug', href: '/small-room-window-ac-6000-8000-btu' },
+                            { title: '6,000–8,000 BTU Bedroom ACs', sub: '$395–$650 • 115V Standard Plug', href: '/small-room-window-ac-6000-8000-btu' },
                             { title: '10,000–12,000 BTU Master & Condo', sub: '$650–$1,200 • 115V Dual Inverters & GE', href: '/shop/10000-12000-btu-window-ac-oahu' },
                             { title: '14,000–23,500 BTU Large Room ACs', sub: '$785–$1,025 • Open Living Rooms', href: '/shop/large-room-window-ac-oahu' },
                             { title: 'GE 26" Thru-the-Wall & RAB26A Fit', sub: '26" x 15-5/8" Sleeve Caliper Specs', href: '/shop/26-inch-wall-sleeve-ac-dimensions-rab26a-oahu' },
@@ -1848,9 +1848,9 @@ function BacklinkedText({ narrativeKey, narrativeColor = 'primary', contentKey }
         },
         educational_benefits: {
             part1: "",
-            link1: "ENERGY STAR® CERTIFIED LG UNITS",
+            link1: "ENERGY STAR® CERTIFIED LG & GE INVERTER UNITS",
             part2: " USE UP TO ",
-            link2: "15% LESS ENERGY",
+            link2: "40% LESS ENERGY",
             part3: " THAN STANDARD MODELS. SAVINGS ADD UP FOR BOTH ",
             link3: "YOUR WALLET AND THE PLANET",
             part4: "."
@@ -3065,7 +3065,7 @@ function ProductCard({
                                     if (target) {
                                         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                                         window.setTimeout(() => {
-                                            target.querySelector<HTMLInputElement>('input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+                                            target.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
                                         }, 380);
                                     } else {
                                         router.push(`/contact?service=installation&model=${encodeURIComponent(product.name)}`);

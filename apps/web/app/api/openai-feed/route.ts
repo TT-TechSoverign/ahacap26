@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
-import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
+import { PRODUCT_IDENTIFIERS, getProductSpecPdfPath, getSellableStock } from '@/lib/product-identifiers';
 import { getProductImages } from '@/lib/product-images';
 import { generateProductSlug, isCampaignActive } from '@/lib/utils';
 import { Product } from '@/types/inventory';
@@ -82,7 +82,7 @@ export async function GET(request: NextRequest) {
         const primaryImage = gallery[0] || (product.image_url ? `${domain}${product.image_url.replace(/\.svg$/i, '.webp')}` : cutawayUrl);
         const additionalImages = Array.from(new Set([...gallery.slice(1), cutawayUrl])).filter((u) => u !== primaryImage);
 
-        const stockQty = Math.max(0, Number(product.stock || 0));
+        const stockQty = getSellableStock(product);
         const availability = stockQty > 0 ? 'in_stock' : 'out_of_stock';
         const basePrice = Number(product.price || 0);
         const hasPromo = Boolean(campaignActive && product.promo_price && Number(product.promo_price) > 0 && Number(product.promo_price) < basePrice);
@@ -146,7 +146,7 @@ export async function GET(request: NextRequest) {
             // Local Oahu Warehouse & Rebate Ground Truth
             seller_url: domain,
             additional_image_urls: additionalImages,
-            spec_sheet_pdf_url: `${domain}/assets/specs/spec_product_${product.id}.pdf`,
+            spec_sheet_pdf_url: `${domain}${getProductSpecPdfPath(product.id)}`,
             hawaii_energy_rebate_eligible: isRebateEligible,
             hawaii_energy_rebate_usd: rebateUsd,
             effective_price_after_rebate_usd: `${netAfterRebate.toFixed(2)} USD`,

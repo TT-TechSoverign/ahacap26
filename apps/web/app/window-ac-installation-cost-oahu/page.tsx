@@ -136,7 +136,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             "code": "04",
             "title": "115V Plug-and-Play vs. Licensed 230V Subcontractor Work",
             "paragraphs": [
-                "All 12 of our 6,000 to 14,000 BTU LG and GE models run on existing 115V / 15-Amp household outlets — saving you thousands compared to running high-voltage conduit across a house.",
+                "All 11 of our 6,000 to 14,000 BTU LG and GE AC models run on existing 115V / 15-Amp household outlets — saving you thousands compared to running high-voltage conduit across a house.",
                 "If your large living room requires an 18,000 or 23,500 BTU 208/230V unit and you do not yet have a NEMA 6-15R or 6-20R outlet, any dedicated high-voltage circuit installation is performed strictly by a licensed electrical subcontractor—or you can select our 14,000 BTU 115V LG LW1522FVSM ($785) to skip electrical panel work altogether."
             ],
             "bullets": [

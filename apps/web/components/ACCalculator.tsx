@@ -44,7 +44,7 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
     // Load from sessionStorage if available to persist user sizing selections cross-page
     useEffect(() => {
         try {
-            const saved = sessionStorage.getItem('ahac_sizing_session');
+            const saved = sessionStorage.getItem('ahac_pdp_calc_session');
             if (saved) {
                 const parsed = JSON.parse(saved);
                 if (parsed.width) setWidth(Number(parsed.width));
@@ -102,9 +102,8 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
         if (region === 'urban') regionModifier = 1.10;    // +10% for Honolulu Metro (urban heat island effect)
         workingBtu *= regionModifier;
 
-        // Home Construction Modifier
-        if (homeType === 'single_wall') workingBtu *= 1.15; // Single-wall redwood heat conduction
-        if (homeType === 'jalousie') workingBtu *= 1.25;    // Jalousie louver air infiltration
+        // Home Construction Modifier (islandBaseBtu already accounts for Oahu single-wall conduction; jalousie adds louver infiltration)
+        if (homeType === 'jalousie') workingBtu *= 1.10;
 
         // Kitchen cooking load adjustment
         if (isKitchen) workingBtu += 4000;
@@ -123,11 +122,11 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
         return { area, recommendedBtu, ahamBaseBtu, compatibility };
     }, [width, length, ceilHeight, sunExposure, region, homeType, isKitchen, occupants, productBtu]);
 
-    // Write changes back to sessionStorage key 'ahac_sizing_session'
+    // Write changes back to isolated PDP calculator sessionStorage key 'ahac_pdp_calc_session'
     useEffect(() => {
         if (typeof window !== 'undefined') {
             try {
-                sessionStorage.setItem('ahac_sizing_session', JSON.stringify({
+                sessionStorage.setItem('ahac_pdp_calc_session', JSON.stringify({
                     width,
                     length,
                     ceilHeight,

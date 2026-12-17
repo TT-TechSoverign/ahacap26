@@ -104,6 +104,7 @@ export default function AcBlowingWarmAirPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (isSubmitting) return;
         setIsSubmitting(true);
         setSubmitError('');
         try {

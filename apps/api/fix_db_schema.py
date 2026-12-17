@@ -157,13 +157,28 @@ async def fix_schema():
                 await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_orders_created_at ON orders (created_at DESC)"))
                 await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_leads_created_at ON leads (created_at DESC)"))
                 await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_leads_status ON leads (status)"))
-                await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_vendor_invoices_customer_id ON vendor_invoices (customer_id)"))
-                await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_vendor_invoices_status ON vendor_invoices (status)"))
-                await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_customers_email_lower ON customers (LOWER(email))"))
-                await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_equipment_customer_id ON equipment (customer_id)"))
-                await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_equipment_warranty_expiration ON equipment (warranty_expiration)"))
                 await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_stock_reservations_lookup ON stock_reservations (product_id, status, expires_at)"))
                 await conn.execute(text("CREATE INDEX IF NOT EXISTS ix_preorder_queue_fifo ON preorder_queue (product_id, status, queue_tier, created_at)"))
+                await conn.execute(text("""
+                    DO $$
+                    BEGIN
+                        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'vendor_invoices' AND column_name = 'customer_id') THEN
+                            CREATE INDEX IF NOT EXISTS ix_vendor_invoices_customer_id ON vendor_invoices (customer_id);
+                        END IF;
+                        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'vendor_invoices' AND column_name = 'status') THEN
+                            CREATE INDEX IF NOT EXISTS ix_vendor_invoices_status ON vendor_invoices (status);
+                        END IF;
+                        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'customers' AND column_name = 'email') THEN
+                            CREATE INDEX IF NOT EXISTS ix_customers_email_lower ON customers (LOWER(email));
+                        END IF;
+                        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'equipment' AND column_name = 'customer_id') THEN
+                            CREATE INDEX IF NOT EXISTS ix_equipment_customer_id ON equipment (customer_id);
+                        END IF;
+                        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'equipment' AND column_name = 'warranty_expiration') THEN
+                            CREATE INDEX IF NOT EXISTS ix_equipment_warranty_expiration ON equipment (warranty_expiration);
+                        END IF;
+                    END $$;
+                """))
                 await conn.execute(text("COMMIT"))
                 logger.info("Orders UNIQUE stripe_pid index & Storefront/CRM B-tree indexes verified.")
         except Exception as e:

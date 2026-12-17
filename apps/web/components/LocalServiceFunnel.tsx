@@ -147,7 +147,7 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
                                                 el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                                                 if (service.inlineTargetId === 'quick-estimate') {
                                                     window.setTimeout(() => {
-                                                        el.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });
+                                                        el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
                                                     }, 420);
                                                 }
                                             } else {

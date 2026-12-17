@@ -54,7 +54,7 @@ export function OahuEEATAuthorityBar({ topicTitle = 'Oahu Window AC & Cleaning T
             }
         },
         "about": [
-            { "@type": "Thing", "name": "LG Dual Inverter Window Air Conditioners ($560–$1,200)" },
+            { "@type": "Thing", "name": "LG Dual Inverter Window Air Conditioners ($560–$1,025)" },
             { "@type": "Thing", "name": "GE 26-Inch Built-In Through-the-Wall Air Conditioners" },
             { "@type": "Thing", "name": "Oahu Window AC Deep Cleaning & Mold Sanitization" },
             { "@type": "Thing", "name": "Hawaiian Jalousie Window AC Installation ($0 Free Estimate)" }

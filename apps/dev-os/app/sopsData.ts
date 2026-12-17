@@ -142,7 +142,7 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
             {
                 "step": 2,
                 "title": "CRO & Live Stock Heuristic Check",
-                "description": "Trigger agent_cro_optimizer to verify <= 4 form fields, mobile tap-to-call, and live /api/v1/products stock sync on HomeFeaturedInventory and WarehouseInventoryGrid.",
+                "description": "Trigger agent_cro_optimizer to verify <= 4 form fields, mobile tap-to-call, and live /api/v1/products stock sync on HomeFeaturedInventory and oahu-window-ac-warehouse/inventory-grid.tsx.",
                 "verification": "Stock = 0 immediately disables Add Unit and displays Out of Stock."
             },
             {
@@ -266,7 +266,7 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
         "token_efficiency_policy": "Multi-stage pipeline running strictly during deployment sequences; zero background daemon overhead.",
         "oahu_grounding": "Insured Oahu cooling specialist workmanship protection (floor drop-cloth mandate), zero-downtime for live Oahu customers (www.affordablehome-ac.com).",
         "inputs": [
-            "Next.js build manifests (84 page.tsx files)",
+            "Next.js build manifests (86 NavbarV2 page.tsx files)",
             "NavbarV2.tsx & admin/page.tsx",
             "3D cutaway & Retina WebP spec assets",
             "Docker compose configurations"
@@ -281,8 +281,8 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
             {
                 "step": 2,
                 "title": "120-Route Build & Viewport Clearance QA",
-                "description": "Trigger agent_build_qa to confirm zero TypeScript errors, 120 canonical routes, and 3-row fixed NavbarV2 top-padding clearance (pt-[88px] md:pt-[176px]..[192px]) across all 84 page.tsx files.",
-                "verification": "Build exits code 0; 0 header overlap regressions across 84 page.tsx files."
+                "description": "Trigger agent_build_qa to confirm zero TypeScript errors, 120 canonical routes, and 3-row fixed NavbarV2 top-padding clearance (pt-[88px] md:pt-[176px]..[192px]) across all 86 NavbarV2 page.tsx files.",
+                "verification": "Build exits code 0; 0 header overlap regressions across 86 NavbarV2 page.tsx files."
             },
             {
                 "step": 3,
@@ -356,7 +356,7 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
         "oahu_grounding": "Oahu customer trust defense: eliminates mainland shipping anxiety via Waipahu warehouse pickup proof, 1-year local warranty, Insured Oahu Cooling Specialists • Est. 2005 badges, and transparent 4.712% GET tax.",
         "inputs": [
             "Stripe checkout & CRM invoice session configs",
-            "NavbarV2 & ShopClient DOM",
+            "NavbarV2 & shop/page.tsx DOM",
             "globals.css scrollbar utilities",
             "Core Web Vitals telemetry"
         ],
@@ -855,12 +855,12 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
         "title": "Conversion Rate & Mobile UX Optimizer",
         "domain": "Commerce",
         "supervisor": "submaster_commerce_telemetry",
-        "mandate": "Audit mobile UX heuristics, call-to-action prominence, booking form simplicity, live /api/v1/products stock synchronization on HomeFeaturedInventory & WarehouseInventoryGrid, and always-visible product Edit/Delete controls in /admin.",
+        "mandate": "Audit mobile UX heuristics, call-to-action prominence, booking form simplicity, live /api/v1/products stock synchronization on HomeFeaturedInventory & oahu-window-ac-warehouse/inventory-grid.tsx, and always-visible product Edit/Delete controls in /admin.",
         "token_efficiency_policy": "Static heuristic evaluation; completes on-demand with zero runtime LLM calls.",
         "oahu_grounding": "Optimized for Oahu mobile users searching for immediate Window AC cooling during high heat and trade-wind lulls.",
         "inputs": [
             "Booking form component schema",
-            "HomeFeaturedInventory.tsx & WarehouseInventoryGrid.tsx",
+            "HomeFeaturedInventory.tsx & app/shop/oahu-window-ac-warehouse/inventory-grid.tsx",
             "apps/web/app/admin/page.tsx"
         ],
         "execution_steps": [
@@ -873,7 +873,7 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
             {
                 "step": 2,
                 "title": "Live Stock Synchronization Check",
-                "description": "Verify HomeFeaturedInventory and WarehouseInventoryGrid fetch live /api/v1/products (cache: 'no-store') so stock = 0 disables Add Unit and shows Out of Stock.",
+                "description": "Verify HomeFeaturedInventory and oahu-window-ac-warehouse/inventory-grid.tsx fetch live /api/v1/products (cache: 'no-store') so stock = 0 disables Add Unit and shows Out of Stock.",
                 "verification": "Live stock sync active on homepage and warehouse grid."
             },
             {
@@ -1010,12 +1010,12 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
                 "step": 3,
                 "title": "Robots, Query Consolidation & AI Discovery Audit",
                 "description": "Verify robots.txt disallows /dev-os, /admin, and /*?*_rsc=* while keeping query filters crawlable for X-Robots-Tag: noindex, follow consolidation, and confirm /llms.txt, /llms-full.txt & /openai-product-feed.json & /api/indexnow are active.",
-                "verification": "Dev OS & /admin strictly protected; 118 public pages indexed."
+                "verification": "Dev OS & /admin strictly protected; 120 public pages indexed."
             }
         ],
         "outputs": [
             "SEO status (ACTIVE_OPTIMIZING)",
-            "Canonical routes count (118)",
+            "Canonical routes count (120)",
             "301 redirect enforcement status"
         ],
         "contingency_protocol": "Regenerate sitemap and enforce 301 redirect rules if any route indexing discrepancy is detected."
@@ -1067,7 +1067,7 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
         "title": "Oahu HVAC Market & Competitor Intelligence Agent",
         "domain": "Growth",
         "supervisor": "submaster_growth_grounding",
-        "mandate": "Benchmark AHAC's Waipahu warehouse-direct LG & GE inventory ($395–$1,200) and $0 Free In-Home Estimate against island retail pricing while enforcing respectful brand reframing (zero competitor bashing or barge fearmongering).",
+        "mandate": "Benchmark AHAC's Waipahu warehouse-direct LG & GE inventory ($395–$1,200) and $0 Free In-Home Estimate against island retail pricing while enforcing respectful brand reframing (zero competitor bashing or ocean-freight fearmongering).",
         "token_efficiency_policy": "Curated benchmark data structure; 0Hz background query overhead.",
         "oahu_grounding": "Waipahu central warehouse (94-150 Leoleo St. #203) same-day pickup advantage and homepage visual comparison checkmarks.",
         "inputs": [
@@ -1085,7 +1085,7 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
             {
                 "step": 2,
                 "title": "Brand Reframing & Anti-Bashing Audit",
-                "description": "Confirm zero competitor bashing by name, zero barge fearmongering, and zero buzzwords exist in marketing copy.",
+                "description": "Confirm zero competitor bashing by name, zero ocean-freight fearmongering, and zero buzzwords exist in marketing copy.",
                 "verification": "100% professional trade terminology enforced."
             },
             {
@@ -1108,13 +1108,13 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
         "title": "Hawaii Energy Rebate & HECO Economics Strategist",
         "domain": "Growth",
         "supervisor": "submaster_growth_grounding",
-        "mandate": "Model Hawaiian Electric (HECO 44.2¢/kWh) utility economics, verify AHAC's official $45 Hawaii Energy Rebate Form for Window ACs, and guarantee the #rebate (<RebateSection />) section is active on /shop (in ShopClient.tsx, content.json, and PostgreSQL content_pages) and linked in NavbarV2.",
+        "mandate": "Model Hawaiian Electric (HECO 44.2¢/kWh) utility economics, verify AHAC's official $45 Hawaii Energy Rebate Form for Window ACs, and guarantee the #rebate (<RebateSection />) section is active on /shop (in apps/web/app/shop/page.tsx, content.json, and PostgreSQL content_pages) and linked in NavbarV2.",
         "token_efficiency_policy": "Deterministic mathematical formulas and JSON/DOM checks; executed synchronously in < 2ms with zero token waste.",
         "oahu_grounding": "Hawaiian Electric (HECO) residential baseline tariff (44.2¢/kWh) and $45 Hawaii Energy Window AC instant/mail-in rebate.",
         "inputs": [
             "HECO 44.2¢/kWh tariff",
             "apps/web/lib/content/content.json",
-            "apps/web/app/shop/ShopClient.tsx",
+            "apps/web/app/shop/page.tsx",
             "apps/web/components/NavbarV2.tsx"
         ],
         "execution_steps": [
@@ -1127,7 +1127,7 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
             {
                 "step": 2,
                 "title": "Shop #rebate Section & DB Parity Audit",
-                "description": "Verify 'rebate' exists in content.json shop.sections and shop.sectionOrder, and <RebateSection /> renders in ShopClient.tsx across both default and filtered views.",
+                "description": "Verify 'rebate' exists in content.json shop.sections and shop.sectionOrder, and <RebateSection /> renders in apps/web/app/shop/page.tsx across both default and filtered views.",
                 "verification": "Shop #rebate section 100% active in code and DB."
             },
             {
@@ -1436,13 +1436,13 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
         "title": "Next.js Production Build, TypeScript & Viewport QA Agent",
         "domain": "Deployment",
         "supervisor": "submaster_deployment_quality",
-        "mandate": "Verify Next.js production compilation across all 120 canonical routes, TypeScript zero-error typing across apps/web and apps/dev-os, and 3-row fixed NavbarV2 top-padding clearance across all 84 page.tsx files.",
+        "mandate": "Verify Next.js production compilation across all 120 canonical routes, TypeScript zero-error typing across apps/web and apps/dev-os, and 3-row fixed NavbarV2 top-padding clearance across all 86 NavbarV2 page.tsx files.",
         "token_efficiency_policy": "Runs compiler and AST/padding checks synchronously during build/verification; zero runtime token burn.",
         "oahu_grounding": "Prevents client-side crashes and fixed-header overlap on mobile and desktop viewports across Oahu.",
         "inputs": [
             "TypeScript compiler output (tsc)",
             "Next.js route manifest (120 routes)",
-            "All 84 apps/web/app/**/page.tsx files"
+            "All 86 NavbarV2 apps/web/app/**/page.tsx files"
         ],
         "execution_steps": [
             {
@@ -1460,13 +1460,13 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
             {
                 "step": 3,
                 "title": "3-Row NavbarV2 Viewport Clearance Audit",
-                "description": "Verify all 84 page.tsx files enforce 3-row fixed header clearance (pt-[88px] md:pt-[176px] on /, md:pt-[180px] on 82 routes, pt-20 md:pt-[192px] on /admin) with zero cramped md:pt-20..40 overlaps.",
+                "description": "Verify all 86 NavbarV2 page.tsx files enforce 3-row fixed header clearance (pt-[88px] md:pt-[176px] on /, md:pt-[180px] on 84 content/shop/city routes, pt-20 md:pt-[192px] on /admin) with zero cramped md:pt-20..40 overlaps.",
                 "verification": "86/86 page.tsx routes clear fixed NavbarV2."
             }
         ],
         "outputs": [
             "Build QA status (VERIFIED)",
-            "Compiled routes count (118)",
+            "Compiled routes count (120)",
             "Viewport clearance audit (86/86 pages)"
         ],
         "contingency_protocol": "Reject build and prevent deployment if any TypeScript error or fixed-header padding regression is detected."
@@ -1483,7 +1483,7 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
         "inputs": [
             "NavbarV2.tsx",
             "apps/web/app/admin/page.tsx",
-            "apps/web/app/shop/ShopClient.tsx",
+            "apps/web/app/shop/page.tsx",
             "Service agreement disclaimer text"
         ],
         "execution_steps": [
@@ -1552,7 +1552,7 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
             "Rendered cutaway count (16/16)",
             "Factory PDF & Retina WebP count (16/16)"
         ],
-        "contingency_protocol": "Trigger local python scripts/generate_window_3d_render.py and scripts/apply_caliper_overlay.py if asset checksum fails."
+        "contingency_protocol": "Trigger local python scripts/generate_award_winning_cutaways.py if asset checksum fails."
     },
     "agent_serp_intent_harvester": {
         "id": "agent_serp_intent_harvester",
@@ -1775,7 +1775,7 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
         "inputs": [
             "Nginx response headers",
             "Next.js cache-control headers",
-            "84 apps/web/app/**/page.tsx files"
+            "86 NavbarV2 apps/web/app/**/page.tsx files"
         ],
         "execution_steps": [
             {
@@ -1787,7 +1787,7 @@ export const SOVEREIGN_SOPS: Record<string, SopDossier> = {
             {
                 "step": 2,
                 "title": "CLS & 3-Row Navbar Clearance Verification",
-                "description": "Verify images have fixed aspect-ratio boxes and all 84 page.tsx routes enforce pt-[88px] md:pt-[176px]..[192px] clearance below the 3-row fixed NavbarV2.",
+                "description": "Verify images have fixed aspect-ratio boxes and all 86 NavbarV2 page.tsx routes enforce pt-[88px] md:pt-[176px]..[192px] clearance below the 3-row fixed NavbarV2.",
                 "verification": "CLS verified at 0.00; 86/86 pages clear fixed header."
             }
         ],

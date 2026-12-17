@@ -64,7 +64,6 @@ class HeaderMiddleware(BaseHTTPMiddleware):
         path = request.url.path
         if (
             path.startswith("/api/v1/admin")
-            or path.startswith("/api/v1/payments")
             or path.startswith("/api/v1/maintenance")
             or path.startswith("/api/v1/products")
             or path.startswith("/api/v1/leads")

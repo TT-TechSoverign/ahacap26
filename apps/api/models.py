@@ -159,14 +159,6 @@ class ContentPage(Base):
     draft_data = Column(String, nullable=True) # JSON String (Draft)
     updated_at = Column(DateTime, default=utcnow_naive, onupdate=utcnow_naive)
 
-class ContentSnippet(Base):
-    __tablename__ = "content_snippets"
-    
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, unique=True, index=True)
-    data = Column(String, nullable=False) # JSON string of component data
-    created_at = Column(DateTime, default=utcnow_naive)
-
 class Customer(Base):
     __tablename__ = "customers"
     id = Column(String, primary_key=True, index=True) # UUID

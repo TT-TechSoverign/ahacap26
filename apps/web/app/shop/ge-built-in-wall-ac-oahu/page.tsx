@@ -565,7 +565,7 @@ export default function GeBuiltInWallAcGuidePage() {
                                                 if (el) {
                                                     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                                                     window.setTimeout(() => {
-                                                        el.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });
+                                                        el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
                                                     }, 420);
                                                 }
                                             }}

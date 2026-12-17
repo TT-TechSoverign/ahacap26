@@ -6,7 +6,7 @@ import { getProductFaqs } from '@/lib/product-faq';
 import { getSelectedReviews } from '@/lib/product-reviews';
 import { getProductSpecs } from '@/lib/product-specs';
 import { getProductImages } from '@/lib/product-images';
-import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
+import { PRODUCT_IDENTIFIERS, getSellableStock } from '@/lib/product-identifiers';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 
 // We must use force-dynamic because this depends on the backend API being up,
@@ -99,7 +99,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const identifier = PRODUCT_IDENTIFIERS[product.id];
     const mpn = identifier?.mpn || product.key_spec || '';
 
-    const isOutOfStock = product.stock <= 0;
+    const stockQty = getSellableStock(product);
+    const isOutOfStock = stockQty <= 0;
     const stockStatusTitle = isOutOfStock ? 'In-Stock Oahu Upgrade Ready' : 'In-Stock Waipahu, Oahu';
     const stockStatusDesc = isOutOfStock ? 'In-Stock Oahu Upgrade Ready!' : 'In-Stock in Waipahu, Oahu!';
     const discountText = isPromo && product.discount_percent ? ` (${product.discount_percent}% off)` : '';
@@ -394,8 +395,8 @@ export default async function ProductLayout({ params, children }: Props) {
             {
                 "@type": "PropertyValue",
                 "name": "On-Island Oahu Availability",
-                "value": product.stock > 0
-                    ? `Physically In Stock at Waipahu Warehouse (${product.stock} units at 94-150 Leoleo St #203, Waipahu, HI 96797) — Zero Mainland Freight Wait`
+                "value": getSellableStock(product) > 0
+                    ? `Physically In Stock at Waipahu Warehouse (${getSellableStock(product)} units at 94-150 Leoleo St #203, Waipahu, HI 96797) — Zero Mainland Freight Wait`
                     : 'Awaiting Next Waipahu Warehouse Restock — In-Stock LG & GE Alternatives Ready'
             }
         ],
@@ -443,11 +444,11 @@ export default async function ProductLayout({ params, children }: Props) {
             "priceValidUntil": "2027-12-31", // Resolves GSC "Missing priceValidUntil" warning
             "validFrom": "2026-01-01", // Resolves GSC "Missing validFrom" warning
             "itemCondition": "https://schema.org/NewCondition",
-            "availability": product.stock > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-            ...(product.stock > 0 ? {
+            "availability": getSellableStock(product) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            ...(getSellableStock(product) > 0 ? {
                 "inventoryLevel": {
                     "@type": "QuantitativeValue",
-                    "value": product.stock
+                    "value": getSellableStock(product)
                 }
             } : {}),
             "seller": {
@@ -577,7 +578,7 @@ export default async function ProductLayout({ params, children }: Props) {
         ]
     };
 
-    const faqs = getProductFaqs(product.name);
+    const faqs = getProductFaqs(product.name, product.id);
     const faqSchema = {
         "@context": "https://schema.org",
         "@type": "FAQPage",

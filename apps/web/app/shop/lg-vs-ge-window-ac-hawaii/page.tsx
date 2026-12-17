@@ -158,7 +158,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             'Inspect existing 26" condo metal sleeves for rust perforation along the bottom pan — add a GE RAB26A galvanized sleeve ($275) if corroded.',
         ],
         relatedLinks: [
-            { label: 'All 12 In-Stock LG Window ACs Oahu', href: '/shop/in-stock-lg-window-ac-oahu' },
+            { label: 'In-Stock LG Window ACs Oahu ($395–$1,025)', href: '/shop/in-stock-lg-window-ac-oahu' },
             { label: 'GE 26" Built-In Condo Wall AC Guide', href: '/shop/ge-built-in-wall-ac-oahu' },
             { label: '26" Wall Sleeve Dimensions & RAB26A Guide', href: '/shop/26-inch-wall-sleeve-ac-dimensions-rab26a-oahu' },
             { label: '$0 Free Oahu Installation Estimate', href: '/window-ac-installation' },

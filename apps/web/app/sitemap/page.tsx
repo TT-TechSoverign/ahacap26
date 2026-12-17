@@ -81,7 +81,7 @@ export default async function SitemapPage() {
     ];
 
     const windowAcShoppingGuides = [
-        { name: 'In-Stock LG Window ACs Oahu (All 12 Models)', path: '/shop/in-stock-lg-window-ac-oahu' },
+        { name: 'In-Stock LG Window ACs Oahu (12-Model Lineup)', path: '/shop/in-stock-lg-window-ac-oahu' },
         { name: 'LG vs. GE Window & 26" Wall ACs Hawaii Guide', path: '/shop/lg-vs-ge-window-ac-hawaii' },
         { name: 'Oahu Window AC Warehouse Hub', path: '/shop/oahu-window-ac-warehouse' },
         { name: 'Complete LG Dual Inverter Buyer Guide', path: '/shop/lg-dual-inverter-guide' },

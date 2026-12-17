@@ -60,7 +60,7 @@ AGENT_SOPS: Dict[str, Dict[str, Any]] = {
         "inputs": ["Funnel telemetry ring buffer", "Stripe order & CRM invoice ledgers", "products_seed.json & PostgreSQL products table", "Factory PDF spec sheets"],
         "execution_steps": [
             {"step": 1, "title": "Funnel Progression Analysis", "description": "Trigger agent_funnel_telemetry to compute conversion across the 4 Window AC funnels (Sales/Pickup, Installation, Cleaning, Clean-vs-Replace).", "verification": "Zero upfront payment barriers; conversion velocity > 3.0%."},
-            {"step": 2, "title": "CRO & Live Stock Heuristic Check", "description": "Trigger agent_cro_optimizer to verify <= 4 form fields, mobile tap-to-call, and live /api/v1/products stock sync on HomeFeaturedInventory and WarehouseInventoryGrid.", "verification": "Stock = 0 immediately disables Add Unit and displays Out of Stock."},
+            {"step": 2, "title": "CRO & Live Stock Heuristic Check", "description": "Trigger agent_cro_optimizer to verify <= 4 form fields, mobile tap-to-call, and live /api/v1/products stock sync on HomeFeaturedInventory and oahu-window-ac-warehouse/inventory-grid.tsx.", "verification": "Stock = 0 immediately disables Add Unit and displays Out of Stock."},
             {"step": 3, "title": "Revenue & CRM Multi-Stage Invoice Reconciliation", "description": "Trigger agent_revenue_reconciler to cross-verify Stripe charges, 4.712% GET tax, and CRM Deposit Paid vs Balance Due fresh Checkout Session guardrails.", "verification": "Zero unrecorded transactions; stale Stripe sessions invalidated on balance change."},
             {"step": 4, "title": "16-Model Catalog & Spec Auditor", "description": "Trigger agent_catalog_auditor to verify all 16 LG & GE models (including LW1222IVSM & GE AJCQ12AXXWA R-32 inverter), Dual-Sizing coverage, 16/16 factory PDFs, and 2x Retina WebP viewers.", "verification": "16/16 models verified with zero spec drift."}
         ],
@@ -113,10 +113,10 @@ AGENT_SOPS: Dict[str, Dict[str, Any]] = {
         "mandate": "Guarantee zero-downtime blue/green rollouts, Next.js production build verification across 120 canonical routes, 3-row fixed NavbarV2 viewport clearance across all 86 NavbarV2 page.tsx templates, solid dropdown surface armor, and 3D spatial caliper cutaway integrity.",
         "token_efficiency_policy": "Multi-stage pipeline running strictly during deployment sequences; zero background daemon overhead.",
         "oahu_grounding": "Insured Oahu cooling specialist workmanship protection (floor drop-cloth mandate), zero-downtime for live Oahu customers (www.affordablehome-ac.com).",
-        "inputs": ["Next.js build manifests (84 page.tsx files)", "NavbarV2.tsx & admin/page.tsx", "3D cutaway & Retina WebP spec assets", "Docker compose configurations"],
+        "inputs": ["Next.js build manifests (86 NavbarV2 page.tsx files)", "NavbarV2.tsx & admin/page.tsx", "3D cutaway & Retina WebP spec assets", "Docker compose configurations"],
         "execution_steps": [
             {"step": 1, "title": "Pre-Deploy Guardrails", "description": "Trigger agent_deployment_guardian to verify clean git working tree, main branch alignment, and Nginx reload syntax check.", "verification": "Branch is main, nginx -t returns syntax ok."},
-            {"step": 2, "title": "120-Route Build & Viewport Clearance QA", "description": "Trigger agent_build_qa to confirm zero TypeScript errors, 120 canonical routes, and 3-row fixed NavbarV2 top-padding clearance (pt-[88px] md:pt-[176px]..[192px]) across all 84 page.tsx files.", "verification": "Build exits code 0; 0 header overlap regressions across 84 page.tsx files."},
+            {"step": 2, "title": "120-Route Build & Viewport Clearance QA", "description": "Trigger agent_build_qa to confirm zero TypeScript errors, 120 canonical routes, and 3-row fixed NavbarV2 top-padding clearance (pt-[88px] md:pt-[176px]..[192px]) across all 86 NavbarV2 page.tsx files.", "verification": "Build exits code 0; 0 header overlap regressions across 86 NavbarV2 page.tsx files."},
             {"step": 3, "title": "Non-Regression, Dropdown & Admin Deck Audit", "description": "Trigger agent_regression_sentinel to verify By-Appointment-First gate, drop-cloth clause, solid bg-[#060a12] z-[120] Shop Window AC dropdown, and isolated /admin Command Deck.", "verification": "100% compliant with zero UI bleed-through or upfront pay gates."},
             {"step": 4, "title": "3D Spatial Cutaway & Retina Spec Audit", "description": "Trigger agent_spatial_visualizer to verify 16 isometric fit cutaways, 16 factory PDFs, and 16 2x Retina WebP mobile spec sheet images.", "verification": "48/48 spatial & engineering assets verified."}
         ],
@@ -150,7 +150,7 @@ AGENT_SOPS: Dict[str, Dict[str, Any]] = {
         "mandate": "Enforce frictionless checkout flow, 1-tap mobile wallet availability (Apple Pay, Google Pay & US Cards — Stripe Link disabled for zero 5.99% BNPL fee leakage), Waipahu warehouse trust grounding, solid dropdown & horizontal pill navigation ergonomics, and sub-100ms Core Web Vitals.",
         "token_efficiency_policy": "On-demand client invocation. Evaluates checkout pipeline and Lighthouse web vitals metrics in < 10ms memory audits.",
         "oahu_grounding": "Oahu customer trust defense: eliminates mainland shipping anxiety via Waipahu warehouse pickup proof, 1-year local warranty, Insured Oahu Cooling Specialists • Est. 2005 badges, and transparent 4.712% GET tax.",
-        "inputs": ["Stripe checkout & CRM invoice session configs", "NavbarV2 & ShopClient DOM", "globals.css scrollbar utilities", "Core Web Vitals telemetry"],
+        "inputs": ["Stripe checkout & CRM invoice session configs", "NavbarV2 & shop/page.tsx DOM", "globals.css scrollbar utilities", "Core Web Vitals telemetry"],
         "execution_steps": [
             {"step": 1, "title": "Mobile Wallet & CRM Card-Lock Session Check", "description": "Trigger agent_mobile_checkout_sentinel to confirm payment_method_types=['card'] enables Apple Pay, Google Pay, and US Cards (while blocking Link/BNPL 5.99% fee traps) on both storefront checkout and CRM multi-stage invoices.", "verification": "Card/wallet 2.9% fee lock active; stale CRM sessions auto-regenerated on balance change."},
             {"step": 2, "title": "Trust & Reassurance Grounding", "description": "Trigger agent_trust_authority_grounder to verify Waipahu Warehouse Direct • Insured Oahu Cooling Specialists • Est. 2005 badges across checkout, footer, and schemas.", "verification": "High-trust card active; zero legacy license or hostile banner regressions."},
@@ -375,13 +375,13 @@ AGENT_SOPS: Dict[str, Dict[str, Any]] = {
         "title": "Conversion Rate & Mobile UX Optimizer",
         "domain": "Commerce",
         "supervisor": "submaster_commerce_telemetry",
-        "mandate": "Audit mobile UX heuristics, call-to-action prominence, booking form simplicity, live /api/v1/products stock synchronization on HomeFeaturedInventory & WarehouseInventoryGrid, and always-visible product Edit/Delete controls in /admin.",
+        "mandate": "Audit mobile UX heuristics, call-to-action prominence, booking form simplicity, live /api/v1/products stock synchronization on HomeFeaturedInventory & oahu-window-ac-warehouse/inventory-grid.tsx, and always-visible product Edit/Delete controls in /admin.",
         "token_efficiency_policy": "Static heuristic evaluation; completes on-demand with zero runtime LLM calls.",
         "oahu_grounding": "Optimized for Oahu mobile users searching for immediate Window AC cooling during high heat and trade-wind lulls.",
-        "inputs": ["Booking form component schema", "HomeFeaturedInventory.tsx & WarehouseInventoryGrid.tsx", "apps/web/app/admin/page.tsx"],
+        "inputs": ["Booking form component schema", "HomeFeaturedInventory.tsx & app/shop/oahu-window-ac-warehouse/inventory-grid.tsx", "apps/web/app/admin/page.tsx"],
         "execution_steps": [
             {"step": 1, "title": "Form Friction & Tap-to-Call Audit", "description": "Verify booking form requires <= 4 fields and click-to-call (808) 488-1111 button is visible on mobile.", "verification": "Friction score optimal (4 fields); phone CTA visible."},
-            {"step": 2, "title": "Live Stock Synchronization Check", "description": "Verify HomeFeaturedInventory and WarehouseInventoryGrid fetch live /api/v1/products (cache: 'no-store') so stock = 0 disables Add Unit and shows Out of Stock.", "verification": "Live stock sync active on homepage and warehouse grid."},
+            {"step": 2, "title": "Live Stock Synchronization Check", "description": "Verify HomeFeaturedInventory and oahu-window-ac-warehouse/inventory-grid.tsx fetch live /api/v1/products (cache: 'no-store') so stock = 0 disables Add Unit and shows Out of Stock.", "verification": "Live stock sync active on homepage and warehouse grid."},
             {"step": 3, "title": "Value Anchor & Admin UX Check", "description": "Confirm $0 Free In-Home Estimate and $45 Hawaii Energy Rebate anchors are visible, and /admin product cards have always-visible Edit/Delete buttons.", "verification": "Pricing anchors and admin action buttons verified."}
         ],
         "outputs": ["CRO status (OPTIMIZED)", "Live stock sync verification", "Mobile UX compliance check"],
@@ -439,9 +439,9 @@ AGENT_SOPS: Dict[str, Dict[str, Any]] = {
         "execution_steps": [
             {"step": 1, "title": "120-Route & 22-City Coverage Audit", "description": "Verify all 120 canonical routes (including /shop/ge-built-in-wall-ac-oahu and 22 city pages) exist in sitemap.ts.", "verification": "120 canonical routes and 22/22 city routes active."},
             {"step": 2, "title": "301 Redirect & Legacy Purge Check", "description": "Confirm all 9 retired mini-split/ductless/central AC routes 301-redirect permanently to /shop or /ac-cleaning-oahu.", "verification": "9/9 retired routes 301-redirected; zero legacy pages in sitemap."},
-            {"step": 3, "title": "Robots, Query Consolidation & AI Discovery Audit", "description": "Verify robots.txt disallows /dev-os, /admin, and /*?*_rsc=* while keeping query filters crawlable for X-Robots-Tag: noindex, follow consolidation, and confirm /llms.txt, /llms-full.txt & /openai-product-feed.json & /api/indexnow are active.", "verification": "Dev OS & /admin strictly protected; 118 public pages indexed."}
+            {"step": 3, "title": "Robots, Query Consolidation & AI Discovery Audit", "description": "Verify robots.txt disallows /dev-os, /admin, and /*?*_rsc=* while keeping query filters crawlable for X-Robots-Tag: noindex, follow consolidation, and confirm /llms.txt, /llms-full.txt & /openai-product-feed.json & /api/indexnow are active.", "verification": "Dev OS & /admin strictly protected; 120 public pages indexed."}
         ],
-        "outputs": ["SEO status (ACTIVE_OPTIMIZING)", "Canonical routes count (118)", "301 redirect enforcement status"],
+        "outputs": ["SEO status (ACTIVE_OPTIMIZING)", "Canonical routes count (120)", "301 redirect enforcement status"],
         "contingency_protocol": "Regenerate sitemap and enforce 301 redirect rules if any route indexing discrepancy is detected."
     },
     "agent_oahu_grounding": {
@@ -468,13 +468,13 @@ AGENT_SOPS: Dict[str, Dict[str, Any]] = {
         "title": "Oahu HVAC Market & Competitor Intelligence Agent",
         "domain": "Growth",
         "supervisor": "submaster_growth_grounding",
-        "mandate": "Benchmark AHAC's Waipahu warehouse-direct LG & GE inventory ($395–$1,200) and $0 Free In-Home Estimate against island retail pricing while enforcing respectful brand reframing (zero competitor bashing or barge fearmongering).",
+        "mandate": "Benchmark AHAC's Waipahu warehouse-direct LG & GE inventory ($395–$1,200) and $0 Free In-Home Estimate against island retail pricing while enforcing respectful brand reframing (zero competitor bashing or ocean-freight fearmongering).",
         "token_efficiency_policy": "Curated benchmark data structure; 0Hz background query overhead.",
         "oahu_grounding": "Waipahu central warehouse (94-150 Leoleo St. #203) same-day pickup advantage and homepage visual comparison checkmarks.",
         "inputs": ["Island AC service rate benchmarks", "Waipahu warehouse inventory ledger", "Homepage comparison matrix"],
         "execution_steps": [
             {"step": 1, "title": "Rate & Warehouse Advantage Benchmarking", "description": "Verify AHAC direct warehouse pricing ($395-$1,200) and $0 Free In-Home Estimate value moat.", "verification": "AHAC value advantage verified."},
-            {"step": 2, "title": "Brand Reframing & Anti-Bashing Audit", "description": "Confirm zero competitor bashing by name, zero barge fearmongering, and zero buzzwords exist in marketing copy.", "verification": "100% professional trade terminology enforced."},
+            {"step": 2, "title": "Brand Reframing & Anti-Bashing Audit", "description": "Confirm zero competitor bashing by name, zero ocean-freight fearmongering, and zero buzzwords exist in marketing copy.", "verification": "100% professional trade terminology enforced."},
             {"step": 3, "title": "Visual Comparison Matrix Check", "description": "Verify homepage comparison table renders emerald checkmarks and responsive mobile card stacks.", "verification": "Comparison visual hierarchy intact."}
         ],
         "outputs": ["Market status (MONITORED)", "Waipahu warehouse price benchmark", "Brand reframing compliance"],
@@ -486,13 +486,13 @@ AGENT_SOPS: Dict[str, Dict[str, Any]] = {
         "title": "Hawaii Energy Rebate & HECO Economics Strategist",
         "domain": "Growth",
         "supervisor": "submaster_growth_grounding",
-        "mandate": "Model Hawaiian Electric (HECO 44.2¢/kWh) utility economics, verify AHAC's official $45 Hawaii Energy Rebate Form for Window ACs, and guarantee the #rebate (<RebateSection />) section is active on /shop (in ShopClient.tsx, content.json, and PostgreSQL content_pages) and linked in NavbarV2.",
+        "mandate": "Model Hawaiian Electric (HECO 44.2¢/kWh) utility economics, verify AHAC's official $45 Hawaii Energy Rebate Form for Window ACs, and guarantee the #rebate (<RebateSection />) section is active on /shop (in apps/web/app/shop/page.tsx, content.json, and PostgreSQL content_pages) and linked in NavbarV2.",
         "token_efficiency_policy": "Deterministic mathematical formulas and JSON/DOM checks; executed synchronously in < 2ms with zero token waste.",
         "oahu_grounding": "Hawaiian Electric (HECO) residential baseline tariff (44.2¢/kWh) and $45 Hawaii Energy Window AC instant/mail-in rebate.",
-        "inputs": ["HECO 44.2¢/kWh tariff", "apps/web/lib/content/content.json", "apps/web/app/shop/ShopClient.tsx", "apps/web/components/NavbarV2.tsx"],
+        "inputs": ["HECO 44.2¢/kWh tariff", "apps/web/lib/content/content.json", "apps/web/app/shop/page.tsx", "apps/web/components/NavbarV2.tsx"],
         "execution_steps": [
             {"step": 1, "title": "Power Consumption & Savings Modeling", "description": "Calculate annual kilowatt-hour savings ($424.32/yr) and ~9.4-month payback for LG Dual Inverter & GE R-32 Inverter window units under HECO 44.2¢/kWh rates.", "verification": "Annual savings and payback modeled accurately."},
-            {"step": 2, "title": "Shop #rebate Section & DB Parity Audit", "description": "Verify 'rebate' exists in content.json shop.sections and shop.sectionOrder, and <RebateSection /> renders in ShopClient.tsx across both default and filtered views.", "verification": "Shop #rebate section 100% active in code and DB."},
+            {"step": 2, "title": "Shop #rebate Section & DB Parity Audit", "description": "Verify 'rebate' exists in content.json shop.sections and shop.sectionOrder, and <RebateSection /> renders in apps/web/app/shop/page.tsx across both default and filtered views.", "verification": "Shop #rebate section 100% active in code and DB."},
             {"step": 3, "title": "NavbarV2 Rebate Anchor Verification", "description": "Verify '$45 Hawaii Energy Rebates' link (/shop#rebate) is present in the Shop Window AC dropdown in NavbarV2.", "verification": "NavbarV2 #rebate quick-jump link verified."}
         ],
         "outputs": ["Rebate status (REBATE_GROUNDED)", "Electricity savings estimate ($424/yr)", "Shop #rebate & NavbarV2 anchor status (ACTIVE)"],
@@ -634,16 +634,16 @@ AGENT_SOPS: Dict[str, Dict[str, Any]] = {
         "title": "Next.js Production Build, TypeScript & Viewport QA Agent",
         "domain": "Deployment",
         "supervisor": "submaster_deployment_quality",
-        "mandate": "Verify Next.js production compilation across all 120 canonical routes, TypeScript zero-error typing across apps/web and apps/dev-os, and 3-row fixed NavbarV2 top-padding clearance across all 84 page.tsx files.",
+        "mandate": "Verify Next.js production compilation across all 120 canonical routes, TypeScript zero-error typing across apps/web and apps/dev-os, and 3-row fixed NavbarV2 top-padding clearance across all 86 NavbarV2 page.tsx files.",
         "token_efficiency_policy": "Runs compiler and AST/padding checks synchronously during build/verification; zero runtime token burn.",
         "oahu_grounding": "Prevents client-side crashes and fixed-header overlap on mobile and desktop viewports across Oahu.",
-        "inputs": ["TypeScript compiler output (tsc)", "Next.js route manifest (120 routes)", "All 84 apps/web/app/**/page.tsx files"],
+        "inputs": ["TypeScript compiler output (tsc)", "Next.js route manifest (120 routes)", "All 86 NavbarV2 apps/web/app/**/page.tsx files"],
         "execution_steps": [
             {"step": 1, "title": "TypeScript Strict Compile", "description": "Verify zero TypeScript errors across apps/web and apps/dev-os.", "verification": "0 type errors."},
             {"step": 2, "title": "120-Route Next.js Compilation", "description": "Verify all 120 canonical static, city, and product routes compile cleanly into optimized bundles.", "verification": "120 canonical routes compiled."},
-            {"step": 3, "title": "3-Row NavbarV2 Viewport Clearance Audit", "description": "Verify all 84 page.tsx files enforce 3-row fixed header clearance (pt-[88px] md:pt-[176px] on /, md:pt-[180px] on 82 routes, pt-20 md:pt-[192px] on /admin) with zero cramped md:pt-20..40 overlaps.", "verification": "86/86 page.tsx routes clear fixed NavbarV2."}
+            {"step": 3, "title": "3-Row NavbarV2 Viewport Clearance Audit", "description": "Verify all 86 NavbarV2 page.tsx files enforce 3-row fixed header clearance (pt-[88px] md:pt-[176px] on /, md:pt-[180px] on 84 content/shop/city routes, pt-20 md:pt-[192px] on /admin) with zero cramped md:pt-20..40 overlaps.", "verification": "86/86 page.tsx routes clear fixed NavbarV2."}
         ],
-        "outputs": ["Build QA status (VERIFIED)", "Compiled routes count (118)", "Viewport clearance audit (86/86 pages)"],
+        "outputs": ["Build QA status (VERIFIED)", "Compiled routes count (120)", "Viewport clearance audit (86/86 pages)"],
         "contingency_protocol": "Reject build and prevent deployment if any TypeScript error or fixed-header padding regression is detected."
     },
     "agent_regression_sentinel": {
@@ -655,7 +655,7 @@ AGENT_SOPS: Dict[str, Dict[str, Any]] = {
         "mandate": "Enforce By-Appointment-First rule, zero credit card service checkout gates, floor drop-cloth legal protection, 100% Window AC focus, solid bg-[#060a12] z-[120] Shop Window AC dropdown armor, and isolated /admin Command Deck.",
         "token_efficiency_policy": "Static pattern verification across UI components and legal templates; 0Hz idle token cost.",
         "oahu_grounding": "Insured Oahu cooling specialist integrity; guarantees honest pricing, crystal-clear navigation menus, and zero bait-and-switch claims on Oahu.",
-        "inputs": ["NavbarV2.tsx", "apps/web/app/admin/page.tsx", "apps/web/app/shop/ShopClient.tsx", "Service agreement disclaimer text"],
+        "inputs": ["NavbarV2.tsx", "apps/web/app/admin/page.tsx", "apps/web/app/shop/page.tsx", "Service agreement disclaimer text"],
         "execution_steps": [
             {"step": 1, "title": "By-Appointment-First & Drop-Cloth Audit", "description": "Verify service booking funnel requires zero credit card input prior to scheduling contact and includes floor drop-cloth workmanship protection.", "verification": "100% zero-card service booking and drop-cloth clause verified."},
             {"step": 2, "title": "NavbarV2 Dropdown & Shop #rebate Check", "description": "Confirm Shop Window AC dropdown uses solid bg-[#060a12] at z-[120] (zero /98 opacity bleed-through) and links to /shop#rebate.", "verification": "Dropdown opaque armor and #rebate link verified."},
@@ -680,7 +680,7 @@ AGENT_SOPS: Dict[str, Dict[str, Any]] = {
             {"step": 3, "title": "Spatial Fit Resolution & Zero CLS", "description": "Verify aspect-ratio containers and high-DPI contrast on mobile and desktop product modals.", "verification": "Zero CLS, responsive rendering verified."}
         ],
         "outputs": ["Spatial engine status (SPATIAL_VERIFIED)", "Rendered cutaway count (16/16)", "Factory PDF & Retina WebP count (16/16)"],
-        "contingency_protocol": "Trigger local python scripts/generate_window_3d_render.py and scripts/apply_caliper_overlay.py if asset checksum fails."
+        "contingency_protocol": "Trigger local python scripts/generate_award_winning_cutaways.py if asset checksum fails."
     },
 
     # --- SERP & Intent Acquisition (3 Agents) ---
@@ -798,10 +798,10 @@ AGENT_SOPS: Dict[str, Dict[str, Any]] = {
         "mandate": "Enforce mobile sub-100ms TTFB, zero Cumulative Layout Shift (CLS = 0.00), universal zero-cache headers for dynamic routes, and 3-row fixed NavbarV2 viewport clearance across all 84 page.tsx routes.",
         "token_efficiency_policy": "Headers, padding, and bundle size analyzer; sub-5ms in-memory inspection.",
         "oahu_grounding": "Optimizes page delivery and prevents top-nav overlap across Hawaii cellular networks and desktop monitors.",
-        "inputs": ["Nginx response headers", "Next.js cache-control headers", "84 apps/web/app/**/page.tsx files"],
+        "inputs": ["Nginx response headers", "Next.js cache-control headers", "86 NavbarV2 apps/web/app/**/page.tsx files"],
         "execution_steps": [
             {"step": 1, "title": "Cache-Control & Live API Audit", "description": "Verify shop, checkout, and /api/v1/products emit no-cache, no-store, must-revalidate.", "verification": "Universal zero-cache headers active."},
-            {"step": 2, "title": "CLS & 3-Row Navbar Clearance Verification", "description": "Verify images have fixed aspect-ratio boxes and all 84 page.tsx routes enforce pt-[88px] md:pt-[176px]..[192px] clearance below the 3-row fixed NavbarV2.", "verification": "CLS verified at 0.00; 86/86 pages clear fixed header."}
+            {"step": 2, "title": "CLS & 3-Row Navbar Clearance Verification", "description": "Verify images have fixed aspect-ratio boxes and all 86 NavbarV2 page.tsx routes enforce pt-[88px] md:pt-[176px]..[192px] clearance below the 3-row fixed NavbarV2.", "verification": "CLS verified at 0.00; 86/86 pages clear fixed header."}
         ],
         "outputs": ["Core Web Vitals status (VITALS_OPTIMAL)", "LCP target (< 2.0s)", "CLS (0.00) & 86/86 Viewport Clearance"],
         "contingency_protocol": "Alert Sovereign Master on any asset addition or top-padding regression causing layout shift or header overlap."

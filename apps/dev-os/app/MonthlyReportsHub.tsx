@@ -33,7 +33,9 @@ interface MonthlyReport {
     md_path: string;
     html_path: string | null;
     docx_path: string | null;
+    pdf_path?: string | null;
     has_docx: boolean;
+    has_pdf?: boolean;
     has_html: boolean;
     modified_time: number;
 }
@@ -198,7 +200,7 @@ export default function MonthlyReportsHub({ onLog, onInspectAgent }: MonthlyRepo
         }
     };
 
-    const handleDownload = (report: MonthlyReport, fileType: 'docx' | 'html' | 'md') => {
+    const handleDownload = (report: MonthlyReport, fileType: 'docx' | 'pdf' | 'html' | 'md') => {
         onLog?.(`[Sub-Master 10] Downloading ${report.month} ${report.year} (${fileType})...`);
         const url = `/api/v1/dev-os/reports/download?month=${encodeURIComponent(report.month)}&year=${encodeURIComponent(report.year)}&file_type=${fileType}`;
         window.open(url, '_blank', 'noopener,noreferrer');
@@ -519,6 +521,11 @@ export default function MonthlyReportsHub({ onLog, onInspectAgent }: MonthlyRepo
                                                             DOCX
                                                         </span>
                                                     )}
+                                                    {report.has_pdf && (
+                                                        <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-mono font-bold text-emerald-400 border border-emerald-500/30">
+                                                            PDF
+                                                        </span>
+                                                    )}
                                                     {report.has_html && (
                                                         <span className="rounded bg-purple-500/10 px-1.5 py-0.5 text-[10px] font-mono font-bold text-purple-400 border border-purple-500/30">
                                                             HTML
@@ -549,6 +556,16 @@ export default function MonthlyReportsHub({ onLog, onInspectAgent }: MonthlyRepo
                                                 >
                                                     <Download className="size-3.5 text-blue-400" />
                                                     Word (.docx)
+                                                </button>
+
+                                                {/* PDF Download */}
+                                                <button
+                                                    onClick={() => handleDownload(report, 'pdf')}
+                                                    className="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-mono font-semibold text-emerald-300 hover:bg-emerald-500/20 transition shadow-sm"
+                                                    title="Download Executive PDF (.pdf)"
+                                                >
+                                                    <Download className="size-3.5 text-emerald-400" />
+                                                    PDF
                                                 </button>
 
                                                 {/* HTML Download */}

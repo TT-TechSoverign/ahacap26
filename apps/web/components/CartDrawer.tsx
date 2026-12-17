@@ -159,7 +159,7 @@ export default function CartDrawer() {
                     first_name: firstName,
                     last_name: lastName,
                     phone: holdPhone.trim(),
-                    email: 'office@affordablehome-ac.com',
+                    email: '',
                     address: '',
                     city: holdCity.trim() || 'Waipahu',
                     zip: '',
@@ -639,7 +639,7 @@ export default function CartDrawer() {
                                                     <span>Express Pay • Apple Pay / Google Pay / Card</span>
                                                 </div>
                                                 <span className="text-[9px] font-mono tracking-wider text-slate-900 font-bold">
-                                                    {fulfillmentMode === 'delivery' ? '$50 Oahu Delivery Included' : 'Free Waipahu Pickup'} • 1-Yr Factory Warranty
+                                                    {fulfillmentMode === 'delivery' ? '$50 Oahu Delivery Included' : 'Free Waipahu Pickup'} • 1-Yr LG / 2-Yr GE Warranty
                                                 </span>
                                             </>
                                         )}

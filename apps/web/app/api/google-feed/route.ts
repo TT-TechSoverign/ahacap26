@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { Product } from '@/types/inventory';
-import { generateProductSlug } from '@/lib/utils';
+import { generateProductSlug, isCampaignActive } from '@/lib/utils';
 import { getProductImages } from '@/lib/product-images';
-import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
+import { PRODUCT_IDENTIFIERS, getSellableStock } from '@/lib/product-identifiers';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 
 export const dynamic = 'force-dynamic';
@@ -58,7 +58,8 @@ export async function GET() {
     const domain = process.env.NEXT_PUBLIC_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://www.affordablehome-ac.com';
 
     const xmlItems = products.map((product: Product) => {
-      const availability = product.stock > 0 ? 'in_stock' : 'out_of_stock';
+      const stockQty = getSellableStock(product);
+      const availability = stockQty > 0 ? 'in_stock' : 'out_of_stock';
       const productLink = `${domain}/shop/${generateProductSlug(product.id, product.name)}`; 
       
       // Resolve WebP high-resolution product images (Google Merchant strictly requires raster WebP/PNG/JPG, never SVG)
@@ -123,7 +124,7 @@ export async function GET() {
         : 'Window Air Conditioner';
       const voltLabel = product.voltage && product.voltage !== 'N/A' ? ` - ${product.voltage}` : '';
       const rebateTitleBadge = (product.subcategory === 'dual_inverter' || product.id === 15) ? ' ($45 Rebate)' : '';
-      const stockTitleBadge = product.stock > 0 ? 'In-Stock Oahu Waipahu Pickup & Delivery' : 'Oahu Waipahu Warehouse';
+      const stockTitleBadge = stockQty > 0 ? 'In-Stock Oahu Waipahu Pickup & Delivery' : 'Oahu Waipahu Warehouse';
       const richTitle = `${nameWithMpn} ${categoryLabel}${voltLabel}${rebateTitleBadge} - ${stockTitleBadge}`;
 
       // Google Product Taxonomy & Type
@@ -166,14 +167,14 @@ export async function GET() {
       );
       const description = descParts.join('. ');
 
-      const rawWeight = product.shipping_weight || (product.weight ? `${product.weight} lb` : '');
+      const rawWeight = product.shipping_weight || (product.weight ? (/\blbs?\b/i.test(String(product.weight)) ? String(product.weight) : `${product.weight} lb`) : '');
       const shippingWeight = rawWeight ? `<g:shipping_weight>${escapeXml(rawWeight)}</g:shipping_weight>` : '';
 
       // 2026 Google Shopping Product Highlights (Front-Loaded for Free Listing & Shopping CTR)
       const warrantyHighlight = product.id === 16
         ? 'Heavy-Gauge Weather-Resistant Galvanized Steel 26-Inch Wall Sleeve'
-        : (product.id === 13 || product.id === 14)
-        ? 'Brand-New Factory-Sealed GE Unit • 2-Year Full Manufacturer Warranty'
+        : (product.id === 13 || product.id === 14 || product.id === 15)
+        ? 'Brand-New Factory-Sealed GE Unit • 2-Year Full / 5-Year Sealed System Manufacturer Warranty'
         : 'Brand-New Factory-Sealed Unit • Full 1-Year Manufacturer Warranty';
       const highlights = [
         product.btu
@@ -187,7 +188,9 @@ export async function GET() {
         product.noise_level && product.voltage
           ? `Acoustic & Power: ${product.noise_level} • ${product.voltage}`
           : (product.min_window_height ? `Window Fit: Min ${product.min_window_height} H Opening Clearance` : '26-Inch Standard Wall Sleeve Opening Clearance'),
-        'In-Stock Waipahu (94-150 Leoleo St #203) • Free Pickup by Appt or $50 Flat Oahu Delivery'
+        stockQty > 0
+          ? 'In-Stock Waipahu (94-150 Leoleo St #203) • Free Pickup by Appt or $50 Flat Oahu Delivery'
+          : 'Waipahu Oahu Distribution Center (94-150 Leoleo St #203) • Call (808) 488-1111 for Restock or In-Stock Equivalent'
       ];
       const highlightsXml = highlights.map(h => `<g:product_highlight>${escapeXml(h)}</g:product_highlight>`).join('\n          ');
 
@@ -205,7 +208,7 @@ export async function GET() {
 
       const customLabels = [
         (product.subcategory === 'dual_inverter' || product.id === 15) ? '<g:custom_label_0>Hawaii Energy $45 Rebate Eligible</g:custom_label_0>' : '<g:custom_label_0>Standard Efficiency</g:custom_label_0>',
-        product.stock > 0 ? '<g:custom_label_1>Waipahu_In_Stock</g:custom_label_1>' : '<g:custom_label_1>Out_Of_Stock</g:custom_label_1>',
+        stockQty > 0 ? '<g:custom_label_1>Waipahu_In_Stock</g:custom_label_1>' : '<g:custom_label_1>Out_Of_Stock</g:custom_label_1>',
         `<g:custom_label_2>${escapeXml(roomSizeTier)}</g:custom_label_2>`,
         `<g:custom_label_3>${escapeXml(plugTier)}</g:custom_label_3>`,
         product.btu ? `<g:custom_label_4>${product.btu} BTU</g:custom_label_4>` : '<g:custom_label_4>26in Wall Sleeve</g:custom_label_4>',
@@ -227,7 +230,7 @@ export async function GET() {
       productDetails.push({
         section: 'Oahu Warehouse Availability',
         attr: 'Local Island Fulfillment',
-        val: product.stock > 0
+        val: stockQty > 0
           ? 'Physically In Stock at Waipahu Warehouse (94-150 Leoleo St #203) — Free Pickup by Appt or $50 Oahu Delivery'
           : 'Awaiting Next Waipahu Container — Call (808) 488-1111 for In-Stock Equivalent'
       });
@@ -262,7 +265,7 @@ export async function GET() {
       const formattedPrice = Number.isFinite(Number(product.price))
         ? Number(product.price).toFixed(2)
         : '0.00';
-      const hasActivePromo = typeof product.promo_price === 'number' && product.promo_price > 0 && product.promo_price < product.price;
+      const hasActivePromo = isCampaignActive() && typeof product.promo_price === 'number' && product.promo_price > 0 && product.promo_price < product.price;
       const salePriceXml = hasActivePromo ? `\n          <g:sale_price>${Number(product.promo_price).toFixed(2)} USD</g:sale_price>` : '';
 
       return `

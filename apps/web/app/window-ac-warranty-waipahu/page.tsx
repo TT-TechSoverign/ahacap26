@@ -26,7 +26,7 @@ import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 const FAQS = [
     {
         q: "What warranty comes with LG Dual Inverter & GE Built-In window air conditioners?",
-        a: "Every new LG Dual Inverter and GE Built-In window AC purchased from Affordable Home A/C includes a full 1-year limited manufacturer warranty on parts and labor (plus 2-year full / 5-year sealed-system coverage on the GE AJCQ12AXXWA R-32 Inverter and extended Dual Inverter compressor protection)."
+        a: "Every new LG Window AC purchased from Affordable Home A/C includes a full 1-year manufacturer parts and labor warranty (plus 10-year compressor coverage on LG Dual Inverter models), and every GE AJCQ 26-inch Built-In model includes a 2-year full parts & labor plus 5-year sealed-system manufacturer warranty."
     },
     {
         q: "Do I have to ship my broken unit to the mainland for warranty service?",
@@ -65,7 +65,7 @@ export default function WindowAcWarrantyWaipahuPage() {
                     </h1>
 
                     <p className="max-w-3xl mx-auto text-slate-300 text-sm sm:text-base leading-relaxed mb-8">
-                        Never worry about mainland warranty runarounds. When you buy from Affordable Home A/C, your investment is protected by a 1-year manufacturer warranty and backed by our dedicated Waipahu warehouse team and local cooling specialists.
+                        Never worry about mainland warranty runarounds. When you buy from Affordable Home A/C, your investment is protected by a 1-year LG or 2-year GE manufacturer warranty and backed by our dedicated Waipahu warehouse team and local cooling specialists.
                     </p>
 
                     <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
@@ -100,7 +100,7 @@ export default function WindowAcWarrantyWaipahuPage() {
                 <section className="mb-16 grid grid-cols-1 md:grid-cols-3 gap-6 font-mono text-xs">
                     <div className="p-6 rounded-3xl bg-surface-dark border border-white/10 space-y-3">
                         <Award className="size-8 text-primary" />
-                        <h3 className="font-header font-bold text-lg text-white uppercase">1-Year Warranty</h3>
+                        <h3 className="font-header font-bold text-lg text-white uppercase">1-Yr LG / 2-Yr GE Warranty</h3>
                         <p className="text-slate-300 font-sans text-xs leading-relaxed">
                             Full manufacturer coverage against mechanical defects, compressor issues, and electronic board failures on every new unit.
                         </p>

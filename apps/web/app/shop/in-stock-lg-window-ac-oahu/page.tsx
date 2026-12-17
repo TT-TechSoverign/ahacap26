@@ -60,32 +60,32 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 rowHeader: 'LG 18,000 BTU Dual Inv (LW1822IVSM)',
-                cells: ['$925 ($880 net w/ $45 Rebate)', 'Up to 600 sq. ft. (1,000 AHAM)', '208/230V 15A (6-15P)', '29"W x 18"H', '44 dB • 14.7 CEER'],
+                cells: ['$925 ($880 net w/ $45 Rebate)', 'Up to 600 sq. ft. (1,000 AHAM)', '208/230V 15A (6-15P)', '29"W x 19"H', '44 dB • 14.7 CEER'],
                 highlight: false,
             },
             {
                 rowHeader: 'LG 23,500 BTU Dual Inv (LW2422IVSM)',
-                cells: ['$1,025 ($980 net w/ $45 Rebate)', 'Up to 900 sq. ft. (1,500 AHAM)', '208/230V 15A (6-15P)', '29"W x 18"H', '47 dB • 14.5 CEER'],
+                cells: ['$1,025 ($980 net w/ $45 Rebate)', 'Up to 800 sq. ft. (1,440 AHAM)', '208/230V 15A (6-15P)', '29"W x 19"H', '53 dB • 14.5 CEER'],
                 highlight: false,
             },
             {
                 rowHeader: 'LG 7,600 BTU Cool+Heat (LW8023HRSM)',
-                cells: ['$650 (Dual Climate • No Rebate)', 'Up to 220 sq. ft. (330 AHAM)', '115V / 15A (5-15P)', '22"W x 13"H', '52 dB • 11.3 CEER'],
+                cells: ['$650 (Dual Climate • No Rebate)', 'Up to 260 sq. ft. (320 AHAM)', '115V / 15A (5-15P)', '22"W x 14"H', '50 dB • 10.9 CEER'],
                 highlight: false,
             },
             {
                 rowHeader: 'LG 18,000 BTU Cool+Heat (LW1823HRSM)',
-                cells: ['$925 (Cool+Heat • 26" Univ Fit)', 'Up to 600 sq. ft. (1,000 AHAM)', '208/230V 20A (6-20P)', '29"W / 26" Sleeve', '54 dB • 11.1 CEER'],
+                cells: ['$925 (Cool+Heat • 26" Univ Fit)', 'Up to 600 sq. ft. (1,000 AHAM)', '208/230V 20A (6-20P)', '29"W / 26" Sleeve', '54 dB • 11.0 CEER'],
                 highlight: false,
             },
             {
                 rowHeader: 'LG 23,000 BTU Cool+Heat (LW2423HRSM)',
-                cells: ['$1,025 (Cool+Heat • Temporarily OOS)', 'Up to 850 sq. ft. (1,400 AHAM)', '208/230V 20A (6-20P)', '29"W / 26" Sleeve', '55 dB • 9.8 CEER'],
+                cells: ['$1,025 (Cool+Heat • Temporarily OOS)', 'Up to 780 sq. ft. (1,400 AHAM)', '208/230V 20A (6-20P)', '29"W / 26" Sleeve', '56 dB • 10.3 CEER'],
                 highlight: false,
             },
             {
                 rowHeader: 'LG 8,000 BTU Standard (LW8024RD)',
-                cells: ['$395 (Lowest Oahu Entry Price)', 'Up to 250 sq. ft. (350 AHAM)', '115V / 15A (5-15P)', '22"W x 13"H', '52 dB • 12.0 CEER'],
+                cells: ['$395 (Lowest Oahu Entry Price)', 'Up to 280 sq. ft. (350 AHAM)', '115V / 15A (5-15P)', '22"W x 13"H', '52 dB • 10.9 CEER'],
                 highlight: false,
             },
             {

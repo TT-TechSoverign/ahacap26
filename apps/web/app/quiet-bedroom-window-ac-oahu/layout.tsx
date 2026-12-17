@@ -40,7 +40,7 @@ const bedroomFaqSchema = {
             "name": "Why are traditional window ACs so loud in bedrooms?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Old-style single-speed window ACs cycle their compressors strictly on and off. Whenever room temperature rises, the compressor engages with a loud mechanical 'thunk' and runs at 100% capacity (58–64 dB), shuddering the window frame and waking light sleepers. LG Dual Inverter & GE Built-Ins use twin-rotary brushless motors that gently modulate speed, eliminating start-stop noise."
+                "text": "Old-style single-speed window ACs cycle their compressors strictly on and off. Whenever room temperature rises, the compressor engages with a loud mechanical 'thunk' and runs at 100% capacity (58–64 dB), shuddering the window frame and waking light sleepers. Variable-speed LG Dual Inverter (44 dB sleep mode) & GE R-32 Built-In Inverter (48 dB) units gently modulate compressor speed, eliminating start-stop noise."
             }
         },
         {

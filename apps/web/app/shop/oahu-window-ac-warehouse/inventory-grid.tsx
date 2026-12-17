@@ -695,6 +695,25 @@ export function WarehouseInventoryGrid() {
         } catch (err: any) {
             if (err?.message === 'out_of_stock') {
                 syncInventory();
+                fetch(`/api/v1/products?_t=${Date.now()}`, { cache: 'no-store' })
+                    .then((r) => (r.ok ? r.json() : null))
+                    .then((liveProducts: Product[] | null) => {
+                        if (!Array.isArray(liveProducts) || liveProducts.length === 0) return;
+                        const liveMap = new Map(liveProducts.map((p) => [p.id, p]));
+                        setInventory((prev) =>
+                            prev.map((item) => {
+                                const live = liveMap.get(item.id);
+                                if (!live) return item;
+                                return {
+                                    ...item,
+                                    stock: typeof (live as any).sellable_stock === 'number' ? (live as any).sellable_stock : live.stock,
+                                    price: live.price,
+                                    promo_price: live.promo_price ?? null,
+                                };
+                            })
+                        );
+                    })
+                    .catch(() => {});
                 setExpressError({
                     id: product.id,
                     message: 'Stock just updated — refreshing live Waipahu count.',
@@ -722,7 +741,7 @@ export function WarehouseInventoryGrid() {
         if (el) {
             el.scrollIntoView({ behavior: 'smooth', block: 'start' });
             window.setTimeout(() => {
-                el.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });
+                el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
             }, 420);
         } else {
             window.location.href = `/contact?service=installation&model=${encodeURIComponent(product.name)}`;

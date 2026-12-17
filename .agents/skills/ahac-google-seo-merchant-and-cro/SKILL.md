@@ -1,7 +1,7 @@
 ---
 name: ahac-google-seo-merchant-and-cro
 description: >-
-  Use this skill whenever expanding or auditing Google Search indexing, canonical routes (118+),
+  Use this skill whenever expanding or auditing Google Search indexing, canonical routes (120),
   Google Merchant XML (/merchant-feed.xml), Google Product Ratings XML (/product-reviews-feed.xml),
   JSON-LD structured data (Product, CollectionPage, ItemList, FAQPage,HVACBusiness, AggregateRating),
   SERP CTR titles/descriptions, Hawaii Energy $45 rebate eligibility, GA4/GTM e-commerce & lead
@@ -10,7 +10,7 @@ description: >-
 
 # AHAC Google Search, Merchant Feeds, Rich Snippets & Conversion Velocity Runbook
 
-## 1. Google Search Essentials & Anti-Spam Indexing Architecture (`118` Canonical Routes)
+## 1. Google Search Essentials & Anti-Spam Indexing Architecture (`120` Canonical Routes)
 - **Canonical Footprint**: `120` canonical URLs (`104` static, pillar, symptom, and 22-city Oahu hubs + `16` `/shop/[slug]` product detail pages) indexed in [`sitemap.ts`](../../apps/web/app/sitemap.ts), [`sitemap/page.tsx`](../../apps/web/app/sitemap/page.tsx), and [`llms.txt/route.ts`](../../apps/web/app/llms.txt/route.ts).
 - **People-First Anti-Doorway Standard**: Every new route MUST serve a distinct Oahu homeowner intent backed by authentic Waipahu 16-SKU data, a semantic `<table>` comparison/specification matrix, `pt-[92px] md:pt-[180px]` 3-row `NavbarV2` clearance, `<WindowAcQuickShop />`, and `<OahuEEATAuthorityBar />`. Never create thin near-duplicate doorway pages.
 - **Crawl vs. Consolidation (`robots.ts` & `middleware.ts`)**: Never block user-facing filter parameters (`?capacity=`, `?category=`, `?voltage=`, `?q=`) in `robots.ts`; allow `Googlebot` to crawl them so `middleware.ts` can consolidate link equity via `X-Robots-Tag: noindex, follow` and `<link rel="canonical">`. Never place `/shop?...` query links in global navigation (`NavbarV2`, `MobileDrawerMenu`, `Footer`); link directly to canonical category hubs.
@@ -27,7 +27,7 @@ description: >-
    - Only the **8 qualifying ENERGY STAR® inverter models** may display or claim the `$45` Hawaii Energy Rebate in `/merchant-feed.xml`, PDP badges, schemas, or tables:
      - `IDs 1–7`: LG Dual Inverter series (`LW6023IVSM`, `LW8022IVSM`, `LW1022IVSM`, `LW1222IVSM`, `LW1522FVSM`, `LW1822IVSM`, `LW2422IVSM`)
      - `ID 15`: `GE AJCQ12AXXWA` (`12,000 BTU`, `115V / 15A`, `10.5 CEER`, R-32 Variable Speed Inverter, 2-Yr Full / 5-Yr Sealed System Warranty)
-   - Never attach `$45` rebate labels to `IDs 8–10` (LG Cool+Heat), `IDs 11–12` (LG Standard), `IDs 13–14` (GE Standard 230V), or `ID 16` (`GE RAB26A` wall sleeve).
+   - Never attach `$45` rebate labels to `IDs 8–10` (LG Cool+Heat), `IDs 11–12` (LG Standard), `IDs 13–14` (GE Standard 115V 26" Built-In), or `ID 16` (`GE RAB26A` wall sleeve).
 5. **SERP CTR Metadata Bounds**:
    - `<title>`: `<= 76` chars (`title: { absolute: ... }`), front-loading `$395+` / `$0 Estimate` / model price before char 58, synced `1:1` with `openGraph.title` and `twitter.title`.
    - `<meta name="description">`: `125–158` chars (complete sentences, including `(808) 488-1111`), synced `1:1` with `openGraph.description` and `twitter.description`, paired with a `1600x1000` WebP `og:image`.

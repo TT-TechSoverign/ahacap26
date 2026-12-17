@@ -94,7 +94,7 @@ export default function SmartWifiWindowAcPage() {
 
                 <WindowAcQuickShop
                     modelIds={[1, 5, 3, 6]}
-                    title="In-Stock LG ThinQ Smart Wi-Fi Dual Inverter ACs ($560–$975)"
+                    title="In-Stock LG ThinQ Smart Wi-Fi Dual Inverter ACs ($560–$1,025)"
                     subheading="Factory-sealed LG Dual Inverter Window ACs with built-in Wi-Fi and $45 Hawaii Energy cash rebate eligibility. Free Waipahu pickup by appointment or $50 flat Oahu delivery."
                 />
 

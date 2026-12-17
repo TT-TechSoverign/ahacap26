@@ -340,14 +340,14 @@ class AnalyticsSwarmEngine:
             },
             {
                 "id": "CRO-REC-05",
-                "priority": "MEDIUM",
-                "cluster": "Storefront Pricing Psychology",
-                "title": "$35 Upgrade Anchor from 6k to 8k Dual Inverter & GE Built-In",
+                "priority": "HIGH",
+                "cluster": "Storefront Frame-1 In-Stock Spotlight",
+                "title": "Most Popular In-Stock Oahu Picks ($395–$785) Frame-1 Spotlight",
                 "target_path": "/shop",
-                "target_funnel": "LG Dual Inverter & GE Built-In Bedroom Sizing Fit",
-                "rationale": "The 8,000 BTU LG unit is only $35 more than the 6,000 BTU model ($595 vs $560), paired alongside the GE 8,200 BTU AJCQ08AWJ for 26\" wall sleeves.",
+                "target_funnel": "1-Tap Express Pickup & Hold Callback on Proven In-Stock Sellers",
+                "rationale": "Elevates our 4 highest-velocity physically in-stock 115V units (8k Std LW8024RD $395, 6k LW6023IVSM $560, 10k LW1022IVSM $650, 14k LW1522FVSM $785) above the fold.",
                 "status": "DEPLOYED",
-                "estimated_impact": "+30% Model Upgrade Velocity"
+                "estimated_impact": "+30% Above-Fold Checkout Velocity"
             },
             {
                 "id": "CRO-REC-06",
@@ -364,12 +364,12 @@ class AnalyticsSwarmEngine:
                 "id": "CRO-REC-07",
                 "priority": "HIGH",
                 "cluster": "Master Bedroom Quiet Sizing",
-                "title": "Dedicated 8,000–8,200 BTU Bedroom Sweet Spot Funnel",
+                "title": "In-Stock 6,000–10,000 BTU Bedroom Routing & 26\" Condo Fit Funnel",
                 "target_path": "/shop/lg-dual-inverter-8000-btu-oahu",
-                "target_funnel": "Stripe Direct Sales (LG LW8022IVSM, LW8024RD & GE AJCQ08AWJ)",
-                "rationale": "Captures quiet bedroom AC searches; executes $35 upgrade anchor from 6k with 44dB acoustics and 26\" GE Built-In condo compatibility.",
+                "target_funnel": "Stripe Direct Sales (LG LW6023IVSM $560, LW1022IVSM $650, LW8024RD $395 & GE AJCQ08AWJ $1,000)",
+                "rationale": "Routes high-intent 8k bedroom AC shoppers straight to in-stock 44dB 6k ($560) and 10k ($650) Dual Inverters, $395 8k Standard, and 26\" GE Built-In condo units.",
                 "status": "DEPLOYED",
-                "estimated_impact": "+35% 8k Velocity"
+                "estimated_impact": "+35% Bedroom Checkout Capture"
             },
             {
                 "id": "CRO-REC-08",

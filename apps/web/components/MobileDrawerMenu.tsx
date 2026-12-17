@@ -53,7 +53,7 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
             title: 'In-Stock Window ACs (Waipahu)',
             links: [
                 { text: `Shop All ${inStockAcCount} In-Stock Window ACs`, href: '/shop', icon: Store, badge: `$${minPrice}–$${maxPrice.toLocaleString()}`, highlight: true },
-                { text: 'In-Stock LG Window ACs (All 12)', href: '/shop/in-stock-lg-window-ac-oahu', icon: Sparkles, badge: '$395–$1,200' },
+                { text: 'In-Stock LG Window ACs (10 of 12)', href: '/shop/in-stock-lg-window-ac-oahu', icon: Sparkles, badge: '$395–$1,025' },
                 { text: 'Bedroom 115V (6k–8k BTU)', href: '/small-room-window-ac-6000-8000-btu', icon: Sparkles, badge: 'From $395' },
                 { text: 'Master & Condo (10k–12k BTU)', href: '/shop/10000-12000-btu-window-ac-oahu', icon: Compass, badge: '115V Plug' },
                 { text: 'Large Room (14k–23.5k BTU)', href: '/shop/large-room-window-ac-oahu', icon: Compass, badge: '$785–$1,025' },

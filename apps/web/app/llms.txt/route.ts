@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
-import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
+import { PRODUCT_IDENTIFIERS, getSellableStock } from '@/lib/product-identifiers';
 import { generateProductSlug } from '@/lib/utils';
 import { Product } from '@/types/inventory';
 import contentData from '@/lib/content/content.json';
@@ -64,15 +64,16 @@ export async function GET() {
         const mpn = idInfo?.mpn || p.key_spec || '';
         const gtin = idInfo?.gtin12 || '';
         const slug = generateProductSlug(p.id, p.name);
-        const stockText = p.stock > 0 ? `IN STOCK (${p.stock} units available)` : 'Temporarily Out of Stock';
+        const stockQty = getSellableStock(p);
+        const stockText = stockQty > 0 ? `IN STOCK (${stockQty} units available)` : 'Temporarily Out of Stock';
         const rebateText = (p.subcategory === 'dual_inverter' || p.id === 15) ? ' • Eligible for $45 Hawaii Energy Cash Rebate' : '';
         return `- [${p.name}](${baseUrl}/shop/${slug}): MPN ${mpn}${gtin ? `, UPC/GTIN ${gtin}` : ''} — $${p.price.toFixed(2)} | ${p.btu?.toLocaleString() || '26-Inch Sleeve'} BTU | ${p.voltage} | Coverage: ${p.coverage_aham || p.coverage} (${p.coverage_oahu || 'Oahu calibrated'}) | Noise: ${p.noise_level} | ${stockText}${rebateText}`;
     });
 
-    const inStockLgCount = products.filter((p) => p.id <= 12 && (p.stock || 0) > 0).length;
-    const totalLgUnits = products.filter((p) => p.id <= 12 && (p.stock || 0) > 0).reduce((s, p) => s + Number(p.stock || 0), 0);
-    const inStockGeAcCount = products.filter((p) => p.id >= 13 && p.id <= 15 && (p.stock || 0) > 0).length;
-    const totalGeAcUnits = products.filter((p) => p.id >= 13 && p.id <= 15 && (p.stock || 0) > 0).reduce((s, p) => s + Number(p.stock || 0), 0);
+    const inStockLgCount = products.filter((p) => p.id <= 12 && getSellableStock(p) > 0).length;
+    const totalLgUnits = products.filter((p) => p.id <= 12 && getSellableStock(p) > 0).reduce((s, p) => s + getSellableStock(p), 0);
+    const inStockGeAcCount = products.filter((p) => p.id >= 13 && p.id <= 15 && getSellableStock(p) > 0).length;
+    const totalGeAcUnits = products.filter((p) => p.id >= 13 && p.id <= 15 && getSellableStock(p) > 0).reduce((s, p) => s + getSellableStock(p), 0);
 
     const content = `# Affordable Home A/C
 
@@ -113,7 +114,7 @@ ${productLines.join('\n')}
 - [115V vs 230V Window AC Plug & Circuit Guide](${baseUrl}/shop/window-ac-plug-guide): NEMA 5-15P, 6-15P & 6-20P receptacle verification before ordering
 - [$45 Hawaii Energy Window AC Rebate Guide](${baseUrl}/hawaii-energy-rebate): Official 8-SKU ENERGY STAR® inverter cash rebate eligibility & PDF form
 - [HECO Window AC Electricity Cost Calculator (44.2¢/kWh)](${baseUrl}/window-ac-electricity-cost-heco-calculator-hawaii): Monthly Oahu kWh operating cost comparison across BTU sizes
-- [Portable AC vs Window AC Hawaii Engineering Comparison](${baseUrl}/portable-ac-vs-window-ac-hawaii): Why dual-ductless window ACs outperform single-hose portable units in Hawaii humidity
+- [Portable AC vs Window AC Hawaii Engineering Comparison](${baseUrl}/portable-ac-vs-window-ac-hawaii): Why dual-inverter window ACs outperform single-hose portable units in Hawaii humidity
 - [Property Manager & Landlord Multi-Unit Window AC Program](${baseUrl}/property-manager-landlord-window-ac-oahu): Standardized rental fleet replacements & Waipahu staging
 - [Quiet 44dB Bedroom Window AC Oahu Guide](${baseUrl}/quiet-bedroom-window-ac-oahu): Ultra-quiet sleep-mode inverter air conditioners
 - [Living Room Window AC Oahu Guide (12k–23.5k BTU)](${baseUrl}/living-room-window-ac-oahu): High-airflow cooling for Hawaiian great rooms

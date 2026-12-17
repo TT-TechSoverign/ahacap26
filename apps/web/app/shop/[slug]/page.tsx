@@ -539,6 +539,19 @@ export default function ProductDetailPage() {
             if (err.message === 'out_of_stock') {
                 setExpressError('INVENTORY ALERT: Stock was just updated. Refreshing live Waipahu availability...');
                 syncInventory();
+                fetch(`/api/v1/products?_t=${Date.now()}`, { cache: 'no-store' })
+                    .then((r) => (r.ok ? r.json() : null))
+                    .then((rawAll: Product[] | null) => {
+                        if (!Array.isArray(rawAll) || rawAll.length === 0) return;
+                        const all = rawAll.map((item) => ({
+                            ...item,
+                            stock: resolveSellableStock(item as any, Number(item.stock || 0)),
+                        }));
+                        setLiveCatalog(all);
+                        const fresh = all.find((p) => Number(p.id) === Number(id));
+                        if (fresh) setProduct(fresh);
+                    })
+                    .catch(() => {});
             } else {
                 setExpressError(err.message || 'Express checkout connection failed. Please try again.');
             }
@@ -854,7 +867,7 @@ export default function ProductDetailPage() {
                                                         );
                                                         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                                                         window.setTimeout(() => {
-                                                            el.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });
+                                                            el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
                                                         }, 420);
                                                     }
                                                 }}
@@ -1675,7 +1688,7 @@ export default function ProductDetailPage() {
                     </div>
                     {/* Right Column (33% Width / Span 1) */}
                     <div id="product-faqs" className="lg:col-span-1">
-                        <FAQAccordion productName={product.name} />
+                        <FAQAccordion productName={product.name} productId={product.id} />
                     </div>
                 </div>
             </section>
@@ -1967,7 +1980,7 @@ export default function ProductDetailPage() {
                                         );
                                         el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                                         window.setTimeout(() => {
-                                            el.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });
+                                            el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
                                         }, 420);
                                     }
                                 }}
@@ -2078,7 +2091,7 @@ export default function ProductDetailPage() {
                                             );
                                             el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                                             window.setTimeout(() => {
-                                                el.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });
+                                                el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
                                             }, 420);
                                         }
                                     }}

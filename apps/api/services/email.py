@@ -119,7 +119,7 @@ def is_explicit_test_submission(
             if domain_part in _EXPLICIT_TEST_DOMAINS or domain_part.endswith((".test", ".invalid", ".example")):
                 return True
             if (
-                local_part in ("test", "e2e", "qa")
+                local_part in ("test", "e2e")
                 or local_part.startswith(("test.", "test_", "test-", "e2e.", "e2e_", "e2e-"))
                 or local_part.endswith((".test", "_test", "-test", ".e2e", "_e2e", "-e2e"))
             ):
@@ -355,7 +355,6 @@ REBATE_ELIGIBLE_MODEL_TOKENS = (
     "LW1822IVSM",
     "LW2422IVSM",
     "AJCQ12AXXWA",
-    "DUAL INVERTER",
 )
 
 REBATE_PDF_URL = "https://www.affordablehome-ac.com/assets/he-rebate-form/Affordable-Home-AC-WINDOW-AC-PURCHASE-APP-V4-12.24.24.pdf"
@@ -774,11 +773,11 @@ END:VCALENDAR"""
         footer_html = f"""
         <!-- 4. Premium Footer with Disclaimers -->
         <div class="footer">
-            <!-- Disclaimer Box -->
+            <!-- Warranty & Policy Reassurance Box -->
             <div class="disclaimer-box">
-                 <p style="margin: 0 0 8px 0; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; font-size: 12px; color: #f87171;">All Sales Final</p>
-                 <p style="margin: 0; font-size: 11px; color: #fecaca;">No Refunds • No Exchanges</p>
-                 <p style="margin: 8px 0 0 0; font-size: 10px; color: #fca5a5; padding-top: 8px; border-top: 1px solid #7f1d1d;">All warranty claims & defective units must be processed directly through the manufacturer.</p>
+                 <p style="margin: 0 0 6px 0; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; font-size: 12px; color: #38bdf8;">Factory-Sealed Warranty &amp; Local Waipahu Support</p>
+                 <p style="margin: 0; font-size: 11px; color: #e2e8f0;">1-Year LG &bull; 2-Year Full / 5-Year Sealed System GE Manufacturer Warranty</p>
+                 <p style="margin: 8px 0 0 0; font-size: 10px; color: #94a3b8; padding-top: 8px; border-top: 1px solid #1e293b;">Local Oahu support at Door #203 (94-150 Leoleo St., Waipahu). Completed warehouse equipment sales are final; manufacturer warranty service is supported locally.</p>
             </div>
 
             <p style="color: #ffffff; font-weight: 700; margin: 0 0 4px 0; letter-spacing: 0.05em;">WAIPAHU COMMERCIAL CENTER</p>
@@ -830,8 +829,8 @@ END:VCALENDAR"""
             .footer-link {{ color: #64748b; text-decoration: none; font-size: 12px; transition: color 0.2s; }}
             .footer-link:hover {{ color: #ffffff; }}
             
-            /* Disclaimer Box */
-            .disclaimer-box {{ border: 1px solid #7f1d1d; background-color: #450a0a; color: #fecaca; padding: 20px; text-align: center; margin-bottom: 30px; border-radius: 4px; }}
+            /* Warranty & Policy Reassurance Box */
+            .disclaimer-box {{ border: 1px solid #0e7490; background-color: #082f49; color: #e2e8f0; padding: 18px 20px; text-align: center; margin-bottom: 30px; border-radius: 6px; }}
             
             /* Customer Info Table */
             .info-item p.label {{ font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: {c_label}; margin: 0 0 4px 0; font-weight: 700; }}

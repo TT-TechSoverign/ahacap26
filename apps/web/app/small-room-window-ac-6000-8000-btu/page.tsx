@@ -31,11 +31,11 @@ const FAQS = [
     },
     {
         q: "What room size does an 8,000 BTU window AC cool in Hawaii?",
-        a: "An 8,000 BTU unit cools bedrooms up to 350 sq ft comfortably, even in uninsulated single-wall plantation homes with morning or afternoon sun exposure."
+        a: "An 8,000 BTU unit cools bedrooms up to 280 sq. ft. in uninsulated single-wall Hawaii homes with trade-wind or afternoon sun exposure (and up to 350 sq. ft. in insulated AHAM-rated rooms)."
     },
     {
         q: "How quiet are the 6,000 and 8,000 BTU LG Dual Inverter & GE models?",
-        a: "In low sleep mode, LG Dual Inverter & GE models operate at just 44 dB—quieter than a normal conversational whisper and significantly quieter than traditional rotary compressors."
+        a: "In low sleep mode, LG Dual Inverter bedroom models operate at just 44 dB—quieter than a normal conversational whisper—while budget LG Standard (52 dB) and GE 8,200 BTU 26-inch Built-In (54 dB) models provide dependable, steady airflow."
     },
     {
         q: "Do these models qualify for the $45 Hawaii Energy cash rebate?",

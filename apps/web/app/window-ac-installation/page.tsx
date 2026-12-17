@@ -97,6 +97,7 @@ export default function WindowAcInstallationPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (isSubmitting) return;
         setIsSubmitting(true);
         try {
             const nameParts = fullName.trim().split(/\s+/);
@@ -169,7 +170,7 @@ export default function WindowAcInstallationPage() {
         },
         {
             q: "Is an exterior support bracket included with window AC installation?",
-            a: "Our technicians inspect your window sill and wall framing during your initial consultation. If you have a sturdy concrete or wood sill, no exterior bracket is needed. For jalousie windows, second-story mounts, or heavier units (10,000 to 23,500 BTU weighing 75 to 99 lbs), our technician will evaluate and install the appropriate heavy-duty cantilever support bracket to protect your home's structural framing."
+            a: "Our technicians inspect your window sill and wall framing during your initial consultation. If you have a sturdy concrete or wood sill, no exterior bracket is needed. For jalousie windows, second-story mounts, or heavier units (10,000 to 23,500 BTU weighing 63 to 141 lbs), our technician will evaluate and install the appropriate heavy-duty cantilever support bracket to protect your home's structural framing."
         },
         {
             q: "Why is 3/8-inch trade-wind leveling pitch critical in Hawaii's climate?",

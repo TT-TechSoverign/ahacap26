@@ -7,11 +7,12 @@ import { getProductFaqs } from '@/lib/product-faq';
 
 interface FAQAccordionProps {
   productName: string;
+  productId?: number;
 }
 
-export function FAQAccordion({ productName }: FAQAccordionProps) {
+export function FAQAccordion({ productName, productId }: FAQAccordionProps) {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
-  const faqs = getProductFaqs(productName);
+  const faqs = getProductFaqs(productName, productId);
 
   const toggle = (idx: number) => {
     setOpenIdx(openIdx === idx ? null : idx);

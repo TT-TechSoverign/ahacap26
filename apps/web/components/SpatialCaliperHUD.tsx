@@ -249,17 +249,43 @@ export function SpatialCaliperHUD({ specs, compact = false, onExpand }: SpatialC
                     )}
 
                     {/* 1-Click Dispatch Verification Action */}
-                    <div className="flex items-center justify-between pt-1 text-[10px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10px]">
                         <span className="text-slate-400 font-sans">
                             {specs.isWallSleeve ? 'Unsure about your existing 26" wall sleeve?' : 'Unsure about single-wall redwood or jalousie trim?'}
                         </span>
-                        <a
-                            href={`sms:8084881111?body=Aloha AHAC Dispatch, please verify my ${specs.isWallSleeve ? 'wall sleeve' : 'window'} fit for ${specs.modelName}. Height: ${userHeight || '___'} ${unitSystem}, width: ${userWidth || '___'} ${unitSystem}.`}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary/20 hover:bg-primary/30 text-primary border border-primary/30 rounded-lg font-mono font-bold transition-all"
-                        >
-                            <Phone className="size-3" />
-                            <span>Text Dispatch for Free Review</span>
-                        </a>
+                        <div className="flex items-center gap-1.5">
+                            <a
+                                href="#quick-estimate"
+                                onClick={(e) => {
+                                    const target = document.getElementById('pdp-buybox-callback') || document.getElementById('quick-estimate');
+                                    if (target) {
+                                        e.preventDefault();
+                                        window.dispatchEvent(
+                                            new CustomEvent('ahac:prefill-estimate', {
+                                                detail: {
+                                                    service: specs.isWallSleeve ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                    notes: `Please verify my ${specs.isWallSleeve ? '26" wall sleeve' : 'window'} fit for ${specs.modelName}. Height: ${userHeight || '___'} ${unitSystem}, width: ${userWidth || '___'} ${unitSystem}.`,
+                                                },
+                                            })
+                                        );
+                                        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                        window.setTimeout(() => {
+                                            target.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+                                        }, 380);
+                                    }
+                                }}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary/20 hover:bg-primary/30 text-primary border border-primary/30 rounded-lg font-mono font-bold transition-all"
+                            >
+                                <span>Send Measurements ($0 Review) &darr;</span>
+                            </a>
+                            <a
+                                href="tel:8084881111"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-white/5 hover:bg-white/10 text-slate-200 border border-white/15 rounded-lg font-mono font-bold transition-all"
+                            >
+                                <Phone className="size-3 text-cyan-400" />
+                                <span>(808) 488-1111</span>
+                            </a>
+                        </div>
                     </div>
                 </div>
             )}

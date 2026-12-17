@@ -23,7 +23,7 @@ export const PRODUCT_IDENTIFIERS: Record<number, ProductIdentifier> = {
         gtin12: '048231605861',
         mpn: 'LW8022IVSM',
         brand: 'LG',
-        catalystBadge: '⚡ Most Popular Bedroom Upgrade • +33% Power (+$35 over 6k)',
+        catalystBadge: '⚡ 8,000 BTU Dual Inverter • Whisper-Quiet 44 dB • 115V Plug',
         plugType: '115V',
         bestFor: 'Master Bedrooms & Nurseries (Up to 350 sq. ft. AHAM • 150–250 sq. ft. Island)'
     },
@@ -104,7 +104,7 @@ export const PRODUCT_IDENTIFIERS: Record<number, ProductIdentifier> = {
         gtin12: '048231606950',
         mpn: 'LW8024RD',
         brand: 'LG',
-        catalystBadge: '💰 Best Value Island Workhorse • 8,000 BTU 12.0 CEER ($395 Waipahu Price)',
+        catalystBadge: '💰 Best Value Island Workhorse • 8,000 BTU 10.9 CEER ($395 Waipahu Price)',
         plugType: '115V',
         bestFor: 'Standard Bedroom Budget Replacement (Up to 350 sq. ft. AHAM • 150–250 sq. ft. Island)'
     },
@@ -154,6 +154,35 @@ export const PRODUCT_IDENTIFIERS: Record<number, ProductIdentifier> = {
         bestFor: 'Universal 26" Wall Sleeve Standard (New Installations & Replacements)'
     }
 };
+
+export const PRODUCT_SPEC_PDF_PATHS: Record<number, string> = {
+    1: '/assets/specsheets/lg-dual-inverter+wifi/LW6023IVSM_spec_sheet-1.pdf',
+    2: '/assets/specsheets/lg-dual-inverter+wifi/LW8022IVSM-Spec-Sheet.pdf',
+    3: '/assets/specsheets/lg-dual-inverter+wifi/LW1022IVSM-Spec-Sheet.pdf',
+    4: '/assets/specsheets/lg-dual-inverter+wifi/LW1222IVSM-Spec-Sheet.pdf',
+    5: '/assets/specsheets/lg-dual-inverter+wifi/LW1522FVSM-Spec-Sheet.pdf',
+    6: '/assets/specsheets/lg-dual-inverter+wifi/LW1822IVSM-Spec-Sheet-1.pdf',
+    7: '/assets/specsheets/lg-dual-inverter+wifi/LW2422IVSM-Spec-Sheet-1.pdf',
+    8: '/assets/specsheets/lg-universal-fit+wifi/LW8023HRSM_spec_sheet.pdf',
+    9: '/assets/specsheets/lg-universal-fit+wifi/LW1823HRSM_spec_sheet.pdf',
+    10: '/assets/specsheets/lg-universal-fit+wifi/LW2423HRSM_spec_sheet.pdf',
+    11: '/assets/specsheets/lg-base/LW8024RD-Spec-Sheet.pdf',
+    12: '/assets/specsheets/lg-base/LW1217ERSM1-Spec-Sheet.pdf',
+    13: '/assets/specsheets/ge/GE-AJCQ08AWJ-spec-sheet.pdf',
+    14: '/assets/specsheets/ge/GE-AJCQ10AWJ-spec-sheet.pdf',
+    15: '/assets/specsheets/ge/GE-AJCQ12AXXWA-spec-sheet.pdf',
+    16: '/assets/specsheets/ge/GE-RAB26A-spec-sheet.pdf',
+};
+
+export function getProductSpecPdfPath(id: number): string {
+    return PRODUCT_SPEC_PDF_PATHS[id] || PRODUCT_SPEC_PDF_PATHS[4];
+}
+
+export function getSellableStock(product?: { stock?: number | null; sellable_stock?: number | null } | null): number {
+    if (!product) return 0;
+    const raw = typeof product.sellable_stock === 'number' ? product.sellable_stock : Number(product.stock ?? 0);
+    return Number.isFinite(raw) ? Math.max(0, raw) : 0;
+}
 
 export function getProductIdentifier(id: number): ProductIdentifier | undefined {
     return PRODUCT_IDENTIFIERS[id];

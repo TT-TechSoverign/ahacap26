@@ -3,7 +3,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
     title: 'Dev OS • Master Eagle Eye Mission Control | Affordable Home A/C',
-    description: 'Airtight Master Developer OS, Infinite Multi-Tasking Spatial Cockpit, and 8-Agent Swarm Orchestrator.',
+    description: 'Airtight Master Developer OS, Infinite Multi-Tasking Spatial Cockpit, and 10-Sub-Master / 40-Agent Sovereign Swarm Orchestrator.',
     robots: {
         index: false,
         follow: false,

@@ -200,6 +200,13 @@ export function middleware(request: NextRequest) {
         '/about': '/reviews',
         '/about-us': '/reviews',
         '/our-team': '/reviews',
+        '/leadership': '/reviews',
+        '/staff': '/reviews',
+        '/team': '/reviews',
+        '/people': '/reviews',
+        '/meet-the-team': '/reviews',
+        '/null': '/shop',
+        '/shop/null': '/shop',
         '/my-account': '/shop',
         '/www2affordablehomeac': '/',
         '/window-ac-estimate': '/sizing',
@@ -233,6 +240,30 @@ export function middleware(request: NextRequest) {
     };
     if (CONSOLIDATED_REDIRECTS[pathLower]) {
         return makePermanentRedirect(CONSOLIDATED_REDIRECTS[pathLower]);
+    }
+
+    // 4a. Legacy Synthetic AI Feed Spec Sheet URLs -> 301 Redirect to Real Factory Spec Sheet PDFs
+    const legacySpecMatch = pathLower.match(/^\/assets\/specs\/spec_product_(\d+)\.pdf$/);
+    if (legacySpecMatch) {
+        const LEGACY_SPEC_PDF_MAP: Record<string, string> = {
+            '1': '/assets/specsheets/lg-dual-inverter+wifi/LW6023IVSM_spec_sheet-1.pdf',
+            '2': '/assets/specsheets/lg-dual-inverter+wifi/LW8022IVSM-Spec-Sheet.pdf',
+            '3': '/assets/specsheets/lg-dual-inverter+wifi/LW1022IVSM-Spec-Sheet.pdf',
+            '4': '/assets/specsheets/lg-dual-inverter+wifi/LW1222IVSM-Spec-Sheet.pdf',
+            '5': '/assets/specsheets/lg-dual-inverter+wifi/LW1522FVSM-Spec-Sheet.pdf',
+            '6': '/assets/specsheets/lg-dual-inverter+wifi/LW1822IVSM-Spec-Sheet-1.pdf',
+            '7': '/assets/specsheets/lg-dual-inverter+wifi/LW2422IVSM-Spec-Sheet-1.pdf',
+            '8': '/assets/specsheets/lg-universal-fit+wifi/LW8023HRSM_spec_sheet.pdf',
+            '9': '/assets/specsheets/lg-universal-fit+wifi/LW1823HRSM_spec_sheet.pdf',
+            '10': '/assets/specsheets/lg-universal-fit+wifi/LW2423HRSM_spec_sheet.pdf',
+            '11': '/assets/specsheets/lg-base/LW8024RD-Spec-Sheet.pdf',
+            '12': '/assets/specsheets/lg-base/LW1217ERSM1-Spec-Sheet.pdf',
+            '13': '/assets/specsheets/ge/GE-AJCQ08AWJ-spec-sheet.pdf',
+            '14': '/assets/specsheets/ge/GE-AJCQ10AWJ-spec-sheet.pdf',
+            '15': '/assets/specsheets/ge/GE-AJCQ12AXXWA-spec-sheet.pdf',
+            '16': '/assets/specsheets/ge/GE-RAB26A-spec-sheet.pdf',
+        };
+        return makePermanentRedirect(LEGACY_SPEC_PDF_MAP[legacySpecMatch[1]] || '/shop');
     }
 
     // 4b. Legacy WordPress Product Spec Sheet PDFs & Model/Gallery Images -> 301 Redirect to Matching Canonical PDPs & Shop

@@ -9,14 +9,14 @@ This document defines the agent architecture, roles, execution protocols, and op
 
 ## 1. SOVEREIGN MASTER & FLEET STRUCTURE
 
-- **Sovereign Master (`2.8.0-SOVEREIGN`)**: Central cognitive intelligence overseeing all autonomous operations, cross-session learning (`TRACKER` protocol), and 60 neural synapses.
+- **Sovereign Master (`2.8.0-SOVEREIGN`)**: Central cognitive intelligence overseeing all autonomous operations, cross-session learning (`TRACKER` protocol), and 62 neural synapses.
 - **Category Sub-Masters (10)**: Autonomous domain supervisors governing specific functional areas.
 - **Specialized Satellite Agents (40)**: On-demand diagnostic and execution units (0% background idle CPU burn; multi-worker Redis pub/sub synchronized across 4 Uvicorn processes).
 - **Core Operational Mandates**:
   - **100% LG & GE Window AC & Window AC Cleaning Focus**: `120` canonical routes (`104` static/city + `16` product routes), 301 permanent redirects for all retired legacy routes, and `16` catalog models (`$395` to `$1,200`, including `LW1222IVSM` and `GE AJCQ12AXXWA` R-32 Variable Speed Inverter).
   - **By-Appointment-First Mandate**: Zero upfront payment barriers for Window AC service, cleaning, or installation estimates (`$0 Free In-Home Estimate`).
   - **3-Row Fixed `NavbarV2` Viewport & Dropdown Armor**: Mandatory top-padding clearance (`pt-[88px] md:pt-[176px]` on `/`, `md:pt-[180px]` on 84 content/shop/city pages, `pt-20 md:pt-[192px]` on `/admin`) and solid `bg-[#060a12]` `z-[120]` dropdown surface armor.
-  - **Mandatory Shop `#rebate` & Isolated `/admin` Command Deck**: `"rebate"` (`<RebateSection />`) enforced in `ShopClient.tsx`, `content.json`, and PostgreSQL `content_pages`; `/admin` Command Menu isolated below `NavbarV2` with 4 storefront tabs and zero internal `Dev OS` or `CRM Portal` links.
+  - **Mandatory Shop `#rebate` & Isolated `/admin` Command Deck**: `"rebate"` (`<RebateSection />`) enforced in `apps/web/app/shop/page.tsx`, `content.json`, and PostgreSQL `content_pages`; `/admin` Command Menu isolated below `NavbarV2` with 4 storefront tabs and zero internal `Dev OS` or `CRM Portal` links.
   - **Strict Anti-Upsell Mandate**: No accessory upsells, add-on modals, or bundle friction in checkout.
 
 ```
@@ -53,7 +53,7 @@ This document defines the agent architecture, roles, execution protocols, and op
 - **Scope**: 4-funnel Window AC telemetry, appointment velocity, live homepage & warehouse stock synchronization, Stripe payments & 4.712% Oahu GET tax, CRM multi-stage invoice guardrails, and 16-model catalog specification fidelity.
 - **Agents**:
   - `agent_funnel_telemetry`: Ingests micro-conversion events across all 4 dedicated Window AC funnels (Warehouse Pickup/Delivery, Window AC Installation, Window AC Cleaning, Clean-vs-Replace Assessment).
-  - `agent_cro_optimizer`: Audits zero-upfront payment velocity, mobile thumb-zone layout, always-visible product `Edit`/`Delete` buttons in `/admin`, and live `/api/v1/products` (`cache: 'no-store'`) stock synchronization across `HomeFeaturedInventory` and `WarehouseInventoryGrid`.
+  - `agent_cro_optimizer`: Audits zero-upfront payment velocity, mobile thumb-zone layout, always-visible product `Edit`/`Delete` buttons in `/admin`, and live `/api/v1/products` (`cache: 'no-store'`) stock synchronization across `HomeFeaturedInventory` and `inventory-grid.tsx`.
   - `agent_revenue_reconciler`: Reconciles Stripe charges, customer receipts, 4.712% Oahu GET tax, and CRM multi-stage invoice `depositPaidCents` vs `balanceDueCents` fresh Stripe Checkout Session guardrails.
   - `agent_catalog_auditor`: Audits all 16 LG & GE catalog models (`$395`–`$1,200`), verifying `LW1222IVSM` & `GE AJCQ12AXXWA` R-32 Inverter specs, AHAM + Island Dual-Sizing, 16/16 factory PDFs, 16/16 2x Retina WebP mobile spec viewers, and non-destructive `stock`/price preservation during reseeds.
 
@@ -62,8 +62,8 @@ This document defines the agent architecture, roles, execution protocols, and op
 - **Agents**:
   - `agent_seo_metadata`: Audits HTML/XML sitemaps, canonical tags, 22 Oahu city landing pages across `120` canonical routes, and 301 permanent redirects for all 9 retired mini-split/central AC routes.
   - `agent_oahu_grounding`: Calibrates single-wall redwood & jalousie heat-load sizing, coastal salt-air protection, HECO `~44.2¢/kWh` rates, and grounds dedicated 208/230V electrical work to licensed electrical subcontractors.
-  - `agent_market_research`: Benchmarks Waipahu warehouse-direct pricing (`$395`–`$1,200`) and `$0 Free In-Home Estimate` advantages while enforcing respectful brand reframing (zero competitor bashing or barge fearmongering) and homepage comparison visual checkmarks.
-  - `agent_heco_rebate_strategist`: Anchors `$45` Hawaii Energy Window AC rebate messaging (`$424.32/yr` HECO savings) and verifies `"rebate"` (`<RebateSection />`) is active in `ShopClient.tsx`, `content.json`, PostgreSQL `content_pages`, and `NavbarV2` (`/shop#rebate`).
+  - `agent_market_research`: Benchmarks Waipahu warehouse-direct pricing (`$395`–`$1,200`) and `$0 Free In-Home Estimate` advantages while enforcing respectful brand reframing (zero competitor bashing or freight fearmongering) and homepage comparison visual checkmarks.
+  - `agent_heco_rebate_strategist`: Anchors `$45` Hawaii Energy Window AC rebate messaging (`$424.32/yr` HECO savings) and verifies `"rebate"` (`<RebateSection />`) is active in `apps/web/app/shop/page.tsx`, `content.json`, PostgreSQL `content_pages`, and `NavbarV2` (`/shop#rebate`).
   - `agent_gsc_ga4_analytics`: Monitors Google Search Console & GA4 telemetry across all 120 canonical Window AC routes.
   - `agent_schema_metadata_engine`: Validates JSON-LD rich snippets (`Product`, `HVACBusiness`, `LocalBusiness`, `FAQPage`, `AggregateRating` `4.9★` across `142` reviews) grounded in `Waipahu Warehouse Direct • Insured Oahu Cooling Specialists • Est. 2005`.
   - `agent_high_intent_planner`: Optimizes high-converting Window AC topical silos (including `/shop/ge-built-in-wall-ac-oahu`, `/clean-vs-replace-window-ac`, `/window-ac-installation`, `/ac-cleaning-oahu`) and cross-funnel bridges.
@@ -94,7 +94,7 @@ This document defines the agent architecture, roles, execution protocols, and op
 - **Scope**: Mobile checkout unblocking, 1-tap mobile wallets across storefront & CRM invoices (`payment_method_types=['card']`), buyer reassurance, solid dropdown & horizontal pill navigation ergonomics, and Core Web Vitals.
 - **Agents**:
   - `agent_mobile_checkout_sentinel`: Validates 1-tap Apple Pay, Google Pay, and US Cards across storefront checkout and CRM multi-stage invoice sessions (`payment_method_types=['card']` enforced to block 5.99% Link/BNPL fee traps).
-  - `agent_trust_authority_grounder`: Embeds `Waipahu Warehouse Direct • Insured Oahu Cooling Specialists • Est. 2005`, 1-year manufacturer warranty, and floor drop-cloth reassurance across checkout and footers with zero legacy license strings.
+  - `agent_trust_authority_grounder`: Embeds `Waipahu Warehouse Direct • Insured Oahu Cooling Specialists • Est. 2005`, 1-year LG / 2-year GE manufacturer warranty, and floor drop-cloth reassurance across checkout and footers with zero legacy license strings.
   - `agent_zero_friction_navigator`: Ensures zero checkout dead-ends, strict anti-upsell compliance, solid `bg-[#060a12]` `z-[120]` `Shop Window AC` dropdown armor, `.scrollbar-none` / `.no-scrollbar` horizontal pill tracks, and 1-tap phone bridges.
   - `agent_speed_core_vital_sentinel`: Enforces mobile sub-100ms response, zero CLS (`0.00`), universal zero-cache headers on dynamic routes, and 86/86 `page.tsx` fixed-header viewport clearance.
 
@@ -107,7 +107,7 @@ This document defines the agent architecture, roles, execution protocols, and op
   - `agent_asset_optimizer_sentinel`: Post-processes outputs (< 80KB WebP, zero CLS bounds), verifies 16 2x Retina WebP spec sheets, and enforces full-width 3-column desktop card alignment (`md:w-full md:max-w-none h-full`) in `ReviewsPavilion`.
 
 ### Sub-Master 10: Executive Analytics & Monthly Intelligence (`submaster_executive_reporting`)
-- **Scope**: Zero-dependency native Python `csv` analytics ingestion, 100% Window AC 3rd-grade executive SEO synthesis, publication-ready multi-format document compiling (`.docx`, `.html`, `.md`), and zero-billing pure intelligence.
+- **Scope**: Zero-dependency native Python `csv` analytics ingestion, 100% Window AC 3rd-grade executive SEO synthesis, publication-ready multi-format document compiling (`.docx`, `.pdf`, `.html`, `.md`), and zero-billing pure intelligence.
 - **Agents**:
   - `agent_report_ingestor`: Ingests Search Console ZIP archives and GA4 snapshots using native Python `csv` (zero `pandas` dependency) and normalizes queries and clicks.
   - `agent_narrative_crafter`: Crafts plain-English, 3rd-grade reading level executive summaries, Big Wins, and Action Plans focused 100% on LG & GE Window ACs and Window AC Cleaning.

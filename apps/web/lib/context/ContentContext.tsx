@@ -19,6 +19,33 @@ interface ContentContextType {
 
 const ContentContext = createContext<ContentContextType | undefined>(undefined);
 
+const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function isPlainObject(val: unknown): val is Record<string, any> {
+  return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
+}
+
+export function deepMergeContent<T>(base: T, incoming: any): T {
+  if (!isPlainObject(base) || !isPlainObject(incoming)) {
+    return (incoming !== undefined ? incoming : base) as T;
+  }
+  const merged: Record<string, any> = { ...base };
+  for (const key of Object.keys(incoming)) {
+    if (UNSAFE_KEYS.has(key)) continue;
+    const incomingVal = incoming[key];
+    if (incomingVal === undefined || incomingVal === null) continue;
+    const baseVal = merged[key];
+    if (isPlainObject(baseVal) && isPlainObject(incomingVal)) {
+      merged[key] = deepMergeContent(baseVal, incomingVal);
+    } else if (Array.isArray(incomingVal)) {
+      merged[key] = incomingVal.length > 0 ? incomingVal : (Array.isArray(baseVal) ? baseVal : incomingVal);
+    } else {
+      merged[key] = incomingVal;
+    }
+  }
+  return merged as T;
+}
+
 export function ContentProvider({ children }: { children: React.ReactNode }) {
   const [content, setContent] = useState<ContentSchema>(initialContent);
 
@@ -29,9 +56,9 @@ export function ContentProvider({ children }: { children: React.ReactNode }) {
         const response = await res.json();
         // API returns { data: {}, path: "" }, so we need to unwrap it if present
         const incomingData = response.data || response;
-        // Merge with initial content inside a low-priority transition so hydration/input stays unblocked
+        // Recursively deep-merge with initial content inside a low-priority transition so DB hydration never wipes nested keys
         startTransition(() => {
-          setContent(() => ({ ...initialContent, ...incomingData }));
+          setContent(() => deepMergeContent(initialContent, incomingData));
         });
       }
     } catch (error) {

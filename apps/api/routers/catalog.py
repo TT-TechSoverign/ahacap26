@@ -32,9 +32,18 @@ def _trigger_frontend_revalidation_async():
                 ("/shop/in-stock-lg-window-ac-oahu", "page"),
                 ("/shop/oahu-window-ac-warehouse", "page"),
                 ("/shop/ge-built-in-wall-ac-oahu", "page"),
+                ("/shop/lg-dual-inverter-guide", "page"),
+                ("/shop/10000-12000-btu-window-ac-oahu", "page"),
+                ("/shop/large-room-window-ac-oahu", "page"),
+                ("/shop/lg-cool-and-heat-window-ac-hawaii", "page"),
+                ("/shop/lg-standard-budget-window-ac-oahu", "page"),
                 ("/hawaii-energy-rebate", "page"),
                 ("/small-room-window-ac-6000-8000-btu", "page"),
                 ("/quiet-bedroom-window-ac-oahu", "page"),
+                ("/llms.txt", "page"),
+                ("/llms-full.txt", "page"),
+                ("/merchant-feed.xml", "page"),
+                ("/openai-product-feed.json", "page"),
                 ("/sitemap", "page"),
                 ("/sitemap.xml", "page"),
             )
@@ -205,18 +214,28 @@ async def reserve_inventory(
 
 @router.post("/bind-reservation")
 async def bind_reservation(
+    request: Request,
     payload: schemas.ReservationBindRequest,
     db: AsyncSession = Depends(get_db),
 ):
+    from fastapi import HTTPException
+    ip = get_client_ip(request)
+    if not await check_rate_limit(ip, "inventory_bind", limit=40, period=300):
+        raise HTTPException(status_code=429, detail="Too many reservation bind attempts. Please wait a moment.")
     ok = await catalog.bind_reservation_session_service(db, payload.reservation_id, payload.stripe_session_id)
     return {"bound": ok}
 
 
 @router.post("/release-reservation")
 async def release_reservation(
+    request: Request,
     payload: schemas.ReservationReleaseRequest,
     db: AsyncSession = Depends(get_db),
 ):
+    from fastapi import HTTPException
+    ip = get_client_ip(request)
+    if not await check_rate_limit(ip, "inventory_release", limit=40, period=300):
+        raise HTTPException(status_code=429, detail="Too many reservation release attempts. Please wait a moment.")
     released = await catalog.release_reservation_service(
         db,
         reservation_id=payload.reservation_id,

@@ -102,7 +102,7 @@ const richEntitySchema = {
             "@type": "CollectionPage",
             "@id": "https://www.affordablehome-ac.com/shop/in-stock-lg-window-ac-oahu#collection",
             "url": "https://www.affordablehome-ac.com/shop/in-stock-lg-window-ac-oahu",
-            "name": "In-Stock LG Window ACs Oahu ($395–$1,025) | All 12 Waipahu Models",
+            "name": "In-Stock LG Window ACs Oahu ($395–$1,025) | 12-Model Waipahu Lineup",
             "description": "Shop LG Dual Inverter, Cool+Heat & Standard Window ACs ($395–$1,025) in stock at our Waipahu, Oahu warehouse. $45 Rebate & $50 delivery • (808) 488-1111.",
             "mainEntity": {
                 "@type": "ItemList",

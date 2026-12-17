@@ -390,14 +390,16 @@ export interface FooterScheduleContent {
 }
 
 export interface ContentSchema {
-    landing: LandingContent;
+    landing?: LandingContent;
     landing_legacy?: any;
     contact: ContactContent;
-    navigation: NavigationContent;
+    navigation?: NavigationContent;
     shop: ShopContent;
     logistics: LogisticsContent;
-    maintenance: MaintenanceContent;
-    system_upgrade: SystemUpgradeContent;
+    maintenance?: MaintenanceContent;
+    system_upgrade?: SystemUpgradeContent;
+    services_general?: any;
+    common?: any;
     home_v2?: HomeV2Content;
     footer_schedule?: FooterScheduleContent;
     window_ac?: any;

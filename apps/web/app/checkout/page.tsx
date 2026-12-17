@@ -92,8 +92,18 @@ function CheckoutContent() {
         }
     }, [searchParams]);
 
-    const deliveryFee = fulfillment === 'delivery' ? 50 : 0;
-    const subtotal = cartTotal + deliveryFee;
+    const payableItems = items
+        .filter((it) => (it.stock ?? 1) > 0 && it.quantity > 0)
+        .map((it) => ({
+            ...it,
+            quantity: Math.min(it.quantity, Math.max(1, it.stock ?? it.quantity)),
+        }));
+    const payableSubtotal = payableItems.reduce((acc, it) => {
+        const unitPrice = isCampaignActive() && it.promo_price && it.promo_price > 0 ? it.promo_price : it.price;
+        return acc + unitPrice * it.quantity;
+    }, 0);
+    const deliveryFee = payableItems.length > 0 && fulfillment === 'delivery' ? 50 : 0;
+    const subtotal = payableSubtotal + deliveryFee;
     const taxAmount = subtotal * 0.04712; // 4.712% HI Tax
     const finalTotal = subtotal + taxAmount;
 
@@ -743,7 +753,7 @@ function CheckoutContent() {
                                 <div className="space-y-2 md:space-y-3 pt-4 md:pt-6 border-t border-white/10 relative z-10">
                                     <div className="flex justify-between text-[10px] md:text-[11px] text-slate-500 uppercase font-black tracking-widest">
                                         <span>Subtotal</span>
-                                        <span className="text-white/80">${cartTotal.toLocaleString()}</span>
+                                        <span className="text-white/80">${payableSubtotal.toLocaleString()}</span>
                                     </div>
                                     <div className="flex justify-between text-[10px] md:text-[11px] text-slate-500 uppercase font-black tracking-widest">
                                         <span>Fulfillment</span>
@@ -773,14 +783,14 @@ function CheckoutContent() {
                                 <div className="relative z-10 space-y-1.5">
                                     <h4 className="text-white font-header font-black uppercase text-[11px] md:text-xs tracking-[0.25em]">Waipahu Warehouse Verified</h4>
                                     <p className="text-cyan-400 font-bold uppercase text-[9px] md:text-[10px] tracking-wider flex items-center justify-center gap-1.5">
-                                        <span>1-Year Warranty</span>
+                                        <span>1-Yr LG / 2-Yr GE Warranty</span>
                                         <span className="text-slate-600">•</span>
                                         <span>Factory Sealed</span>
                                         <span className="text-slate-600">•</span>
                                         <span>Free In-Store Pickup</span>
                                     </p>
                                     <p className="text-slate-400 text-[10px] leading-relaxed max-w-[260px] mx-auto pt-2 border-t border-white/10 mt-2">
-                                        All AC units are brand-new, factory-sealed, and backed by a 1-year manufacturer compressor & parts warranty. Questions? Call Waipahu Dispatch: <a href="tel:8084881111" className="text-cyan-300 font-bold hover:underline">(808) 488-1111</a>
+                                        All AC units are brand-new, factory-sealed, and backed by a 1-year LG or 2-year GE manufacturer warranty. Questions? Call Waipahu Dispatch: <a href="tel:8084881111" className="text-cyan-300 font-bold hover:underline">(808) 488-1111</a>
                                     </p>
                                 </div>
                             </div>

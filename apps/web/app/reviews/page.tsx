@@ -144,7 +144,7 @@ export default function ReviewsPage() {
                 "name": "Are your Window AC units backed by a local warranty?",
                 "acceptedAnswer": {
                     "@type": "Answer",
-                    "text": "Yes. Every factory-sealed LG and GE Window AC purchased from our Waipahu warehouse includes a full 1-year manufacturer parts and labor warranty (and 2-year full / 5-year sealed system on the GE AJCQ12AXXWA), supported directly by our local Oahu team since 2005."
+                    "text": "Yes. Every factory-sealed LG Window AC purchased from our Waipahu warehouse includes a full 1-year manufacturer parts and labor warranty, and all GE AJCQ 26-inch Built-In models carry a 2-year full / 5-year sealed-system manufacturer warranty, supported directly by our local Oahu team since 2005."
                 }
             },
         {
@@ -237,7 +237,7 @@ export default function ReviewsPage() {
                                 <span className="text-cyan-400 text-xs font-mono group-open:rotate-180 transition-transform">▼</span>
                             </summary>
                             <p className="mt-3 pt-3 border-t border-slate-800/80 text-xs sm:text-sm text-slate-300 leading-relaxed">
-                                Yes. Every factory-sealed LG and GE Window AC purchased from our Waipahu warehouse includes a full 1-year manufacturer parts and labor warranty (and 2-year full / 5-year sealed system on the GE AJCQ12AXXWA), supported directly by our local Oahu team since 2005.
+                                Yes. Every factory-sealed LG Window AC purchased from our Waipahu warehouse includes a full 1-year manufacturer parts and labor warranty, and all GE AJCQ 26-inch Built-In models carry a 2-year full / 5-year sealed-system manufacturer warranty, supported directly by our local Oahu team since 2005.
                             </p>
                         </details>
                         <details className="group rounded-2xl bg-slate-900/75 border border-slate-800 p-5">

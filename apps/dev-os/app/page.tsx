@@ -955,7 +955,7 @@ export default function DevOsEagleEyePage() {
                             <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
                                 <span className="text-slate-400 text-[10px] uppercase">Active Synapses</span>
                                 <div className="mt-1 flex items-baseline gap-2">
-                                    <span className="text-xl font-bold text-cyan-400">{brainData?.total_synapses || 60}</span>
+                                    <span className="text-xl font-bold text-cyan-400">{brainData?.total_synapses || 62}</span>
                                     <span className="text-[10px] text-emerald-400">100% Armed</span>
                                 </div>
                             </div>
@@ -993,7 +993,7 @@ export default function DevOsEagleEyePage() {
                             <div className="flex flex-wrap gap-2">
                                 {(brainData?.active_directives || [
                                     "Mandate: By Appointment First — Zero Upfront Payment Barrier",
-                                    "100% LG & GE Window AC & Window AC Cleaning Focus (118 Canonical Routes)",
+                                    "100% LG & GE Window AC & Window AC Cleaning Focus (120 Canonical Routes)",
                                     "Waipahu Warehouse Direct • Insured Oahu Cooling Specialists • Est. 2005",
                                     "3-Row Fixed NavbarV2 Viewport Clearance & Solid #060a12 Dropdown Armor",
                                     "Mandatory Shop #rebate ($45 Hawaii Energy Rebate) & Isolated /admin Deck",
@@ -2134,7 +2134,7 @@ export default function DevOsEagleEyePage() {
                                                         </div>
                                                         <div className="rounded-xl border border-slate-800 bg-slate-950 p-2.5">
                                                             <span className="text-[10px] font-mono text-slate-500">Appointment Intent</span>
-                                                            <p className="font-mono text-lg font-bold text-white">{funnelData?.funnels?.sizing_wizard?.consultation_requests || funnelData?.funnels?.sizing_wizard?.cart_adds || 19}</p>
+                                                            <p className="font-mono text-lg font-bold text-white">{funnelData?.funnels?.sizing_wizard?.appointment_requests ?? funnelData?.funnels?.sizing_wizard?.consultation_requests ?? 19}</p>
                                                             <span className="text-[10px] text-emerald-400">Zero Upfront Consultations</span>
                                                         </div>
                                                     </div>
@@ -2143,11 +2143,11 @@ export default function DevOsEagleEyePage() {
                                                         <span className="font-mono text-slate-400 uppercase">Oahu Heat Load Profiles</span>
                                                         <div className="flex justify-between text-slate-300">
                                                             <span>150 - 300 sqft</span>
-                                                            <span className="font-mono text-cyan-400">8,000 BTU LG Dual Inverter</span>
+                                                            <span className="font-mono text-cyan-400">6,000–10,000 BTU In-Stock LG Dual Inv ($560–$650)</span>
                                                         </div>
                                                         <div className="flex justify-between text-slate-300">
                                                             <span>300 - 500 sqft</span>
-                                                            <span className="font-mono text-cyan-400">12,000 BTU LG Dual Inverter</span>
+                                                            <span className="font-mono text-cyan-400">12,000–14,000 BTU 115V LG Dual Inv ($745–$785)</span>
                                                         </div>
                                                         <div className="flex justify-between text-slate-300">
                                                             <span>500 - 800 sqft</span>
@@ -2183,7 +2183,7 @@ export default function DevOsEagleEyePage() {
                                                 <div className="space-y-1.5 max-h-56 overflow-y-auto pr-1">
                                                     {(funnelData?.cro_playbook || [
                                                         { id: 'by_appointment_first', title: 'By Appointment First (Zero Upfront Payment)', impact: '+28% Booking Velocity', status: 'ACTIVE', detail: 'Eliminates checkout friction for physical services; diagnostic scope and physical inspection confirmed before any transaction.' },
-                                                        { id: 'waipahu_pickup_anchor', title: 'Waipahu Warehouse Same-Day Pickup', impact: '+24% Cart Velocity', status: 'ACTIVE', detail: 'Eliminates Oahu customer freight anxiety (skip 2-3 week mainland barge transit).' },
+                                                        { id: 'waipahu_pickup_anchor', title: 'Waipahu Warehouse Same-Day Pickup', impact: '+24% Cart Velocity', status: 'ACTIVE', detail: 'Eliminates Oahu customer shipping delays (skip multi-week mainland ocean freight transit).' },
                                                         { id: 'heco_power_roi', title: 'HECO ~44¢/kWh Electricity ROI Anchor', impact: '+18% Sizing Conversion', status: 'ACTIVE', detail: 'Anchors LG Dual Inverter savings ($424/yr power savings) against aging 9.8-CEER alternatives.' },
                                                         { id: 'clinical_mold_protocol', title: 'Clinical Mold Remediation Framing', impact: '+31% Premium Clean Margin', status: 'ACTIVE', detail: 'Frames window AC cleaning and clean-vs-replace assessments around salt-air corrosion & spore remediation.' },
                                                         { id: 'tax_transparency', title: 'Hawaii GET Tax (4.712%) Transparency', impact: '+12% Lead Trust Factor', status: 'ACTIVE', detail: 'Ensures Oahu 4.712% tax transparency upfront with zero hidden fees.' }

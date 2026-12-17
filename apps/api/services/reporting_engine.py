@@ -3,7 +3,7 @@ Affordable Home A/C - Executive Monthly Analytics & Reporting Engine
 Sub-Master 10: Executive Analytics & Monthly Intelligence Division (submaster_executive_reporting)
 
 Autonomous ingestion of Search Console (.zip or CSVs) & GA4 telemetry,
-generating executive-ready reports in 3rd-grade reading level across Markdown, HTML, and Word (.docx).
+generating executive-ready reports in 3rd-grade reading level across Markdown, HTML, PDF, and Word (.docx).
 """
 
 import os
@@ -896,6 +896,7 @@ While our rankings are great, we have some huge opportunities to get even more c
             year = parts[-1] if len(parts) >= 4 else "2026"
 
             docx_file = os.path.join(folder, basename.replace('.md', '.docx'))
+            pdf_file = os.path.join(folder, basename.replace('.md', '.pdf'))
             html_file = os.path.join(folder, basename.replace('.md', '.html'))
 
             reports.append({
@@ -905,7 +906,9 @@ While our rankings are great, we have some huge opportunities to get even more c
                 "md_path": mf,
                 "html_path": html_file if os.path.exists(html_file) else None,
                 "docx_path": docx_file if os.path.exists(docx_file) else None,
+                "pdf_path": pdf_file if os.path.exists(pdf_file) else None,
                 "has_docx": os.path.exists(docx_file),
+                "has_pdf": os.path.exists(pdf_file),
                 "has_html": os.path.exists(html_file),
                 "modified_time": os.path.getmtime(mf)
             })
