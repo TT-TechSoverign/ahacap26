@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     title: {
         absolute: 'Oahu Window AC Sitemap & Directory ($395–$1,200) | Affordable Home A/C'
     },
-    description: 'Browse all 120 pages of Affordable Home A/C: 16 in-stock LG & GE Window ACs ($395–$1,200), 22 Oahu cities, $0 Estimate install & cleaning • (808) 488-1111.',
+    description: 'Browse all 120 pages of Affordable Home A/C: 16 LG & GE Window AC models ($395–$1,200), 22 Oahu cities, $0 Estimate install & cleaning • (808) 488-1111.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/sitemap',
     },
     openGraph: {
         title: 'Oahu Window AC Sitemap & Directory ($395–$1,200) | Affordable Home A/C',
-        description: 'Browse all 120 pages of Affordable Home A/C: 16 in-stock LG & GE Window ACs ($395–$1,200), 22 Oahu cities, $0 Estimate install & cleaning • (808) 488-1111.',
+        description: 'Browse all 120 pages of Affordable Home A/C: 16 LG & GE Window AC models ($395–$1,200), 22 Oahu cities, $0 Estimate install & cleaning • (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/sitemap',
         siteName: 'Affordable Home A/C',
         locale: 'en_US',
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     twitter: {
         card: 'summary_large_image',
         title: 'Oahu Window AC Sitemap & Directory ($395–$1,200) | Affordable Home A/C',
-        description: 'Browse all 120 pages of Affordable Home A/C: 16 in-stock LG & GE Window ACs ($395–$1,200), 22 Oahu cities, $0 Estimate install & cleaning • (808) 488-1111.',
+        description: 'Browse all 120 pages of Affordable Home A/C: 16 LG & GE Window AC models ($395–$1,200), 22 Oahu cities, $0 Estimate install & cleaning • (808) 488-1111.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp'],
     },
 };
@@ -195,7 +195,7 @@ export default async function SitemapPage() {
                         Sitemap & Directory
                     </h1>
                     <p className="text-slate-400 max-w-3xl text-sm md:text-base font-medium leading-relaxed">
-                        A comprehensive 118-page directory of Affordable Home A/C&apos;s Oahu cooling infrastructure: 16 in-stock Waipahu LG &amp; GE models ($395–$1,200), specialized Hawaii housing installation guides, antimicrobial cleaning hubs, diagnostic solvers, and all 22 Oahu service areas.
+                        A comprehensive 120-page directory of Affordable Home A/C&apos;s Oahu cooling infrastructure: 16-model Waipahu LG &amp; GE Window AC catalog ($395–$1,200), specialized Hawaii housing installation guides, antimicrobial cleaning hubs, diagnostic solvers, and all 22 Oahu service areas.
                     </p>
 
                     <nav aria-label="Sitemap Quick Jump" className="flex flex-wrap items-center justify-center md:justify-start gap-2 pt-2 text-[11px] font-mono">
@@ -211,11 +211,11 @@ export default async function SitemapPage() {
                 {/* Semantic Hub Summary Table for Google Structured Table Snippets */}
                 <section className="mb-14 rounded-3xl bg-white/[0.02] border border-white/10 p-6 md:p-8">
                     <h2 className="text-lg md:text-xl font-header font-black uppercase tracking-wider text-white mb-4">
-                        Affordable Home A/C — 118-Page Oahu Directory Overview
+                        Affordable Home A/C — 120-Page Oahu Directory Overview
                     </h2>
                     <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/80">
-                        <table id="oahu-sitemap-summary-table" className="w-full text-left border-collapse text-xs">
-                            <caption className="sr-only">Summary of all 118 canonical pages across Affordable Home A/C Oahu divisions.</caption>
+                        <table id="oahu-sitemap-summary-table" className="scroll-mt-28 md:scroll-mt-48 w-full text-left border-collapse text-xs">
+                            <caption className="sr-only">Summary of all 120 canonical pages across Affordable Home A/C Oahu divisions.</caption>
                             <thead>
                                 <tr className="border-b border-white/10 bg-white/[0.03] font-mono text-[10px] uppercase tracking-wider text-slate-400">
                                     <th scope="col" className="py-2.5 px-4">Oahu Cooling Division</th>
@@ -467,7 +467,7 @@ export default async function SitemapPage() {
                         </div>
                     </section>
 
-                    <OahuEEATAuthorityBar topicTitle="Complete 118-Page Oahu LG & GE Window AC Sales, Installation & Cleaning Directory" />
+                    <OahuEEATAuthorityBar topicTitle="Complete 120-Page Oahu LG & GE Window AC Sales, Installation & Cleaning Directory" />
                 </main>
                 <script
                     type="application/ld+json"
@@ -515,7 +515,7 @@ export default async function SitemapPage() {
                                     "@id": "https://www.affordablehome-ac.com/sitemap#collection",
                                     "name": "Oahu Window AC Sitemap & Directory ($395–$1,200) | Affordable Home A/C",
                                     "url": "https://www.affordablehome-ac.com/sitemap",
-                                    "description": "Browse all 120 pages of Affordable Home A/C: 16 in-stock LG & GE Window ACs ($395–$1,200), 22 Oahu cities, $0 Estimate install & cleaning • (808) 488-1111.",
+                                    "description": "Browse all 120 pages of Affordable Home A/C: 16 LG & GE Window AC models ($395–$1,200), 22 Oahu cities, $0 Estimate install & cleaning • (808) 488-1111.",
                                     "image": [
                                         "https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp",
                                         "https://www.affordablehome-ac.com/assets/window-unit-images/ge-units/ge-performance-series-unit-photos-1600x1000/ge-AJCQ12AXXWA-115V-Front-1600x1000.webp",

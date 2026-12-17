@@ -135,7 +135,7 @@ export default function WindowAcDeliveryServicePage() {
                         Unlike mainland parcel couriers that tumble heavy air conditioners on conveyor belts, our local Waipahu crew delivers factory-sealed LG and GE cartons upright directly to your home or building loading zone:
                     </p>
                     <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/90 mb-6">
-                        <table id="oahu-window-ac-delivery-zone-table" className="w-full text-left border-collapse text-xs">
+                        <table id="oahu-window-ac-delivery-zone-table" className="scroll-mt-28 md:scroll-mt-48 w-full text-left border-collapse text-xs">
                             <caption className="sr-only">Oahu $50 Window AC delivery zones, excluded outer zones, and Waipahu free pickup comparison.</caption>
                             <thead>
                                 <tr className="border-b border-white/10 bg-white/[0.04] font-mono text-[10px] uppercase tracking-wider text-slate-400">

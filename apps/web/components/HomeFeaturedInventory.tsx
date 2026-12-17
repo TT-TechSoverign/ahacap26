@@ -537,7 +537,7 @@ export function HomeFeaturedInventory() {
                         </span>
                     </div>
                     <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-900/90">
-                        <table id="oahu-window-ac-comparison-table" className="w-full text-left border-collapse text-xs">
+                        <table id="oahu-window-ac-comparison-table" className="scroll-mt-28 md:scroll-mt-48 w-full text-left border-collapse text-xs">
                             <caption className="sr-only">
                                 Complete comparison of in-stock LG Dual Inverter, LG Cool+Heat, LG Standard, and GE 26-Inch Built-In Window Air Conditioners ($395 to $1,200) at Affordable Home A/C in Waipahu, Oahu.
                             </caption>

@@ -36,7 +36,8 @@ const getNavIcon = (href: string, text: string) => {
 export default function NavbarV2() {
     const pathname = usePathname();
     const { items, cartCount, openCart } = useCart();
-    const { inStockAcCount, minPrice, maxPrice } = useLiveInventorySummary();
+    const { products: liveProducts, inStockAcCount, minPrice, maxPrice } = useLiveInventorySummary();
+    const inStockLgCount = liveProducts.filter((p) => p.id <= 12 && p.stock > 0).length;
 
     // --- Sticky-Free Navigation Logic (Ref-tracked to avoid 60Hz scroll re-renders) ---
     const [headerVisible, setHeaderVisible] = useState(true);
@@ -235,7 +236,7 @@ export default function NavbarV2() {
                                                     </div>
                                                     {[
                                                         { label: `All ${inStockAcCount} In-Stock Window ACs`, sub: 'Free Pickup or $50 Oahu Delivery', href: '/shop' },
-                                                        { label: 'In-Stock LG Window ACs Oahu', sub: '10 of 12 LG Models In Stock ($395–$1,025)', href: '/shop/in-stock-lg-window-ac-oahu' },
+                                                        { label: 'In-Stock LG Window ACs Oahu', sub: `${inStockLgCount} of 12 LG Models In Stock ($395–$1,025)`, href: '/shop/in-stock-lg-window-ac-oahu' },
                                                         { label: 'Bedroom 115V (6k–8k BTU)', sub: 'From $395 • Standard 3-Prong Plug', href: '/small-room-window-ac-6000-8000-btu' },
                                                         { label: 'Master & Condo (10k–12k BTU)', sub: '$650–$1,200 • 115V Dual Inverters & GE', href: '/shop/10000-12000-btu-window-ac-oahu' },
                                                         { label: 'Large Room (14k–23.5k BTU)', sub: '$785–$1,025 • High-Velocity Cooling', href: '/shop/large-room-window-ac-oahu' },

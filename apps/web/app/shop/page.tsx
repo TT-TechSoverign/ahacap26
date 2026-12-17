@@ -13,7 +13,7 @@ import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
 import { buildGa4EcommerceItem, trackEcommerceEvent } from '@/lib/tracking';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { startExpressPickupCheckout } from '@/lib/express-pickup';
-import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
+import { fetchLiveCatalogProducts, invalidateLiveInventoryCache } from '@/lib/use-live-inventory';
 import { EditableText } from '@/components/EditableText';
 import { useContent } from '@/lib/context/ContentContext';
 import { BackToTop } from '@/components/BackToTop';
@@ -92,6 +92,7 @@ function ShopPageContent() {
     const [isCheckoutCanceled, setIsCheckoutCanceled] = useState<boolean>(false);
     const [canceledSku, setCanceledSku] = useState<number | null>(null);
     const [isTopCallbackOpen, setIsTopCallbackOpen] = useState<boolean>(false);
+    const [topCallbackService, setTopCallbackService] = useState<string>('Waipahu Warehouse Pickup Inquiry');
     const [topCallbackNotes, setTopCallbackNotes] = useState<string>('');
     const [resumePickupLoading, setResumePickupLoading] = useState<boolean>(false);
     const [preorderNotice, setPreorderNotice] = useState<{ type: 'deposit' | 'balance'; code: string } | null>(null);
@@ -100,10 +101,20 @@ function ShopPageContent() {
         if (typeof window === 'undefined') return;
         const handleShopPrefill = (ev: Event) => {
             const detail = (ev as CustomEvent)?.detail;
+            if (detail?.service && typeof detail.service === 'string') {
+                setTopCallbackService(detail.service);
+            }
             if (detail?.notes && typeof detail.notes === 'string') {
                 setTopCallbackNotes(detail.notes);
             }
             setIsTopCallbackOpen(true);
+            window.setTimeout(() => {
+                const el = document.getElementById('shop-top-callback');
+                el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                window.setTimeout(() => {
+                    el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
+                }, 320);
+            }, 60);
         };
         window.addEventListener('ahac:prefill-estimate', handleShopPrefill);
         return () => window.removeEventListener('ahac:prefill-estimate', handleShopPrefill);
@@ -163,15 +174,26 @@ function ShopPageContent() {
             }
             const releaseHold = params.get('release_hold');
             if (releaseHold && /^RSV-[A-Z0-9]{4,32}$/i.test(releaseHold)) {
-                fetch('/api/v1/products/release-reservation', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ reservation_id: releaseHold }),
-                }).catch(() => {});
                 params.delete('release_hold');
                 const nextQs = params.toString();
                 const nextUrl = `${window.location.pathname}${nextQs ? `?${nextQs}` : ''}${window.location.hash}`;
                 window.history.replaceState({}, '', nextUrl);
+                fetch('/api/v1/products/release-reservation', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reservation_id: releaseHold }),
+                })
+                    .catch(() => {})
+                    .finally(() => {
+                        invalidateLiveInventoryCache();
+                        fetchLiveCatalogProducts(true)
+                            .then((fresh) => {
+                                startTransition(() => {
+                                    setProducts(fresh);
+                                });
+                            })
+                            .catch(() => {});
+                    });
             }
         }
 
@@ -185,18 +207,25 @@ function ShopPageContent() {
 
         setSearchQuery(qParam || '');
 
-        if (catParam === 'dual_inverter' || hash === 'dual_inverter') {
+        // Keep #dual_inverter, #base, #ge, #universal_fit, #casement as pure section jump anchors so all 16 models remain mounted;
+        // single-category filtering uses explicit ?category=... query parameters or category toolbar tabs.
+        if (catParam === 'dual_inverter') {
             setSelectedCategory('dual_inverter');
-        } else if (catParam === 'standard' || catParam === 'base' || hash === 'standard' || hash === 'base') {
+        } else if (catParam === 'standard' || catParam === 'base') {
             setSelectedCategory('base');
-        } else if (catParam === 'wall_unit' || catParam === 'ge' || hash === 'wall_unit' || hash === 'ge') {
+        } else if (catParam === 'wall_unit' || catParam === 'ge') {
             setSelectedCategory('ge');
-        } else if (catParam === 'casement' || hash === 'casement') {
+        } else if (catParam === 'casement') {
             setSelectedCategory('casement');
-        } else if (catParam === 'universal_fit' || hash === 'universal_fit') {
+        } else if (catParam === 'universal_fit') {
             setSelectedCategory('universal_fit');
         } else {
             setSelectedCategory('ALL');
+            if (['dual_inverter', 'base', 'ge', 'universal_fit', 'casement', 'rebate', 'in-stock-waipahu-models'].includes(hash)) {
+                window.requestAnimationFrame(() => {
+                    document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            }
         }
 
         if (capParam === 'small' || capParam === 'bedroom') {
@@ -767,7 +796,21 @@ function ShopPageContent() {
                             <span className="text-white/20 hidden sm:inline">•</span>
                             <button
                                 type="button"
-                                onClick={() => setIsTopCallbackOpen((prev) => !prev)}
+                                onClick={() => {
+                                    setIsTopCallbackOpen((prev) => {
+                                        const next = !prev;
+                                        if (next && typeof window !== 'undefined') {
+                                            window.setTimeout(() => {
+                                                const el = document.getElementById('shop-top-callback');
+                                                el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                                window.setTimeout(() => {
+                                                    el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
+                                                }, 300);
+                                            }, 60);
+                                        }
+                                        return next;
+                                    });
+                                }}
                                 aria-expanded={isTopCallbackOpen}
                                 className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 font-bold transition-colors"
                             >
@@ -824,6 +867,10 @@ function ShopPageContent() {
                               INITIAL_CATALOG_PRODUCTS.find((p) => p.id === canceledSku)
                             : null) ||
                         (items[0] ? products.find((p) => p.id === items[0].id) || items[0] : null);
+                    const canceledActivePrice =
+                        canceledModel && isCampaignActiveChecker() && canceledModel.promo_price && canceledModel.promo_price > 0
+                            ? canceledModel.promo_price
+                            : canceledModel?.price ?? 0;
                     const canResumeExpress = Boolean(canceledModel && (canceledModel.stock ?? 0) > 0);
                     return (
                         <div className="max-w-7xl mx-auto px-2 sm:px-4 mb-4">
@@ -833,7 +880,7 @@ function ShopPageContent() {
                                     <span>
                                         <strong className="text-white uppercase font-header tracking-wide">Checkout Paused — Zero Charge Made:</strong>{' '}
                                         {canceledModel
-                                            ? `Your ${canceledModel.name} ($${canceledModel.price.toLocaleString()}) is still in stock at Waipahu. Resume fast pickup checkout (no street address required) or ask our coordinator to call you back.`
+                                            ? `Your ${canceledModel.name} ($${canceledActivePrice.toLocaleString()}) is still in stock at Waipahu. Resume fast pickup checkout (no street address required) or ask our coordinator to call you back.`
                                             : 'Your selected Window AC units remain saved in your cart.'}
                                     </span>
                                 </div>
@@ -847,7 +894,7 @@ function ShopPageContent() {
                                                 try {
                                                     await startExpressPickupCheckout({
                                                         product: canceledModel,
-                                                        activePrice: canceledModel.price,
+                                                        activePrice: canceledActivePrice,
                                                         cartItems: items,
                                                         addToCart,
                                                         syncInventory,
@@ -918,7 +965,7 @@ function ShopPageContent() {
                     <div className="max-w-4xl mx-auto px-2 sm:px-4 mb-5">
                         <QuickEstimateCapture
                             id="shop-top-callback"
-                            defaultService="Waipahu Warehouse Pickup Inquiry"
+                            defaultService={topCallbackService}
                             defaultNotes={topCallbackNotes || 'Shop Page Callback / Unit Sizing & Pickup Hold Inquiry'}
                             heading="Request a $0 Waipahu Warehouse Callback or Fit Check"
                             subheading="By Appointment First • Have a window/wall-sleeve fit question or want our coordinator to call you back before paying online? Leave your phone number below."
@@ -1457,7 +1504,7 @@ function ShopPageContent() {
 
             {/* Floating Side-by-Side Comparison Dock */}
             {compareList.length > 0 && (
-                <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[95%] max-w-2xl bg-slate-950/95 border border-primary/40 rounded-2xl p-3 md:p-4 shadow-[0_0_40px_rgba(0,174,239,0.3)] backdrop-blur-xl animate-in slide-in-from-bottom duration-300">
+                <div className="fixed bottom-[108px] md:bottom-6 left-1/2 -translate-x-1/2 z-[65] w-[95%] max-w-2xl bg-slate-950/95 border border-primary/40 rounded-2xl p-3 md:p-4 shadow-[0_0_40px_rgba(0,174,239,0.3)] backdrop-blur-xl animate-in slide-in-from-bottom duration-300">
                     <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
                             <div className="flex items-center -space-x-2">
@@ -1505,8 +1552,14 @@ function ShopPageContent() {
 
             {/* Compare Modal */}
             {isCompareOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-300">
-                    <div className="bg-slate-950 border border-white/10 rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl relative">
+                <div
+                    onClick={() => setIsCompareOpen(false)}
+                    className="fixed inset-0 z-[140] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-300"
+                >
+                    <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="bg-slate-950 border border-white/10 rounded-3xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 md:p-8 shadow-2xl relative"
+                    >
                         <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
                             <div>
                                 <h3 className="text-xl md:text-2xl font-header font-black text-white uppercase tracking-tight">
@@ -1580,6 +1633,7 @@ function ShopPageContent() {
                                                     if (item.stock <= 0) return;
                                                     addToCart(item);
                                                     setIsCompareOpen(false);
+                                                    openCart();
                                                 }}
                                                 className="w-full py-2.5 bg-primary hover:bg-cyan-300 disabled:bg-slate-800 disabled:text-slate-500 disabled:shadow-none text-slate-950 font-header font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-[0_0_15px_rgba(0,174,239,0.3)]"
                                             >
@@ -1594,7 +1648,7 @@ function ShopPageContent() {
                 </div>
             )}
 
-            <BackToTop visible={true} />
+            <BackToTop visible={compareList.length === 0} />
         </div >
     );
 }
@@ -1702,7 +1756,7 @@ export default function ShopPage() {
                         "@context": "https://schema.org",
                         "@type": "ItemList",
                         "name": "Oahu In-Stock Window Air Conditioners Catalog",
-                        "description": "Live catalog of 16 in-stock LG Dual Inverter and GE window air conditioners at our Waipahu warehouse (94-150 Leoleo St. #203, Waipahu, HI 96797).",
+                        "description": "Complete 16-SKU Waipahu warehouse catalog of LG Dual Inverter, LG Cool+Heat, LG Standard, and GE 26-inch Built-In window air conditioners (94-150 Leoleo St. #203, Waipahu, HI 96797).",
                         "numberOfItems": 16,
                         "itemListElement": [
                             { "@type": "ListItem", "position": 1, "name": "LG Dual Inverter 6,000 BTU (LW6023IVSM)", "url": `${domain}/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm` },
@@ -2094,7 +2148,7 @@ function LogisticsSection() {
 function RebateSection() {
     const { content } = useContent();
     return (
-        <section id="rebate" className="relative py-8 scroll-mt-48 overflow-hidden group">
+        <section id="rebate" className="relative py-8 scroll-mt-28 md:scroll-mt-[192px] overflow-hidden group">
             {/* Background elements */}
             <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/50 to-transparent"></div>
             <div className="absolute inset-0 bg-emerald-500/[0.03] border border-emerald-500/15 rounded-[2rem] mx-4 md:mx-0"></div>
@@ -2508,7 +2562,6 @@ function ProductCard({
     const [expressError, setExpressError] = useState('');
     const [tiltStyle, setTiltStyle] = useState({});
     const [glareStyle, setGlareStyle] = useState({ opacity: 0, transform: 'translate(-50%, -50%)' });
-    const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
 
     const cutawayImageMap: Record<number, string> = {
         1: '/assets/window-unit-images/3d-fit/product_1_fit_cutaway.webp',
@@ -2551,8 +2604,6 @@ function ProductCard({
         const rect = card.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
-
-        setCursorPos({ x, y });
 
         // Calculate rotation angles (capped at 6 degrees for premium subtlety)
         const centerX = rect.width / 2;
@@ -2965,30 +3016,6 @@ function ProductCard({
                                     <span>Cart / Delivery</span>
                                 </button>
                             </div>
-                            <button
-                                type="button"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    if (typeof window !== 'undefined') {
-                                        window.dispatchEvent(
-                                            new CustomEvent('ahac:prefill-estimate', {
-                                                detail: {
-                                                    notes: `Hold / Fit Check: ${product.name} ($${product.price.toLocaleString()})`,
-                                                },
-                                            })
-                                        );
-                                        setTimeout(() => {
-                                            document
-                                                .getElementById('shop-top-callback')
-                                                ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                        }, 60);
-                                    }
-                                }}
-                                className="w-full py-1.5 text-[10px] font-mono font-bold text-slate-400 hover:text-cyan-300 transition-colors text-center"
-                            >
-                                Hold Unit or Ask Window Fit ($0) &rarr;
-                            </button>
                         </div>
                     ) : product.id === 2 ? (
                         <div className="grid grid-cols-2 gap-1.5 w-full">
@@ -3074,7 +3101,7 @@ function ProductCard({
                             }}
                             className="w-full text-center text-[10px] font-mono text-cyan-300/90 hover:text-cyan-200 transition-colors pt-0.5"
                         >
-                            + Need Oahu Install? $0 Free Estimate &darr;
+                            + Hold Unit or Ask Window Fit ($0) • $0 Install Est. &darr;
                         </button>
                     )}
                 </div>

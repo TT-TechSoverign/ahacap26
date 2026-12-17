@@ -340,8 +340,12 @@ export default function HawaiiEnergyRebatePage() {
 
                                 <div className="border-t border-white/10 pt-4 space-y-2">
                                     <div className="flex items-baseline justify-between mb-1">
-                                        <span className="text-xl font-header font-black text-white">{item.price}</span>
-                                        <span className="text-xs font-mono text-emerald-400 font-semibold">{item.rebatePrice}</span>
+                                        <span className="text-xl font-header font-black text-white">
+                                            {liveItem ? `$${liveItem.price.toLocaleString()}` : item.price}
+                                        </span>
+                                        <span className="text-xs font-mono text-emerald-400 font-semibold">
+                                            {liveItem ? `$${Math.max(0, liveItem.price - 45).toLocaleString()} after $45 rebate` : item.rebatePrice}
+                                        </span>
                                     </div>
                                     {expressError?.id === idPart && (
                                         <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300 text-center">
@@ -448,7 +452,7 @@ export default function HawaiiEnergyRebatePage() {
                         })}
                     </div>
 
-                    <WindowAcQuickShop title="Live Waipahu Rebate-Eligible Inventory" />
+                    <WindowAcQuickShop sectionId="related-waipahu-models" title="Live Waipahu Rebate-Eligible Inventory" />
                 </section>
 
                 {/* Warehouse & Fulfillment Proof */}

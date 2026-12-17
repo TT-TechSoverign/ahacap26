@@ -63,12 +63,21 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                 existing_order = res.scalars().first()
 
                 if existing_order and getattr(existing_order, "stripe_pid", None) == stripe_pid:
-                    # Order is safely recorded
-                    continue
+                    # Only skip if checkout.session.completed already populated items AND deducted inventory;
+                    # if payment_intent.succeeded created a skeleton row first and session webhook dropped, hydrate it!
+                    if bool(getattr(existing_order, "inventory_deducted", False)) and bool(getattr(existing_order, "items_json", None)):
+                        continue
+                    is_skeleton_hydration = True
+                else:
+                    is_skeleton_hydration = False
 
-                # Unrecorded paid order detected! Begin self-healing recovery.
-                order_id = f"ORD-{stripe_pid[-10:].upper()}" if existing_order else candidate_id
-                logger.warning(f"🚨 [Auto-Reconciliation] Unrecorded order found: {order_id} (PI: {stripe_pid}). Recovering...")
+                # Unrecorded or incomplete skeleton paid order detected! Begin self-healing recovery.
+                order_id = (
+                    existing_order.id
+                    if is_skeleton_hydration
+                    else (f"ORD-{stripe_pid[-10:].upper()}" if existing_order else candidate_id)
+                )
+                logger.warning(f"🚨 [Auto-Reconciliation] Unrecorded/skeleton order found: {order_id} (PI: {stripe_pid}, skeleton={is_skeleton_hydration}). Recovering...")
 
                 # Extract customer & delivery shipping details
                 from services.stripe_telemetry import extract_stripe_customer_info
@@ -98,6 +107,7 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                     expanded_product = price_dict.get('product') if isinstance(price_dict.get('product'), dict) else {}
                     meta_pid = (
                         (expanded_product.get('metadata') or {}).get('product_id')
+                        or (price_dict.get('metadata') or {}).get('product_id')
                         or (price_dict.get('product_data') or {}).get('metadata', {}).get('product_id')
                         or (it.get('metadata') or {}).get('product_id')
                     )
@@ -191,49 +201,67 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                 except Exception as pi_err:
                     logger.warning(f"Could not retrieve card brand for {stripe_pid}: {pi_err}")
 
-                # 1. Insert Order
+                # 1. Insert or Hydrate Skeleton Order
                 created_at = (
                     datetime.fromtimestamp(s.created, tz=timezone.utc).replace(tzinfo=None)
                     if getattr(s, 'created', None)
                     else datetime.now(timezone.utc).replace(tzinfo=None)
                 )
-                recovered_order = models.Order(
-                    id=order_id,
-                    stripe_pid=stripe_pid,
-                    total_cents=amount_received,
-                    customer_email=receipt_email,
-                    customer_name=customer_name,
-                    customer_phone=customer_phone,
-                    customer_address=json.dumps(customer_address),
-                    status=models.OrderStatus.PAID,
-                    items_json=json.dumps(items_data),
-                    fulfillment_mode=fulfillment_mode,
-                    utm_source=metadata.get('utm_source'),
-                    utm_medium=metadata.get('utm_medium'),
-                    utm_campaign=metadata.get('utm_campaign'),
-                    created_at=created_at
-                )
-                db_session.add(recovered_order)
-                try:
+                if is_skeleton_hydration and existing_order is not None:
+                    recovered_order = existing_order
+                    recovered_order.status = models.OrderStatus.PAID
+                    recovered_order.total_cents = amount_received or recovered_order.total_cents
+                    recovered_order.customer_email = receipt_email or recovered_order.customer_email
+                    recovered_order.customer_name = customer_name or recovered_order.customer_name
+                    recovered_order.customer_phone = customer_phone or recovered_order.customer_phone
+                    recovered_order.customer_address = json.dumps(customer_address)
+                    if items_data:
+                        recovered_order.items_json = json.dumps(items_data)
+                    recovered_order.fulfillment_mode = fulfillment_mode
+                    recovered_order.utm_source = metadata.get('utm_source') or recovered_order.utm_source
+                    recovered_order.utm_medium = metadata.get('utm_medium') or recovered_order.utm_medium
+                    recovered_order.utm_campaign = metadata.get('utm_campaign') or recovered_order.utm_campaign
                     await db_session.commit()
-                    logger.info(f"✅ [Auto-Reconciliation] Persisted order {order_id} in database.")
-                except Exception:
-                    await db_session.rollback()
-                    pid_check = await db_session.execute(select(models.Order).where(models.Order.stripe_pid == stripe_pid))
-                    if pid_check.scalars().first():
-                        logger.info(f"ℹ️ [Auto-Reconciliation] Order for {stripe_pid} already persisted concurrently. Skipping.")
-                        continue
-                    import secrets
-                    order_id = f"ORD-{stripe_pid[-8:].upper()}-{secrets.token_hex(2).upper()}"
-                    recovered_order.id = order_id
+                    logger.info(f"✅ [Auto-Reconciliation] Hydrated skeleton order {order_id} in database.")
+                else:
+                    recovered_order = models.Order(
+                        id=order_id,
+                        stripe_pid=stripe_pid,
+                        total_cents=amount_received,
+                        customer_email=receipt_email,
+                        customer_name=customer_name,
+                        customer_phone=customer_phone,
+                        customer_address=json.dumps(customer_address),
+                        status=models.OrderStatus.PAID,
+                        items_json=json.dumps(items_data),
+                        fulfillment_mode=fulfillment_mode,
+                        utm_source=metadata.get('utm_source'),
+                        utm_medium=metadata.get('utm_medium'),
+                        utm_campaign=metadata.get('utm_campaign'),
+                        created_at=created_at
+                    )
                     db_session.add(recovered_order)
-                    await db_session.commit()
-                    logger.info(f"✅ [Auto-Reconciliation] Persisted order {order_id} after suffix collision retry.")
+                    try:
+                        await db_session.commit()
+                        logger.info(f"✅ [Auto-Reconciliation] Persisted order {order_id} in database.")
+                    except Exception:
+                        await db_session.rollback()
+                        pid_check = await db_session.execute(select(models.Order).where(models.Order.stripe_pid == stripe_pid))
+                        if pid_check.scalars().first():
+                            logger.info(f"ℹ️ [Auto-Reconciliation] Order for {stripe_pid} already persisted concurrently. Skipping.")
+                            continue
+                        import secrets
+                        order_id = f"ORD-{stripe_pid[-8:].upper()}-{secrets.token_hex(2).upper()}"
+                        recovered_order.id = order_id
+                        db_session.add(recovered_order)
+                        await db_session.commit()
+                        logger.info(f"✅ [Auto-Reconciliation] Persisted order {order_id} after suffix collision retry.")
 
-                # 2. Deduct inventory & consume checkout reservation idempotently
+                # 2. Deduct inventory & consume checkout reservation idempotently (sorted ascending product_id lock order)
                 persisted_seed_payloads = []
                 if not recovered_order.inventory_deducted:
-                    recovered_order.inventory_deducted = True
+                    if items_data:
+                        recovered_order.inventory_deducted = True
                     res_group_id = metadata.get('reservation_id')
                     if res_group_id:
                         from domain.catalog import release_reservation_service
@@ -243,23 +271,28 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                             stripe_session_id=getattr(s, 'id', None),
                             new_status="CONSUMED",
                         )
-                    from routers.catalog import serialize_product_seed_dict
+                    qty_by_pid: dict[int, int] = {}
                     for item in items_data:
                         p_id = item.get("product_id")
-                        qty = item.get("quantity", 0)
+                        qty = int(item.get("quantity") or 0)
                         if p_id and qty > 0:
-                            db_prod = await db_session.execute(
-                                select(models.Product).where(models.Product.id == p_id).with_for_update()
-                            )
-                            p_obj = db_prod.scalar_one_or_none()
-                            if p_obj:
-                                p_obj.stock = max(0, p_obj.stock - qty)
-                                persisted_seed_payloads.append(serialize_product_seed_dict(p_obj))
-                                logger.info(f"✅ [Auto-Reconciliation] Deducted {qty} from Product {p_id}. New stock: {p_obj.stock}")
+                            qty_by_pid[int(p_id)] = qty_by_pid.get(int(p_id), 0) + qty
+                    from routers.catalog import serialize_product_seed_dict, _trigger_frontend_revalidation_async
+                    for p_id in sorted(qty_by_pid.keys()):
+                        qty = qty_by_pid[p_id]
+                        db_prod = await db_session.execute(
+                            select(models.Product).where(models.Product.id == p_id).with_for_update()
+                        )
+                        p_obj = db_prod.scalar_one_or_none()
+                        if p_obj:
+                            p_obj.stock = max(0, p_obj.stock - qty)
+                            persisted_seed_payloads.append(serialize_product_seed_dict(p_obj))
+                            logger.info(f"✅ [Auto-Reconciliation] Deducted {qty} from Product {p_id}. New stock: {p_obj.stock}")
                     await db_session.commit()
 
-                for p_dict in persisted_seed_payloads:
-                    await asyncio.to_thread(persist_product_changes, p_dict)
+                if persisted_seed_payloads:
+                    for p_dict in persisted_seed_payloads:
+                        await asyncio.to_thread(persist_product_changes, p_dict)
 
                 # 2b. Trigger GA4 Measurement Protocol & Personal CRM sync for recovered orders
                 ga_client_id = metadata.get('ga_client_id')

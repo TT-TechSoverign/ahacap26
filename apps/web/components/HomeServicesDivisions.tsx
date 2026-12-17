@@ -100,11 +100,11 @@ export function HomeServicesDivisions() {
                 }
             ],
             primaryCta: {
-                text: 'Shop In-Stock Window ACs ↓',
+                text: 'Shop In-Stock Window ACs ↑',
                 href: '#in-stock-waipahu-models'
             },
             secondaryCta: {
-                text: 'Book $0 Install Estimate ↓',
+                text: 'Book $0 Install Estimate ↑',
                 href: '#quick-estimate'
             }
         },
@@ -157,7 +157,7 @@ export function HomeServicesDivisions() {
                 }
             ],
             primaryCta: {
-                text: 'Book Window AC Cleaning ($0) ↓',
+                text: 'Book Window AC Cleaning ($0) ↑',
                 href: '#quick-estimate'
             },
             secondaryCta: {
@@ -168,7 +168,7 @@ export function HomeServicesDivisions() {
     ];
 
     return (
-        <section id="services" className="scroll-mt-24 md:scroll-mt-48 relative py-16 px-4 bg-[#080d19] border-t border-slate-800/80">
+        <section id="services" className="scroll-mt-28 md:scroll-mt-48 relative py-16 px-4 bg-[#080d19] border-t border-slate-800/80">
             {/* Ambient Island Gradients */}
             <div className="absolute top-10 left-10 w-96 h-96 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none" />
             <div className="absolute bottom-10 right-10 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
@@ -304,10 +304,13 @@ export function HomeServicesDivisions() {
                                                     window.dispatchEvent(
                                                         new CustomEvent('ahac:prefill-estimate', {
                                                             detail: {
-                                                                service: div.id === 'window-cleaning' ? 'Window AC Deep Cleaning' : 'Window AC Installation',
+                                                                service: div.id === 'window-cleaning' ? 'Window AC Deep Cleaning & Sanitization' : 'Window AC Installation',
                                                             },
                                                         })
                                                     );
+                                                    window.setTimeout(() => {
+                                                        document.getElementById('quick-estimate-name')?.focus({ preventScroll: true });
+                                                    }, 420);
                                                 }
                                             }}
                                             className={`w-full sm:w-auto flex-1 py-3.5 px-6 font-header font-black text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2 shadow-lg ${div.theme.btnBg} hover:scale-[1.02]`}
@@ -336,6 +339,9 @@ export function HomeServicesDivisions() {
                                                             },
                                                         })
                                                     );
+                                                    window.setTimeout(() => {
+                                                        document.getElementById('quick-estimate-name')?.focus({ preventScroll: true });
+                                                    }, 420);
                                                 }
                                             }}
                                             className="w-full sm:w-auto py-3.5 px-5 bg-slate-800 hover:bg-slate-700 text-white font-header font-bold text-xs uppercase tracking-wider rounded-xl border border-white/10 transition-colors text-center"

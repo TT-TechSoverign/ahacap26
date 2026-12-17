@@ -23,16 +23,17 @@ interface StartExpressPickupParams {
     product: Product;
     activePrice: number;
     cartItems: CartItem[];
-    addToCart: (product: Product, options?: { openDrawer?: boolean }) => void;
+    addToCart?: (product: Product, options?: { openDrawer?: boolean }) => void;
     syncInventory?: () => Promise<void> | void;
+    fulfillmentMode?: 'pickup' | 'delivery';
 }
 
 export async function startExpressPickupCheckout({
     product,
     activePrice,
     cartItems,
-    addToCart,
     syncInventory,
+    fulfillmentMode = 'pickup',
 }: StartExpressPickupParams): Promise<void> {
     if ((product.stock ?? 0) <= 0) {
         throw new Error('This model is currently out of stock.');
@@ -46,15 +47,13 @@ export async function startExpressPickupCheckout({
     };
 
     const existingMatch = cartItems.find((ci) => ci.id === product.id);
-    if (!existingMatch) {
-        addToCart(resolvedProduct, { openDrawer: false });
-    }
-
+    // Do NOT mutate ahac_cart during single-SKU Express Checkout so unpurchased cart items remain intact!
     const clampedQty = Math.min(existingMatch?.quantity || 1, Math.max(1, resolvedProduct.stock || 1));
     const checkoutItems = [{ ...resolvedProduct, quantity: clampedQty }];
 
     const subtotal = checkoutItems.reduce((acc, it) => acc + it.price * (it.quantity || 1), 0);
-    const totalWithTax = Number((subtotal * 1.04712).toFixed(2));
+    const shippingFee = fulfillmentMode === 'delivery' ? 50 : 0;
+    const totalWithTax = Number(((subtotal + shippingFee) * 1.04712).toFixed(2));
     const ga4Items = checkoutItems.map((it, idx) =>
         buildGa4EcommerceItem(it, it.quantity || 1, idx, it.price)
     );
@@ -76,7 +75,7 @@ export async function startExpressPickupCheckout({
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 items: checkoutItems,
-                fulfillmentMode: 'pickup',
+                fulfillmentMode: fulfillmentMode || 'pickup',
                 gaClientId,
                 gaSessionId,
                 utmSource,
@@ -90,19 +89,26 @@ export async function startExpressPickupCheckout({
         if (!url) throw new Error('Checkout URL missing');
 
         try {
+            const shippingTier =
+                fulfillmentMode === 'delivery'
+                    ? 'Oahu Flat-Rate $50 Delivery'
+                    : 'Waipahu Free Warehouse Pickup';
             trackEcommerceEvent('add_shipping_info', {
                 currency: 'USD',
-                value: totalWithTax,
-                shipping_tier: 'Waipahu Free Warehouse Pickup',
+                value: Number(subtotal.toFixed(2)),
+                shipping_tier: shippingTier,
                 items: ga4Items,
             });
             safeStorage.setItem(
                 'ahac_pending_order',
                 JSON.stringify({
                     items: ga4Items,
+                    purchasedIds: [resolvedProduct.id],
+                    expressSingleItem: true,
+                    netSubtotal: Number(subtotal.toFixed(2)),
                     totalAmount: totalWithTax,
-                    shippingFee: 0,
-                    fulfillmentMode: 'pickup',
+                    shippingFee,
+                    fulfillmentMode,
                     createdAt: Date.now(),
                 }),
                 'local'

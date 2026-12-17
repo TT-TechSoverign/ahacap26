@@ -173,7 +173,7 @@ export default function LocalServiceAreaPage({ params }: Props) {
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent" />
                 </div>
                 
-                <div className="relative z-10 max-w-5xl mx-auto px-6 text-center flex flex-col items-center gap-6 mt-16">
+                <div className="relative z-10 max-w-5xl mx-auto px-6 text-center flex flex-col items-center gap-6 mt-4 md:mt-8">
                     <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-cyan-500/10 border border-cyan-500/30">
                         <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
                         <span className="text-xs font-bold uppercase tracking-widest text-cyan-300">

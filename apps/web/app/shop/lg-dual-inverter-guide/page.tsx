@@ -25,7 +25,8 @@ import {
     Layers,
     Info,
     Lock,
-    Loader2
+    Loader2,
+    Calendar
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
@@ -85,7 +86,7 @@ const INITIAL_GUIDE_MODELS: GuideModel[] = [
         name: "LG Dual Inverter 10,000 BTU (LW1022IVSM)",
         price: 650,
         promo_price: null,
-        stock: 15,
+        stock: 14,
         category: "WINDOW_AC",
         subcategory: "dual_inverter",
         btu: 10000,
@@ -417,10 +418,33 @@ export default function LgDualInverterGuidePage() {
                     <p className="text-slate-400 text-sm sm:text-base md:text-lg max-w-2xl mx-auto font-normal leading-relaxed">
                         Compare every LG Dual Inverter model in stock at our Waipahu warehouse. Room square footage, voltage requirements, Hawaiian Electric operating costs, and direct 1-click Stripe ordering. Includes official $45 Hawaii Energy cash rebate PDF.
                     </p>
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-2">
+                        <a
+                            href="#primary-guide-models"
+                            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-primary/20 transition-all"
+                        >
+                            <ShoppingCart className="size-4" />
+                            <span>Shop In-Stock Dual Inverters ($560+) &darr;</span>
+                        </a>
+                        <a
+                            href="#quick-estimate"
+                            className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            <Calendar className="size-4" />
+                            <span>$0 Free Install Estimate &darr;</span>
+                        </a>
+                        <a
+                            href="tel:8084881111"
+                            className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-mono text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all"
+                        >
+                            <Phone className="size-4 text-cyan-400" />
+                            <span>(808) 488-1111</span>
+                        </a>
+                    </div>
                 </div>
 
                 {/* Filter Navigation */}
-                <div className="flex flex-wrap items-center justify-center gap-2 mb-10">
+                <div id="primary-guide-models" className="scroll-mt-28 md:scroll-mt-48 flex flex-wrap items-center justify-center gap-2 mb-10">
                     {[
                         { id: 'all', label: 'All Models (6k–23.5k)' },
                         { id: 'bedroom', label: 'Bedrooms (6k–10k)' },
@@ -734,7 +758,8 @@ export default function LgDualInverterGuidePage() {
                         </a>
                     </div>
                 </div>
-<WindowAcQuickShop
+                <WindowAcQuickShop
+                    sectionId="related-waipahu-models"
                     modelIds={[3, 4, 15, 6]}
                     title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
                     subheading="Ready for Free Waipahu Warehouse Pickup by appointment or $50 flat-rate Oahu delivery with $45 Hawaii Energy Rebate."

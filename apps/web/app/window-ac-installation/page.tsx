@@ -462,14 +462,6 @@ export default function WindowAcInstallationPage() {
 
                 {/* Interactive Booking & Configuration Section */}
                 <section id="booking_form" className="bg-slate-900/70 border border-white/10 rounded-3xl p-4 sm:p-8 lg:p-10 mb-20 backdrop-blur-xl shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
-                    <div className="lg:hidden mb-4">
-                        <a
-                            href="#install-contact-fields"
-                            className="w-full py-3 px-4 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2"
-                        >
-                            <span>Jump Straight to Name &amp; Phone ($0 Estimate) &darr;</span>
-                        </a>
-                    </div>
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                         
                         {/* Selector & Specs (order-2 on mobile so #install-contact-fields appears first) */}
@@ -665,6 +657,15 @@ export default function WindowAcInstallationPage() {
                                 <span className="text-white font-mono font-bold">
                                     Honolulu, Waipahu, Kapolei, Kailua, Kaneohe, Mililani, Ewa Beach
                                 </span>
+                            </div>
+
+                            <div className="lg:hidden pt-1">
+                                <a
+                                    href="#install-contact-fields"
+                                    className="w-full py-3 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                                >
+                                    <span>Jump Back Up to Name &amp; Phone ($0 Estimate) &uarr;</span>
+                                </a>
                             </div>
 
                         </div>

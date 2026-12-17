@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { OahuPillarPageBody, OahuPillarPageProps } from '@/components/OahuPillarPageBody';
+import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 
 const PAGE_DATA: OahuPillarPageProps = {
     breadcrumbs: [
@@ -197,9 +198,18 @@ const PAGE_DATA: OahuPillarPageProps = {
 };
 
 export default function InStockLgWindowAcOahuPage() {
+    const { products } = useLiveInventorySummary();
+    const inStockLgCount = products.filter((p) => p.id <= 12 && p.stock > 0).length;
+    const dynamicPageData: OahuPillarPageProps = {
+        ...PAGE_DATA,
+        leadParagraph: PAGE_DATA.leadParagraph.replace(
+            '(10 models in stock today from 6,000 to 23,500 BTU)',
+            `(${inStockLgCount} models in stock today from 6,000 to 23,500 BTU)`
+        ),
+    };
     return (
         <main className="bg-[#0a0e14] text-white min-h-screen selection:bg-primary selection:text-white pt-[92px] md:pt-[180px] pb-36 lg:pb-24">
-            <OahuPillarPageBody {...PAGE_DATA} />
+            <OahuPillarPageBody {...dynamicPageData} />
         </main>
     );
 }

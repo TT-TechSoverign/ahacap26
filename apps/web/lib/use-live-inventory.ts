@@ -8,6 +8,12 @@ let cachedLiveProducts: Product[] | null = null;
 let cachedAt = 0;
 let inflightPromise: Promise<Product[]> | null = null;
 
+export function invalidateLiveInventoryCache(): void {
+    cachedLiveProducts = null;
+    cachedAt = 0;
+    inflightPromise = null;
+}
+
 function mergeLiveCatalog(liveData: Product[]): Product[] {
     const liveById = new Map<number, Product>(liveData.map((p) => [p.id, p]));
     return INITIAL_CATALOG_PRODUCTS.map((fallback) => {

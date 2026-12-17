@@ -64,6 +64,8 @@ interface Product {
     category: string;
     subcategory?: string;
     stock: number;
+    reserved_stock?: number;
+    sellable_stock?: number;
     image_url?: string;
     btu?: number;
     voltage?: string;
@@ -122,6 +124,56 @@ type Tab = 'inventory' | 'orders' | 'leads' | 'schedule';
 
 function sanitizeTelHref(phone?: string): string {
     return String(phone || '').replace(/[^0-9+()-]/g, '');
+}
+
+function parseOrderManifest(order: Order) {
+    let rawItems: any[] = [];
+    try {
+        if (order.items_json) {
+            const parsed = JSON.parse(order.items_json);
+            if (Array.isArray(parsed)) rawItems = parsed;
+        }
+    } catch {
+        // Ignore malformed items_json
+    }
+    const isTaxLine = (it: any) => {
+        const label = String(it?.name || it?.description || '').toLowerCase();
+        return label.includes('hawaii state tax') || label.includes('general excise tax');
+    };
+    const isShippingLine = (it: any) => {
+        const label = String(it?.name || it?.description || '').toLowerCase();
+        return label.includes('island-wide delivery') || label.includes('waipahu warehouse pickup');
+    };
+    const items = rawItems.filter((it) => !isTaxLine(it));
+    const productItems = items.filter((it) => !isShippingLine(it));
+    const recordedTaxCents = rawItems
+        .filter(isTaxLine)
+        .reduce(
+            (acc, it) =>
+                acc +
+                Number(
+                    it?.amount_total ??
+                        Number(it?.price || 0) * Number(it?.quantity || 1)
+                ),
+            0
+        );
+    const total = (Number(order.total_cents) || 0) / 100;
+    const getTaxNum =
+        recordedTaxCents > 0
+            ? recordedTaxCents / 100
+            : (total * 0.04712) / 1.04712;
+    const itemSummary = productItems
+        .map((it) => `${Number(it?.quantity || 1)}× ${String(it?.name || it?.description || 'Window AC').trim()}`)
+        .join(', ');
+    return {
+        items,
+        total,
+        getTaxNum,
+        getTax: getTaxNum.toFixed(2),
+        subtotal: Math.max(0, total - getTaxNum).toFixed(2),
+        itemSummary,
+        isPickup: order.fulfillment_mode !== 'delivery',
+    };
 }
 
 export default function AdminPage() {
@@ -358,25 +410,43 @@ export default function AdminPage() {
     // Quick Stock Update (Frictionless 1-tap stock adjuster for CEO on mobile and desktop)
     const [updatingStockId, setUpdatingStockId] = useState<number | null>(null);
 
-    const handleQuickStockUpdate = async (productId: number, newStock: number) => {
-        const validStock = Math.max(0, Math.floor(newStock));
+    const handleQuickStockUpdate = async (productId: number, stockDelta: number) => {
+        if (!stockDelta) return;
         setUpdatingStockId(productId);
-        
+
         // Optimistic UI update
-        setProducts(prev => prev.map(p => p.id === productId ? { ...p, stock: validStock } : p));
-        
+        setProducts((prev) =>
+            prev.map((p) => {
+                if (p.id !== productId) return p;
+                const nextStock = Math.max(0, (Number(p.stock) || 0) + stockDelta);
+                const reserved = Math.max(0, Number(p.reserved_stock) || 0);
+                return {
+                    ...p,
+                    stock: nextStock,
+                    sellable_stock: Math.max(0, nextStock - reserved),
+                };
+            })
+        );
+
         try {
             const res = await adminFetch(`/api/v1/products/${productId}`, {
                 method: 'PUT',
-                body: JSON.stringify({ stock: validStock })
+                body: JSON.stringify({ stock_delta: stockDelta }),
             });
-            if (!res.ok) {
+            if (res.ok) {
+                const updated = await res.json().catch(() => null);
+                if (updated && typeof updated.stock === 'number') {
+                    setProducts((prev) =>
+                        prev.map((p) => (p.id === productId ? { ...p, ...updated } : p))
+                    );
+                }
+            } else {
                 console.error('Failed to update stock on server');
-                fetchProducts();
+                fetchProducts(true);
             }
         } catch (err) {
             console.error('Stock update error:', err);
-            fetchProducts();
+            fetchProducts(true);
         } finally {
             setUpdatingStockId(null);
         }
@@ -487,8 +557,13 @@ export default function AdminPage() {
             const res = await adminFetch('/api/v1/admin/orders/reconcile', { method: 'POST' });
             if (res.ok) {
                 const data = await res.json().catch(() => ({}));
-                setReconcileMessage(data.message || 'Stripe reconciliation completed successfully.');
-                fetchOrders();
+                const summary =
+                    typeof data.checked_sessions === 'number'
+                        ? `Checked ${data.checked_sessions} recent Stripe sessions • Recovered ${data.recovered_count ?? 0} unrecorded/incomplete order(s).`
+                        : data.message || 'Stripe reconciliation completed successfully.';
+                setReconcileMessage(summary);
+                fetchOrders(true);
+                fetchProducts(true);
             } else {
                 setReconcileMessage('Reconciliation completed with status: ' + res.status);
             }
@@ -801,7 +876,7 @@ export default function AdminPage() {
                             <div className="bg-[#0a0e14] border border-white/10 p-5 sm:p-6 rounded-2xl">
                                 <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest mb-1.5">Oahu GET Tax (4.712%)</p>
                                 <p className="text-2xl sm:text-3xl text-amber-400 font-header font-bold">
-                                    ${paidOrders.reduce((acc, o) => acc + (((Number(o.total_cents) || 0) / 100) * 0.04712 / 1.04712), 0).toFixed(2)}
+                                    ${paidOrders.reduce((acc, o) => acc + parseOrderManifest(o).getTaxNum, 0).toFixed(2)}
                                 </p>
                                 <p className="text-[10px] font-mono text-slate-500 mt-1">Paid Orders Tax Collected</p>
                             </div>
@@ -966,7 +1041,7 @@ export default function AdminPage() {
                                                             <div className="flex items-center gap-1.5">
                                                                 <button
                                                                     type="button"
-                                                                    onClick={() => handleQuickStockUpdate(product.id, Math.max(0, (Number(product.stock) || 0) - 1))}
+                                                                    onClick={() => handleQuickStockUpdate(product.id, -1)}
                                                                     disabled={updatingStockId === product.id || (Number(product.stock) || 0) <= 0}
                                                                     className="size-7 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center font-bold text-xs disabled:opacity-30 border border-white/5 transition-all"
                                                                     title="Decrease stock by 1"
@@ -978,7 +1053,7 @@ export default function AdminPage() {
                                                                 </span>
                                                                 <button
                                                                     type="button"
-                                                                    onClick={() => handleQuickStockUpdate(product.id, (Number(product.stock) || 0) + 1)}
+                                                                    onClick={() => handleQuickStockUpdate(product.id, 1)}
                                                                     disabled={updatingStockId === product.id}
                                                                     className="size-7 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 hover:text-white flex items-center justify-center font-bold text-xs disabled:opacity-30 border border-white/5 transition-all"
                                                                     title="Increase stock by 1"
@@ -989,6 +1064,11 @@ export default function AdminPage() {
                                                             <span className={`text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full ${(Number(product.stock) || 0) > 0 ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : 'bg-red-500/10 text-red-500 border border-red-500/20'}`}>
                                                                 {(Number(product.stock) || 0) > 0 ? 'In Stock' : 'Out Of Stock'}
                                                             </span>
+                                                            {(Number(product.reserved_stock) || 0) > 0 && (
+                                                                <span className="text-[8px] font-mono font-bold text-amber-400">
+                                                                    {product.reserved_stock} Hold • {product.sellable_stock ?? Math.max(0, (Number(product.stock) || 0) - (Number(product.reserved_stock) || 0))} Sellable
+                                                                </span>
+                                                            )}
                                                         </div>
                                                     </td>
                                                     <td className="px-6 py-5 text-right">
@@ -1029,7 +1109,7 @@ export default function AdminPage() {
                                                             <div className="flex items-center gap-1 bg-black/60 border border-white/10 rounded-lg p-0.5">
                                                                 <button
                                                                     type="button"
-                                                                    onClick={() => handleQuickStockUpdate(product.id, Math.max(0, (Number(product.stock) || 0) - 1))}
+                                                                    onClick={() => handleQuickStockUpdate(product.id, -1)}
                                                                     disabled={updatingStockId === product.id || (Number(product.stock) || 0) <= 0}
                                                                     className="size-7 rounded bg-white/5 text-slate-300 flex items-center justify-center text-xs font-bold disabled:opacity-30 active:bg-white/20"
                                                                     title="Decrease stock by 1"
@@ -1041,7 +1121,7 @@ export default function AdminPage() {
                                                                 </span>
                                                                 <button
                                                                     type="button"
-                                                                    onClick={() => handleQuickStockUpdate(product.id, (Number(product.stock) || 0) + 1)}
+                                                                    onClick={() => handleQuickStockUpdate(product.id, 1)}
                                                                     disabled={updatingStockId === product.id}
                                                                     className="size-7 rounded bg-white/5 text-slate-300 flex items-center justify-center text-xs font-bold disabled:opacity-30 active:bg-white/20"
                                                                     title="Increase stock by 1"
@@ -1052,6 +1132,11 @@ export default function AdminPage() {
                                                             <span className={`text-[8px] font-black uppercase px-2 py-1 rounded-full ${(Number(product.stock) || 0) > 0 ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/20' : 'bg-red-500/10 text-red-500 border border-red-500/20'}`}>
                                                                 {(Number(product.stock) || 0) > 0 ? `${Number(product.stock) || 0} In Stock` : 'Out Of Stock'}
                                                             </span>
+                                                            {(Number(product.reserved_stock) || 0) > 0 && (
+                                                                <span className="text-[8px] font-mono font-bold text-amber-400">
+                                                                    {product.reserved_stock} Hold • {product.sellable_stock ?? Math.max(0, (Number(product.stock) || 0) - (Number(product.reserved_stock) || 0))} Sellable
+                                                                </span>
+                                                            )}
                                                             <span className="text-[9px] font-mono text-slate-500">ID: {product.id}</span>
                                                         </div>
                                                     </div>
@@ -1161,14 +1246,28 @@ export default function AdminPage() {
                                         </thead>
                                         <tbody className="divide-y divide-white/5">
                                             {filteredOrders.map(order => {
-                                                const total = order.total_cents / 100;
-                                                const getTax = (total * 0.04712 / 1.04712).toFixed(2);
+                                                const { total, getTax, itemSummary } = parseOrderManifest(order);
                                                 return (
                                                     <tr key={order.id} className="hover:bg-white/[0.02] transition-colors group">
                                                         <td className="px-6 py-5 font-mono text-[10px] text-primary">{order.id}</td>
                                                         <td className="px-6 py-5">
                                                             <div className="text-white font-bold">{order.customer_name || 'Anonymous User'}</div>
-                                                            <div className="text-slate-500 text-[9px] font-black tracking-widest mt-0.5">{order.customer_email || 'No email provided'}</div>
+                                                            <div className="flex flex-wrap items-center gap-2 text-slate-500 text-[9px] font-black tracking-widest mt-0.5">
+                                                                <span>{order.customer_email || 'No email provided'}</span>
+                                                                {order.customer_phone && (
+                                                                    <a
+                                                                        href={`tel:${sanitizeTelHref(order.customer_phone)}`}
+                                                                        className="text-cyan-400 hover:underline font-mono"
+                                                                    >
+                                                                        • {order.customer_phone}
+                                                                    </a>
+                                                                )}
+                                                            </div>
+                                                            {itemSummary && (
+                                                                <div className="text-[10px] font-mono text-slate-300 mt-1 max-w-md truncate" title={itemSummary}>
+                                                                    {itemSummary}
+                                                                </div>
+                                                            )}
                                                             <div className="mt-1.5">
                                                                 {order.fulfillment_mode === 'delivery' ? (
                                                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/20">
@@ -1191,7 +1290,11 @@ export default function AdminPage() {
                                                                         order.status === 'CANCELLED' ? 'bg-red-500/10 text-red-500 border-red-500/20' :
                                                                             'bg-amber-500/10 text-amber-500 border-amber-500/20'
                                                                 }`}>
-                                                                {order.status}
+                                                                {order.fulfillment_mode !== 'delivery' && order.status === 'SHIPPED'
+                                                                    ? 'READY FOR PICKUP'
+                                                                    : order.fulfillment_mode !== 'delivery' && order.status === 'DELIVERED'
+                                                                      ? 'PICKED UP'
+                                                                      : order.status}
                                                             </span>
                                                         </td>
                                                         <td className="px-6 py-5 text-right font-header font-bold text-white">
@@ -1212,23 +1315,40 @@ export default function AdminPage() {
                                     {/* Mobile Stacked Card View */}
                                     <div className="md:hidden divide-y divide-white/5">
                                         {filteredOrders.map(order => {
-                                            const total = order.total_cents / 100;
+                                            const { total, itemSummary } = parseOrderManifest(order);
                                             return (
                                                 <div key={order.id} className="p-4 space-y-2.5">
                                                     <div className="flex items-start justify-between gap-2">
                                                         <div>
                                                             <div className="text-white font-bold text-xs">{order.customer_name || 'Anonymous User'}</div>
                                                             <div className="text-[9px] font-mono text-primary">{order.id}</div>
+                                                            {order.customer_phone && (
+                                                                <a
+                                                                    href={`tel:${sanitizeTelHref(order.customer_phone)}`}
+                                                                    className="text-[10px] font-mono text-cyan-400 hover:underline block mt-0.5"
+                                                                >
+                                                                    {order.customer_phone}
+                                                                </a>
+                                                            )}
                                                         </div>
                                                         <div className="text-right">
                                                             <div className="text-white font-header font-bold text-sm">${total.toFixed(2)}</div>
                                                             <span className={`text-[8px] font-black uppercase px-2 py-0.5 rounded-full border ${order.status === 'PAID' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-white/5 text-slate-400'}`}>
-                                                                {order.status}
+                                                                {order.fulfillment_mode !== 'delivery' && order.status === 'SHIPPED'
+                                                                    ? 'READY FOR PICKUP'
+                                                                    : order.fulfillment_mode !== 'delivery' && order.status === 'DELIVERED'
+                                                                      ? 'PICKED UP'
+                                                                      : order.status}
                                                             </span>
                                                         </div>
                                                     </div>
+                                                    {itemSummary && (
+                                                        <div className="text-[10px] font-mono text-slate-300 truncate">
+                                                            {itemSummary}
+                                                        </div>
+                                                    )}
                                                     <div className="flex items-center justify-between text-[9px] pt-1">
-                                                        <span className="text-slate-400">{order.customer_email || 'No email'}</span>
+                                                        <span className="text-slate-400 truncate max-w-[65%]">{order.customer_email || 'No email'}</span>
                                                         <button onClick={() => setViewingOrder(order)} className="px-2.5 py-1 bg-white/5 hover:bg-white/10 text-cyan-400 font-mono rounded text-[9px] flex items-center gap-1">
                                                             <Eye className="size-3" /> Manifest
                                                         </button>
@@ -1692,24 +1812,7 @@ Created: ${new Date(lead.created_at).toLocaleString()}`;
 function OrderDetailModal({ order, adminFetch, onClose, onSave }: { order: Order, adminFetch: any, onClose: () => void, onSave: () => void }) {
     const [status, setStatus] = useState(order.status);
     const [error, setError] = useState('');
-    let rawItems: any[] = [];
-    try {
-        if (order.items_json) {
-            const parsed = JSON.parse(order.items_json);
-            if (Array.isArray(parsed)) rawItems = parsed;
-        }
-    } catch (e) {
-        console.error("Failed to parse order items_json", e);
-    }
-
-    const isTaxLine = (it: any) => {
-        const label = String(it?.name || it?.description || '').toLowerCase();
-        return label.includes('hawaii state tax') || label.includes('general excise tax');
-    };
-    const items = rawItems.filter((it) => !isTaxLine(it));
-    const recordedTaxCents = rawItems
-        .filter(isTaxLine)
-        .reduce((acc, it) => acc + Number(it?.amount_total ?? (Number(it?.price || 0) * Number(it?.quantity || 1))), 0);
+    const { items, total, getTax, subtotal, isPickup } = parseOrderManifest(order);
 
     // Parse the saved address JSON string if it exists
     let address = null;
@@ -1720,13 +1823,6 @@ function OrderDetailModal({ order, adminFetch, onClose, onSave }: { order: Order
     } catch (e) {
         console.error("Failed to parse customer address", e);
     }
-
-    const total = order.total_cents / 100;
-    const getTax = recordedTaxCents > 0
-        ? (recordedTaxCents / 100).toFixed(2)
-        : (total * 0.04712 / 1.04712).toFixed(2);
-    const subtotal = Math.max(0, total - parseFloat(getTax)).toFixed(2);
-    const isPickup = order.fulfillment_mode === 'pickup';
 
     const handleUpdate = async () => {
         setError('');
@@ -1837,9 +1933,9 @@ function OrderDetailModal({ order, adminFetch, onClose, onSave }: { order: Order
                                 >
                                     <option value="AWAIT_PAYMENT">AWAIT PAYMENT</option>
                                     <option value="PAID">PAID</option>
-                                    <option value="SHIPPED">SHIPPED</option>
-                                    <option value="DELIVERED">DELIVERED</option>
-                                    <option value="CANCELLED">CANCELLED</option>
+                                    <option value="SHIPPED">{isPickup ? 'READY FOR PICKUP (SHIPPED)' : 'SHIPPED / OUT FOR DELIVERY'}</option>
+                                    <option value="DELIVERED">{isPickup ? 'PICKED UP (DELIVERED)' : 'DELIVERED'}</option>
+                                    <option value="CANCELLED">CANCELLED (RESTORES PAID STOCK)</option>
                                 </select>
                                 <div className="text-[11px] text-slate-500 space-y-1">
                                     <p>Order Placed: <span className="text-slate-300">{new Date(order.created_at).toLocaleString()}</span></p>

@@ -13,6 +13,7 @@ import {
     ArrowRight,
     Lock,
     Loader2,
+    Calendar,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
@@ -375,10 +376,33 @@ export default function GeBuiltInWallAcGuidePage() {
                     <p className="text-slate-400 text-sm sm:text-base md:text-lg max-w-2xl mx-auto font-normal leading-relaxed">
                         Compare every GE True 26&quot; Built-In Through-the-Wall air conditioner, GE RAB26A galvanized wall sleeve, and LG Universal Fit wall/window unit in stock at our Waipahu warehouse. Built for Honolulu high-rises, townhouses, and through-the-wall sleeves.
                     </p>
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-2">
+                        <a
+                            href="#primary-guide-models"
+                            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-primary/20 transition-all"
+                        >
+                            <ShoppingCart className="size-4" />
+                            <span>Shop In-Stock 26&quot; Built-In Units &darr;</span>
+                        </a>
+                        <a
+                            href="#quick-estimate"
+                            className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            <Calendar className="size-4" />
+                            <span>$0 26&quot; Sleeve Fit Estimate &darr;</span>
+                        </a>
+                        <a
+                            href="tel:8084881111"
+                            className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-mono text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all"
+                        >
+                            <Phone className="size-4 text-cyan-400" />
+                            <span>(808) 488-1111</span>
+                        </a>
+                    </div>
                 </div>
 
                 {/* Filter Navigation */}
-                <div className="flex flex-wrap items-center justify-center gap-2 mb-10">
+                <div id="primary-guide-models" className="scroll-mt-28 md:scroll-mt-48 flex flex-wrap items-center justify-center gap-2 mb-10">
                     {[
                         { id: 'all', label: 'All Wall & Built-In Models (6)' },
                         { id: 'ge_builtin', label: 'GE True 26" Built-In (8.2k–12k BTU)' },
@@ -592,7 +616,7 @@ export default function GeBuiltInWallAcGuidePage() {
                                 Installing in a Jalousie or Sliding Window Instead of a 26&quot; Wall Sleeve?
                             </h2>
                             <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">
-                                If your home or apartment uses jalousie louvers, double-hung sashes, or horizontal sliding windows, compare our 7 in-stock <strong className="text-white">LG Dual Inverter Window AC models (6,000–23,500 BTU, $560–$1,025)</strong> featuring 44 dB ultra-quiet sleep mode and $45 Hawaii Energy rebates.
+                                If your home or apartment uses jalousie louvers, double-hung sashes, or horizontal sliding windows, compare our 6 in-stock <strong className="text-white">LG Dual Inverter Window AC models (6,000–23,500 BTU, $560–$1,025)</strong> featuring 44 dB ultra-quiet sleep mode and $45 Hawaii Energy rebates.
                             </p>
                         </div>
                         <div className="flex flex-wrap gap-3 shrink-0">
@@ -669,7 +693,8 @@ export default function GeBuiltInWallAcGuidePage() {
                         </a>
                     </div>
                 </div>
-<WindowAcQuickShop
+                <WindowAcQuickShop
+                    sectionId="related-waipahu-models"
                     modelIds={[13, 15, 8, 9]}
                     title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
                     subheading="Ready for Free Waipahu Warehouse Pickup by appointment or $50 flat-rate Oahu delivery with $45 Hawaii Energy Rebate."

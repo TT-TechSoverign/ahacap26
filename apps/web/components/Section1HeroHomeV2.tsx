@@ -86,7 +86,21 @@ export default function Section1HeroHomeV2() {
 
                         <button
                             type="button"
-                            onClick={() => setShowHeroCallback((prev) => !prev)}
+                            onClick={() => {
+                                setShowHeroCallback((prev) => {
+                                    const next = !prev;
+                                    if (next && typeof window !== 'undefined') {
+                                        window.setTimeout(() => {
+                                            const el = document.getElementById('hero-quick-callback');
+                                            el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                            window.setTimeout(() => {
+                                                el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
+                                            }, 280);
+                                        }, 70);
+                                    }
+                                    return next;
+                                });
+                            }}
                             aria-expanded={showHeroCallback}
                             className="w-full sm:w-auto group relative overflow-hidden bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-header font-black text-sm sm:text-lg uppercase tracking-wider py-3.5 px-6 sm:py-4 sm:px-8 rounded-xl shadow-[0_10px_30px_rgba(34,211,238,0.35)] transition-all transform hover:-translate-y-0.5 text-center"
                         >

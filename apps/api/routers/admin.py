@@ -136,7 +136,7 @@ async def export_orders_csv(request: Request, db: AsyncSession = Depends(get_db)
 
     for order in orders:
         total = (order.total_cents or 0) / 100.0
-        mode = (order.fulfillment_mode or "delivery").lower()
+        mode = (order.fulfillment_mode or "pickup").lower()
         exact_tax = None
         if getattr(order, "items_json", None):
             try:
@@ -164,7 +164,7 @@ async def export_orders_csv(request: Request, db: AsyncSession = Depends(get_db)
             sanitize_csv_cell(order.customer_name or ""),
             sanitize_csv_cell(order.customer_email or ""),
             sanitize_csv_cell(order.customer_phone or ""),
-            sanitize_csv_cell(order.fulfillment_mode or "delivery"),
+            sanitize_csv_cell(order.fulfillment_mode or "pickup"),
             f"{subtotal:.2f}",
             f"{tax:.2f}",
             f"{total:.2f}",
@@ -202,19 +202,54 @@ async def trigger_order_reconciliation(request: Request, db: AsyncSession = Depe
 
 @router.put("/orders/{order_id}")
 async def update_order_status(order_id: str, payload: OrderUpdate, request: Request, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(models.Order).where(models.Order.id == order_id))
+    result = await db.execute(select(models.Order).where(models.Order.id == order_id).with_for_update())
     order = result.scalars().first()
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
-    
+
+    prev_status = str(order.status or "").upper()
+    next_status = str(payload.status or "").upper()
+    restored_payloads = []
+    if next_status == "CANCELLED" and prev_status != "CANCELLED" and bool(order.inventory_deducted) and order.items_json:
+        try:
+            parsed_items = json.loads(order.items_json)
+            qty_by_pid: dict[int, int] = {}
+            if isinstance(parsed_items, list):
+                for it in parsed_items:
+                    if not isinstance(it, dict):
+                        continue
+                    pid = it.get("product_id")
+                    qty = int(it.get("quantity") or 0)
+                    if isinstance(pid, int) and not isinstance(pid, bool) and pid > 0 and qty > 0:
+                        qty_by_pid[pid] = qty_by_pid.get(pid, 0) + qty
+            if qty_by_pid:
+                from routers.catalog import serialize_product_seed_dict
+                for pid in sorted(qty_by_pid.keys()):
+                    prod_res = await db.execute(
+                        select(models.Product).where(models.Product.id == pid).with_for_update()
+                    )
+                    prod_obj = prod_res.scalar_one_or_none()
+                    if prod_obj:
+                        prod_obj.stock = max(0, int(prod_obj.stock or 0) + qty_by_pid[pid])
+                        restored_payloads.append(serialize_product_seed_dict(prod_obj))
+                order.inventory_deducted = False
+        except Exception as restore_err:
+            print(f"WARNING: Order cancellation stock restore notice for {order_id}: {restore_err}")
+
     order.status = payload.status
     await db.commit()
+    if restored_payloads:
+        import asyncio
+        from routers.catalog import persist_product_changes, _trigger_frontend_revalidation_async
+        for p_dict in restored_payloads:
+            await asyncio.to_thread(persist_product_changes, p_dict, "update", False)
+        _trigger_frontend_revalidation_async()
     try:
         from routers.dev_os import log_dev_os_audit
-        await log_dev_os_audit(db, action="ADMIN_ORDER_STATUS_UPDATE", details={"order_id": order_id, "new_status": payload.status}, ip=get_client_ip(request))
+        await log_dev_os_audit(db, action="ADMIN_ORDER_STATUS_UPDATE", details={"order_id": order_id, "new_status": payload.status, "stock_restored": len(restored_payloads)}, ip=get_client_ip(request))
     except Exception:
         pass
-    return {"status": "success"}
+    return {"status": "success", "stock_restored": len(restored_payloads)}
 
 @router.get("/leads")
 async def get_all_leads(db: AsyncSession = Depends(get_db)):

@@ -547,6 +547,34 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                                     <ShoppingCart className="size-3.5" />
                                     <span>Add to Cart / $50 Oahu Delivery</span>
                                 </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (typeof window === 'undefined') return;
+                                        window.dispatchEvent(
+                                            new CustomEvent('ahac:prefill-estimate', {
+                                                detail: {
+                                                    service: isWallSleevePdp
+                                                        ? '26" Thru-The-Wall AC Replacement'
+                                                        : 'Window AC Installation',
+                                                    notes: `BTU Calculator (${calculations.area} sq ft -> ${calculations.recommendedBtu.toLocaleString()} BTU) — Install quote for ${matchedProduct.name} ($${matchedProduct.price})`,
+                                                },
+                                            })
+                                        );
+                                        const inlineForm = document.getElementById('quick-estimate');
+                                        if (inlineForm) {
+                                            inlineForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                            window.setTimeout(() => {
+                                                inlineForm.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
+                                            }, 380);
+                                        } else {
+                                            window.location.href = `/contact?service=installation&model=${encodeURIComponent(matchedProduct.name)}`;
+                                        }
+                                    }}
+                                    className="w-full text-center text-[10px] font-mono text-cyan-300 hover:text-white transition-colors pt-0.5"
+                                >
+                                    + Need Oahu Install? Request $0 Free Estimate &darr;
+                                </button>
                             </div>
                         )}
                     </div>

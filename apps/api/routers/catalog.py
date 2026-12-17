@@ -10,12 +10,22 @@ import json
 import os
 import tempfile
 import threading
+import time
 
 _SEED_WRITE_LOCK = threading.Lock()
+_REVALIDATE_DEBOUNCE_LOCK = threading.Lock()
+_LAST_REVALIDATE_TS = 0.0
 NON_NULLABLE_PRODUCT_FIELDS = {"name", "price", "category", "stock"}
 
 
 def _trigger_frontend_revalidation_async():
+    global _LAST_REVALIDATE_TS
+    now_mono = time.monotonic()
+    with _REVALIDATE_DEBOUNCE_LOCK:
+        if now_mono - _LAST_REVALIDATE_TS < 1.5:
+            return
+        _LAST_REVALIDATE_TS = now_mono
+
     def _run():
         try:
             import urllib.request
@@ -43,7 +53,9 @@ def _trigger_frontend_revalidation_async():
                 ("/llms.txt", "page"),
                 ("/llms-full.txt", "page"),
                 ("/merchant-feed.xml", "page"),
+                ("/api/google-feed", "page"),
                 ("/openai-product-feed.json", "page"),
+                ("/api/openai-feed", "page"),
                 ("/sitemap", "page"),
                 ("/sitemap.xml", "page"),
             )
@@ -99,7 +111,7 @@ def serialize_product_seed_dict(p_obj) -> dict:
         "discount_percent": p_obj.discount_percent,
     }
 
-def persist_product_changes(product_data, action='update'):
+def persist_product_changes(product_data, action='update', trigger_revalidation: bool = True):
     """
     Atomically updates the products_seed.json file with the new product data.
     action: 'update' (create/update) or 'delete'
@@ -144,7 +156,8 @@ def persist_product_changes(product_data, action='update'):
     except Exception as e:
         print(f"CRITICAL ERROR: Failed to persist product changes to JSON: {e}")
 
-    _trigger_frontend_revalidation_async()
+    if trigger_revalidation:
+        _trigger_frontend_revalidation_async()
 
 
 router = APIRouter()
@@ -241,6 +254,8 @@ async def release_reservation(
         reservation_id=payload.reservation_id,
         stripe_session_id=payload.stripe_session_id,
     )
+    if released and int(released) > 0:
+        _trigger_frontend_revalidation_async()
     return {"released": released}
 
 @router.post("", dependencies=[Depends(verify_admin_token)])
@@ -283,6 +298,8 @@ async def update_product(
             
         product_dict = serialize_product_seed_dict(updated_product)
         persist_product_changes(product_dict)
+        product_dict["reserved_stock"] = int(getattr(updated_product, "reserved_stock", 0) or 0)
+        product_dict["sellable_stock"] = int(getattr(updated_product, "sellable_stock", updated_product.stock) or 0)
         
         try:
             from routers.dev_os import log_dev_os_audit

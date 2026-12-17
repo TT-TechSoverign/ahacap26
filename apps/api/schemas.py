@@ -40,6 +40,7 @@ class ProductUpdate(BaseModel):
     category: Optional[str] = None
     subcategory: Optional[str] = None
     stock: Optional[int] = Field(default=None, ge=0)
+    stock_delta: Optional[int] = Field(default=None, ge=-1000, le=1000)
     image_url: Optional[str] = None
     btu: Optional[int] = None
     voltage: Optional[str] = None

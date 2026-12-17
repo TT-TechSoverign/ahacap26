@@ -44,6 +44,7 @@ export default function CleanVsReplacePage() {
     const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const { products: liveCatalogProducts } = useLiveInventorySummary();
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const live14kUnit = liveCatalogProducts.find((item) => item.id === 5);
 
     const handleQuickExpressPickup = async (productId: number) => {
         const prod = liveCatalogProducts.find((item) => item.id === productId);
@@ -480,12 +481,15 @@ export default function CleanVsReplacePage() {
                                             </div>
                                             <button
                                                 type="button"
-                                                disabled={expressLoadingId !== null}
+                                                disabled={expressLoadingId !== null || (live14kUnit !== undefined && live14kUnit.stock <= 0)}
                                                 onClick={() => handleQuickExpressPickup(5)}
                                                 className="w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs uppercase tracking-wider text-center flex items-center justify-center gap-1.5 transition-all disabled:opacity-60"
                                             >
                                                 {expressLoadingId === 5 ? <Loader2 className="size-3.5 animate-spin shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
-                                                <span>14k Max 115V Pickup ($785 • 42 In Stock)</span>
+                                                <span>
+                                                    14k Max 115V Pickup (${live14kUnit?.price ?? 785}
+                                                    {live14kUnit ? (live14kUnit.stock > 0 ? ` • ${live14kUnit.stock} In Stock` : ' • Sold Out') : ' • In Stock'})
+                                                </span>
                                             </button>
                                             <a
                                                 href="#quick-estimate"
@@ -681,7 +685,7 @@ export default function CleanVsReplacePage() {
                                 className="px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all"
                             >
                                 <Warehouse className="size-4" />
-                                <span>Order Eligible Units &darr;</span>
+                                <span>Order Eligible Units &uarr;</span>
                             </a>
                             <Link
                                 href="/hawaii-energy-rebate"
@@ -760,7 +764,7 @@ export default function CleanVsReplacePage() {
                             </a>
                             <Link
                                 href="/shop"
-                                className="px-8 py-4 rounded-xl bg-primary hover:bg-primary/90 text-white font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(0,174,239,0.3)] transition-all"
+                                className="px-8 py-4 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(0,174,239,0.3)] transition-all"
                             >
                                 Shop In-Stock Dual Inverters
                                 <ArrowRight className="size-4" />

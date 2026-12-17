@@ -17,7 +17,10 @@ export async function POST(req: NextRequest) {
         const secret = body?.secret;
         const rawPath = typeof body?.path === "string" ? body.path : "/shop";
         const rawType = body?.type === "layout" ? "layout" : "page";
-        const path = /^\/[A-Za-z0-9/_[\]-]*$/.test(rawPath) && rawPath.length <= 200 ? rawPath : "/shop";
+        const path =
+            /^\/(?!.*\.\.)[A-Za-z0-9/_[\].-]*$/.test(rawPath) && rawPath.length <= 200
+                ? rawPath
+                : "/shop";
 
         const VALID_SECRET = (process.env.REVALIDATE_SECRET || "").trim();
         const incomingSecret = typeof secret === "string" ? secret.trim() : "";
@@ -26,6 +29,13 @@ export async function POST(req: NextRequest) {
         }
 
         revalidatePath(path, rawType);
+        if (path === "/merchant-feed.xml") {
+            revalidatePath("/api/google-feed", "page");
+        } else if (path === "/openai-product-feed.json") {
+            revalidatePath("/api/openai-feed", "page");
+        } else if (path === "/sitemap.xml") {
+            revalidatePath("/api/sitemap-xml", "page");
+        }
 
         return NextResponse.json({ revalidated: true, path, now: Date.now() });
     } catch (err: any) {

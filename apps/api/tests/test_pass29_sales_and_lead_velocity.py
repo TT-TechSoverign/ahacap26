@@ -60,10 +60,12 @@ def test_pdp_value_comparison_oos_rescue_safari_flush_and_zero_promo_lock():
     cart_drawer = (WEB_COMPONENTS / "CartDrawer.tsx").read_text(encoding="utf-8")
     sizing_wizard = (WEB_COMPONENTS / "ACSelectorWizard.tsx").read_text(encoding="utf-8")
 
-    # Mobile above-fold OOS rescue + same-plug comparison + 90ms Safari beacon flush
+    # Mobile above-fold OOS rescue + same-plug comparison + 90ms Safari beacon flush (delegated via startExpressPickupCheckout)
+    express_helper = (WEB_APP.parent / "lib" / "express-pickup.ts").read_text(encoding="utf-8")
     assert "Compare Same-Plug 115V In-Stock Waipahu Options:" in pdp_page
     assert "Sold Out — In-Stock Oahu Options Ready Now:" in pdp_page
-    assert "setTimeout(resolve, 90)" in pdp_page
+    assert "startExpressPickupCheckout" in pdp_page
+    assert "setTimeout(resolve, 90)" in express_helper
     assert "setTimeout(resolve, 90)" in cart_drawer
     assert "QuickEstimateCapture" in pdp_page
     assert "QuickEstimateCapture" in sizing_wizard

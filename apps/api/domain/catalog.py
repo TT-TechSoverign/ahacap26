@@ -81,15 +81,25 @@ async def create_product_service(db: AsyncSession, product_data: dict):
     return new_product
 
 async def update_product_service(db: AsyncSession, product_id: int, product_data: dict):
-    query = select(models.Product).where(models.Product.id == product_id)
+    query = select(models.Product).where(models.Product.id == product_id).with_for_update()
     result = await db.execute(query)
     product = result.scalar_one_or_none()
 
     if product:
-        for key, value in product_data.items():
+        clean_updates = dict(product_data)
+        stock_delta = clean_updates.pop("stock_delta", None)
+        if stock_delta is not None:
+            product.stock = max(0, int(product.stock or 0) + int(stock_delta))
+            clean_updates.pop("stock", None)
+        for key, value in clean_updates.items():
             setattr(product, key, value)
         await db.commit()
         await db.refresh(product)
+        holds_map = await _get_active_holds_map(db, [product_id])
+        held = holds_map.get(product_id, 0)
+        phys_stock = max(0, int(getattr(product, "stock", 0) or 0))
+        setattr(product, "reserved_stock", held)
+        setattr(product, "sellable_stock", max(0, phys_stock - held))
 
     return product
 
@@ -307,7 +317,9 @@ async def reserve_inventory_service(
         return {"valid": False, "reservation_id": None, "expires_at": None, "results": results}
 
     group_id = f"RSV-{secrets.token_hex(8).upper()}"
-    expires_at = now + timedelta(minutes=max(5, min(60, hold_minutes)) + 1)
+    # Add +5 min payment-settlement buffer beyond Stripe's 31-min session expires_at so a payment
+    # submitted at minute 30:59 can never race with a second buyer's reservation at minute 31:01.
+    expires_at = now + timedelta(minutes=max(5, min(60, hold_minutes)) + 5)
     clean_email = (customer_email or "").strip()[:254] or None
 
     for idx, pid in enumerate(sorted_pids):

@@ -119,7 +119,12 @@ export default function MobileStickyBottomBar() {
     const handleInlineShopJump = (e: React.MouseEvent<HTMLAnchorElement>) => {
         sendGAEvent('event', 'click_to_shop_sticky', { event_category: 'Mobile Conversion', event_label: 'Sticky Bottom Shop ACs' });
         if (typeof document === 'undefined') return;
-        const modelsEl = document.getElementById('in-stock-waipahu-models') || document.getElementById('quiet-bedroom-models');
+        const modelsEl =
+            document.getElementById('warehouse-inventory') ||
+            document.getElementById('qualifying-models-grid') ||
+            document.getElementById('primary-guide-models') ||
+            document.getElementById('in-stock-waipahu-models') ||
+            document.getElementById('quiet-bedroom-models');
         if (modelsEl) {
             e.preventDefault();
             modelsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });

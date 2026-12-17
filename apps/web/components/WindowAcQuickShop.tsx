@@ -6,14 +6,9 @@ import Image from 'next/image';
 import { Warehouse, Truck, ShoppingCart, Check, ArrowRight, Sparkles, Lock, Loader2 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
-import { safeStorage } from '@/lib/safe-storage';
 import { generateProductSlug, isCampaignActive } from '@/lib/utils';
-import {
-    buildGa4EcommerceItem,
-    extractGa4SessionIdentifiers,
-    trackEcommerceEvent,
-    trackFunnelEvent,
-} from '@/lib/tracking';
+import { trackFunnelEvent, trackEcommerceEvent, buildGa4EcommerceItem } from '@/lib/tracking';
+import { startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { getProductImages } from '@/lib/product-images';
 
@@ -23,6 +18,7 @@ interface WindowAcQuickShopProps {
     heading?: string;
     subheading?: string;
     modelIds?: number[];
+    sectionId?: string;
 }
 
 const DEFAULT_IDS = [1, 5, 3, 11]; // Proven in-stock Oahu sellers: $560 6k Dual Inv (ID 1), $785 14k 115V Dual Inv (ID 5), $650 10k Dual Inv (ID 3), $395 8k Standard (ID 11)
@@ -35,7 +31,7 @@ const OOS_FALLBACK_MAP: Record<number, number[]> = {
 
 type QuickShopCategory = 'featured' | 'bedroom' | 'large' | 'wall';
 
-export function WindowAcQuickShop({ cityName, title, heading, subheading, modelIds }: WindowAcQuickShopProps) {
+export function WindowAcQuickShop({ cityName, title, heading, subheading, modelIds, sectionId = 'in-stock-waipahu-models' }: WindowAcQuickShopProps) {
     const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const [addedId, setAddedId] = useState<number | null>(null);
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
@@ -122,88 +118,17 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
         setExpressError(null);
         try {
             const activePrice = isPromo && product.promo_price ? product.promo_price : product.price;
-            const resolvedProduct = {
-                ...product,
-                price: activePrice,
-                image_url: getProductImages(product.id)[0] || product.image_url,
-            };
-            const existingMatch = cartItems.find((ci) => ci.id === product.id);
-            if (!existingMatch) {
-                addToCart(resolvedProduct, { openDrawer: false });
-            }
-            const clampedQty = Math.min(existingMatch?.quantity || 1, Math.max(1, resolvedProduct.stock || 1));
-            const checkoutItems = [{ ...resolvedProduct, quantity: clampedQty }];
-
-            const subtotal = checkoutItems.reduce((acc, it) => acc + it.price * (it.quantity || 1), 0);
-            const totalWithTax = Number((subtotal * 1.04712).toFixed(2));
-            const ga4Items = checkoutItems.map((it, idx) => buildGa4EcommerceItem(it, it.quantity || 1, idx, it.price));
-
-            trackEcommerceEvent('begin_checkout', {
-                currency: 'USD',
-                value: Number(subtotal.toFixed(2)),
-                items: ga4Items,
+            await startExpressPickupCheckout({
+                product,
+                activePrice,
+                cartItems,
+                syncInventory,
             });
-
-            const { gaClientId, gaSessionId } = extractGa4SessionIdentifiers();
-            const utmSource = safeStorage.getItem('utm_source', 'session') || safeStorage.getItem('utm_source', 'local');
-            const utmMedium = safeStorage.getItem('utm_medium', 'session') || safeStorage.getItem('utm_medium', 'local');
-            const utmCampaign = safeStorage.getItem('utm_campaign', 'session') || safeStorage.getItem('utm_campaign', 'local');
-
-            const response = await fetch('/create-checkout-session', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    items: checkoutItems,
-                    fulfillmentMode: 'pickup',
-                    gaClientId,
-                    gaSessionId,
-                    utmSource,
-                    utmMedium,
-                    utmCampaign,
-                }),
-            });
-
-            const { url, error: apiError } = await response.json();
-            if (apiError) throw new Error(apiError);
-            if (!url) throw new Error('Checkout URL missing');
-
-            try {
-                trackEcommerceEvent('add_shipping_info', {
-                    currency: 'USD',
-                    value: totalWithTax,
-                    shipping_tier: 'Waipahu Free Warehouse Pickup',
-                    items: ga4Items,
-                });
-                safeStorage.setItem(
-                    'ahac_pending_order',
-                    JSON.stringify({
-                        items: ga4Items,
-                        totalAmount: totalWithTax,
-                        shippingFee: 0,
-                        fulfillmentMode: 'pickup',
-                        createdAt: Date.now(),
-                    }),
-                    'local'
-                );
-            } catch {
-                // Non-blocking storage snapshot
-            }
-
-            await new Promise((resolve) => setTimeout(resolve, 90));
-            window.location.href = url;
         } catch (err: any) {
-            if (err?.message === 'out_of_stock') {
-                syncInventory();
-                setExpressError({
-                    id: product.id,
-                    message: 'Stock updated — refreshing live Waipahu count.',
-                });
-            } else {
-                setExpressError({
-                    id: product.id,
-                    message: err?.message || 'Unable to start Express Pickup. Tap Cart / Delivery or call (808) 488-1111.',
-                });
-            }
+            setExpressError({
+                id: product.id,
+                message: err?.message || 'Unable to start Express Pickup. Tap Cart / Delivery or call (808) 488-1111.',
+            });
             setExpressLoadingId(null);
         }
     };
@@ -238,12 +163,12 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
     const resolvedSubheading = rawSubheading.replace(/\$395[–\-?]\$(?:1,025|1,200)/g, `$${minPrice}–$${maxPrice.toLocaleString()}`);
 
     return (
-        <section id="in-stock-waipahu-models" className="scroll-mt-28 md:scroll-mt-48 py-12 px-4 sm:px-6 rounded-3xl bg-slate-900/70 border border-white/10 shadow-2xl my-12">
+        <section id={sectionId} className="scroll-mt-28 md:scroll-mt-48 py-12 px-4 sm:px-6 rounded-3xl bg-slate-900/70 border border-white/10 shadow-2xl my-12">
             <div className="max-w-7xl mx-auto space-y-6">
                 {/* Crawlable Google SERP Quick-Jump Sitelink Anchor Bar */}
                 <nav aria-label="On-Page Quick Jump" className="flex flex-wrap items-center gap-2 pb-4 border-b border-white/10 text-[11px] font-mono">
                     <span className="text-slate-400 uppercase font-bold tracking-wider mr-1">Jump To:</span>
-                    <a href="#in-stock-waipahu-models" className="px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-primary/15 border border-white/10 text-cyan-400 hover:text-cyan-300 transition-colors">
+                    <a href={`#${sectionId}`} className="px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-primary/15 border border-white/10 text-cyan-400 hover:text-cyan-300 transition-colors">
                         In-Stock Units (${minPrice}–${maxPrice.toLocaleString()})
                     </a>
                     <a href="#oahu-window-ac-comparison-table" className="px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-primary/15 border border-white/10 text-cyan-400 hover:text-cyan-300 transition-colors">
@@ -531,11 +456,13 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                             Oahu In-Stock LG &amp; GE Window AC Price, BTU &amp; Specification Comparison Table
                         </h3>
                         <span className="text-[11px] font-mono text-emerald-400">
-                            4.9★ (142 Oahu Reviews) • Free Waipahu Pickup or $50 Delivery
+                            {isPickupFirstOuterZone
+                                ? '4.9★ (142 Oahu Reviews) • Free Waipahu Door #203 Pickup'
+                                : '4.9★ (142 Oahu Reviews) • Free Waipahu Pickup or $50 Delivery'}
                         </span>
                     </div>
                     <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/90">
-                        <table id="oahu-window-ac-comparison-table" className="w-full text-left border-collapse text-xs">
+                        <table id="oahu-window-ac-comparison-table" className="scroll-mt-28 md:scroll-mt-48 w-full text-left border-collapse text-xs">
                             <caption className="sr-only">
                                 Complete comparison of in-stock LG Dual Inverter, LG Cool+Heat, LG Standard, and GE 26-Inch Built-In Window Air Conditioners ($395 to $1,200) at Affordable Home A/C in Waipahu, Oahu.
                             </caption>
@@ -593,7 +520,7 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                 </div>
 
                 {/* Oahu Service & Installation Options Summary Block */}
-                <div id="oahu-service-options-summary" className="pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div id="oahu-service-options-summary" className="scroll-mt-28 md:scroll-mt-48 pt-4 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                     <Link href={`/window-ac-installation${cityQuery}`} prefetch={false} className="p-3 rounded-xl bg-slate-950/70 hover:bg-slate-950 border border-white/10 hover:border-primary/40 transition-colors">
                         <div className="font-header font-bold uppercase text-white">Window &amp; Jalousie AC Installation</div>
                         <div className="text-[11px] text-emerald-400 font-mono mt-0.5">$0 Free In-Home Estimate • Custom Louver &amp; 26&quot; Wall Fit</div>
@@ -615,7 +542,9 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-slate-300">
                         <Truck className="size-3.5 text-cyan-400" />
-                        $50 Flat Oahu Delivery • US-Issued Cards Only
+                        {isPickupFirstOuterZone
+                            ? '1-Yr LG / 2-Yr GE Warranty • US-Issued Cards Only'
+                            : '$50 Flat Standard Oahu Delivery • US-Issued Cards Only'}
                     </span>
                 </div>
             </div>

@@ -19,13 +19,8 @@ import {
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
-import { safeStorage } from '@/lib/safe-storage';
-import {
-    buildGa4EcommerceItem,
-    extractGa4SessionIdentifiers,
-    trackEcommerceEvent,
-    trackFunnelEvent,
-} from '@/lib/tracking';
+import { startExpressPickupCheckout } from '@/lib/express-pickup';
+import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive } from '@/lib/utils';
 
 interface WarehouseProduct extends Product {
@@ -111,7 +106,7 @@ const WAREHOUSE_INVENTORY: WarehouseProduct[] = [
         modelNumber: "LW1022IVSM",
         price: 650,
         promo_price: null,
-        stock: 15,
+        stock: 14,
         category: "WINDOW_AC",
         subcategory: "dual_inverter",
         btu: 10000,
@@ -343,7 +338,7 @@ const WAREHOUSE_INVENTORY: WarehouseProduct[] = [
         modelNumber: "LW8024RD",
         price: 395,
         promo_price: null,
-        stock: 18,
+        stock: 17,
         category: "WINDOW_AC",
         subcategory: "base",
         btu: 8000,
@@ -617,113 +612,38 @@ export function WarehouseInventoryGrid() {
         setExpressError(null);
         try {
             const activePrice = (isPromo && product.promo_price) ? product.promo_price : product.price;
-            const resolvedItem = {
-                id: product.id,
-                name: product.name,
-                price: activePrice,
-                stock: product.stock,
-                category: product.category,
-                subcategory: product.subcategory,
-                image_url: product.image_url,
-                btu: product.btu,
-                voltage: product.voltage,
-            };
-            const existingMatch = cartItems.find((ci) => ci.id === product.id);
-            if (!existingMatch) {
-                addToCart(resolvedItem, { openDrawer: false });
-            }
-            const clampedQty = Math.min(existingMatch?.quantity || 1, Math.max(1, resolvedItem.stock || 1));
-            const checkoutItems = [{ ...resolvedItem, quantity: clampedQty }];
-
-            const subtotal = checkoutItems.reduce((acc, it) => acc + it.price * (it.quantity || 1), 0);
-            const totalWithTax = Number((subtotal * 1.04712).toFixed(2));
-            const ga4Items = checkoutItems.map((it, idx) => buildGa4EcommerceItem(it, it.quantity || 1, idx, it.price));
-
-            trackEcommerceEvent('begin_checkout', {
-                currency: 'USD',
-                value: Number(subtotal.toFixed(2)),
-                items: ga4Items,
+            await startExpressPickupCheckout({
+                product,
+                activePrice,
+                cartItems,
+                syncInventory: () => {
+                    syncInventory();
+                    fetch(`/api/v1/products?_t=${Date.now()}`, { cache: 'no-store' })
+                        .then((r) => (r.ok ? r.json() : null))
+                        .then((liveProducts: Product[] | null) => {
+                            if (!Array.isArray(liveProducts) || liveProducts.length === 0) return;
+                            const liveMap = new Map(liveProducts.map((p) => [p.id, p]));
+                            setInventory((prev) =>
+                                prev.map((item) => {
+                                    const live = liveMap.get(item.id);
+                                    if (!live) return item;
+                                    return {
+                                        ...item,
+                                        stock: typeof (live as any).sellable_stock === 'number' ? (live as any).sellable_stock : live.stock,
+                                        price: live.price,
+                                        promo_price: live.promo_price ?? null,
+                                    };
+                                })
+                            );
+                        })
+                        .catch(() => {});
+                },
             });
-
-            const { gaClientId, gaSessionId } = extractGa4SessionIdentifiers();
-            const utmSource = safeStorage.getItem('utm_source', 'session') || safeStorage.getItem('utm_source', 'local');
-            const utmMedium = safeStorage.getItem('utm_medium', 'session') || safeStorage.getItem('utm_medium', 'local');
-            const utmCampaign = safeStorage.getItem('utm_campaign', 'session') || safeStorage.getItem('utm_campaign', 'local');
-
-            const response = await fetch('/create-checkout-session', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    items: checkoutItems,
-                    fulfillmentMode: 'pickup',
-                    gaClientId,
-                    gaSessionId,
-                    utmSource,
-                    utmMedium,
-                    utmCampaign,
-                }),
-            });
-
-            const { url, error: apiError } = await response.json();
-            if (apiError) throw new Error(apiError);
-            if (!url) throw new Error('Checkout URL missing');
-
-            try {
-                trackEcommerceEvent('add_shipping_info', {
-                    currency: 'USD',
-                    value: totalWithTax,
-                    shipping_tier: 'Waipahu Free Warehouse Pickup',
-                    items: ga4Items,
-                });
-                safeStorage.setItem(
-                    'ahac_pending_order',
-                    JSON.stringify({
-                        items: ga4Items,
-                        totalAmount: totalWithTax,
-                        shippingFee: 0,
-                        fulfillmentMode: 'pickup',
-                        createdAt: Date.now(),
-                    }),
-                    'local'
-                );
-            } catch {
-                // Non-blocking storage snapshot
-            }
-
-            await new Promise((resolve) => setTimeout(resolve, 90));
-            window.location.href = url;
         } catch (err: any) {
-            if (err?.message === 'out_of_stock') {
-                syncInventory();
-                fetch(`/api/v1/products?_t=${Date.now()}`, { cache: 'no-store' })
-                    .then((r) => (r.ok ? r.json() : null))
-                    .then((liveProducts: Product[] | null) => {
-                        if (!Array.isArray(liveProducts) || liveProducts.length === 0) return;
-                        const liveMap = new Map(liveProducts.map((p) => [p.id, p]));
-                        setInventory((prev) =>
-                            prev.map((item) => {
-                                const live = liveMap.get(item.id);
-                                if (!live) return item;
-                                return {
-                                    ...item,
-                                    stock: typeof (live as any).sellable_stock === 'number' ? (live as any).sellable_stock : live.stock,
-                                    price: live.price,
-                                    promo_price: live.promo_price ?? null,
-                                };
-                            })
-                        );
-                    })
-                    .catch(() => {});
-                setExpressError({
-                    id: product.id,
-                    message: 'Stock just updated — refreshing live Waipahu count.',
-                });
-            } else {
-                setExpressError({
-                    id: product.id,
-                    message: err?.message || 'Unable to start Express Pickup. Please use Add to Cart or call (808) 488-1111.',
-                });
-            }
+            setExpressError({
+                id: product.id,
+                message: err?.message || 'Unable to start Express Pickup. Please use Add to Cart or call (808) 488-1111.',
+            });
             setExpressLoadingId(null);
         }
     };

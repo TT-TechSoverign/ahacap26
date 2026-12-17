@@ -66,11 +66,12 @@ function checkItemsQualifyForRebate(gaItems: Ga4EcommerceItem[], cartItems: { id
 }
 
 function CheckoutContent() {
-    const { items, clearCart, cartTotal, syncInventory, updateQuantity, removeFromCart } = useCart();
+    const { items, clearCart, removePurchasedItems, cartTotal, syncInventory, updateQuantity, removeFromCart } = useCart();
     const [step, setStep] = useState<'shipping' | 'payment' | 'success'>('shipping');
     const [email, setEmail] = useState('');
     const [fulfillment, setFulfillment] = useState<'pickup' | 'delivery'>('pickup');
     const [confirmedSessionId, setConfirmedSessionId] = useState<string>('');
+    const [confirmedOrderRef, setConfirmedOrderRef] = useState<string>('');
     const [hasRebateEligibleOrder, setHasRebateEligibleOrder] = useState<boolean>(false);
     const [showPostOrderInstallForm, setShowPostOrderInstallForm] = useState<boolean>(false);
     const hasTrackedBeginCheckoutRef = useRef(false);
@@ -108,120 +109,146 @@ function CheckoutContent() {
     const finalTotal = subtotal + taxAmount;
 
     const handleSuccess = () => {
-        // Retrieve session_id and fulfillment mode for transaction alignment
-        const sessionId = searchParams.get('session_id') || `AHAC-${Math.floor(Math.random() * 90000) + 10000}`;
+        const rawSessionId = (searchParams.get('session_id') || '').trim();
+        // Never fabricate fake order confirmations, fire unverified GA4 purchase events, or wipe cart without a real Stripe Checkout session_id
+        if (!/^cs_(?:live|test)_[A-Za-z0-9]{16,128}$/.test(rawSessionId)) {
+            router.replace('/checkout');
+            return;
+        }
+        const sessionId = rawSessionId;
         const urlFulfillment = searchParams.get('fulfillment');
         if (urlFulfillment === 'delivery' || urlFulfillment === 'pickup') {
             setFulfillment(urlFulfillment);
         }
         setConfirmedSessionId(sessionId);
 
-        // Idempotent GA4 + Google Tag + GTM E-Commerce purchase push hydrated from pre-Stripe localStorage snapshot
+        let pendingPurchasedIds: number[] = [];
+        let pendingIsExpressSingle = false;
+        let localPurchaseItems: Ga4EcommerceItem[] = [];
+        let localNetRevenue = payableSubtotal;
+        let localShipping = urlFulfillment === 'delivery' ? 50 : (urlFulfillment === 'pickup' ? 0 : deliveryFee);
+        let localTax = taxAmount;
+
         if (typeof window !== 'undefined') {
+            try {
+                const pendingRaw = safeStorage.getItem('ahac_pending_order', 'local');
+                if (pendingRaw) {
+                    const parsed = JSON.parse(pendingRaw);
+                    if (Array.isArray(parsed?.purchasedIds)) {
+                        pendingPurchasedIds = parsed.purchasedIds
+                            .map((n: any) => Number(n))
+                            .filter((n: number) => Number.isFinite(n) && n > 0);
+                    }
+                    pendingIsExpressSingle = Boolean(parsed?.expressSingleItem);
+                    if (Array.isArray(parsed?.items) && parsed.items.length > 0) {
+                        localPurchaseItems = parsed.items;
+                        if (typeof parsed.shippingFee === 'number') {
+                            localShipping = parsed.shippingFee;
+                        }
+                        if (typeof parsed.netSubtotal === 'number' && parsed.netSubtotal > 0) {
+                            localNetRevenue = parsed.netSubtotal;
+                            localTax = Math.max(0, (localNetRevenue + localShipping) * 0.04712);
+                        } else if (typeof parsed.totalAmount === 'number' && parsed.totalAmount > 0) {
+                            const preTax = parsed.totalAmount / 1.04712;
+                            localTax = Math.max(0, parsed.totalAmount - preTax);
+                            localNetRevenue = Math.max(0, preTax - localShipping);
+                        }
+                    }
+                }
+            } catch {
+                // Non-blocking storage parse
+            }
+
             const purchaseGuardKey = `ahac_purchased_${sessionId}`;
             const rebateGuardKey = `ahac_rebate_${sessionId}`;
-            const alreadyTracked = safeStorage.getItem(purchaseGuardKey, 'local') === '1';
-
-            if (alreadyTracked) {
-                setHasRebateEligibleOrder(safeStorage.getItem(rebateGuardKey, 'local') === '1');
-            } else {
-                let purchaseItems: Ga4EcommerceItem[] = [];
-                let purchaseTotal = finalTotal;
-                let purchaseShipping = urlFulfillment === 'delivery' ? 50 : (urlFulfillment === 'pickup' ? 0 : deliveryFee);
-                let purchaseTax = taxAmount;
-
-                try {
-                    const pendingRaw = safeStorage.getItem('ahac_pending_order', 'local');
-                    if (pendingRaw) {
-                        const parsed = JSON.parse(pendingRaw);
-                        if (Array.isArray(parsed?.items) && parsed.items.length > 0) {
-                            purchaseItems = parsed.items;
-                            if (typeof parsed.shippingFee === 'number') {
-                                purchaseShipping = parsed.shippingFee;
-                            }
-                            if (typeof parsed.totalAmount === 'number' && parsed.totalAmount > 0) {
-                                purchaseTotal = parsed.totalAmount;
-                                const preTax = purchaseTotal / 1.04712;
-                                purchaseTax = Math.max(0, purchaseTotal - preTax);
-                            }
-                        }
-                    }
-
-                    if (purchaseItems.length === 0 && items.length > 0) {
-                        purchaseItems = items.map((item, index) => buildGa4EcommerceItem(item, item.quantity, index, item.price));
-                        const sub = items.reduce((acc, it) => acc + (Number(it.price || 0) * (it.quantity || 1)), 0) + purchaseShipping;
-                        purchaseTax = sub * 0.04712;
-                        purchaseTotal = sub + purchaseTax;
-                    }
-
-                    if (purchaseItems.length === 0) {
-                        const savedCartRaw = safeStorage.getItem('ahac_cart', 'local');
-                        if (savedCartRaw) {
-                            const savedCart = JSON.parse(savedCartRaw);
-                            if (Array.isArray(savedCart) && savedCart.length > 0) {
-                                purchaseItems = savedCart.map((item: any, index: number) =>
-                                    buildGa4EcommerceItem(item, item.quantity || 1, index, item.price)
-                                );
-                                const sub = savedCart.reduce((acc: number, it: any) => acc + (Number(it.price || 0) * (it.quantity || 1)), 0) + purchaseShipping;
-                                purchaseTax = sub * 0.04712;
-                                purchaseTotal = sub + purchaseTax;
-                            }
-                        }
-                    }
-                } catch {
-                    // Fallback safely if JSON parse fails
-                }
-
-                const qualifiesRebate = checkItemsQualifyForRebate(purchaseItems, items);
-                setHasRebateEligibleOrder(qualifiesRebate);
-
-                if (purchaseItems.length > 0 && purchaseTotal > 0) {
-                    safeStorage.setItem(rebateGuardKey, qualifiesRebate ? '1' : '0', 'local');
-                    trackEcommerceEvent('purchase', {
-                        transaction_id: sessionId,
-                        currency: 'USD',
-                        value: Number(purchaseTotal.toFixed(2)),
-                        tax: Number(purchaseTax.toFixed(2)),
-                        shipping: Number(purchaseShipping.toFixed(2)),
-                        items: purchaseItems,
-                    });
-                    safeStorage.setItem(purchaseGuardKey, '1', 'local');
-                    safeStorage.removeItem('ahac_pending_order', 'local');
-                } else if (sessionId.startsWith('cs_')) {
-                    // iOS Safari Private Browsing / Cross-Tab Return Fallback: hydrate zero-PII order summary from API
-                    fetch(`/api/v1/orders/checkout-summary?session_id=${encodeURIComponent(sessionId)}`, {
-                        cache: 'no-store',
-                    })
-                        .then((r) => (r.ok ? r.json() : null))
-                        .then((summary) => {
-                            if (!summary || typeof summary.value !== 'number') return;
-                            const serverQualifies = Boolean(summary.qualifies_for_rebate);
-                            setHasRebateEligibleOrder(serverQualifies);
-                            if (summary.fulfillment_mode === 'delivery' || summary.fulfillment_mode === 'pickup') {
-                                setFulfillment(summary.fulfillment_mode);
-                            }
-                            safeStorage.setItem(rebateGuardKey, serverQualifies ? '1' : '0', 'local');
-                            if (safeStorage.getItem(purchaseGuardKey, 'local') !== '1') {
-                                trackEcommerceEvent('purchase', {
-                                    transaction_id: sessionId,
-                                    currency: 'USD',
-                                    value: Number(summary.value.toFixed(2)),
-                                    tax: Number((summary.tax || 0).toFixed(2)),
-                                    shipping: Number((summary.shipping || 0).toFixed(2)),
-                                    items: Array.isArray(summary.items) ? summary.items : [],
-                                });
-                                safeStorage.setItem(purchaseGuardKey, '1', 'local');
-                            }
-                        })
-                        .catch(() => {
-                            // Non-blocking fallback
-                        });
-                }
+            const orderRefGuardKey = `ahac_order_ref_${sessionId}`;
+            const cachedRef = safeStorage.getItem(orderRefGuardKey, 'local');
+            if (cachedRef) {
+                setConfirmedOrderRef(cachedRef);
             }
+            if (safeStorage.getItem(purchaseGuardKey, 'local') === '1') {
+                setHasRebateEligibleOrder(safeStorage.getItem(rebateGuardKey, 'local') === '1');
+            } else if (localPurchaseItems.length > 0) {
+                setHasRebateEligibleOrder(checkItemsQualifyForRebate(localPurchaseItems, []));
+            }
+
+            // Always verify paid status + hydrate real ORD-XXXXXX reference & canonical net equipment revenue via zero-PII API
+            fetch(`/api/v1/orders/checkout-summary?session_id=${encodeURIComponent(sessionId)}`, {
+                cache: 'no-store',
+            })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((summary) => {
+                    if (!summary || summary.payment_status !== 'paid') return;
+                    if (typeof summary.order_id === 'string' && summary.order_id.trim()) {
+                        setConfirmedOrderRef(summary.order_id.trim());
+                        safeStorage.setItem(orderRefGuardKey, summary.order_id.trim(), 'local');
+                    }
+                    const serverQualifies = Boolean(summary.qualifies_for_rebate);
+                    setHasRebateEligibleOrder(serverQualifies);
+                    safeStorage.setItem(rebateGuardKey, serverQualifies ? '1' : '0', 'local');
+                    if (summary.fulfillment_mode === 'delivery' || summary.fulfillment_mode === 'pickup') {
+                        setFulfillment(summary.fulfillment_mode);
+                    }
+
+                    const serverItems: Ga4EcommerceItem[] =
+                        Array.isArray(summary.items) && summary.items.length > 0
+                            ? summary.items
+                            : localPurchaseItems;
+                    const serverIds = serverItems
+                        .map((gi) => Number(gi.item_id))
+                        .filter((n) => Number.isFinite(n) && n > 0);
+                    const idsToPrune = serverIds.length > 0 ? serverIds : pendingPurchasedIds;
+                    if (idsToPrune.length > 0) {
+                        removePurchasedItems(idsToPrune);
+                    } else if (!pendingIsExpressSingle) {
+                        clearCart();
+                    }
+
+                    if (safeStorage.getItem(purchaseGuardKey, 'local') !== '1') {
+                        const netEquipmentValue =
+                            typeof summary.net_value === 'number' && summary.net_value > 0
+                                ? summary.net_value
+                                : typeof summary.value === 'number'
+                                ? Math.max(0, summary.value - Number(summary.tax || 0) - Number(summary.shipping || 0))
+                                : localNetRevenue;
+                        trackEcommerceEvent('purchase', {
+                            transaction_id: sessionId,
+                            currency: 'USD',
+                            value: Number(netEquipmentValue.toFixed(2)),
+                            tax: Number((typeof summary.tax === 'number' ? summary.tax : localTax).toFixed(2)),
+                            shipping: Number((typeof summary.shipping === 'number' ? summary.shipping : localShipping).toFixed(2)),
+                            items: serverItems,
+                        });
+                        safeStorage.setItem(purchaseGuardKey, '1', 'local');
+                        safeStorage.removeItem('ahac_pending_order', 'local');
+                    }
+                })
+                .catch(() => {
+                    // Offline/network fallback: prune only known purchased IDs & fire local net-revenue snapshot once
+                    if (pendingPurchasedIds.length > 0) {
+                        removePurchasedItems(pendingPurchasedIds);
+                    } else if (!pendingIsExpressSingle) {
+                        clearCart();
+                    }
+                    if (localPurchaseItems.length > 0 && localNetRevenue > 0 && safeStorage.getItem(purchaseGuardKey, 'local') !== '1') {
+                        const qualifies = checkItemsQualifyForRebate(localPurchaseItems, []);
+                        setHasRebateEligibleOrder(qualifies);
+                        safeStorage.setItem(rebateGuardKey, qualifies ? '1' : '0', 'local');
+                        trackEcommerceEvent('purchase', {
+                            transaction_id: sessionId,
+                            currency: 'USD',
+                            value: Number(localNetRevenue.toFixed(2)),
+                            tax: Number(localTax.toFixed(2)),
+                            shipping: Number(localShipping.toFixed(2)),
+                            items: localPurchaseItems,
+                        });
+                        safeStorage.setItem(purchaseGuardKey, '1', 'local');
+                        safeStorage.removeItem('ahac_pending_order', 'local');
+                    }
+                });
         }
 
         setStep('success');
-        clearCart();
     };
 
     // Track begin_checkout (once per checkout visit, skipped on Stripe success return)
@@ -249,7 +276,9 @@ function CheckoutContent() {
     }, [searchParams]);
 
     if (step === 'success') {
-        const displayRef = (confirmedSessionId || searchParams.get('session_id') || 'AHAC-VERIFIED').slice(-16).toUpperCase();
+        const displayRef =
+            confirmedOrderRef ||
+            (confirmedSessionId || searchParams.get('session_id') || 'AHAC-VERIFIED').slice(-12).toUpperCase();
         return (
             <main className="min-h-screen bg-[#0f172a] pt-24 md:pt-28 pb-16 px-4 md:px-8 flex items-center justify-center">
                 <CheckoutTopHeader />
@@ -292,6 +321,16 @@ function CheckoutContent() {
                                 : <EditableText contentKey="logistics.delivery.coverage" />
                             }
                         </p>
+                        {fulfillment === 'pickup' && (
+                            <div className="pt-2 border-t border-white/10 space-y-1 text-[11px] text-slate-300 relative z-10">
+                                <p className="font-mono text-[10px] text-emerald-300 uppercase tracking-wider font-bold">
+                                    Pickup Hours: Mon–Fri 8:00 AM – 5:00 PM HST &bull; Sat By Appointment &bull; Sun Closed
+                                </p>
+                                <p className="text-[11px] text-amber-300/95 font-medium">
+                                    Active distribution hub — please wait for our coordinator&apos;s call/text with your Door #203 pickup window before arriving.
+                                </p>
+                            </div>
+                        )}
                         <div className="pt-2 border-t border-white/10 text-[11px] text-slate-400 font-sans flex flex-col sm:flex-row sm:items-center justify-between gap-2 relative z-10">
                             <span>Waipahu Warehouse: <strong className="text-white">94-150 Leoleo St. #203, Waipahu, HI 96797</strong></span>
                             <a

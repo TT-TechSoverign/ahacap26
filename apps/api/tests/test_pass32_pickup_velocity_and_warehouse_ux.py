@@ -24,12 +24,14 @@ def test_warehouse_grid_sorts_proven_ac_sellers_ahead_of_sleeve_and_supports_exp
         WEB_ROOT / "app" / "shop" / "oahu-window-ac-warehouse" / "inventory-grid.tsx"
     ).read_text(encoding="utf-8")
 
+    express_helper_src = (WEB_ROOT / "lib" / "express-pickup.ts").read_text(encoding="utf-8")
     assert "WAREHOUSE_PROVEN_SELLER_ORDER = [1, 5, 3, 11, 6, 7, 15, 13, 8, 9, 12, 4, 14, 16, 2, 10]" in grid_src
     assert "const aIsSleeve = (a.btu || 0) <= 0 ? 1 : 0;" in grid_src
     assert "handleExpressPickup" in grid_src
-    assert "fulfillmentMode: 'pickup'" in grid_src
+    assert "startExpressPickupCheckout" in grid_src
+    assert "fulfillmentMode: fulfillmentMode || 'pickup'" in express_helper_src
     assert "Express Pickup ($0) • Apple Pay / Card" in grid_src
-    assert "setTimeout(resolve, 90)" in grid_src
+    assert "setTimeout(resolve, 90)" in express_helper_src
     assert "[1, 3].map((altId)" in grid_src
 
 
@@ -45,7 +47,8 @@ def test_pickup_hub_pillar_guides_mobile_header_and_zero_false_22_city_delivery_
     assert pillar_src.index("<WindowAcQuickShop") < pillar_src.index("<table id={table.id}")
 
     quick_shop_src = (WEB_ROOT / "components" / "WindowAcQuickShop.tsx").read_text(encoding="utf-8")
-    assert 'id="in-stock-waipahu-models" className="scroll-mt-28 md:scroll-mt-48' in quick_shop_src
+    assert "sectionId = 'in-stock-waipahu-models'" in quick_shop_src
+    assert 'id={sectionId} className="scroll-mt-28 md:scroll-mt-48' in quick_shop_src
     assert "Express Pickup ($0)" in quick_shop_src
     assert "handleExpressPickup" in quick_shop_src
 

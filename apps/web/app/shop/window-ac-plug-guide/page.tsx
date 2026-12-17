@@ -20,7 +20,9 @@ import {
     Warehouse,
     Sparkles,
     Lock,
-    Loader2
+    Loader2,
+    Calendar,
+    Phone
 } from 'lucide-react';
 import { useCart } from '../../../context/CartContext';
 import { BackToTop } from '@/components/BackToTop';
@@ -47,6 +49,7 @@ type PlugUnit = {
     rebate: string;
     slug: string;
     plugType: string;
+    subcategory?: Product['subcategory'];
 };
 
 const INITIAL_UNITS_230V: PlugUnit[] = [
@@ -114,7 +117,7 @@ const INITIAL_UNITS_115V: PlugUnit[] = [
         name: "LG Dual Inverter 10,000 BTU (LW1022IVSM)",
         price: 650,
         promoPrice: 0,
-        stock: 15,
+        stock: 14,
         voltage: "115V - 15A (Standard NEMA 5-15P)",
         coverage: "Up to 450 sq. ft. AHAM (Up to 330 sq. ft. Oahu)",
         noise: "44 / 58 dB",
@@ -150,6 +153,21 @@ const INITIAL_UNITS_115V: PlugUnit[] = [
         rebate: "$45 Hawaii Energy Form Included",
         slug: "5-lg-dual-inverter-14-000-btu-lw1522fvsm",
         plugType: "Standard 3-Prong 115V Wall Plug"
+    },
+    {
+        id: 15,
+        name: 'GE 12,000 BTU R-32 Inverter 26" Built-In (AJCQ12AXXWA)',
+        price: 1200,
+        promoPrice: 0,
+        stock: 5,
+        voltage: "115V - 15A (Standard NEMA 5-15P)",
+        coverage: "Up to 550 sq. ft. AHAM (Up to 390 sq. ft. Oahu • 26\" Wall Sleeve)",
+        noise: "48 / 56 dB",
+        dehumid: "3.4 Pts/Hr",
+        rebate: "$45 Hawaii Energy Form Included",
+        slug: "15-ge-12-000-btu-ajcq12axxwa",
+        plugType: "Standard 3-Prong 115V Wall Plug",
+        subcategory: "ge"
     }
 ];
 
@@ -215,7 +233,7 @@ export default function WindowAcPlugGuidePage() {
                 promo_price: isPromo && unit.promoPrice ? unit.promoPrice : undefined,
                 stock: unit.stock,
                 category: 'WINDOW_AC',
-                subcategory: unit.id === 9 ? 'universal_fit' : 'dual_inverter',
+                subcategory: unit.subcategory || (unit.id === 9 ? 'universal_fit' : unit.id === 15 ? 'ge' : 'dual_inverter'),
             };
             await startExpressPickupCheckout({
                 product: productPayload,
@@ -298,7 +316,7 @@ export default function WindowAcPlugGuidePage() {
                 "mainEntity": {
                                 "@type": "ItemList",
                                 "name": "115V vs 208/230V Window AC Plug & NEMA Receptacle Guide Oahu — Canonical Models",
-                                "numberOfItems": 7,
+                                "numberOfItems": 8,
                                 "itemListElement": [
                                                 {
                                                                 "@type": "ListItem",
@@ -309,36 +327,42 @@ export default function WindowAcPlugGuidePage() {
                                                 {
                                                                 "@type": "ListItem",
                                                                 "position": 2,
+                                                                "name": "LG Dual Inverter 10,000 BTU (LW1022IVSM)",
+                                                                "url": "https://www.affordablehome-ac.com/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm"
+                                                },
+                                                {
+                                                                "@type": "ListItem",
+                                                                "position": 3,
                                                                 "name": "LG Dual Inverter 12,000 BTU (LW1222IVSM)",
                                                                 "url": "https://www.affordablehome-ac.com/shop/4-lg-dual-inverter-12-000-btu-lw1222ivsm"
                                                 },
                                                 {
                                                                 "@type": "ListItem",
-                                                                "position": 3,
+                                                                "position": 4,
                                                                 "name": "LG Dual Inverter 14,000 BTU (LW1522FVSM)",
                                                                 "url": "https://www.affordablehome-ac.com/shop/5-lg-dual-inverter-14-000-btu-lw1522fvsm"
                                                 },
                                                 {
                                                                 "@type": "ListItem",
-                                                                "position": 4,
+                                                                "position": 5,
                                                                 "name": "LG Dual Inverter 18,000 BTU (LW1822IVSM)",
                                                                 "url": "https://www.affordablehome-ac.com/shop/6-lg-dual-inverter-18-000-btu-lw1822ivsm"
                                                 },
                                                 {
                                                                 "@type": "ListItem",
-                                                                "position": 5,
+                                                                "position": 6,
                                                                 "name": "LG Dual Inverter 23,500 BTU (LW2422IVSM)",
                                                                 "url": "https://www.affordablehome-ac.com/shop/7-lg-dual-inverter-23-500-btu-lw2422ivsm"
                                                 },
                                                 {
                                                                 "@type": "ListItem",
-                                                                "position": 6,
+                                                                "position": 7,
                                                                 "name": "LG 18,000 BTU Cool + Heat (LW1823HRSM)",
                                                                 "url": "https://www.affordablehome-ac.com/shop/9-lg-18-000-btu-lw1823hrsm"
                                                 },
                                                 {
                                                                 "@type": "ListItem",
-                                                                "position": 7,
+                                                                "position": 8,
                                                                 "name": "GE 12,000 BTU R-32 Inverter 26\" Built-In (AJCQ12AXXWA)",
                                                                 "url": "https://www.affordablehome-ac.com/shop/15-ge-12-000-btu-ajcq12axxwa"
                                                 }
@@ -410,6 +434,29 @@ export default function WindowAcPlugGuidePage() {
                     <p className="text-slate-400 text-sm sm:text-base md:text-lg max-w-2xl mx-auto font-normal leading-relaxed">
                         Don&apos;t let outlet confusion hold you back from living room cooling. Identify your wall plug in 10 seconds and unlock high-power 18k and 23.5k Dual Inverters ready for Waipahu warehouse pickup (subject to scheduling &amp; availability by appointment) or $50 flat island delivery.
                     </p>
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-2">
+                        <a
+                            href="#primary-guide-models"
+                            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-primary/20 transition-all"
+                        >
+                            <ShoppingCart className="size-4" />
+                            <span>Shop Matched 115V &amp; 230V Units &darr;</span>
+                        </a>
+                        <a
+                            href="#quick-estimate"
+                            className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            <Calendar className="size-4" />
+                            <span>$0 Outlet &amp; Sizing Check &darr;</span>
+                        </a>
+                        <a
+                            href="tel:8084881111"
+                            className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-mono text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all"
+                        >
+                            <Phone className="size-4 text-cyan-400" />
+                            <span>(808) 488-1111</span>
+                        </a>
+                    </div>
                 </div>
 
                 {/* Visual Plug Comparison Grid */}
@@ -520,7 +567,7 @@ export default function WindowAcPlugGuidePage() {
                 </section>
 
                 {/* Featured In-Stock Units for Selected Plug */}
-                <section className="mb-20">
+                <section id="primary-guide-models" className="scroll-mt-28 md:scroll-mt-48 mb-20">
                     <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-8">
                         <div>
                             <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white">
@@ -545,7 +592,7 @@ export default function WindowAcPlugGuidePage() {
                                 onClick={() => setSelectedPlug('115v')}
                                 className={`px-4 py-2 rounded-xl text-xs font-mono uppercase font-bold transition-all ${
                                     selectedPlug === '115v'
-                                        ? 'bg-primary text-white shadow-[0_0_15px_rgba(0,174,239,0.3)]'
+                                        ? 'bg-primary text-slate-950 shadow-[0_0_15px_rgba(0,174,239,0.3)]'
                                         : 'bg-white/[0.05] text-slate-400 hover:text-white'
                                 }`}
                             >
@@ -666,7 +713,7 @@ export default function WindowAcPlugGuidePage() {
                                                             promo_price: isPromo && unit.promoPrice ? unit.promoPrice : undefined,
                                                             stock: unit.stock,
                                                             category: 'WINDOW_AC',
-                                                            subcategory: unit.id === 9 ? 'universal_fit' : 'dual_inverter',
+                                                            subcategory: unit.subcategory || (unit.id === 9 ? 'universal_fit' : unit.id === 15 ? 'ge' : 'dual_inverter'),
                                                         });
                                                         trackFunnelEvent('plug_guide_add_to_cart', { unit_id: unit.id, name: unit.name, voltage: unit.voltage });
                                                         openCart();
@@ -703,7 +750,7 @@ export default function WindowAcPlugGuidePage() {
                         <div className="flex flex-col gap-3">
                             <Link
                                 href="/shop/5-lg-dual-inverter-14-000-btu-lw1522fvsm"
-                                className="px-6 py-3.5 rounded-xl bg-primary hover:bg-primary/90 text-white font-header font-black text-xs uppercase tracking-wider text-center transition-all"
+                                className="px-6 py-3.5 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs uppercase tracking-wider text-center transition-all"
                             >
                                 View 14,000 BTU 115V Champion ($785)
                             </Link>
@@ -745,7 +792,8 @@ export default function WindowAcPlugGuidePage() {
                         ))}
                     </div>
                 </section>
-<WindowAcQuickShop
+                <WindowAcQuickShop
+                    sectionId="related-waipahu-models"
                     modelIds={[3, 4, 15, 6]}
                     title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
                     subheading="Ready for Free Waipahu Warehouse Pickup by appointment or $50 flat-rate Oahu delivery with $45 Hawaii Energy Rebate."

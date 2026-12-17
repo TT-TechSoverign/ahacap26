@@ -123,6 +123,14 @@ async def fix_schema():
         await add_column("admin_users", "name", "VARCHAR")
         await add_column("admin_users", "is_active", "BOOLEAN")
 
+        # 2.6 CRM Equipment Warranty Bridge alignment (order_id for paid storefront orders)
+        if dialect == 'sqlite':
+            eq_exists = (await conn.execute(text("SELECT name FROM sqlite_master WHERE type='table' AND name='equipment'"))).scalar() is not None
+        else:
+            eq_exists = (await conn.execute(text("SELECT table_name FROM information_schema.tables WHERE table_name='equipment'"))).scalar() is not None
+        if eq_exists:
+            await add_column("equipment", "order_id", "VARCHAR(64)")
+
         # 3. Dev OS Audit Log Table
         try:
             if dialect != 'sqlite':
@@ -176,6 +184,9 @@ async def fix_schema():
                         END IF;
                         IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'equipment' AND column_name = 'warranty_expiration') THEN
                             CREATE INDEX IF NOT EXISTS ix_equipment_warranty_expiration ON equipment (warranty_expiration);
+                        END IF;
+                        IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'equipment' AND column_name = 'order_id') THEN
+                            CREATE INDEX IF NOT EXISTS ix_equipment_order_id ON equipment (order_id);
                         END IF;
                     END $$;
                 """))

@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { ACSelectorWizard } from '@/components/ACSelectorWizard';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { EditableText } from '@/components/EditableText';
 import Link from 'next/link';
 import { ArrowLeft, Calculator, ShoppingCart, ArrowRight } from 'lucide-react';
@@ -273,8 +274,17 @@ export default function SizingPage() {
                     />
                 </div>
 
+                <div className="mt-8">
+                    <QuickEstimateCapture
+                        defaultService="Window AC Installation"
+                        heading="Prefer Our Team to Size & Quote Your Room? ($0 Free Estimate)"
+                        subheading="By Appointment First • Tell us your Oahu city, room size, and jalousie/slider/wall-sleeve setup — our specialists will verify BTU sizing and installation with zero upfront deposit."
+                        contextLabel="Oahu Sizing Wizard Page"
+                    />
+                </div>
+
                 {/* Visible Hawaii BTU Sizing FAQs (1:1 FAQPage JSON-LD Parity) */}
-                <section id="sizing-faqs" className="mt-12 mb-8">
+                <section id="sizing-faqs" className="scroll-mt-28 md:scroll-mt-48 mt-12 mb-8">
                     <div className="text-center mb-8">
                         <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-primary">
                             Single-Wall Redwood • 115V vs 230V • 26&quot; Condo Sleeves

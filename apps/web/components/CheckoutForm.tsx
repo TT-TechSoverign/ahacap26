@@ -88,11 +88,14 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
             // Persist pending order snapshot so post-Stripe redirect purchase telemetry has 100% accurate items & totals
             try {
                 const ga4Items = payableItems.map((it, idx) => buildGa4EcommerceItem(it, it.quantity || 1, idx, it.price));
+                const netSubtotal = Number(
+                    payableItems.reduce((acc, it) => acc + it.price * (it.quantity || 1), 0).toFixed(2)
+                );
                 const shippingFee = fulfillmentMode === 'delivery' ? 50 : 0;
                 const shippingTier = fulfillmentMode === 'delivery' ? 'Oahu Flat-Rate $50 Delivery' : 'Waipahu Free Warehouse Pickup';
                 trackEcommerceEvent('add_shipping_info', {
                     currency: 'USD',
-                    value: effectiveTotalAmount,
+                    value: netSubtotal,
                     shipping_tier: shippingTier,
                     items: ga4Items,
                 });
@@ -100,6 +103,9 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
                     'ahac_pending_order',
                     JSON.stringify({
                         items: ga4Items,
+                        purchasedIds: payableItems.map((it) => Number(it.id)),
+                        expressSingleItem: false,
+                        netSubtotal,
                         totalAmount: effectiveTotalAmount,
                         shippingFee,
                         fulfillmentMode,

@@ -362,7 +362,7 @@ export default function AcRepairOahuPage() {
                                     href="#repair-contact-fields"
                                     className="w-full py-2.5 px-4 rounded-xl bg-primary/15 hover:bg-primary/25 border border-primary/40 text-cyan-300 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                                 >
-                                    <span>Jump to Callback Form ($0 Deposit) &darr;</span>
+                                    <span>Jump Back Up to Callback Form ($0 Deposit) &uarr;</span>
                                 </a>
                             </div>
                         </div>

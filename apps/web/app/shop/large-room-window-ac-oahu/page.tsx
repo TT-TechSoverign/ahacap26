@@ -24,7 +24,8 @@ import {
     Clock,
     Phone,
     Lock,
-    Loader2
+    Loader2,
+    Calendar
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
@@ -86,6 +87,7 @@ export default function LargeRoomWindowAcPage() {
     const [selectedUnit, setSelectedUnit] = useState<'18k' | '23k'>('18k');
     const [unit18k, setUnit18k] = useState<Product>(INITIAL_UNIT_18K);
     const [unit23k, setUnit23k] = useState<Product>(INITIAL_UNIT_23K);
+    const [unit18kCoolHeat, setUnit18kCoolHeat] = useState<{ stock: number; price: number }>({ stock: 10, price: 925 });
     const [expressLoading, setExpressLoading] = useState(false);
     const [expressError, setExpressError] = useState('');
     const isPromo = isCampaignActive();
@@ -98,6 +100,13 @@ export default function LargeRoomWindowAcPage() {
                 if (!isMounted || !Array.isArray(liveProducts)) return;
                 const live18 = liveProducts.find((p) => p.id === 6);
                 const live23 = liveProducts.find((p) => p.id === 7);
+                const live9 = liveProducts.find((p) => p.id === 9);
+                if (live9) {
+                    setUnit18kCoolHeat({
+                        stock: resolveSellableStock(live9 as any, 10),
+                        price: (isPromo && live9.promo_price) ? live9.promo_price : live9.price,
+                    });
+                }
                 if (live18) {
                     setUnit18k((prev) => ({
                         ...prev,
@@ -300,6 +309,29 @@ export default function LargeRoomWindowAcPage() {
                     <p className="text-slate-400 text-sm sm:text-base md:text-lg max-w-2xl mx-auto font-normal leading-relaxed">
                         Cool open living rooms, vaulted ceilings, and whole floorplans with heavy-duty 208/230V LG Dual Inverters. In-stock for free Waipahu warehouse pickup by appointment or $50 island delivery. Includes pre-approved $45 Hawaii Energy cash rebate PDF.
                     </p>
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-2">
+                        <a
+                            href="#primary-guide-models"
+                            className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-primary/20 transition-all"
+                        >
+                            <ShoppingCart className="size-4" />
+                            <span>Shop 18k &amp; 23.5k Units ($925+) &darr;</span>
+                        </a>
+                        <a
+                            href="#quick-estimate"
+                            className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            <Calendar className="size-4" />
+                            <span>$0 Circuit &amp; Install Estimate &darr;</span>
+                        </a>
+                        <a
+                            href="tel:8084881111"
+                            className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-mono text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all"
+                        >
+                            <Phone className="size-4 text-cyan-400" />
+                            <span>(808) 488-1111</span>
+                        </a>
+                    </div>
                 </div>
 
                 {/* ROI Highlight Card: Open-Concept Efficiency */}
@@ -334,7 +366,7 @@ export default function LargeRoomWindowAcPage() {
                 </div>
 
                 {/* Model Selector Tabs */}
-                <div className="flex justify-center mb-8">
+                <div id="primary-guide-models" className="scroll-mt-28 md:scroll-mt-48 flex justify-center mb-8">
                     <div className="inline-flex flex-wrap justify-center p-1.5 rounded-2xl bg-white/5 border border-white/10 gap-2">
                         <button
                             onClick={() => setSelectedUnit('18k')}
@@ -492,9 +524,11 @@ export default function LargeRoomWindowAcPage() {
                                                 href="/shop/9-lg-18-000-btu-lw1823hrsm"
                                                 className="p-3 rounded-xl bg-slate-900/90 border border-cyan-500/40 hover:border-cyan-400 text-left transition-all block"
                                             >
-                                                <div className="text-[10px] font-mono text-emerald-400 font-bold uppercase">10 In Stock • 18,000 BTU</div>
+                                                <div className="text-[10px] font-mono text-emerald-400 font-bold uppercase">
+                                                    {unit18kCoolHeat.stock > 0 ? `${unit18kCoolHeat.stock} In Stock` : 'Check Stock'} • 18,000 BTU
+                                                </div>
                                                 <div className="text-xs font-bold text-white mt-0.5">LG 18,000 BTU Cool+Heat Unit</div>
-                                                <div className="text-xs font-mono text-cyan-400 font-bold mt-1">$925 • View Unit →</div>
+                                                <div className="text-xs font-mono text-cyan-400 font-bold mt-1">${unit18kCoolHeat.price} • View Unit →</div>
                                             </Link>
                                         </div>
                                     </div>
@@ -690,7 +724,8 @@ export default function LargeRoomWindowAcPage() {
                         </a>
                     </div>
                 </div>
-                            <WindowAcQuickShop
+                <WindowAcQuickShop
+                    sectionId="related-waipahu-models"
                     modelIds={[6, 7, 5, 4]}
                     title="In-Stock High-Capacity Window ACs (12,000 – 23,500 BTU)"
                     subheading="Heavy-duty LG Dual Inverter & GE units in stock at our Waipahu warehouse. Order online for free Waipahu pickup or $50 flat Oahu delivery."

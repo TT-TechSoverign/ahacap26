@@ -128,7 +128,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             ],
             "bullets": [
                 "Zero pressure — inspect both models at our Waipahu warehouse",
-                "20 units each of LW8024RD and LW1217ERSM1 stocked locally"
+                "Factory-sealed LW8024RD ($395) and LW1217ERSM1 ($625) stocked locally in Waipahu"
             ]
         }
     ],

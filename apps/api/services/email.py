@@ -380,39 +380,9 @@ async def send_order_confirmation(to_email: str, order_id: str, total_cents: int
     if not payment_info: payment_info = {}
 
     is_promo = False
-
+    # Decision #4 (By-Appointment-First / Zero Auto-Booking): Never attach an auto-booked next-day .ics
+    # calendar event to equipment order confirmations; coordinators contact buyers to schedule Door #203 pickup/delivery.
     calendar_invite_bytes = None
-    if fulfillment_mode:
-        try:
-            hst_tz = timezone(timedelta(hours=-10))
-            dtstamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-            next_biz = datetime.now(hst_tz) + timedelta(days=1)
-            if next_biz.weekday() == 6:  # Sunday -> Monday
-                next_biz += timedelta(days=1)
-            day_str = next_biz.strftime('%Y%m%d')
-            invite_desc = "Thank you for your order! Please coordinate your pick up or delivery window with our Waipahu representative at (808) 488-1111."
-            invite_prodid = "-//Affordable Home A/C//Order Fulfillment//EN"
-            invite_uid = f"fulfillment_window_{day_str}_{order_id}"
-            invite_content = f"""BEGIN:VCALENDAR
-VERSION:2.0
-PRODID:{invite_prodid}
-CALSCALE:GREGORIAN
-METHOD:PUBLISH
-BEGIN:VEVENT
-UID:{invite_uid}
-DTSTAMP:{dtstamp}
-DTSTART:{day_str}T080000
-DTEND:{day_str}T170000
-SUMMARY:Affordable Home A/C Pickup / Delivery Coordination Window
-DESCRIPTION:{invite_desc}
-LOCATION:Affordable Home A/C Waipahu Commercial Center (94-150 Leoleo St #203) or your Oahu residence
-STATUS:CONFIRMED
-SEQUENCE:0
-END:VEVENT
-END:VCALENDAR"""
-            calendar_invite_bytes = invite_content.encode('utf-8')
-        except Exception as e:
-            logger.error(f"Error generating calendar invite: {e}")
 
     # Customer Data Extraction (HTML-escaped against injection)
     safe_order_id = safe_html(sanitize_header_val(order_id))
@@ -424,18 +394,31 @@ END:VCALENDAR"""
     c_phone = safe_html(raw_c_phone)
     c_phone_href = sanitize_phone_href(raw_c_phone)
     
-    addr = customer_info.get('address', {})
-    if addr:
-        line1 = safe_html(addr.get('line1', ''))
-        line2 = safe_html(addr.get('line2', ''))
-        city = safe_html(addr.get('city', ''))
-        state = safe_html(addr.get('state', ''))
-        zip_code = safe_html(addr.get('postal_code', ''))
-        c_address_html = f"{line1}<br>"
-        if line2: c_address_html += f"{line2}<br>"
-        c_address_html += f"{city}, {state} {zip_code}"
+    addr = customer_info.get('address') or {}
+    is_delivery_addr = ((fulfillment_mode or "").lower() == "delivery")
+    if isinstance(addr, dict) and any(str(v or "").strip() for v in addr.values()):
+        line1 = safe_html((addr.get('line1') or '').strip())
+        line2 = safe_html((addr.get('line2') or '').strip())
+        city = safe_html((addr.get('city') or '').strip())
+        state = safe_html((addr.get('state') or '').strip())
+        zip_code = safe_html((addr.get('postal_code') or '').strip())
+        addr_lines = []
+        if line1:
+            addr_lines.append(line1)
+        if line2:
+            addr_lines.append(line2)
+        city_state = ", ".join(p for p in (city, state) if p)
+        locality_line = " ".join(p for p in (city_state, zip_code) if p).strip()
+        if locality_line:
+            if not line1 and not city and not state and zip_code and not is_delivery_addr:
+                addr_lines.append(f"ZIP {zip_code} &bull; Waipahu Door #203 Pickup")
+            else:
+                addr_lines.append(locality_line)
+        c_address_html = "<br>".join(addr_lines) if addr_lines else (
+            "Waipahu Door #203 Pickup" if not is_delivery_addr else "Address not provided"
+        )
     else:
-        c_address_html = "Address not provided"
+        c_address_html = "Waipahu Door #203 Pickup" if not is_delivery_addr else "Address not provided"
 
     # Payment Data Extraction
     p_brand = safe_html(payment_info.get('brand', 'Card'))

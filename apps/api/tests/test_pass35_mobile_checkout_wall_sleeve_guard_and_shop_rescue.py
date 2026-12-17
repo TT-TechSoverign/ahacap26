@@ -49,6 +49,10 @@ def test_express_pickup_silent_drawer_single_sku_and_stripe_pickup_billing_auto(
     assert "options?: { openDrawer?: boolean }" in cart_ctx
     assert "if (options?.openDrawer !== false)" in cart_ctx
 
+    express_helper = (REPO_ROOT / "apps/web/lib/express-pickup.ts").read_text(encoding="utf-8")
+    assert "addToCart(" not in express_helper
+    assert "openCart(" not in express_helper
+
     for rel in [
         "apps/web/lib/express-pickup.ts",
         "apps/web/components/WindowAcQuickShop.tsx",
@@ -56,7 +60,7 @@ def test_express_pickup_silent_drawer_single_sku_and_stripe_pickup_billing_auto(
         "apps/web/app/shop/[slug]/page.tsx",
     ]:
         txt = (REPO_ROOT / rel).read_text(encoding="utf-8")
-        assert "{ openDrawer: false }" in txt, f"{rel} should pass openDrawer: false during Express Checkout"
+        assert "startExpressPickupCheckout" in txt
         assert "validExisting" not in txt, f"{rel} should not bundle stale cart items into single-SKU Express Checkout"
 
     route_ts = (REPO_ROOT / "apps/web/app/create-checkout-session/route.ts").read_text(encoding="utf-8")

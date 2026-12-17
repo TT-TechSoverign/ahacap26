@@ -170,6 +170,7 @@ def _is_automated_spam_lead(
     first_name: Optional[str] = None,
     last_name: Optional[str] = None,
     phone: Optional[str] = None,
+    email: Optional[str] = None,
 ) -> bool:
     """
     Detects automated mainland/international B2B cold-pitch bots while NEVER blocking
@@ -187,13 +188,23 @@ def _is_automated_spam_lead(
     clean_addr = (address or "").strip().lower()
     non_default_addr = "" if clean_addr in ("oahu, hi", "oahu", "callback / pickup inquiry") else clean_addr
     combined_geo = f"{non_default_addr} {notes or ''}".lower()
-    has_hawaii_anchor = any(tok in combined_geo for tok in _HAWAII_RESIDENCE_TOKENS)
-    has_hawaii_city = any(tok in clean_city for tok in _HAWAII_RESIDENCE_TOKENS)
-    has_valid_phone = len(clean_phone_digits) >= 10
+    clean_email_lower = (email or "").strip().lower()
+    is_hawaii_or_mil_email = clean_email_lower.endswith((".mil", "@hawaii.edu", ".hawaii.edu", "@hawaii.gov", "@honolulu.gov"))
+    has_hawaii_zip = bool(re.search(r"\b96[78]\d{2}\b", combined_geo))
+    has_relocation_anchor = any(tok in combined_geo for tok in ("pcs", "pcsing", "relocat", "moving to"))
     is_hawaii_phone = (
         (len(clean_phone_digits) == 10 and clean_phone_digits.startswith("808"))
         or (len(clean_phone_digits) == 11 and clean_phone_digits.startswith("1808"))
     )
+    has_hawaii_anchor = (
+        any(tok in combined_geo for tok in _HAWAII_RESIDENCE_TOKENS)
+        or has_hawaii_zip
+        or is_hawaii_phone
+        or is_hawaii_or_mil_email
+        or has_relocation_anchor
+    )
+    has_hawaii_city = any(tok in clean_city for tok in _HAWAII_RESIDENCE_TOKENS)
+    has_valid_phone = len(clean_phone_digits) >= 10
     has_ac_property_intent = any(
         kw in (notes or "").lower()
         for kw in ("window", "ac ", "a/c", "jalousie", "condo", "aoao", "hoa", "sleeve", "btu", "install", "clean", "lg", "ge ")
@@ -304,6 +315,7 @@ async def create_lead(
             first_name=lead_data.first_name or lead_data.full_name or lead_data.customer_name,
             last_name=lead_data.last_name,
             phone=lead_data.phone,
+            email=lead_data.email,
         ):
             logger.warning(f"🛡️ [SPAM SHIELD] Non-Hawaii / B2B cold-pitch spam discarded from {ip}")
             return {"status": "success", "lead_id": 0, "message": "Inquiry received."}

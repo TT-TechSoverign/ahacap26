@@ -50,8 +50,14 @@ export function QuickEstimateCapture({
     }, [defaultCity]);
 
     useEffect(() => {
+        if (defaultService && SERVICE_OPTIONS.includes(defaultService)) {
+            setServiceType(defaultService);
+        }
+    }, [defaultService]);
+
+    useEffect(() => {
         if (defaultNotes) {
-            setNotes((prev) => (prev ? prev : defaultNotes));
+            setNotes(defaultNotes);
         }
     }, [defaultNotes]);
 
@@ -243,7 +249,7 @@ export function QuickEstimateCapture({
                                 value={fullName}
                                 onChange={(e) => setFullName(e.target.value)}
                                 placeholder="e.g. Keoni Silva"
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
                             />
                         </div>
 
@@ -260,7 +266,7 @@ export function QuickEstimateCapture({
                                 value={phone}
                                 onChange={(e) => setPhone(e.target.value)}
                                 placeholder="(808) 222-3456"
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
                             />
                         </div>
 
@@ -277,7 +283,7 @@ export function QuickEstimateCapture({
                                 value={city}
                                 onChange={(e) => setCity(e.target.value)}
                                 placeholder="e.g. Waipahu, Honolulu, Kailua"
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
                             />
                         </div>
 
@@ -290,7 +296,7 @@ export function QuickEstimateCapture({
                                 name="service_type"
                                 value={serviceType}
                                 onChange={(e) => setServiceType(e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-xs focus:border-cyan-400 focus:outline-none"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs focus:border-cyan-400 focus:outline-none"
                             >
                                 {SERVICE_OPTIONS.map((opt) => (
                                     <option key={opt} value={opt}>
@@ -312,7 +318,7 @@ export function QuickEstimateCapture({
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 placeholder="you@email.com (optional)"
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
                             />
                         </div>
 
@@ -327,7 +333,7 @@ export function QuickEstimateCapture({
                                 value={notes}
                                 onChange={(e) => setNotes(e.target.value)}
                                 placeholder='e.g. Jalousie, slider, 26" condo sleeve'
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
                             />
                         </div>
 

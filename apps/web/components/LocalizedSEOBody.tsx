@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import * as LucideIcons from 'lucide-react';
+import { ThermometerSun, Settings, AlertTriangle, Truck, Package, ShieldCheck } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
@@ -118,7 +118,7 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                     <div className="p-8 rounded-sm bg-slate-900 border border-slate-800 hover:border-[#00E5FF]/40 hover:shadow-[0_0_20px_rgba(0,229,255,0.1)] transition-all duration-300 relative overflow-hidden group">
                         <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-[#00E5FF]/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                         <h3 className="font-header font-black text-xl md:text-2xl text-white uppercase mb-6 flex items-center gap-3 tracking-widest relative z-10">
-                            <LucideIcons.ThermometerSun className="w-6 h-6 text-[#00E5FF]" />
+                            <ThermometerSun className="w-6 h-6 text-[#00E5FF]" />
                             Climate Adaptation
                         </h3>
                         <div className="font-sans text-sm md:text-base text-slate-300 leading-relaxed font-light relative z-10 space-y-4">
@@ -138,7 +138,7 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                     <div className="p-8 rounded-sm bg-slate-900 border border-slate-800 hover:border-[#00E5FF]/40 hover:shadow-[0_0_20px_rgba(0,229,255,0.1)] transition-all duration-300 relative overflow-hidden group">
                         <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-[#00E5FF]/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                         <h3 className="font-header font-black text-xl md:text-2xl text-white uppercase mb-6 flex items-center gap-3 tracking-widest relative z-10">
-                            <LucideIcons.Settings className="w-6 h-6 text-[#00E5FF]" />
+                            <Settings className="w-6 h-6 text-[#00E5FF]" />
                             Specialized Cooling
                         </h3>
                         <div className="font-sans text-sm md:text-base text-slate-300 leading-relaxed font-light relative z-10 space-y-4">
@@ -160,7 +160,7 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                     <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-[#00E5FF]/5 to-transparent blur-[30px] pointer-events-none transition-opacity duration-300 opacity-50 group-hover:opacity-100" />
                     
                     <h3 className="font-header font-black text-xl md:text-2xl text-white uppercase mb-6 flex items-center gap-3 tracking-widest relative z-10">
-                        <LucideIcons.AlertTriangle className="w-6 h-6 text-[#00E5FF]" />
+                        <AlertTriangle className="w-6 h-6 text-[#00E5FF]" />
                         The Silent Threat: Salt Air & Mold
                     </h3>
                     <div className="font-sans text-sm md:text-base text-slate-300 leading-relaxed font-light relative z-10 space-y-4">
@@ -334,12 +334,12 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                 {/* Trust & Standards Section: Reinforcing the Local Entity */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-12 border-t border-slate-800/50 mt-4">
                     <div className="flex flex-col items-center md:items-start text-center md:text-left gap-4 group">
-                        <LucideIcons.Truck className="w-10 h-10 text-[#00E5FF] opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-300" strokeWidth={1.5} />
+                        <Truck className="w-10 h-10 text-[#00E5FF] opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-300" strokeWidth={1.5} />
                         <h4 className="font-header font-black text-lg text-white uppercase tracking-widest">Fast Dispatch</h4>
                         <p className="text-sm text-slate-400 font-light leading-relaxed">We maintain a localized fleet ready to service the {city} area with protective floor drop cloths and $0 Free In-Home Estimates.</p>
                     </div>
                     <div className="flex flex-col items-center md:items-start text-center md:text-left gap-4 group">
-                        <LucideIcons.Package className="w-10 h-10 text-[#00E5FF] opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-300" strokeWidth={1.5} />
+                        <Package className="w-10 h-10 text-[#00E5FF] opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-300" strokeWidth={1.5} />
                         <h4 className="font-header font-black text-lg text-white uppercase tracking-widest">Waipahu Warehouse</h4>
                         <p className="text-sm text-slate-400 font-light leading-relaxed">
                             {isOuterPickupOnlyZone
@@ -348,7 +348,7 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                         </p>
                     </div>
                     <div className="flex flex-col items-center md:items-start text-center md:text-left gap-4 group">
-                        <LucideIcons.ShieldCheck className="w-10 h-10 text-[#00E5FF] opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-300" strokeWidth={1.5} />
+                        <ShieldCheck className="w-10 h-10 text-[#00E5FF] opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-all duration-300" strokeWidth={1.5} />
                         <h4 className="font-header font-black text-lg text-white uppercase tracking-widest">Trusted Since 2005</h4>
                         <p className="text-sm text-slate-400 font-light leading-relaxed">Waipahu Warehouse Direct &bull; Insured Oahu Cooling Specialists &bull; Est. 2005 (4.9★ across 142 Oahu homeowner reviews).</p>
                     </div>

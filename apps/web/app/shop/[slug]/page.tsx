@@ -10,11 +10,10 @@ import { useCart } from '../../../context/CartContext';
 import { getProductImages } from '@/lib/product-images';
 import { getProductSpecs } from '@/lib/product-specs';
 import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
-import { safeStorage } from '@/lib/safe-storage';
-import { buildGa4EcommerceItem, extractGa4SessionIdentifiers, trackEcommerceEvent } from '@/lib/tracking';
+import { trackEcommerceEvent, buildGa4EcommerceItem } from '@/lib/tracking';
 import { Product } from '@/types/inventory';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
-import { resolveSellableStock } from '@/lib/express-pickup';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { EditableText } from '@/components/EditableText';
 import { useContent } from '@/lib/context/ContentContext';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
@@ -462,99 +461,33 @@ export default function ProductDetailPage() {
         setExpressLoading(true);
         setExpressError('');
         try {
-            const existingMatch = cartItems.find(ci => ci.id === product.id);
-            const resolvedProduct = {
-                ...product,
-                price: activeUnitPrice,
-                image_url: productImages[0] || product.image_url,
-            };
-            if (!existingMatch) {
-                addToCart(resolvedProduct, { openDrawer: false });
-            }
-            const clampedQty = Math.min(existingMatch?.quantity || 1, Math.max(1, resolvedProduct.stock || 1));
-            const checkoutItems = [{ ...resolvedProduct, quantity: clampedQty }];
-
-            const subtotal = checkoutItems.reduce((acc, it) => acc + (it.price * (it.quantity || 1)), 0);
-            const shippingFee = pdpFulfillmentMode === 'delivery' ? 50 : 0;
-            const totalWithTax = Number(((subtotal + shippingFee) * 1.04712).toFixed(2));
-            const ga4Items = checkoutItems.map((it, idx) => buildGa4EcommerceItem(it, it.quantity || 1, idx, it.price));
-
-            trackEcommerceEvent('begin_checkout', {
-                currency: 'USD',
-                value: Number(subtotal.toFixed(2)),
-                items: ga4Items,
+            await startExpressPickupCheckout({
+                product: {
+                    ...product,
+                    image_url: productImages[0] || product.image_url,
+                },
+                activePrice: activeUnitPrice,
+                cartItems,
+                fulfillmentMode: pdpFulfillmentMode,
+                syncInventory: () => {
+                    syncInventory();
+                    fetch(`/api/v1/products?_t=${Date.now()}`, { cache: 'no-store' })
+                        .then((r) => (r.ok ? r.json() : null))
+                        .then((rawAll: Product[] | null) => {
+                            if (!Array.isArray(rawAll) || rawAll.length === 0) return;
+                            const all = rawAll.map((item) => ({
+                                ...item,
+                                stock: resolveSellableStock(item as any, Number(item.stock || 0)),
+                            }));
+                            setLiveCatalog(all);
+                            const fresh = all.find((p) => Number(p.id) === Number(id));
+                            if (fresh) setProduct(fresh);
+                        })
+                        .catch(() => {});
+                },
             });
-
-            const { gaClientId, gaSessionId } = extractGa4SessionIdentifiers();
-            const utmSource = safeStorage.getItem('utm_source', 'session') || safeStorage.getItem('utm_source', 'local');
-            const utmMedium = safeStorage.getItem('utm_medium', 'session') || safeStorage.getItem('utm_medium', 'local');
-            const utmCampaign = safeStorage.getItem('utm_campaign', 'session') || safeStorage.getItem('utm_campaign', 'local');
-
-            const response = await fetch('/create-checkout-session', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    items: checkoutItems,
-                    fulfillmentMode: pdpFulfillmentMode,
-                    gaClientId,
-                    gaSessionId,
-                    utmSource,
-                    utmMedium,
-                    utmCampaign,
-                }),
-            });
-
-            const { url, error: apiError } = await response.json();
-            if (apiError) throw new Error(apiError);
-            if (!url) throw new Error('Checkout URL missing');
-
-            try {
-                const shippingTier = pdpFulfillmentMode === 'delivery'
-                    ? 'Oahu Flat-Rate $50 Delivery'
-                    : 'Waipahu Free Warehouse Pickup';
-                trackEcommerceEvent('add_shipping_info', {
-                    currency: 'USD',
-                    value: totalWithTax,
-                    shipping_tier: shippingTier,
-                    items: ga4Items,
-                });
-                safeStorage.setItem(
-                    'ahac_pending_order',
-                    JSON.stringify({
-                        items: ga4Items,
-                        totalAmount: totalWithTax,
-                        shippingFee,
-                        fulfillmentMode: pdpFulfillmentMode,
-                        createdAt: Date.now(),
-                    }),
-                    'local'
-                );
-            } catch {
-                // Non-blocking storage snapshot
-            }
-
-            await new Promise((resolve) => setTimeout(resolve, 90));
-            window.location.href = url;
         } catch (err: any) {
-            if (err.message === 'out_of_stock') {
-                setExpressError('INVENTORY ALERT: Stock was just updated. Refreshing live Waipahu availability...');
-                syncInventory();
-                fetch(`/api/v1/products?_t=${Date.now()}`, { cache: 'no-store' })
-                    .then((r) => (r.ok ? r.json() : null))
-                    .then((rawAll: Product[] | null) => {
-                        if (!Array.isArray(rawAll) || rawAll.length === 0) return;
-                        const all = rawAll.map((item) => ({
-                            ...item,
-                            stock: resolveSellableStock(item as any, Number(item.stock || 0)),
-                        }));
-                        setLiveCatalog(all);
-                        const fresh = all.find((p) => Number(p.id) === Number(id));
-                        if (fresh) setProduct(fresh);
-                    })
-                    .catch(() => {});
-            } else {
-                setExpressError(err.message || 'Express checkout connection failed. Please try again.');
-            }
+            setExpressError(err?.message || 'Express checkout connection failed. Please try again.');
             setExpressLoading(false);
         }
     };
@@ -884,7 +817,15 @@ export default function ProductDetailPage() {
                                             <a href="#product-purchase-section" className="text-cyan-300 underline font-mono text-[9px]">Waitlist ↓</a>
                                         </div>
                                         <div className="space-y-1.5">
-                                            {(product.id === 2 ? [1, 3, 11] : product.id === 10 ? [7, 9, 6] : [1, 5, 3])
+                                            {(isWallSleeve
+                                                ? [15, 13, 14, 8, 9]
+                                                : product.id === 2
+                                                ? [1, 3, 11]
+                                                : product.id === 10
+                                                ? [7, 9, 6]
+                                                : [1, 5, 3]
+                                            )
+                                                .filter((aid) => aid !== product.id)
                                                 .map((aid) => liveCatalog.find((p) => p.id === aid) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === aid))
                                                 .filter((p): p is Product => Boolean(p && p.stock > 0))
                                                 .slice(0, 2)
@@ -897,16 +838,23 @@ export default function ProductDetailPage() {
                                                         <button
                                                             type="button"
                                                             onClick={() => {
-                                                                addToCart({
-                                                                    ...alt,
-                                                                    price: alt.price,
-                                                                    image_url: getProductImages(alt.id)[0] || alt.image_url,
+                                                                startExpressPickupCheckout({
+                                                                    product: alt,
+                                                                    activePrice: alt.price,
+                                                                    cartItems,
+                                                                    syncInventory,
+                                                                }).catch(() => {
+                                                                    addToCart({
+                                                                        ...alt,
+                                                                        price: alt.price,
+                                                                        image_url: getProductImages(alt.id)[0] || alt.image_url,
+                                                                    });
+                                                                    openCart();
                                                                 });
-                                                                openCart();
                                                             }}
-                                                            className="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider shrink-0"
+                                                            className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider shrink-0"
                                                         >
-                                                            Buy ${alt.price}
+                                                            Pickup ${alt.price}
                                                         </button>
                                                     </div>
                                                 ))}
@@ -1104,7 +1052,7 @@ export default function ProductDetailPage() {
                         </div>
 
                         {/* Dual-Action Purchase & Appointment Hub */}
-                        <div id="product-purchase-section" className="space-y-3 pt-2 relative font-header">
+                        <div id="product-purchase-section" className="scroll-mt-28 md:scroll-mt-48 space-y-3 pt-2 relative font-header">
                             {product.stock > 0 ? (
                                 <div className="space-y-3">
                                     {/* Inline Waipahu Pickup ($0) vs Oahu Delivery ($50) Toggle */}
@@ -1215,7 +1163,21 @@ export default function ProductDetailPage() {
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                         <button
                                             type="button"
-                                            onClick={() => setShowPdpHoldDrawer((prev) => !prev)}
+                                            onClick={() => {
+                                                setShowPdpHoldDrawer((prev) => {
+                                                    const next = !prev;
+                                                    if (next && typeof window !== 'undefined') {
+                                                        window.setTimeout(() => {
+                                                            const el = document.getElementById('pdp-buybox-callback');
+                                                            el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                                            window.setTimeout(() => {
+                                                                el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
+                                                            }, 280);
+                                                        }, 70);
+                                                    }
+                                                    return next;
+                                                });
+                                            }}
                                             aria-expanded={showPdpHoldDrawer}
                                             className={cn(
                                                 "w-full min-h-[46px] py-2.5 px-3 border font-header font-bold text-[11px] uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-lg active:scale-[0.99] text-center",
@@ -1369,12 +1331,17 @@ export default function ProductDetailPage() {
                                 <div className="space-y-3">
                                     {/* High-Converting Out-of-Stock In-Stock Alternative Rescue Bridge */}
                                     {(() => {
-                                        const altIds = product.id === 2 ? [3, 1, 11, 8]
-                                            : product.id === 10 ? [7, 9, 6]
-                                            : product.id === 7 ? [6, 9, 5]
-                                            : product.id === 14 ? [15, 13, 8]
+                                        const altIds = isWallSleeve
+                                            ? [15, 13, 14, 8, 9]
+                                            : product.id === 2
+                                            ? [3, 1, 11, 8]
+                                            : product.id === 10
+                                            ? [7, 9, 6]
+                                            : product.id === 7
+                                            ? [6, 9, 5]
                                             : [1, 5, 3, 11];
                                         const alternatives = altIds
+                                            .filter((aid) => aid !== product.id)
                                             .map(aid => liveCatalog.find(p => p.id === aid) || INITIAL_CATALOG_PRODUCTS.find(p => p.id === aid))
                                             .filter((p): p is Product => Boolean(p && p.stock > 0))
                                             .slice(0, 2);
@@ -1426,21 +1393,45 @@ export default function ProductDetailPage() {
                                                                         </Link>
                                                                     </div>
                                                                 </div>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => {
-                                                                        addToCart({
-                                                                            ...alt,
-                                                                            price: altPrice,
-                                                                            image_url: altImg,
-                                                                        });
-                                                                        openCart();
-                                                                    }}
-                                                                    className="w-full py-2 px-3 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-md transition-all"
-                                                                >
-                                                                    <ShoppingCart className="size-3.5" />
-                                                                    <span>Buy In-Stock Unit (${altPrice})</span>
-                                                                </button>
+                                                                <div className="grid grid-cols-2 gap-1.5">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => {
+                                                                            startExpressPickupCheckout({
+                                                                                product: alt,
+                                                                                activePrice: altPrice,
+                                                                                cartItems,
+                                                                                syncInventory,
+                                                                            }).catch(() => {
+                                                                                addToCart({
+                                                                                    ...alt,
+                                                                                    price: altPrice,
+                                                                                    image_url: altImg,
+                                                                                });
+                                                                                openCart();
+                                                                            });
+                                                                        }}
+                                                                        className="py-2 px-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 shadow-md transition-all"
+                                                                    >
+                                                                        <Lock className="size-3" />
+                                                                        <span>Pickup (${altPrice})</span>
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => {
+                                                                            addToCart({
+                                                                                ...alt,
+                                                                                price: altPrice,
+                                                                                image_url: altImg,
+                                                                            });
+                                                                            openCart();
+                                                                        }}
+                                                                        className="py-2 px-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-white font-header font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
+                                                                    >
+                                                                        <ShoppingCart className="size-3" />
+                                                                        <span>Cart / Delivery</span>
+                                                                    </button>
+                                                                </div>
                                                             </div>
                                                         );
                                                     })}
@@ -1600,7 +1591,7 @@ export default function ProductDetailPage() {
 
                 <div className="p-6 sm:p-8 rounded-3xl bg-slate-900/70 border border-white/10 shadow-2xl space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <h2 id="specs-table-heading" className="text-xl sm:text-2xl font-header font-black uppercase text-white tracking-tight">
+                        <h2 id="specs-table-heading" className="scroll-mt-28 md:scroll-mt-48 text-xl sm:text-2xl font-header font-black uppercase text-white tracking-tight">
                             {product.name} — Complete Factory Specifications &amp; Oahu Sizing Table
                         </h2>
                         <span className="text-xs font-mono text-emerald-400 font-bold">
@@ -1608,7 +1599,7 @@ export default function ProductDetailPage() {
                         </span>
                     </div>
                     <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/90">
-                        <table id="technical-specifications" className="w-full text-left border-collapse text-xs">
+                        <table id="technical-specifications" className="scroll-mt-28 md:scroll-mt-48 w-full text-left border-collapse text-xs">
                             <caption className="sr-only">
                                 Complete technical specifications, dimensions, electrical circuit requirements, and Oahu Dual-Sizing coverage for {product.name}.
                             </caption>
@@ -1675,7 +1666,7 @@ export default function ProductDetailPage() {
             <section className="px-4 md:px-8 max-w-6xl mx-auto mb-16">
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
                     {/* Left Column (66% Width / Span 2) */}
-                    <div id="customer-reviews" className="lg:col-span-2 space-y-12">
+                    <div id="customer-reviews" className="scroll-mt-28 md:scroll-mt-48 lg:col-span-2 space-y-12">
                         {product.id !== 16 && (
                             <ACCalculator
                                 productId={product.id}
@@ -1687,14 +1678,14 @@ export default function ProductDetailPage() {
                         <YelpReviews productId={product.id} />
                     </div>
                     {/* Right Column (33% Width / Span 1) */}
-                    <div id="product-faqs" className="lg:col-span-1">
+                    <div id="product-faqs" className="scroll-mt-28 md:scroll-mt-48 lg:col-span-1">
                         <FAQAccordion productName={product.name} productId={product.id} />
                     </div>
                 </div>
             </section>
 
             {/* Related Products Snap Slider */}
-            <section id="related-models" className="px-4 md:px-8 max-w-6xl mx-auto mb-16">
+            <section id="related-models" className="scroll-mt-28 md:scroll-mt-48 px-4 md:px-8 max-w-6xl mx-auto mb-16">
                 <RelatedProducts currentProduct={product} />
             </section>
 
@@ -1924,8 +1915,11 @@ export default function ProductDetailPage() {
             {/* Mobile & Desktop Sticky Product Purchase Bar */}
             {product && (
                 <>
-                    {/* Mobile Dock (Pinned Bottom on Mobile Viewports) */}
-                    <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur-lg border-t border-cyan-500/20 px-3.5 py-2.5 shadow-2xl flex items-center justify-between gap-2.5">
+                    {/* Mobile Dock (Pinned Bottom on Mobile Viewports with iOS Home-Indicator Safe-Area Clearance) */}
+                    <div
+                        style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 10px)' }}
+                        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur-lg border-t border-cyan-500/20 px-3.5 pt-2.5 shadow-2xl flex items-center justify-between gap-2.5"
+                    >
                         <div className="flex flex-col min-w-0 pr-1">
                             <span className="text-[10px] font-mono text-slate-400 truncate max-w-[110px]">
                                 {product.name}
@@ -1952,8 +1946,19 @@ export default function ProductDetailPage() {
                                 </button>
                             ) : (
                                 (() => {
-                                    const primaryAltId = product.id === 2 ? 3 : product.id === 10 ? 7 : product.id === 7 ? 6 : product.id === 14 ? 15 : 4;
-                                    const primaryAlt = liveCatalog.find(p => p.id === primaryAltId) || INITIAL_CATALOG_PRODUCTS.find(p => p.id === primaryAltId);
+                                    const candidateIds = isWallSleeve
+                                        ? [15, 13, 14, 8, 9]
+                                        : product.id === 2
+                                        ? [3, 1, 11]
+                                        : product.id === 10
+                                        ? [7, 9, 6]
+                                        : product.id === 7
+                                        ? [6, 9, 5]
+                                        : [4, 5, 3];
+                                    const primaryAlt = candidateIds
+                                        .filter((cid) => cid !== product.id)
+                                        .map((cid) => liveCatalog.find((p) => p.id === cid) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === cid))
+                                        .find((p): p is Product => Boolean(p && p.stock > 0));
                                     return primaryAlt ? (
                                         <Link
                                             href={`/shop/${generateProductSlug(primaryAlt.id, primaryAlt.name)}`}
@@ -2063,8 +2068,19 @@ export default function ProductDetailPage() {
                                     </button>
                                 ) : (
                                     (() => {
-                                        const primaryAltId = product.id === 2 ? 3 : product.id === 10 ? 7 : product.id === 7 ? 6 : product.id === 14 ? 15 : 4;
-                                        const primaryAlt = liveCatalog.find(p => p.id === primaryAltId) || INITIAL_CATALOG_PRODUCTS.find(p => p.id === primaryAltId);
+                                        const candidateIds = isWallSleeve
+                                            ? [15, 13, 14, 8, 9]
+                                            : product.id === 2
+                                            ? [3, 1, 11]
+                                            : product.id === 10
+                                            ? [7, 9, 6]
+                                            : product.id === 7
+                                            ? [6, 9, 5]
+                                            : [4, 5, 3];
+                                        const primaryAlt = candidateIds
+                                            .filter((cid) => cid !== product.id)
+                                            .map((cid) => liveCatalog.find((p) => p.id === cid) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === cid))
+                                            .find((p): p is Product => Boolean(p && p.stock > 0));
                                         return primaryAlt ? (
                                             <Link
                                                 href={`/shop/${generateProductSlug(primaryAlt.id, primaryAlt.name)}`}

@@ -9,9 +9,9 @@ import contentData from '@/lib/content/content.json';
 // Force dynamic rendering so this runs at request time (when API is up),
 // not at build time (when API is down).
 export const revalidate = 3600;
-const PASS17_LAST_MODIFIED = '2026-12-16';
-const CORE_LAST_MODIFIED = '2026-12-16';
-const CITY_AND_GUIDE_LAST_MODIFIED = '2026-12-16';
+const PASS17_LAST_MODIFIED = '2026-12-17';
+const CORE_LAST_MODIFIED = '2026-12-17';
+const CITY_AND_GUIDE_LAST_MODIFIED = '2026-12-17';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const baseUrl = process.env.NEXT_PUBLIC_URL || 'https://www.affordablehome-ac.com';

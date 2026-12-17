@@ -152,7 +152,7 @@ export default function ReviewsPage() {
             "name": "How do I book a $0 Free In-Home Window AC Estimate or buy an in-stock unit?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "You can purchase any of our 16 in-stock LG Dual Inverter or GE 26-inch Built-In Window ACs ($395–$1,200) directly online at affordablehome-ac.com/shop, or request a By-Appointment-First $0 Free In-Home Estimate for jalousie installation, 26-inch wall sleeve replacement, or deep coil cleaning by calling (808) 488-1111."
+                "text": "You can purchase any of our in-stock LG Dual Inverter, LG Standard, or GE 26-inch Built-In Window ACs ($395–$1,200) directly online at affordablehome-ac.com/shop, or request a By-Appointment-First $0 Free In-Home Estimate for jalousie installation, 26-inch wall sleeve replacement, or deep coil cleaning by calling (808) 488-1111."
             }
         }
     ]
@@ -212,7 +212,7 @@ export default function ReviewsPage() {
                 </div>
 
                 {/* Visible Customer Reviews & Warranty FAQs (1:1 FAQPage JSON-LD Parity) */}
-                <section id="reviews-faqs" className="mt-14 max-w-4xl mx-auto">
+                <section id="reviews-faqs" className="scroll-mt-28 md:scroll-mt-48 mt-14 max-w-4xl mx-auto">
                     <div className="text-center mb-8">
                         <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-cyan-400">
                             Verified Oahu Feedback • Warranty &amp; Booking Answers
@@ -246,7 +246,7 @@ export default function ReviewsPage() {
                                 <span className="text-cyan-400 text-xs font-mono group-open:rotate-180 transition-transform">▼</span>
                             </summary>
                             <p className="mt-3 pt-3 border-t border-slate-800/80 text-xs sm:text-sm text-slate-300 leading-relaxed">
-                                You can purchase any of our 16 in-stock LG Dual Inverter or GE 26-inch Built-In Window ACs ($395–$1,200) directly online at affordablehome-ac.com/shop, or request a By-Appointment-First $0 Free In-Home Estimate for jalousie installation, 26-inch wall sleeve replacement, or deep coil cleaning by calling (808) 488-1111.
+                                You can purchase any of our in-stock LG Dual Inverter, LG Standard, or GE 26-inch Built-In Window ACs ($395–$1,200) directly online at affordablehome-ac.com/shop, or request a By-Appointment-First $0 Free In-Home Estimate for jalousie installation, 26-inch wall sleeve replacement, or deep coil cleaning by calling (808) 488-1111.
                             </p>
                         </details>
                     </div>

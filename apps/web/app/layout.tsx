@@ -169,12 +169,46 @@ export default function RootLayout({
                                     window.location.reload();
                                 }
                             });
-                            // Universal ChunkLoadError recovery across asset bundle updates
-                            window.addEventListener('error', function(event) {
-                                if (event && event.message && (event.message.indexOf('ChunkLoadError') !== -1 || event.message.indexOf('Loading chunk') !== -1)) {
+                            // Universal ChunkLoadError & Deploy-Boundary 404 Chunk Recovery (15s cooldown guard)
+                            (function() {
+                                function tryChunkReload() {
+                                    try {
+                                        var now = Date.now();
+                                        var last = Number(window.sessionStorage.getItem('ahac_chunk_reload_ts') || '0');
+                                        if (now - last < 15000) return;
+                                        window.sessionStorage.setItem('ahac_chunk_reload_ts', String(now));
+                                    } catch (e) {}
                                     window.location.reload();
                                 }
-                            });
+                                function isChunkFailureMessage(msg) {
+                                    if (!msg) return false;
+                                    var s = String(msg);
+                                    return (
+                                        s.indexOf('ChunkLoadError') !== -1 ||
+                                        s.indexOf('Loading chunk') !== -1 ||
+                                        s.indexOf('Failed to fetch dynamically imported module') !== -1 ||
+                                        s.indexOf('Importing a module script failed') !== -1
+                                    );
+                                }
+                                window.addEventListener('error', function(event) {
+                                    if (event && isChunkFailureMessage(event.message)) {
+                                        tryChunkReload();
+                                        return;
+                                    }
+                                    var target = event && event.target;
+                                    var src = target && (target.src || target.href);
+                                    if (src && String(src).indexOf('/_next/static/chunks/') !== -1) {
+                                        tryChunkReload();
+                                    }
+                                }, true);
+                                window.addEventListener('unhandledrejection', function(event) {
+                                    var reason = event && event.reason;
+                                    var msg = reason && (reason.message || String(reason));
+                                    if (isChunkFailureMessage(msg)) {
+                                        tryChunkReload();
+                                    }
+                                });
+                            })();
                         `
                     }}
                 />

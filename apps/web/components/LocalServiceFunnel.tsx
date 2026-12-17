@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { sendGAEvent } from '@next/third-parties/google';
-import * as LucideIcons from 'lucide-react';
+import { Store, Sparkles, Fan, RotateCcw } from 'lucide-react';
 
 interface LocalServiceFunnelProps {
     city: string;
@@ -37,7 +37,7 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
             description: isOuterPickupOnlyZone
                 ? `Factory-sealed LG Dual Inverter and GE Thru-The-Wall window AC units stocked locally in Waipahu for free warehouse pickup or full-service ${city} installation.`
                 : `Factory-sealed LG Dual Inverter and GE Thru-The-Wall window AC units stocked locally in Waipahu and ready for fast $50 delivery to ${city}.`,
-            icon: LucideIcons.Store,
+            icon: Store,
             inlineCtaText: 'ORDER IN-STOCK UNITS ↑',
             inlineTargetId: 'in-stock-waipahu-models',
             prefillService: '',
@@ -50,7 +50,7 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
             id: 'window-ac-cleaning',
             title: 'Window AC Deep Cleaning',
             description: `Professional Window AC coil, filter, and drain pan sanitization to eliminate mold, salt-air buildup, and musty odors in ${city}.`,
-            icon: LucideIcons.Sparkles,
+            icon: Sparkles,
             inlineCtaText: 'BOOK $0 CLEANING ESTIMATE ↑',
             inlineTargetId: 'quick-estimate',
             prefillService: 'Window AC Deep Cleaning & Sanitization',
@@ -63,7 +63,7 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
             id: 'window-ac-installs',
             title: 'Window AC Installation',
             description: `Custom jalousie glass, horizontal slider, and 26" thru-the-wall sleeve installation tailored for your home in ${city}.`,
-            icon: LucideIcons.Fan,
+            icon: Fan,
             inlineCtaText: 'BOOK $0 INSTALL ESTIMATE ↑',
             inlineTargetId: 'quick-estimate',
             prefillService: 'Window AC Installation',
@@ -76,10 +76,10 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
             id: 'clean-vs-replace',
             title: 'Clean vs. Replace Evaluation',
             description: `Evaluate whether your aging window AC is worth cleaning or if upgrading to an LG Dual Inverter saves more on your ${city} electric bill.`,
-            icon: LucideIcons.RotateCcw,
+            icon: RotateCcw,
             inlineCtaText: 'REQUEST $0 EVALUATION ↑',
             inlineTargetId: 'quick-estimate',
-            prefillService: 'Clean-vs-Replace Assessment',
+            prefillService: 'Window AC Clean-vs-Replace Assessment',
             secondaryText: 'Run HECO Savings Calculator →',
             route: `/clean-vs-replace-window-ac`,
             gaCategory: 'Clean vs Replace',

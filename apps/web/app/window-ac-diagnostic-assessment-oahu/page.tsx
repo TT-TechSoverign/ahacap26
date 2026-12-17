@@ -13,6 +13,7 @@ import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import ACRepairFunnel from '@/components/ACRepairFunnel';
 
@@ -129,7 +130,7 @@ export default function WindowAcDiagnosticAssessmentPage() {
                         Because Hawaii&apos;s 74% average humidity and coastal salt air mimic sealed-system failures when coils or blower wheels clog, we measure actual electrical and thermal tolerances before recommending whether to deep-clean, repair, or replace your unit:
                     </p>
                     <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/90">
-                        <table id="diagnostic-bench-table" className="w-full text-left border-collapse text-xs">
+                        <table id="diagnostic-bench-table" className="scroll-mt-28 md:scroll-mt-48 w-full text-left border-collapse text-xs">
                             <caption className="sr-only">Oahu Window AC diagnostic meter readings, root causes, and recommended Clean vs Repair vs Replace action.</caption>
                             <thead>
                                 <tr className="border-b border-white/10 bg-white/[0.04] font-mono text-[10px] uppercase tracking-wider text-slate-400">
@@ -260,6 +261,16 @@ export default function WindowAcDiagnosticAssessmentPage() {
                     title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
                     subheading="Skip uneconomical compressor repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for free Waipahu pickup or $50 flat Oahu delivery."
                 />
+
+                <div className="mb-12">
+                    <QuickEstimateCapture
+                        defaultService="Window AC Clean-vs-Replace Assessment"
+                        heading="Request a $0 Free Window AC Diagnostic & Clean-vs-Replace Quote"
+                        subheading="By Appointment First • Zero upfront deposit. Our Oahu technician tests live Delta-T, capacitor microfarads, and coil condition on-site with clean floor drop cloths."
+                        contextLabel="Window AC Diagnostic Assessment Page"
+                    />
+                </div>
+
                 {/* FAQs */}
                 <section id="diagnostic-faqs" className="scroll-mt-28 md:scroll-mt-48 mb-16">
                     <div className="text-center mb-8">

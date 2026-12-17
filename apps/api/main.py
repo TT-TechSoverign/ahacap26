@@ -224,10 +224,14 @@ async def process_stripe_event(event: dict, payload_data: dict):
             metadata = obj.get('metadata') or {}
             res_id = metadata.get('reservation_id')
             sess_id = obj.get('id')
+            released_count = 0
             async with AsyncSessionLocal() as session:
                 from domain.catalog import release_reservation_service
-                await release_reservation_service(session, reservation_id=res_id, stripe_session_id=sess_id, new_status="EXPIRED")
-            print(f"Released expired checkout stock hold for session {sess_id}")
+                released_count = await release_reservation_service(session, reservation_id=res_id, stripe_session_id=sess_id, new_status="EXPIRED")
+            if released_count and int(released_count) > 0:
+                from routers.catalog import _trigger_frontend_revalidation_async
+                _trigger_frontend_revalidation_async()
+            print(f"Released expired checkout stock hold for session {sess_id} (rows={released_count})")
             return
 
         if event['type'] == 'payment_intent.succeeded':
@@ -276,16 +280,10 @@ async def process_stripe_event(event: dict, payload_data: dict):
                 )
                 for item_obj in line_items.data:
                     item = item_obj.to_dict() if hasattr(item_obj, 'to_dict') else dict(item_obj)
-                    product_id_str = None
-                    
-                    price = item.get('price') or {}
-                    product = price.get('product') or {}
-                    if isinstance(product, dict):
-                        prod_meta = product.get('metadata') or {}
-                        product_id_str = prod_meta.get('product_id')
+                    resolved_pid = _resolve_stripe_line_item_product_id(item)
 
                     items_data.append({
-                        "product_id": int(product_id_str) if product_id_str else None,
+                        "product_id": resolved_pid,
                         "description": item.get('description'),
                         "quantity": item.get('quantity'),
                         "amount_total": item.get('amount_total'),
@@ -417,7 +415,6 @@ async def process_stripe_event(event: dict, payload_data: dict):
                     # Idempotency lock for stock deduction + reservation consumption + GA4 + confirmation email
                     persisted_seed_Payloads = []
                     if not order.inventory_deducted:
-                        order.inventory_deducted = True
                         should_dispatch_notifications = True
                         res_group_id = metadata.get('reservation_id')
                         if res_group_id:
@@ -426,19 +423,25 @@ async def process_stripe_event(event: dict, payload_data: dict):
                                 .where(models.StockReservation.reservation_group_id == res_group_id)
                                 .values(status="CONSUMED", stripe_session_id=obj.get('id'))
                             )
-                        from routers.catalog import serialize_product_seed_dict
+                        qty_by_pid: dict[int, int] = {}
                         for item in items_data:
                             p_id = item.get("product_id")
-                            qty = item.get("quantity", 0)
+                            qty = int(item.get("quantity") or 0)
                             if p_id and qty > 0:
-                                db_product = await session.execute(
-                                    select(models.Product).where(models.Product.id == p_id).with_for_update()
-                                )
-                                p_obj = db_product.scalar_one_or_none()
-                                if p_obj:
-                                    p_obj.stock = max(0, p_obj.stock - qty)
-                                    persisted_seed_Payloads.append(serialize_product_seed_dict(p_obj))
-                                    print(f"Deducted {qty} from Product {p_id}. New stock: {p_obj.stock}")
+                                qty_by_pid[int(p_id)] = qty_by_pid.get(int(p_id), 0) + qty
+                        if items_data:
+                            order.inventory_deducted = True
+                        from routers.catalog import serialize_product_seed_dict
+                        for p_id in sorted(qty_by_pid.keys()):
+                            qty = qty_by_pid[p_id]
+                            db_product = await session.execute(
+                                select(models.Product).where(models.Product.id == p_id).with_for_update()
+                            )
+                            p_obj = db_product.scalar_one_or_none()
+                            if p_obj:
+                                p_obj.stock = max(0, p_obj.stock - qty)
+                                persisted_seed_Payloads.append(serialize_product_seed_dict(p_obj))
+                                print(f"Deducted {qty} from Product {p_id}. New stock: {p_obj.stock}")
 
                     if should_dispatch_notifications and ga_client_id:
                         print(f"Triggering GA4 Pipeline for Order {order.id}")
@@ -592,8 +595,37 @@ _CHECKOUT_MPN_TO_ID = {
     "AJCQ08AWJ": 13,
     "AJCQ10AWJ": 14,
     "AJCQ12AXXWA": 15,
+    "AJCQ12AWJ": 15,
     "RAB26A": 16,
 }
+
+
+def _resolve_stripe_line_item_product_id(li: dict) -> int | None:
+    desc = str(li.get("description") or "").strip()
+    lower_desc = desc.lower()
+    if (
+        "general excise tax" in lower_desc
+        or "hawaii state tax" in lower_desc
+        or "island-wide delivery" in lower_desc
+        or "oahu delivery" in lower_desc
+        or "flat-rate delivery" in lower_desc
+    ):
+        return None
+    price_dict = li.get("price") or {}
+    prod_dict = price_dict.get("product") if isinstance(price_dict.get("product"), dict) else {}
+    meta_pid = (
+        (prod_dict.get("metadata") or {}).get("product_id")
+        or (price_dict.get("metadata") or {}).get("product_id")
+        or ((price_dict.get("product_data") or {}).get("metadata") or {}).get("product_id")
+        or (li.get("metadata") or {}).get("product_id")
+    )
+    if meta_pid and str(meta_pid).isdigit():
+        return int(meta_pid)
+    upper_desc = desc.upper()
+    for mpn, pid_num in _CHECKOUT_MPN_TO_ID.items():
+        if mpn in upper_desc:
+            return pid_num
+    return None
 
 
 @app.get("/api/v1/orders/checkout-summary")
@@ -682,12 +714,30 @@ async def get_checkout_return_summary(
     total_dollars = round(int(getattr(sess, "amount_total", 0) or 0) / 100.0, 2)
     shipping_dollars = round(shipping_cents / 100.0, 2) if shipping_cents > 0 else (50.0 if fulfillment_mode == "delivery" else 0.0)
     tax_dollars = round(tax_cents / 100.0, 2) if tax_cents > 0 else round(total_dollars * 0.04712 / 1.04712, 2)
+    net_value_dollars = round(max(0.0, total_dollars - tax_dollars - shipping_dollars), 2)
     qualifies_rebate = email_service.order_qualifies_for_rebate(rebate_probe_items)
+
+    sess_pi = getattr(sess, "payment_intent", None)
+    pi_str = sess_pi.get("id") if isinstance(sess_pi, dict) else (str(sess_pi) if sess_pi else "")
+    resolved_order_id = f"ORD-{pi_str[-6:].upper()}" if len(pi_str) >= 6 else ""
+    if pi_str:
+        try:
+            async with AsyncSessionLocal() as db_sess:
+                ord_row = (
+                    await db_sess.execute(select(models.Order.id).where(models.Order.stripe_pid == pi_str))
+                ).scalar_one_or_none()
+                if ord_row:
+                    resolved_order_id = str(ord_row)
+        except Exception:
+            pass
 
     return {
         "session_id": clean_sid,
+        "order_id": resolved_order_id,
+        "payment_status": "paid",
         "currency": "USD",
         "value": total_dollars,
+        "net_value": net_value_dollars,
         "tax": tax_dollars,
         "shipping": shipping_dollars,
         "fulfillment_mode": fulfillment_mode,

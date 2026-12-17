@@ -77,7 +77,7 @@ export function OahuEEATAuthorityBar({ topicTitle = 'Oahu Window AC & Cleaning T
         <aside
             id="oahu-window-ac-directory"
             aria-label="Oahu Field Engineering Verification & Direct Ordering Hub"
-            className="my-12 rounded-3xl bg-slate-900/90 border border-cyan-500/25 p-6 sm:p-8 shadow-2xl"
+            className="scroll-mt-28 md:scroll-mt-48 my-12 rounded-3xl bg-slate-900/90 border border-cyan-500/25 p-6 sm:p-8 shadow-2xl"
         >
             <script
                 type="application/ld+json"

@@ -169,7 +169,7 @@ const PAGE_DATA: OahuPillarPageProps = {
                 "href": "/ac-brackets-exterior-security-mounting-oahu"
             },
             {
-                "label": "Browse All 16 In-Stock LG & GE Units",
+                "label": "Browse All In-Stock LG & GE Units",
                 "href": "/shop"
             }
         ]

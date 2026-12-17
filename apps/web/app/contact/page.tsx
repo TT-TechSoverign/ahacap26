@@ -5,13 +5,9 @@ import { EditableText } from '@/components/EditableText';
 import { ProtectedEmailLink } from '@/components/ProtectedEmailLink';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
-import { useContent } from '@/lib/context/ContentContext';
-import contentData from '@/lib/content/content.json';
 import { Suspense } from 'react';
 
 export default function ContactPage() {
-    const { content } = useContent();
-
     return (
         <div className="bg-background-dark min-h-screen text-white selection:bg-primary selection:text-white pb-36 lg:pb-32">
             <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-[92px] md:pt-[180px]">

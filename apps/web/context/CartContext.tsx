@@ -14,6 +14,7 @@ interface CartContextType {
     closeCart: () => void;
     addToCart: (product: Product, options?: { openDrawer?: boolean }) => void;
     removeFromCart: (id: number) => void;
+    removePurchasedItems: (ids: number[]) => void;
     updateQuantity: (id: number, quantity: number) => void;
     clearCart: () => void;
     cartTotal: number;
@@ -44,6 +45,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                 let utmSource = params.get('utm_source');
                 let utmMedium = params.get('utm_medium');
                 let utmCampaign = params.get('utm_campaign');
+
+                if (utmSource && !utmMedium) {
+                    const srcLower = utmSource.toLowerCase();
+                    if (
+                        srcLower.includes('chatgpt') ||
+                        srcLower.includes('openai') ||
+                        srcLower.includes('perplexity') ||
+                        srcLower.includes('claude') ||
+                        srcLower.includes('gemini') ||
+                        srcLower.includes('copilot') ||
+                        srcLower.includes('you.com') ||
+                        srcLower.includes('meta.ai')
+                    ) {
+                        utmMedium = 'ai_referral';
+                    }
+                }
 
                 if (!utmSource) {
                     if (params.get('gclid')) {
@@ -99,6 +116,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                     safeStorage.setItem('utm_source', cleanSrc, 'session');
                     safeStorage.setItem('utm_source', cleanSrc, 'local');
                     safeStorage.setItem('utm_ts', String(Date.now()), 'local');
+                    if (hasExplicitQuery && !utmMedium) {
+                        safeStorage.removeItem('utm_medium', 'session');
+                        safeStorage.removeItem('utm_medium', 'local');
+                    }
+                    if (hasExplicitQuery && !utmCampaign) {
+                        safeStorage.removeItem('utm_campaign', 'session');
+                        safeStorage.removeItem('utm_campaign', 'local');
+                    }
                 }
                 if (utmMedium && (hasExplicitQuery || !hasExistingLocal)) {
                     const cleanMed = utmMedium.slice(0, 120);
@@ -204,6 +229,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         );
     };
 
+    const removePurchasedItems = (ids: number[]) => {
+        if (!Array.isArray(ids) || ids.length === 0) return;
+        const idSet = new Set(ids.map((n) => Number(n)).filter((n) => Number.isFinite(n)));
+        if (idSet.size === 0) return;
+        setItems((current) => current.filter((item) => !idSet.has(Number(item.id))));
+    };
+
     const clearCart = () => {
         setItems([]);
     };
@@ -262,7 +294,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
     return (
         <CartContext.Provider value={{
-            items, isOpen, openCart, closeCart, addToCart, removeFromCart, updateQuantity, clearCart, cartTotal, cartCount, syncInventory
+            items, isOpen, openCart, closeCart, addToCart, removeFromCart, removePurchasedItems, updateQuantity, clearCart, cartTotal, cartCount, syncInventory
         }}>
             {children}
         </CartContext.Provider>

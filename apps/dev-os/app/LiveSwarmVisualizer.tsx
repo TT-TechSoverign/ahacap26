@@ -83,10 +83,11 @@ export default function LiveSwarmVisualizer({
 
     // Auto-refresh interval toggle
     const [autoSync, setAutoSync] = useState<boolean>(true);
-    const [lastSyncTime, setLastSyncTime] = useState<string>(new Date().toLocaleTimeString());
+    const [lastSyncTime, setLastSyncTime] = useState<string>('');
 
     // Auto-polling for thoughts and state
     useEffect(() => {
+        setLastSyncTime(new Date().toLocaleTimeString());
         if (!autoSync) return;
         const timer = setInterval(() => {
             onRefresh().catch(() => {});

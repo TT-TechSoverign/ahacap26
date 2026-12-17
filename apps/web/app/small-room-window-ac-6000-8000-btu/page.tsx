@@ -20,6 +20,7 @@ import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
+import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
@@ -45,6 +46,9 @@ const FAQS = [
 
 export default function SmallRoomWindowAcPage() {
     const [openFaq, setOpenFaq] = useState<number | null>(0);
+    const { products: liveProducts } = useLiveInventorySummary();
+    const live6k = liveProducts.find((p) => p.id === 1);
+    const live8k = liveProducts.find((p) => p.id === 2);
 
     return (
         <main className="bg-[#0a0e14] text-white min-h-screen selection:bg-primary selection:text-white pt-[92px] md:pt-[180px] pb-36 lg:pb-24">
@@ -150,7 +154,7 @@ export default function SmallRoomWindowAcPage() {
                         </ul>
                         <div className="pt-2">
                             <Link href="/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm" className="text-xs font-header font-bold uppercase tracking-wider text-primary hover:underline inline-flex items-center gap-1">
-                                View 6,000 BTU Specs & Buy ($560 In Stock) &rarr;
+                                View 6,000 BTU Specs &amp; Buy (${live6k?.price ?? 560}{(live6k?.stock ?? 15) > 0 ? ` • ${live6k?.stock ?? 15} In Stock` : ''}) &rarr;
                             </Link>
                         </div>
                     </div>
@@ -158,7 +162,11 @@ export default function SmallRoomWindowAcPage() {
                     <div className="p-8 rounded-3xl bg-surface-dark border border-white/10 space-y-4">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                             <span className="font-mono text-xs text-primary uppercase font-bold tracking-wider">MODEL: LW8022IVSM</span>
-                            <span className="px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono text-xs font-bold">Temporarily Out of Stock &bull; $45 Rebate</span>
+                            {(live8k?.stock ?? 0) > 0 ? (
+                                <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 font-mono text-xs font-bold">{live8k?.stock} In Stock &bull; $45 Rebate</span>
+                            ) : (
+                                <span className="px-3 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-mono text-xs font-bold">Temporarily Out of Stock &bull; $45 Rebate</span>
+                            )}
                         </div>
                         <h2 className="font-header font-black text-2xl uppercase text-white">LG Dual Inverter 8,000 BTU</h2>
                         <p className="text-xs text-slate-300 font-sans">Cools bedrooms and studio suites up to 280 sq ft (Oahu single-wall) / 350 sq ft (AHAM). While LW8022IVSM awaits restock, our 6k ($560) &amp; 10k ($650) 44dB Dual Inverters and 8k Standard ($395) are in stock today.</p>

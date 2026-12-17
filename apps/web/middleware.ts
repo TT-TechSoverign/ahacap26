@@ -121,8 +121,29 @@ export function middleware(request: NextRequest) {
     if (pathLower.startsWith('/tel:') || pathLower.includes('/tel:')) {
         return makePermanentRedirect('/contact');
     }
-    if (pathLower === '/index.html' || pathLower === '/khon2' || pathLower.startsWith('/khon2/') || pathLower === '/khon') {
+    if (
+        pathLower === '/index.html' ||
+        pathLower === '/index.php' ||
+        pathLower.startsWith('/index.html') ||
+        pathLower === "/'" ||
+        pathLower === '/"' ||
+        pathLower === '/khon2' ||
+        pathLower.startsWith('/khon2/') ||
+        pathLower === '/khon'
+    ) {
         return makePermanentRedirect('/');
+    }
+    if (pathLower === '/ai.txt') {
+        return makePermanentRedirect('/llms.txt');
+    }
+    if (pathLower === '/portfolio' || pathLower.startsWith('/portfolio/')) {
+        return makePermanentRedirect('/reviews');
+    }
+    if (pathLower.startsWith('/assets/minisplitacphotos/')) {
+        return makePermanentRedirect('/shop');
+    }
+    if (pathLower.startsWith('/assets/yelpphotos/')) {
+        return makePermanentRedirect('/reviews');
     }
     if (/\/page\/\d+$/.test(pathLower)) {
         const stripped = cleanPath.replace(/\/page\/\d+$/i, '') || '/';
@@ -553,14 +574,17 @@ export function middleware(request: NextRequest) {
 export const config = {
     matcher: [
         '/assets/specs/:path*',
+        '/assets/minisplitacphotos/:path*',
+        '/assets/yelpphotos/:path*',
         /*
          * Match all request paths except for the ones starting with:
          * - api (API routes)
          * - assets (static public fonts, SVGs, WebP photos, PDFs)
+         * - .well-known (Chrome SERP traffic-advice & standard well-known manifests)
          * - _next/static (static files)
          * - _next/image (image optimization files)
          * - favicon.ico, sitemap.xml, robots.txt, XML feeds (static/feed files)
          */
-        '/((?!api|assets|_next/static|_next/image|favicon\\.ico|favicon-48x48\\.png|favicon-96x96\\.png|icon\\.png|icon-192\\.png|icon-512\\.png|apple-touch-icon\\.png|manifest\\.json|sitemap\\.xml|robots\\.txt|llms\\.txt|llms-full\\.txt|openai-product-feed\\.json|openai-product-feed\\.jsonl|ai-catalog\\.json|merchant-feed\\.xml|product-reviews-feed\\.xml).*)',
+        '/((?!api|assets|\\.well-known|_next/static|_next/image|favicon\\.ico|favicon-48x48\\.png|favicon-96x96\\.png|icon\\.png|icon-192\\.png|icon-512\\.png|apple-touch-icon\\.png|manifest\\.json|sitemap\\.xml|robots\\.txt|llms\\.txt|llms-full\\.txt|openai-product-feed\\.json|openai-product-feed\\.jsonl|ai-catalog\\.json|merchant-feed\\.xml|product-reviews-feed\\.xml).*)',
     ],
 };

@@ -10,7 +10,8 @@ def test_universal_express_pickup_on_homepage_shop_and_sizing_wizard():
     helper_src = (WEB_ROOT / "lib" / "express-pickup.ts").read_text(encoding="utf-8")
     assert "export async function startExpressPickupCheckout" in helper_src
     assert "export function resolveSellableStock" in helper_src
-    assert "fulfillmentMode: 'pickup'" in helper_src
+    assert "fulfillmentMode = 'pickup'" in helper_src
+    assert "fulfillmentMode: fulfillmentMode || 'pickup'" in helper_src
     assert "setTimeout(resolve, 90)" in helper_src
 
     home_src = (WEB_ROOT / "components" / "HomeFeaturedInventory.tsx").read_text(encoding="utf-8")

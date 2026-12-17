@@ -9,6 +9,7 @@ import { useCart } from '../context/CartContext';
 import { isCampaignActive } from '../lib/utils';
 import { getProductImages } from '../lib/product-images';
 import { INITIAL_CATALOG_PRODUCTS } from '../lib/catalog-seed';
+import { fetchLiveCatalogProducts } from '../lib/use-live-inventory';
 import { safeStorage } from '../lib/safe-storage';
 import { buildGa4EcommerceItem, extractGa4SessionIdentifiers, trackEcommerceEvent, trackFunnelEvent } from '../lib/tracking';
 import { ShoppingCart, X, Snowflake, AlertCircle, Warehouse, Truck, Trash2, AlertTriangle, Loader2, Lock, Phone, Calendar, ArrowRight, CheckCircle2 } from 'lucide-react';
@@ -18,12 +19,11 @@ function cn(...inputs: (string | undefined)[]) {
 }
 
 export default function CartDrawer() {
-    const { items, isOpen, closeCart, addToCart, removeFromCart, updateQuantity, cartTotal, clearCart, syncInventory } = useCart();
-    const [isCheckout, setIsCheckout] = useState(false);
+    const { items, isOpen, closeCart, addToCart, removeFromCart, updateQuantity, cartTotal, syncInventory } = useCart();
     const [fulfillmentMode, setFulfillmentMode] = useState<'pickup' | 'delivery'>('pickup');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
-    const [orderSuccess, setOrderSuccess] = useState(false);
+    const [liveCatalog, setLiveCatalog] = useState(INITIAL_CATALOG_PRODUCTS);
     const [showHoldForm, setShowHoldForm] = useState(false);
     const [holdMode, setHoldMode] = useState<'pickup' | 'install'>('pickup');
     const [holdName, setHoldName] = useState('');
@@ -50,6 +50,9 @@ export default function CartDrawer() {
     useEffect(() => {
         if (isOpen) {
             syncInventory();
+            fetchLiveCatalogProducts()
+                .then((live) => setLiveCatalog(live))
+                .catch(() => {});
             document.body.style.overflow = 'hidden';
             document.body.style.touchAction = 'none';
 
@@ -74,8 +77,6 @@ export default function CartDrawer() {
         } else {
             // Slight delay to allow animation to finish before resetting state logic
             const tm = setTimeout(() => {
-                setIsCheckout(false);
-                setOrderSuccess(false);
                 setError('');
                 setShowHoldForm(false);
                 setHoldError(null);
@@ -112,8 +113,13 @@ export default function CartDrawer() {
     };
 
     const handleSwapBedroomReplacement = (replacementId: number) => {
-        const replacement = INITIAL_CATALOG_PRODUCTS.find((p) => p.id === replacementId);
-        if (!replacement || (replacement.stock || 0) <= 0) return;
+        const replacement =
+            liveCatalog.find((p) => p.id === replacementId) ||
+            INITIAL_CATALOG_PRODUCTS.find((p) => p.id === replacementId);
+        if (!replacement || (replacement.stock || 0) <= 0) {
+            setError('That replacement unit was just claimed — please select another in-stock model.');
+            return;
+        }
         removeFromCart(2);
         addToCart({
             ...replacement,
@@ -287,7 +293,7 @@ export default function CartDrawer() {
                 const shippingTier = fulfillmentMode === 'delivery' ? 'Oahu Flat-Rate $50 Delivery' : 'Waipahu Free Warehouse Pickup';
                 trackEcommerceEvent('add_shipping_info', {
                     currency: 'USD',
-                    value: Number(expressFinalTotal.toFixed(2)),
+                    value: Number(validTotal.toFixed(2)),
                     shipping_tier: shippingTier,
                     items: ga4Items,
                 });
@@ -295,6 +301,9 @@ export default function CartDrawer() {
                     'ahac_pending_order',
                     JSON.stringify({
                         items: ga4Items,
+                        purchasedIds: payableItems.map((it) => Number(it.id)),
+                        expressSingleItem: false,
+                        netSubtotal: Number(validTotal.toFixed(2)),
                         totalAmount: Number(expressFinalTotal.toFixed(2)),
                         shippingFee,
                         fulfillmentMode,
@@ -365,7 +374,7 @@ export default function CartDrawer() {
 
                         {/* Items List */}
                         <div className="flex-1 overflow-y-auto p-6 space-y-4 scrollbar-thin scrollbar-track-slate-900 scrollbar-thumb-cyan-900">
-                            {items.length === 0 && !orderSuccess ? (
+                            {items.length === 0 ? (
                                 <div className="h-full flex flex-col items-center justify-center text-slate-600 space-y-6 px-2">
                                     <div className="size-24 rounded-full bg-slate-900 border border-slate-800 flex items-center justify-center shadow-inner">
                                         <ShoppingCart className="size-16 opacity-20 text-cyan-500" />
@@ -493,11 +502,12 @@ export default function CartDrawer() {
                             )}
                         </div>
 
-                        {/* Footer / Express Checkout (Thumb Zone) */}
+                        {/* Footer / Express Checkout (Thumb Zone — scrollable when Hold/$0 Quote opens under mobile virtual keyboard) */}
                         {(items.length > 0) && (
                             <div 
+                                id="cart-drawer-footer"
                                 style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}
-                                className="p-4 sm:p-5 border-t border-cyan-500/15 bg-slate-900/95 backdrop-blur-xl space-y-3 shadow-[0_-10px_40px_rgba(0,0,0,0.5)] z-20"
+                                className="max-h-[72dvh] overflow-y-auto overscroll-contain p-4 sm:p-5 border-t border-cyan-500/15 bg-slate-900/95 backdrop-blur-xl space-y-3 shadow-[0_-10px_40px_rgba(0,0,0,0.5)] z-20"
                             >
                                 <div className="space-y-3">
                                     {/* Inline 1-Tap Fulfillment Toggle */}
@@ -666,7 +676,19 @@ export default function CartDrawer() {
                                         <button
                                             type="button"
                                             onClick={() => {
-                                                setShowHoldForm((prev) => !prev);
+                                                setShowHoldForm((prev) => {
+                                                    const next = !prev;
+                                                    if (next && typeof window !== 'undefined') {
+                                                        window.setTimeout(() => {
+                                                            const formEl = document.getElementById('cart-drawer-hold-form');
+                                                            formEl?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                                                            formEl
+                                                                ?.querySelector<HTMLInputElement>('input[name="full_name"]')
+                                                                ?.focus({ preventScroll: true });
+                                                        }, 80);
+                                                    }
+                                                    return next;
+                                                });
                                                 setHoldSuccess(false);
                                                 setHoldError(null);
                                             }}
@@ -683,7 +705,7 @@ export default function CartDrawer() {
                                     </div>
 
                                     {showHoldForm && (
-                                        <div className="p-3 rounded-xl bg-slate-900/95 border border-cyan-500/35 space-y-2.5">
+                                        <div id="cart-drawer-hold-form" className="p-3 rounded-xl bg-slate-900/95 border border-cyan-500/35 space-y-2.5">
                                             {holdSuccess ? (
                                                 <div className="text-center py-2 space-y-1.5">
                                                     <div className="inline-flex items-center gap-1.5 text-emerald-400 font-header font-black text-xs uppercase">

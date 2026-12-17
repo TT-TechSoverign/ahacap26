@@ -86,7 +86,7 @@ export default function Homepage() {
                 <HomeServiceAreasHub />
 
                 {/* 7b. Visible Oahu Window AC & Rebate FAQs (1:1 FAQPage JSON-LD Parity) */}
-                <section id="home-faqs" className="relative py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
+                <section id="home-faqs" className="scroll-mt-28 md:scroll-mt-48 relative py-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
                     <div className="text-center mb-8">
                         <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-cyan-400">
                             Waipahu Warehouse Direct • Oahu Window AC Answers
