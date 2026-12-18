@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useCart } from '../context/CartContext';
@@ -157,9 +157,15 @@ export function HomeFeaturedInventory() {
             price: activePrice,
         });
         setAddedId(product.id);
-        openCart();
         setTimeout(() => setAddedId(null), 2500);
     };
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const onPageShow = () => setExpressLoadingId(null);
+        window.addEventListener('pageshow', onPageShow);
+        return () => window.removeEventListener('pageshow', onPageShow);
+    }, []);
 
     const handleExpressPickup = async (product: Product, e: React.MouseEvent) => {
         e.preventDefault();

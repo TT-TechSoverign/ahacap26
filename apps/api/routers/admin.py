@@ -332,12 +332,15 @@ async def backfill_historical_orders(
                  or s_meta.get('preorder_id')
              ):
                  continue
-             cust = session.customer_details or {}
-             order.customer_name = cust.get('name', 'Valued Customer')
-             order.customer_email = cust.get('email', order.customer_email)
-             order.customer_phone = cust.get('phone', '')
-             if cust.get('address'):
-                 order.customer_address = json.dumps(cust.get('address'))
+             from services.stripe_telemetry import extract_stripe_customer_info
+             s_dict = session.to_dict() if hasattr(session, 'to_dict') else dict(session or {})
+             f_mode = s_meta.get('fulfillment_mode') or order.fulfillment_mode or 'pickup'
+             extracted = extract_stripe_customer_info(s_dict, fallback_email=order.customer_email or '', fulfillment_mode=f_mode)
+             order.customer_name = extracted.get('name') or order.customer_name or 'Valued Customer'
+             order.customer_email = extracted.get('email') or order.customer_email
+             order.customer_phone = extracted.get('phone') or order.customer_phone or ''
+             if extracted.get('address'):
+                 order.customer_address = json.dumps(extracted['address'])
                  
              line_items_res = await asyncio.to_thread(stripe.checkout.Session.list_line_items, session.id, limit=100)
              items_data = []

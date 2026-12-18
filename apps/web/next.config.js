@@ -38,8 +38,8 @@ const nextConfig = {
         contentDispositionType: 'attachment',
         contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
         formats: ['image/webp'],
-        deviceSizes: [384, 480, 640, 750, 828, 1080, 1200, 1920],
-        imageSizes: [64, 96, 128, 256, 320],
+        deviceSizes: [384, 480, 640, 750, 828, 1080, 1200, 1920, 2048, 3840],
+        imageSizes: [16, 32, 48, 64, 96, 128, 256, 320, 384],
         remotePatterns: [],
     },
     async headers() {
@@ -109,6 +109,14 @@ const nextConfig = {
                 {
                     source: '/sitemap.xml',
                     destination: '/api/sitemap-xml',
+                },
+                {
+                    source: '/apple-touch-icon-precomposed.png',
+                    destination: '/icon-192.png',
+                },
+                {
+                    source: '/apple-touch-icon-:size.png',
+                    destination: '/icon-192.png',
                 },
             ],
             afterFiles: [

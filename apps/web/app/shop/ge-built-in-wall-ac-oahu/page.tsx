@@ -157,16 +157,25 @@ export default function GeBuiltInWallAcGuidePage() {
     const [activeFaq, setActiveFaq] = useState<number | null>(0);
     const [selectedFilter, setSelectedFilter] = useState<'all' | 'ge_builtin' | 'lg_universal' | 'sleeve'>('all');
     const [allModels, setAllModels] = useState<GuideModel[]>(INITIAL_GE_GUIDE_MODELS);
+    const [inStockDualInvCount, setInStockDualInvCount] = useState<number>(6);
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
     const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
     const isPromo = isCampaignActive();
 
     useEffect(() => {
         let isMounted = true;
+        const onPageShow = () => setExpressLoadingId(null);
+        window.addEventListener('pageshow', onPageShow);
         fetch('/api/v1/products', { cache: 'no-store' })
             .then((res) => (res.ok ? res.json() : null))
             .then((liveProducts: Product[] | null) => {
                 if (!isMounted || !Array.isArray(liveProducts)) return;
+                const dualInvInStock = liveProducts.filter(
+                    (p) => p.id >= 1 && p.id <= 7 && resolveSellableStock(p as any, Number(p.stock || 0)) > 0
+                ).length;
+                if (dualInvInStock > 0) {
+                    setInStockDualInvCount(dualInvInStock);
+                }
                 const liveMap = new Map(liveProducts.map((p) => [p.id, p]));
                 setAllModels(
                     INITIAL_GE_GUIDE_MODELS.map((m) => {
@@ -187,6 +196,7 @@ export default function GeBuiltInWallAcGuidePage() {
             .catch(() => {});
         return () => {
             isMounted = false;
+            window.removeEventListener('pageshow', onPageShow);
         };
     }, []);
 
@@ -616,7 +626,7 @@ export default function GeBuiltInWallAcGuidePage() {
                                 Installing in a Jalousie or Sliding Window Instead of a 26&quot; Wall Sleeve?
                             </h2>
                             <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">
-                                If your home or apartment uses jalousie louvers, double-hung sashes, or horizontal sliding windows, compare our 6 in-stock <strong className="text-white">LG Dual Inverter Window AC models (6,000–23,500 BTU, $560–$1,025)</strong> featuring 44 dB ultra-quiet sleep mode and $45 Hawaii Energy rebates.
+                                If your home or apartment uses jalousie louvers, double-hung sashes, or horizontal sliding windows, compare our {inStockDualInvCount} in-stock <strong className="text-white">LG Dual Inverter Window AC models (6,000–23,500 BTU, $560–$1,025)</strong> featuring 44 dB ultra-quiet sleep mode and $45 Hawaii Energy rebates.
                             </p>
                         </div>
                         <div className="flex flex-wrap gap-3 shrink-0">

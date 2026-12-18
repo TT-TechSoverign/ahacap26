@@ -313,7 +313,7 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                         <select 
                             value={homeType} 
                             onChange={(e) => setHomeType(e.target.value as any)} 
-                            className="bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2.5 text-xs focus:border-cyan-400 outline-none transition-all cursor-pointer min-h-[44px] w-full"
+                            className="bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2.5 text-base sm:text-xs focus:border-cyan-400 outline-none transition-all cursor-pointer min-h-[44px] w-full"
                             title="Hawaii Home Construction"
                             aria-label="Hawaii Home Construction"
                         >
@@ -324,7 +324,7 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                         <select 
                             value={region} 
                             onChange={(e) => setRegion(e.target.value as any)} 
-                            className="bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2.5 text-xs focus:border-cyan-400 outline-none transition-all cursor-pointer min-h-[44px] w-full"
+                            className="bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2.5 text-base sm:text-xs focus:border-cyan-400 outline-none transition-all cursor-pointer min-h-[44px] w-full"
                             title="Oahu Micro-Climate Region"
                             aria-label="Oahu Micro-Climate Region"
                         >
@@ -336,7 +336,7 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                         <select 
                             value={ceilHeight} 
                             onChange={(e) => setCeilHeight(e.target.value as any)} 
-                            className="bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2.5 text-xs focus:border-cyan-400 outline-none transition-all cursor-pointer min-h-[44px] w-full"
+                            className="bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2.5 text-base sm:text-xs focus:border-cyan-400 outline-none transition-all cursor-pointer min-h-[44px] w-full"
                             aria-label="Room Ceiling Height"
                         >
                             <option value="standard">8ft Standard Ceilings</option>
@@ -346,7 +346,7 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                         <select 
                             value={sunExposure} 
                             onChange={(e) => setSunExposure(e.target.value as any)} 
-                            className="bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2.5 text-xs focus:border-cyan-400 outline-none transition-all cursor-pointer min-h-[44px] w-full"
+                            className="bg-slate-950 border border-slate-700 text-white rounded-xl px-3 py-2.5 text-base sm:text-xs focus:border-cyan-400 outline-none transition-all cursor-pointer min-h-[44px] w-full"
                             aria-label="Room Sun Exposure"
                         >
                             <option value="moderate">Moderate Sun Exposure</option>

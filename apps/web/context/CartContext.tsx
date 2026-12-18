@@ -10,9 +10,11 @@ import { buildGa4EcommerceItem, trackEcommerceEvent } from '../lib/tracking';
 interface CartContextType {
     items: CartItem[];
     isOpen: boolean;
+    fulfillmentMode: 'pickup' | 'delivery';
+    setFulfillmentMode: (mode: 'pickup' | 'delivery') => void;
     openCart: () => void;
     closeCart: () => void;
-    addToCart: (product: Product, options?: { openDrawer?: boolean }) => void;
+    addToCart: (product: Product, options?: { openDrawer?: boolean; quantity?: number; fulfillmentMode?: 'pickup' | 'delivery' }) => void;
     removeFromCart: (id: number) => void;
     removePurchasedItems: (ids: number[]) => void;
     updateQuantity: (id: number, quantity: number) => void;
@@ -27,6 +29,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 export function CartProvider({ children }: { children: React.ReactNode }) {
     const [items, setItems] = useState<CartItem[]>([]);
     const [isOpen, setIsOpen] = useState(false);
+    const [fulfillmentMode, setFulfillmentModeState] = useState<'pickup' | 'delivery'>('pickup');
 
     // Capture and persist multi-session UTM, ad-click (gclid/fbclid), and AI/search referrer attribution (30-day TTL)
     useEffect(() => {
@@ -144,6 +147,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     // Load from LocalStorage (Exception-Proof) and strip stale promo prices when no campaign is active
     useEffect(() => {
         try {
+            const savedMode = safeStorage.getItem('ahac_fulfillment_mode', 'local');
+            if (savedMode === 'delivery' || savedMode === 'pickup') {
+                setFulfillmentModeState(savedMode);
+            }
             const saved = safeStorage.getItem('ahac_cart', 'local');
             if (saved) {
                 const parsed: CartItem[] = JSON.parse(saved);
@@ -167,32 +174,50 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
     }, [items]);
 
+    const setFulfillmentMode = (mode: 'pickup' | 'delivery') => {
+        const cleanMode = mode === 'delivery' ? 'delivery' : 'pickup';
+        setFulfillmentModeState(cleanMode);
+        try {
+            safeStorage.setItem('ahac_fulfillment_mode', cleanMode, 'local');
+        } catch {
+            // Ignore storage errors
+        }
+    };
+
     const openCart = () => setIsOpen(true);
     const closeCart = () => setIsOpen(false);
 
-    const addToCart = (product: Product, options?: { openDrawer?: boolean }) => {
-        const maxStock = typeof product.stock === 'number' ? product.stock : 0;
-        if (maxStock <= 0) {
+    const addToCart = (product: Product, options?: { openDrawer?: boolean; quantity?: number; fulfillmentMode?: 'pickup' | 'delivery' }) => {
+        const sellable = typeof product.sellable_stock === 'number' && !Number.isNaN(product.sellable_stock)
+            ? Math.max(0, product.sellable_stock)
+            : typeof product.stock === 'number'
+            ? Math.max(0, product.stock)
+            : 0;
+        if (sellable <= 0) {
             return;
+        }
+        const addQty = Math.min(Math.max(1, Math.floor(options?.quantity ?? 1)), sellable);
+        if (options?.fulfillmentMode === 'delivery' || options?.fulfillmentMode === 'pickup') {
+            setFulfillmentMode(options.fulfillmentMode);
         }
 
         setItems(current => {
             const existing = current.find(item => item.id === product.id);
             if (existing) {
-                const nextQty = Math.min(existing.quantity + 1, maxStock);
+                const nextQty = Math.min(existing.quantity + addQty, sellable);
                 return current.map(item =>
-                    item.id === product.id ? { ...item, stock: maxStock, quantity: nextQty } : item
+                    item.id === product.id ? { ...item, stock: sellable, sellable_stock: sellable, quantity: nextQty } : item
                 );
             }
-            return [...current, { ...product, stock: maxStock, quantity: 1 }];
+            return [...current, { ...product, stock: sellable, sellable_stock: sellable, quantity: addQty }];
         });
 
         // GA4 + GTM E-Commerce add_to_cart dispatch
         const activePrice = (isCampaignActive() && product.promo_price !== undefined && product.promo_price !== null && product.promo_price > 0) ? product.promo_price : product.price;
         trackEcommerceEvent('add_to_cart', {
             currency: 'USD',
-            value: activePrice,
-            items: [buildGa4EcommerceItem(product, 1, 0, activePrice)],
+            value: activePrice * addQty,
+            items: [buildGa4EcommerceItem(product, addQty, 0, activePrice)],
         });
 
         if (options?.openDrawer !== false) {
@@ -294,7 +319,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
     return (
         <CartContext.Provider value={{
-            items, isOpen, openCart, closeCart, addToCart, removeFromCart, removePurchasedItems, updateQuantity, clearCart, cartTotal, cartCount, syncInventory
+            items, isOpen, fulfillmentMode, setFulfillmentMode, openCart, closeCart, addToCart, removeFromCart, removePurchasedItems, updateQuantity, clearCart, cartTotal, cartCount, syncInventory
         }}>
             {children}
         </CartContext.Provider>

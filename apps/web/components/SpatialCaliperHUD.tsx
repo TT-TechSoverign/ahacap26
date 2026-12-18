@@ -189,11 +189,12 @@ export function SpatialCaliperHUD({ specs, compact = false, onExpand }: SpatialC
                             <div className="relative">
                                 <input
                                     type="number"
+                                    inputMode="decimal"
                                     step="0.1"
                                     placeholder={unitSystem === 'in' ? (specs.isWallSleeve ? 'e.g. 15.8' : 'e.g. 17.5') : 'e.g. 44.5'}
                                     value={userHeight}
                                     onChange={(e) => setUserHeight(e.target.value)}
-                                    className="w-full px-3 py-2 bg-black/60 border border-white/15 rounded-xl text-white font-mono text-xs focus:border-cyan-400 focus:outline-none transition-all placeholder:text-slate-600"
+                                    className="w-full px-3 py-2 bg-black/60 border border-white/15 rounded-xl text-white font-mono text-base sm:text-xs focus:border-cyan-400 focus:outline-none transition-all placeholder:text-slate-600"
                                 />
                                 <span className="absolute right-3 top-2 text-slate-500 text-xs font-mono">{unitSystem}</span>
                             </div>
@@ -207,11 +208,12 @@ export function SpatialCaliperHUD({ specs, compact = false, onExpand }: SpatialC
                             <div className="relative">
                                 <input
                                     type="number"
+                                    inputMode="decimal"
                                     step="0.1"
                                     placeholder={unitSystem === 'in' ? (specs.isWallSleeve ? 'e.g. 26.0' : 'e.g. 32.0') : 'e.g. 81.3'}
                                     value={userWidth}
                                     onChange={(e) => setUserWidth(e.target.value)}
-                                    className="w-full px-3 py-2 bg-black/60 border border-white/15 rounded-xl text-white font-mono text-xs focus:border-emerald-400 focus:outline-none transition-all placeholder:text-slate-600"
+                                    className="w-full px-3 py-2 bg-black/60 border border-white/15 rounded-xl text-white font-mono text-base sm:text-xs focus:border-emerald-400 focus:outline-none transition-all placeholder:text-slate-600"
                                 />
                                 <span className="absolute right-3 top-2 text-slate-500 text-xs font-mono">{unitSystem}</span>
                             </div>

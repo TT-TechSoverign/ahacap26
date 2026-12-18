@@ -116,7 +116,8 @@ app.add_middleware(
         "http://affordablehome-ac.com",          # Live frontend
         "https://affordablehome-ac.com",         # Live frontend HTTPS
         "http://www.affordablehome-ac.com",      # Live frontend WWW
-        "https://www.affordablehome-ac.com"      # Live frontend WWW HTTPS
+        "https://www.affordablehome-ac.com",     # Live frontend WWW HTTPS
+        "https://staging.affordablehome-ac.com", # Staging frontend HTTPS
     ],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
@@ -270,27 +271,31 @@ async def process_stripe_event(event: dict, payload_data: dict):
                 fulfillment_mode=metadata.get('fulfillment_mode', 'pickup')
             )
             
-            # Retrieve line items without blocking Uvicorn's event loop
-            try:
-                line_items = await asyncio.to_thread(
-                    stripe.checkout.Session.list_line_items,
-                    obj['id'],
-                    limit=100,
-                    expand=['data.price.product'],
-                )
-                for item_obj in line_items.data:
-                    item = item_obj.to_dict() if hasattr(item_obj, 'to_dict') else dict(item_obj)
-                    resolved_pid = _resolve_stripe_line_item_product_id(item)
+            # Retrieve line items without blocking Uvicorn's event loop (up to 2 attempts against transient Stripe network hiccups)
+            for _li_attempt in range(2):
+                try:
+                    line_items = await asyncio.to_thread(
+                        stripe.checkout.Session.list_line_items,
+                        obj['id'],
+                        limit=100,
+                        expand=['data.price.product'],
+                    )
+                    for item_obj in line_items.data:
+                        item = item_obj.to_dict() if hasattr(item_obj, 'to_dict') else dict(item_obj)
+                        resolved_pid = _resolve_stripe_line_item_product_id(item)
 
-                    items_data.append({
-                        "product_id": resolved_pid,
-                        "description": item.get('description'),
-                        "quantity": item.get('quantity'),
-                        "amount_total": item.get('amount_total'),
-                        "currency": item.get('currency')
-                    })
-            except Exception as e:
-                print(f"Error fetching line items: {e}")
+                        items_data.append({
+                            "product_id": resolved_pid,
+                            "description": item.get('description'),
+                            "quantity": item.get('quantity'),
+                            "amount_total": item.get('amount_total'),
+                            "currency": item.get('currency')
+                        })
+                    break
+                except Exception as e:
+                    print(f"Error fetching line items (attempt {_li_attempt + 1}): {e}")
+                    if _li_attempt == 0:
+                        await asyncio.sleep(0.6)
 
         if stripe_pid:
             try:
@@ -415,9 +420,9 @@ async def process_stripe_event(event: dict, payload_data: dict):
                     # Idempotency lock for stock deduction + reservation consumption + GA4 + confirmation email
                     persisted_seed_Payloads = []
                     if not order.inventory_deducted:
-                        should_dispatch_notifications = True
+                        should_dispatch_notifications = bool(items_data)
                         res_group_id = metadata.get('reservation_id')
-                        if res_group_id:
+                        if res_group_id and items_data:
                             await session.execute(
                                 update(models.StockReservation)
                                 .where(models.StockReservation.reservation_group_id == res_group_id)

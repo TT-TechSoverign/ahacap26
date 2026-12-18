@@ -355,6 +355,25 @@ async def bind_reservation_session_service(db: AsyncSession, reservation_id: str
     return (res.rowcount or 0) > 0
 
 
+async def get_active_reservation_stripe_session_service(
+    db: AsyncSession,
+    reservation_id: Optional[str] = None,
+) -> Optional[str]:
+    if not reservation_id:
+        return None
+    res = await db.execute(
+        select(models.StockReservation.stripe_session_id)
+        .where(
+            models.StockReservation.reservation_group_id == reservation_id,
+            models.StockReservation.status == "ACTIVE",
+            models.StockReservation.stripe_session_id.isnot(None),
+        )
+        .limit(1)
+    )
+    val = res.scalars().first()
+    return str(val).strip() if val else None
+
+
 async def release_reservation_service(
     db: AsyncSession,
     reservation_id: Optional[str] = None,

@@ -152,6 +152,10 @@ export async function GET(request: NextRequest) {
             effective_price_after_rebate_usd: `${netAfterRebate.toFixed(2)} USD`,
             pickup_method: stockQty > 0 ? 'buy' : 'not_supported',
             pickup_sla: stockQty > 0 ? 'same_day' : 'out_of_stock',
+            pickup_cost: '0.00 USD',
+            local_delivery_cost: '50.00 USD',
+            tax_rate_percent: 4.712,
+            return_policy: 'All sales final; covered by full 1-Yr LG / 2-Yr GE factory manufacturer warranty',
             warehouse_location: {
                 name: 'Affordable Home A/C — Waipahu Distribution Warehouse',
                 street_address: '94-150 Leoleo St. #203',
@@ -163,6 +167,7 @@ export async function GET(request: NextRequest) {
                 latitude: 21.3868,
                 longitude: -158.0092,
                 telephone: '+1-808-488-1111',
+                hours: 'Mon-Fri 08:00-17:00 HST; Sat By Appointment',
             },
             fulfillment_options: [
                 {

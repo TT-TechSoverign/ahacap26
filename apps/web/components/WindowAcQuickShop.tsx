@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Warehouse, Truck, ShoppingCart, Check, ArrowRight, Sparkles, Lock, Loader2 } from 'lucide-react';
@@ -39,6 +39,13 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
     const [activeCategory, setActiveCategory] = useState<QuickShopCategory>('featured');
     const isPromo = isCampaignActive();
     const { products: allLiveProducts, acModels, inStockAcProducts, inStockAcCount, totalPhysicalAcUnits, minPrice, maxPrice } = useLiveInventorySummary();
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const onPageShow = () => setExpressLoadingId(null);
+        window.addEventListener('pageshow', onPageShow);
+        return () => window.removeEventListener('pageshow', onPageShow);
+    }, []);
 
     const units = useMemo(() => {
         const byId = new Map<number, Product>(allLiveProducts.map((p) => [p.id, p]));

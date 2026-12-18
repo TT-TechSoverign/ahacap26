@@ -3,6 +3,14 @@ import { safeStorage } from './safe-storage';
 
 const AI_SOURCE_STORAGE_KEY = 'ahac_ai_discovery_source';
 
+const CRAWLER_UA_RE =
+    /\b(?:bot|crawler|spider|slurp|meta-webindexer|facebookexternalhit|bingpreview|bytespider|gptbot|claudebot|perplexitybot|applebot|amazonbot|genericwebcrawler|ahac-audit)\b/i;
+
+function isAutomatedCrawlerBrowser(): boolean {
+    if (typeof navigator === 'undefined') return false;
+    return CRAWLER_UA_RE.test(navigator.userAgent || '');
+}
+
 const AI_ENGINE_PATTERNS: Array<{ engine: string; match: RegExp }> = [
     { engine: 'chatgpt', match: /(chatgpt\.com|chat\.openai\.com|openai\.com)/i },
     { engine: 'perplexity', match: /perplexity\.ai/i },
@@ -200,24 +208,26 @@ export function trackEcommerceEvent(
             (window as any).gtag('event', eventName, normalizedPayload);
         }
 
-        // 3. Dev OS Live Telemetry Stream
-        const eventData = JSON.stringify({
-            event_name: eventName,
-            payload: normalizedPayload,
-            path: window.location.pathname,
-            timestamp: new Date().toISOString(),
-        });
+        // 3. Dev OS Live Telemetry Stream (skip automated search/social crawlers)
+        if (!isAutomatedCrawlerBrowser()) {
+            const eventData = JSON.stringify({
+                event_name: eventName,
+                payload: normalizedPayload,
+                path: window.location.pathname,
+                timestamp: new Date().toISOString(),
+            });
 
-        const beaconQueued = navigator.sendBeacon
-            ? navigator.sendBeacon('/api/v1/dev-os/analytics/event', new Blob([eventData], { type: 'application/json' }))
-            : false;
-        if (!beaconQueued) {
-            fetch('/api/v1/dev-os/analytics/event', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: eventData,
-                keepalive: true,
-            }).catch(() => {});
+            const beaconQueued = navigator.sendBeacon
+                ? navigator.sendBeacon('/api/v1/dev-os/analytics/event', new Blob([eventData], { type: 'application/json' }))
+                : false;
+            if (!beaconQueued) {
+                fetch('/api/v1/dev-os/analytics/event', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: eventData,
+                    keepalive: true,
+                }).catch(() => {});
+            }
         }
     } catch {
         // Never allow telemetry errors to disrupt customer checkout
@@ -289,26 +299,28 @@ export function trackFunnelEvent(eventName: string, params: FunnelEventParams = 
             (window as any).gtag('event', eventName, safeParams);
         }
 
-        // 3. Dev OS Live Telemetry Stream (fire-and-forget beacon)
-        const eventData = JSON.stringify({
-            event_name: eventName,
-            payload: safeParams,
-            path: window.location.pathname,
-            timestamp: new Date().toISOString(),
-        });
-
-        const funnelBeaconQueued = navigator.sendBeacon
-            ? navigator.sendBeacon('/api/v1/dev-os/analytics/event', new Blob([eventData], { type: 'application/json' }))
-            : false;
-        if (!funnelBeaconQueued) {
-            fetch('/api/v1/dev-os/analytics/event', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: eventData,
-                keepalive: true,
-            }).catch(() => {
-                // Non-blocking, silence failures in dev/offline
+        // 3. Dev OS Live Telemetry Stream (fire-and-forget beacon; skip automated search/social crawlers)
+        if (!isAutomatedCrawlerBrowser()) {
+            const eventData = JSON.stringify({
+                event_name: eventName,
+                payload: safeParams,
+                path: window.location.pathname,
+                timestamp: new Date().toISOString(),
             });
+
+            const funnelBeaconQueued = navigator.sendBeacon
+                ? navigator.sendBeacon('/api/v1/dev-os/analytics/event', new Blob([eventData], { type: 'application/json' }))
+                : false;
+            if (!funnelBeaconQueued) {
+                fetch('/api/v1/dev-os/analytics/event', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: eventData,
+                    keepalive: true,
+                }).catch(() => {
+                    // Non-blocking, silence failures in dev/offline
+                });
+            }
         }
 
         if (process.env.NODE_ENV === 'development') {

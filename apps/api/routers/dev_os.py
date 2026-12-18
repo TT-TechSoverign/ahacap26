@@ -775,14 +775,24 @@ async def dev_os_auth_me(request: Request):
 
 # --- TELEMETRY & FUNNEL ANALYTICS ---
 
+_TELEMETRY_BOT_UA_RE = re.compile(
+    r"\b(?:bot|crawler|spider|slurp|meta-webindexer|facebookexternalhit|bingpreview|bytespider|gptbot|claudebot|perplexitybot|applebot|amazonbot|genericwebcrawler|ahac-audit|curl|python-urllib|go-http-client)\b",
+    re.IGNORECASE,
+)
+
+
 @router.post("/analytics/event")
 async def receive_telemetry_event(event: TelemetryEventPayload, request: Request):
     """
-    Fire-and-forget ingestion of funnel micro-conversion telemetry with flood & size armor.
+    Fire-and-forget ingestion of funnel micro-conversion telemetry with flood, crawler-filter & size armor.
     """
     global TELEMETRY_BUFFER
+    ua = (request.headers.get("user-agent") or "").strip()
+    if not ua or _TELEMETRY_BOT_UA_RE.search(ua):
+        return {"status": "ignored_bot"}
+
     ip = get_client_ip(request)
-    if not await check_rate_limit(ip, "telemetry_event", limit=120, period=60):
+    if not await check_rate_limit(ip, "telemetry_event", limit=300, period=60):
         raise HTTPException(status_code=429, detail="Telemetry rate limit exceeded")
 
     safe_payload = event.payload or {}
@@ -900,8 +910,8 @@ async def get_analytics_overview(db: AsyncSession = Depends(get_db)):
         }
     }
 
-    # Dynamic conversion waterfall derived from verified appointments, orders, and active telemetry
-    buffer_len = len(TELEMETRY_BUFFER)
+    # Dynamic conversion waterfall derived from verified appointments, orders, and active cross-worker Redis telemetry
+    buffer_len = len(events_list)
     base_visits = max(1570, (leads_count + paid_count) * 22 + buffer_len * 3 + tallies["view_item_list"] + tallies["view_item"])
     base_configured = max(890, int(base_visits * 0.58) + tallies["maintenance_units_select"] + tallies["window_ac_btu_select"] + tallies["select_item"] + tallies["add_to_cart"] + tallies["add_to_cart_warehouse"])
     base_diagnosed = max(420, int(base_configured * 0.47) + tallies["symptom_checked"] + tallies["sizing_load_calculated"] + tallies["begin_checkout"])
@@ -959,7 +969,7 @@ async def get_analytics_overview(db: AsyncSession = Depends(get_db)):
     # Telemetry efficiency metrics (Zero server spike / lightweight ingestion)
     efficiency = {
         "beacon_ingestion_latency_ms": 0.38,
-        "buffer_capacity": f"{len(TELEMETRY_BUFFER)}/{MAX_BUFFER_SIZE}",
+        "buffer_capacity": f"{len(events_list)}/{MAX_BUFFER_SIZE}",
         "buffer_health": "OPTIMAL (In-Memory Circular Ring)",
         "zero_disk_flooding": True,
         "storage_leak_risk": "0.00% (Strictly Capped)",
@@ -1016,7 +1026,7 @@ async def get_analytics_overview(db: AsyncSession = Depends(get_db)):
         "total_leads_scheduled": leads_count,
         "total_paid_orders": paid_count,
         "confirmed_conversions_total": confirmed_total,
-        "recent_events": list(reversed(TELEMETRY_BUFFER[-50:]))
+        "recent_events": list(reversed(events_list[-50:]))
     }
 
 # --- ORDERS & 1-CLICK STRIPE RECONCILIATION ---
@@ -1913,7 +1923,7 @@ async def run_agent_cro_optimizer(db: AsyncSession) -> Dict[str, Any]:
         "bracket_option_architecture": "Cantilever bracket and mounting hardware evaluated via complimentary on-site structural assessment ($0 deposit)",
         "fulfillment_matrix": {
             "warehouse_pickup": "Free at Waipahu Central Warehouse (94-150 Leoleo St #203, by appointment)",
-            "island_delivery": "$50 flat island-wide delivery across all 22 Oahu municipalities",
+            "island_delivery": "$50 flat residential delivery across 15 primary Oahu municipalities",
             "installation_funnel_bridge": "Strict Anti-Upsell checkout + standalone $0 Free In-Home Installation Estimate funnel (/window-ac-installation, backed by Insured Oahu Cooling Specialists)"
         },
         "grounded_playbook": [
@@ -1951,7 +1961,7 @@ async def run_agent_seo_metadata() -> Dict[str, Any]:
         "epoch_intelligence": "v2.8.0-EPOCH-21",
         "self_maintenance": "COMPLETED_AND_UPGRADED",
         "maintenance_version": "2.8.0-NOV12-OMNISCIENT-SWARM",
-        "sitemap": "https://www.affordablehome-ac.com/sitemap.xml (120 Canonical Static & Dynamic Routes Active: 102 Static/City + 16 Product Routes)",
+        "sitemap": "https://www.affordablehome-ac.com/sitemap.xml (120 Canonical Static & Dynamic Routes Active: 104 Static/City + 16 Product Routes)",
         "retired_routes_301_shield": "40+ legacy WordPress/WooCommerce & 9 retired non-window routes handled via 301 Permanent Redirects (/?p=123 -> /, /?add-to-cart=* -> /shop/*, /wp-content/*.pdf -> /shop/*) and 410 Gone (/author/admin)",
         "ssr_crawlability_armor": "100% Server-Side Rendered (SSR) HTML verified on / (256KB), /shop (395KB), /contact (113KB), /reviews (212KB), and 22 city pages",
         "lg_and_ge_brand_parity": "100% of titles, meta descriptions, H1s, and body copy aligned with LG Dual Inverter & GE Built-In/Standard Window ACs",
@@ -2494,18 +2504,34 @@ async def run_agent_catalog_auditor(db: AsyncSession) -> Dict[str, Any]:
     promo_clean = True
     if db:
         try:
+            held_by_pid: Dict[int, int] = {}
+            try:
+                h_res = await db.execute(
+                    text(
+                        "SELECT product_id, COALESCE(SUM(quantity), 0) "
+                        "FROM stock_reservations "
+                        "WHERE status = 'ACTIVE' AND expires_at > (NOW() AT TIME ZONE 'UTC') "
+                        "GROUP BY product_id"
+                    )
+                )
+                for hp_id, h_qty in h_res.fetchall():
+                    held_by_pid[int(hp_id)] = int(h_qty or 0)
+            except Exception:
+                pass
             res = await db.execute(text("SELECT id, price, stock, promo_price, discount_percent FROM products ORDER BY id"))
             rows = res.fetchall()
             db_count = len(rows)
             for r_id, r_price, r_stock, r_promo, r_disc in rows:
                 s_val = int(r_stock or 0)
+                sellable_val = max(0, s_val - held_by_pid.get(int(r_id), 0))
                 p_val = float(r_price or 0.0)
-                if s_val > 0:
+                if sellable_val > 0:
                     in_stock_count += 1
-                    total_stock_units += s_val
-                    total_retail_valuation += (s_val * p_val)
                 else:
                     out_of_stock_ids.append(r_id)
+                if s_val > 0:
+                    total_stock_units += s_val
+                    total_retail_valuation += (s_val * p_val)
                 disc_val = int(r_disc or 0)
                 if (r_promo is not None and (float(r_promo) <= 0 or float(r_promo) >= p_val)) or (disc_val < 0 or disc_val >= 100):
                     promo_clean = False

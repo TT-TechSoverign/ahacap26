@@ -197,15 +197,37 @@ const PAGE_DATA: OahuPillarPageProps = {
     reviewsSubtitle: 'See why Oahu families choose Waipahu warehouse-direct LG Dual Inverter & Standard units',
 };
 
+const ROW_MODEL_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+
 export default function InStockLgWindowAcOahuPage() {
     const { products } = useLiveInventorySummary();
     const inStockLgCount = products.filter((p) => p.id <= 12 && p.stock > 0).length;
+    const dynamicRows = PAGE_DATA.table.rows.map((row, idx) => {
+        const modelId = ROW_MODEL_IDS[idx];
+        const liveProd = products.find((p) => p.id === modelId);
+        if (!liveProd) return row;
+        const baseCell = row.cells[0].replace(/\s*•\s*Temporarily OOS/g, '');
+        const updatedFirstCell =
+            liveProd.stock <= 0
+                ? baseCell.endsWith(')')
+                    ? `${baseCell.slice(0, -1)} • Temporarily OOS)`
+                    : `${baseCell} (Temporarily OOS)`
+                : baseCell;
+        return {
+            ...row,
+            cells: [updatedFirstCell, ...row.cells.slice(1)],
+        };
+    });
     const dynamicPageData: OahuPillarPageProps = {
         ...PAGE_DATA,
         leadParagraph: PAGE_DATA.leadParagraph.replace(
             '(10 models in stock today from 6,000 to 23,500 BTU)',
             `(${inStockLgCount} models in stock today from 6,000 to 23,500 BTU)`
         ),
+        table: {
+            ...PAGE_DATA.table,
+            rows: dynamicRows,
+        },
     };
     return (
         <main className="bg-[#0a0e14] text-white min-h-screen selection:bg-primary selection:text-white pt-[92px] md:pt-[180px] pb-36 lg:pb-24">

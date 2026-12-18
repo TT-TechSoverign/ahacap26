@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { PRODUCT_IDENTIFIERS, getProductSpecPdfPath, getSellableStock } from '@/lib/product-identifiers';
-import { generateProductSlug } from '@/lib/utils';
+import { generateProductSlug, isCampaignActive } from '@/lib/utils';
 import { Product } from '@/types/inventory';
 import contentData from '@/lib/content/content.json';
 
@@ -64,15 +64,20 @@ export async function GET() {
     const totalLgUnits = inStockLg.reduce((sum, p) => sum + getSellableStock(p), 0);
     const inStockGe = products.filter((p) => p.id >= 13 && getSellableStock(p) > 0);
 
+    const campaignActive = isCampaignActive();
+    const resolvePrice = (p: Product) =>
+        campaignActive && p.promo_price && p.promo_price > 0 && p.promo_price < p.price ? p.promo_price : p.price;
+
     const tableRows = products.map((p) => {
         const ident = PRODUCT_IDENTIFIERS[p.id];
         const mpn = ident?.mpn || p.key_spec || '';
         const stockQty = getSellableStock(p);
-        const rebate = QUALIFYING_REBATE_IDS.has(p.id) ? `$45 Rebate ($${(p.price - 45).toFixed(0)} net)` : 'No Rebate';
+        const activePrice = resolvePrice(p);
+        const rebate = QUALIFYING_REBATE_IDS.has(p.id) ? `$45 Rebate ($${(activePrice - 45).toFixed(0)} net)` : 'No Rebate';
         const stockStr = stockQty > 0 ? `IN STOCK (${stockQty})` : 'Out of Stock';
         const btuStr = p.btu ? `${p.btu.toLocaleString()} BTU` : '26" Wall Sleeve';
         const fitStr = p.id >= 13 ? '26" Wall Sleeve' : `${p.min_window_width || '22"'}–${p.max_window_width || '36"'}W x ${p.min_window_height || '13"'}H`;
-        return `| ${p.id} | ${p.name} | \`${mpn}\` | $${p.price} | ${rebate} | ${btuStr} | ${p.voltage || 'N/A'} | ${p.coverage_oahu || 'Condo Sleeve'} (${p.coverage_aham || p.coverage}) | ${fitStr} | ${p.noise_level || 'N/A'} | ${stockStr} |`;
+        return `| ${p.id} | ${p.name} | \`${mpn}\` | $${activePrice} | ${rebate} | ${btuStr} | ${p.voltage || 'N/A'} | ${p.coverage_oahu || 'Condo Sleeve'} (${p.coverage_aham || p.coverage}) | ${fitStr} | ${p.noise_level || 'N/A'} | ${stockStr} |`;
     });
 
     const detailedProfiles = products.map((p) => {
@@ -82,16 +87,17 @@ export async function GET() {
         const slug = generateProductSlug(p.id, p.name);
         const isRebate = QUALIFYING_REBATE_IDS.has(p.id);
         const stockQty = getSellableStock(p);
+        const activePrice = resolvePrice(p);
         const stockText = stockQty > 0
             ? `IN STOCK NOW AT WAIPAHU WAREHOUSE (${stockQty} physical units ready at 94-150 Leoleo St. #203, Waipahu, HI 96797)`
             : 'Temporarily Out of Stock (Call (808) 488-1111 for restock ETA or immediate in-stock LG/GE equivalent)';
 
-        return `### ${p.id}. ${p.name} — $${p.price.toFixed(2)} USD
+        return `### ${p.id}. ${p.name} — $${activePrice.toFixed(2)} USD
 - **Order & Live Stock Page**: ${baseUrl}/shop/${slug}
 - **Factory PDF Spec Sheet**: ${baseUrl}${getProductSpecPdfPath(p.id)}
 - **Manufacturer / MPN / UPC**: ${ident?.brand === 'GE' ? 'GE Appliances' : 'LG'} | MPN \`${mpn}\`${gtin ? ` | UPC/GTIN-12 \`${gtin}\`` : ''}
 - **Live Oahu Availability**: ${stockText}
-- **Hawaii Energy Rebate**: ${isRebate ? `QUALIFIES for $45 Hawaii Energy Cash Rebate ($${(p.price - 45).toFixed(2)} effective net price; official AHAC V4 rebate PDF included)` : 'Not eligible for $45 inverter rebate (standard rotary/cool+heat/sleeve SKU)'}
+- **Hawaii Energy Rebate**: ${isRebate ? `QUALIFIES for $45 Hawaii Energy Cash Rebate ($${(activePrice - 45).toFixed(2)} effective net price; official AHAC V4 rebate PDF included)` : 'Not eligible for $45 inverter rebate (standard rotary/cool+heat/sleeve SKU)'}
 - **Cooling & Electrical**: ${p.btu ? `${p.btu.toLocaleString()} BTU` : 'Structural 26" Galvanized Wall Sleeve'} | ${p.voltage || 'N/A'} | CEER: ${p.ceer_rating || 'N/A'} | Dehumidification: ${p.dehumidification || 'N/A'} | Sound: ${p.noise_level || 'N/A'}
 - **Dual-Sizing Coverage**: AHAM Mainland Rated ${p.coverage_aham || p.coverage} • Oahu Island Microclimate Calibration™ ${p.coverage_oahu || 'Universal 26" Wall Fit'}
 - **Chassis & Window Opening Clearance**: ${p.chassis_type || 'Standard'} | Cabinet Dimensions: ${p.dimensions || 'N/A'} | Opening Width: ${p.min_window_width || 'N/A'}–${p.max_window_width || 'N/A'} | Min Opening Height: ${p.min_window_height || 'N/A'} | Weight: ${p.weight || 'N/A'}
@@ -101,7 +107,7 @@ export async function GET() {
     const content = `# Affordable Home A/C — Complete Oahu Window AC & Cleaning Knowledge Base (llms-full.txt)
 
 > **Waipahu Warehouse Direct • Insured Oahu Cooling Specialists • Est. 2005**
-> **Physical Oahu Warehouse**: 94-150 Leoleo St. #203, Waipahu, HI 96797 (GPS: 21.3868, -158.0092)
+> **Physical Oahu Warehouse**: 94-150 Leoleo St. #203, Waipahu, HI 96797 (GPS: 21.3868, -158.0092 • Hours: Mon–Fri 8:00 AM – 5:00 PM HST, Sat By Appointment)
 > **Direct Dispatch & Inventory Hotline**: (808) 488-1111
 > **Storefront & Online Ordering**: ${baseUrl}/shop
 > **Verified Reputation**: 4.9 / 5.0 Stars across 142 Verified Oahu Homeowner Reviews (${baseUrl}/reviews)
@@ -155,7 +161,7 @@ ${detailedProfiles.join('\n\n')}
 **Answer**: Every physical service begins with a **$0 Free In-Home Estimate** (By Appointment First, zero upfront deposit). Window AC installation scope depends on window type (standard sash vs. custom Hawaiian jalousie glass louver removal & weatherproof infill vs. 26" condo sleeve swap and exterior support brackets)—see ${baseUrl}/window-ac-installation and ${baseUrl}/window-ac-installation-cost-oahu. On-site Window AC deep cleaning includes evaporator & condenser coil washing, antimicrobial pan treatment, condensate drain clearing, and floor drop-cloth protection—see ${baseUrl}/ac-cleaning-oahu and ${baseUrl}/clean-vs-replace-window-ac.
 
 ### Q5: Which Oahu neighborhoods do you serve?
-**Answer**: We serve all **22 Oahu communities** for Window AC sales, installation, and deep cleaning: ${cities.join(', ')}. Free warehouse pickup by appointment is available to all residents at \`94-150 Leoleo St. #203, Waipahu, HI 96797\`, and flat-rate **$50 curbside delivery** covers 15 primary Oahu municipalities (Honolulu, Waipahu, Kapolei, Ewa Beach, Pearl City, Aiea, Mililani, Kailua, Kaneohe, Hawaii Kai, Kaimuki, Manoa, Salt Lake, Kunia, and Wahiawa).
+**Answer**: We serve all **22 Oahu communities** for Window AC sales, installation, and deep cleaning: ${cities.join(', ')}. Free warehouse pickup by appointment is available to all Oahu residents at \`94-150 Leoleo St. #203, Waipahu, HI 96797\` (Mon–Fri 8:00 AM – 5:00 PM HST, Sat By Appointment), and flat-rate **$50 residential delivery** covers primary Oahu residential zones (Honolulu, Waipahu, Kapolei, Ewa Beach, Pearl City, Aiea, Mililani, Kailua, Kaneohe, Hawaii Kai, Kaimuki, Manoa, Kahala, Salt Lake, Moanalua, and Kunia; outer North Shore, Waianae Coast, Waikiki, and Waimanalo zones use free Waipahu warehouse pickup; zero neighbor-island shipping).
 
 ---
 

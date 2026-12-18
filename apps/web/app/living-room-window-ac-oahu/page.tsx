@@ -253,10 +253,14 @@ export default function LivingRoomWindowAcPage() {
                                                         addToCart,
                                                         syncInventory,
                                                     });
-                                                } catch {
-                                                    addToCart({ ...liveProd, stock: sellableStock });
-                                                    openCart();
+                                                } catch (err: any) {
                                                     setExpressLoadingId(null);
+                                                    const msg = String(err?.message || '').toLowerCase();
+                                                    if (msg.includes('stock') || msg.includes('sold out')) {
+                                                        syncInventory();
+                                                        return;
+                                                    }
+                                                    addToCart({ ...liveProd, stock: sellableStock });
                                                 }
                                             }}
                                             className="w-full py-3 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-md"

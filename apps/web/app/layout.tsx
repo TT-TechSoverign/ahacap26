@@ -163,10 +163,35 @@ export default function RootLayout({
                                     setTimeout(function() { if (!activated) enableFullCss(); }, 2500);
                                 }
                             })();
-                            // Universal Live Freshness & BFCache Sync
+                            // Universal Live Freshness & BFCache Sync (releases any abandoned unpaid Stripe soft-hold before reload)
                             window.addEventListener('pageshow', function(event) {
                                 if (event && event.persisted) {
-                                    window.location.reload();
+                                    var reloaded = false;
+                                    function reloadOnce() {
+                                        if (reloaded) return;
+                                        reloaded = true;
+                                        window.location.reload();
+                                    }
+                                    try {
+                                        var rawPending = window.localStorage.getItem('ahac_pending_order');
+                                        if (rawPending) {
+                                            var parsedPending = JSON.parse(rawPending);
+                                            var rsvId = parsedPending && typeof parsedPending.reservationId === 'string' ? parsedPending.reservationId.trim() : '';
+                                            if (/^RSV-[A-Z0-9]{4,32}$/i.test(rsvId)) {
+                                                delete parsedPending.reservationId;
+                                                window.localStorage.setItem('ahac_pending_order', JSON.stringify(parsedPending));
+                                                setTimeout(reloadOnce, 350);
+                                                fetch('/api/v1/products/release-reservation', {
+                                                    method: 'POST',
+                                                    headers: { 'Content-Type': 'application/json' },
+                                                    body: JSON.stringify({ reservation_id: rsvId }),
+                                                    keepalive: true,
+                                                }).finally(reloadOnce);
+                                                return;
+                                            }
+                                        }
+                                    } catch (e) {}
+                                    reloadOnce();
                                 }
                             });
                             // Universal ChunkLoadError & Deploy-Boundary 404 Chunk Recovery (15s cooldown guard)

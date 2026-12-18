@@ -25,7 +25,7 @@ const SERVICE_OPTIONS = [
 
 export function QuickEstimateCapture({
     id = 'quick-estimate',
-    defaultCity = 'Honolulu',
+    defaultCity = '',
     defaultService = 'Window AC Installation',
     defaultNotes = '',
     heading = 'Request a $0 Free Window AC Estimate',
@@ -68,6 +68,27 @@ export function QuickEstimateCapture({
         if (cityParam && cityParam.trim()) {
             setCity(cityParam.trim());
         }
+        const serviceParam = (params.get('service') || '').trim().toLowerCase();
+        if (serviceParam) {
+            if (serviceParam.includes('clean-vs-replace') || serviceParam.includes('assess')) {
+                setServiceType('Window AC Clean-vs-Replace Assessment');
+            } else if (serviceParam.includes('clean') || serviceParam.includes('maint')) {
+                setServiceType('Window AC Deep Cleaning & Sanitization');
+            } else if (serviceParam.includes('repair') || serviceParam.includes('diagnos')) {
+                setServiceType('Window AC Diagnosis/Repair');
+            } else if (serviceParam.includes('sleeve') || serviceParam.includes('26') || serviceParam.includes('wall')) {
+                setServiceType('26" Thru-The-Wall AC Replacement');
+            } else if (serviceParam.includes('pickup') || serviceParam.includes('warehouse')) {
+                setServiceType('Waipahu Warehouse Pickup Inquiry');
+            } else if (serviceParam.includes('install')) {
+                setServiceType('Window AC Installation');
+            }
+        }
+        const modelParam = (params.get('model') || '').trim();
+        const notesParam = (params.get('notes') || '').trim();
+        if ((modelParam || notesParam) && !defaultNotes) {
+            setNotes([modelParam ? `Model: ${modelParam}` : '', notesParam].filter(Boolean).join(' — '));
+        }
 
         const handlePrefill = (ev: Event) => {
             const detail = (ev as CustomEvent<{ service?: string; notes?: string; city?: string }>).detail;
@@ -91,6 +112,10 @@ export function QuickEstimateCapture({
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (isSubmitting) return;
+        if (phone.replace(/\D/g, '').length < 7) {
+            setSubmitError('Please enter a valid 10-digit phone number (e.g. 808-222-3456) or call (808) 488-1111.');
+            return;
+        }
         setIsSubmitting(true);
         setSubmitError(null);
 
@@ -262,6 +287,7 @@ export function QuickEstimateCapture({
                                 type="tel"
                                 name="tel"
                                 autoComplete="tel"
+                                inputMode="tel"
                                 required
                                 value={phone}
                                 onChange={(e) => setPhone(e.target.value)}
@@ -272,14 +298,13 @@ export function QuickEstimateCapture({
 
                         <div>
                             <label htmlFor={`${id}-city`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
-                                Oahu Neighborhood *
+                                Oahu Neighborhood (Optional)
                             </label>
                             <input
                                 id={`${id}-city`}
                                 type="text"
                                 name="address-level2"
                                 autoComplete="address-level2"
-                                required
                                 value={city}
                                 onChange={(e) => setCity(e.target.value)}
                                 placeholder="e.g. Waipahu, Honolulu, Kailua"

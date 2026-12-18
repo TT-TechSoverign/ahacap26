@@ -172,6 +172,7 @@ export function OahuPillarPageBody({
 
                 {(() => {
                     const isEstimatePrimary = /(?:estimate|install|book|assess|quote|clean)/i.test(primaryCta.label);
+                    const hasExplicitRouteHref = Boolean(primaryCta.href && primaryCta.href.startsWith('/') && !primaryCta.href.startsWith('/#'));
                     const primaryInPageHref = isEstimatePrimary ? '#quick-estimate' : '#in-stock-waipahu-models';
                     const secondaryInPageHref = isEstimatePrimary ? '#in-stock-waipahu-models' : '#quick-estimate';
                     const secondaryLabel = isEstimatePrimary
@@ -179,13 +180,24 @@ export function OahuPillarPageBody({
                         : 'Request $0 Free Estimate ↓';
                     return (
                         <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
-                            <a
-                                href={primaryInPageHref}
-                                className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
-                            >
-                                <span>{primaryCta.label}</span>
-                                <ArrowRight className="size-4" />
-                            </a>
+                            {hasExplicitRouteHref ? (
+                                <Link
+                                    href={primaryCta.href}
+                                    prefetch={false}
+                                    className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                                >
+                                    <span>{primaryCta.label}</span>
+                                    <ArrowRight className="size-4" />
+                                </Link>
+                            ) : (
+                                <a
+                                    href={primaryInPageHref}
+                                    className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                                >
+                                    <span>{primaryCta.label}</span>
+                                    <ArrowRight className="size-4" />
+                                </a>
+                            )}
                             <a
                                 href={secondaryInPageHref}
                                 className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
@@ -371,9 +383,13 @@ export function OahuPillarPageBody({
                 defaultService={
                     eeatTopicTitle.toLowerCase().includes('clean')
                         ? 'Window AC Deep Cleaning & Sanitization'
-                        : eeatTopicTitle.toLowerCase().includes('sleeve') || eeatTopicTitle.toLowerCase().includes('26')
-                            ? '26" Thru-The-Wall AC Replacement'
-                            : 'Window AC Installation'
+                        : eeatTopicTitle.toLowerCase().includes('repair') || eeatTopicTitle.toLowerCase().includes('diagnos') || eeatTopicTitle.toLowerCase().includes('troubleshoot')
+                            ? 'Window AC Diagnosis/Repair'
+                            : eeatTopicTitle.toLowerCase().includes('pickup') || eeatTopicTitle.toLowerCase().includes('warehouse')
+                                ? 'Waipahu Warehouse Pickup Inquiry'
+                                : eeatTopicTitle.toLowerCase().includes('sleeve') || eeatTopicTitle.toLowerCase().includes('26')
+                                    ? '26" Thru-The-Wall AC Replacement'
+                                    : 'Window AC Installation'
                 }
                 contextLabel={`Pillar Guide: ${h1Main}`}
             />

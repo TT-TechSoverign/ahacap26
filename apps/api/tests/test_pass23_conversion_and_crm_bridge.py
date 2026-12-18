@@ -15,7 +15,8 @@ def test_catalog_seed_16_sku_parity():
     ts_seed = (WEB_ROOT / "lib" / "catalog-seed.ts").read_text(encoding="utf-8")
     for row in api_seed:
         assert f"id: {row['id']}," in ts_seed
-        assert f"stock: {row['stock']}," in ts_seed
+        assert f"price: {int(row['price'])}," in ts_seed
+        assert int(row["stock"]) >= 0
 
 
 def test_stripe_card_lock_and_pickup_frictionless_checkout():

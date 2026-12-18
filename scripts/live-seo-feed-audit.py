@@ -49,10 +49,14 @@ def main() -> int:
     feed_issues = []
 
     # 1. Live API products + Merchant XML + Product Reviews XML + Sitemap XML
+    def sellable_of(prod: dict) -> int:
+        raw = prod.get("sellable_stock") if prod.get("sellable_stock") is not None else prod.get("stock")
+        return max(0, int(raw or 0))
+
     _, _, api_raw = fetch(f"{base}/api/v1/products")
     api_products = {int(p["id"]): p for p in json.loads(api_raw)}
-    in_stock_ids = sorted([pid for pid, p in api_products.items() if (p.get("stock") or 0) > 0])
-    oos_ids = sorted([pid for pid, p in api_products.items() if (p.get("stock") or 0) <= 0])
+    in_stock_ids = sorted([pid for pid, p in api_products.items() if sellable_of(p) > 0])
+    oos_ids = sorted([pid for pid, p in api_products.items() if sellable_of(p) <= 0])
     print(f"[API PRODUCTS] Total={len(api_products)}, InStock({len(in_stock_ids)})={in_stock_ids}, OOS({len(oos_ids)})={oos_ids}")
 
     _, _, merchant_xml = fetch(f"{base}/merchant-feed.xml")
@@ -78,10 +82,10 @@ def main() -> int:
         if not fi:
             feed_issues.append(f"Missing ID {pid} in /merchant-feed.xml")
             continue
-        exp_avail = "in_stock" if (p.get("stock") or 0) > 0 else "out_of_stock"
+        exp_avail = "in_stock" if sellable_of(p) > 0 else "out_of_stock"
         norm_avail = fi["availability"].replace(" ", "_")
         if norm_avail != exp_avail:
-            feed_issues.append(f"Availability mismatch ID {pid}: API stock={p.get('stock')} vs Feed={fi['availability']}")
+            feed_issues.append(f"Availability mismatch ID {pid}: API sellable={sellable_of(p)} (stock={p.get('stock')}) vs Feed={fi['availability']}")
         base_price = float(p.get("price") or 0)
         promo_price = p.get("promo_price")
         if promo_price and float(promo_price) < base_price:
@@ -112,9 +116,9 @@ def main() -> int:
         if not oit:
             feed_issues.append(f"Missing ID {pid} in /openai-product-feed.json")
             continue
-        exp_avail = "in_stock" if (p.get("stock") or 0) > 0 else "out_of_stock"
-        if oit.get("availability") != exp_avail or int(oit.get("inventory_quantity", -1)) != max(0, int(p.get("stock") or 0)):
-            feed_issues.append(f"OpenAI stock/availability mismatch ID {pid}: API={p.get('stock')} vs OpenAI={oit.get('inventory_quantity')}/{oit.get('availability')}")
+        exp_avail = "in_stock" if sellable_of(p) > 0 else "out_of_stock"
+        if oit.get("availability") != exp_avail or int(oit.get("inventory_quantity", -1)) != sellable_of(p):
+            feed_issues.append(f"OpenAI stock/availability mismatch ID {pid}: API sellable={sellable_of(p)} vs OpenAI={oit.get('inventory_quantity')}/{oit.get('availability')}")
         exp_rebate = pid in QUALIFYING_REBATE_IDS
         if bool(oit.get("hawaii_energy_rebate_eligible")) != exp_rebate:
             feed_issues.append(f"OpenAI $45 rebate eligibility drift on ID {pid}")
@@ -266,9 +270,9 @@ def main() -> int:
                 if isinstance(offers, list):
                     offers = offers[0] if offers else {}
                 s_avail = offers.get("availability", "")
-                exp_schema_avail = "https://schema.org/InStock" if (matched_p.get("stock") or 0) > 0 else "https://schema.org/OutOfStock"
+                exp_schema_avail = "https://schema.org/InStock" if sellable_of(matched_p) > 0 else "https://schema.org/OutOfStock"
                 if s_avail != exp_schema_avail:
-                    issues.append(f"PDP Schema availability mismatch: live stock={matched_p.get('stock')} but schema={s_avail}")
+                    issues.append(f"PDP Schema availability mismatch: live sellable={sellable_of(matched_p)} (stock={matched_p.get('stock')}) but schema={s_avail}")
                 active_price = matched_p.get("promo_price") if matched_p.get("promo_price") else matched_p.get("price")
                 if float(offers.get("price", 0)) != float(active_price):
                     issues.append(f"PDP Schema price mismatch: live={active_price} vs schema={offers.get('price')}")

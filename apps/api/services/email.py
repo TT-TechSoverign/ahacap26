@@ -390,9 +390,10 @@ async def send_order_confirmation(to_email: str, order_id: str, total_cents: int
     raw_c_email = customer_info.get('email', to_email)
     c_email = safe_html(raw_c_email)
     c_email_mailto = sanitize_email_addr(raw_c_email) or "office@affordablehome-ac.com"
-    raw_c_phone = customer_info.get('phone', 'N/A')
+    raw_c_phone = ((customer_info.get('phone') or '').strip()) or 'N/A'
     c_phone = safe_html(raw_c_phone)
-    c_phone_href = sanitize_phone_href(raw_c_phone)
+    c_phone_href = sanitize_phone_href(raw_c_phone if raw_c_phone != 'N/A' else '')
+    hst_order_ts = (datetime.now(timezone.utc) - timedelta(hours=10)).strftime('%b %d, %Y %I:%M %p HST')
     
     addr = customer_info.get('address') or {}
     is_delivery_addr = ((fulfillment_mode or "").lower() == "delivery")
@@ -444,7 +445,7 @@ async def send_order_confirmation(to_email: str, order_id: str, total_cents: int
         map_display = "none"
     else:
         # Pickup Default
-        mode_title = "WAIPAHU SHOP PICKUP"
+        mode_title = "WAIPAHU DOOR #203 PICKUP"
         instructions_title = "Scheduling/Pick Up Instructions"
         instructions_text = (
             "Once your order is processed, an Affordable Home A/C Representative will contact you to schedule a specific pick up date and time."
@@ -556,9 +557,10 @@ async def send_order_confirmation(to_email: str, order_id: str, total_cents: int
             <!-- 2. Main Body -->
             <div class="content">
                 <div style="text-align: center; margin-bottom: 6px;">
-                    <h1>Order Confirmed</h1>
+                    <h1>Order Confirmed &bull; PAID IN FULL</h1>
                     <span class="order-badge">Ref: #{safe_order_id}</span>
                     <span class="order-badge" style="background-color: #000000; color: #ffffff; margin-left: 6px;">{mode_title}</span>
+                    <div style="font-size: 10px; color: #333333; margin-top: 4px; font-weight: 700;">{hst_order_ts}</div>
                 </div>
 
                 <!-- Customer Information -->
@@ -576,7 +578,7 @@ async def send_order_confirmation(to_email: str, order_id: str, total_cents: int
                             <p class="label">Contact</p>
                             <p class="value">
                                 <span style="color: #000000;">{c_email}</span><br>
-                                <span style="color: #000000; font-weight: bold;">{c_phone}</span>
+                                {f'<a href="tel:{c_phone_href}" style="color: #000000; font-weight: bold; text-decoration: underline;">{c_phone}</a>' if c_phone_href else f'<span style="color: #000000; font-weight: bold;">{c_phone}</span>'}
                             </p>
                         </td>
                     </tr>
@@ -619,7 +621,7 @@ async def send_order_confirmation(to_email: str, order_id: str, total_cents: int
 
                 <!-- Admin Quick Actions -->
                 <div style="text-align: center; margin-top: 8px; font-size: 11px;">
-                    <a href="tel:{c_phone_href}" style="display: inline-block; padding: 4px 12px; background-color: #000000; color: #ffffff; text-decoration: none; font-weight: 800; border-radius: 3px; margin-right: 8px;">Call Customer</a>
+                    {f'<a href="tel:{c_phone_href}" style="display: inline-block; padding: 4px 12px; background-color: #000000; color: #ffffff; text-decoration: none; font-weight: 800; border-radius: 3px; margin-right: 8px;">Call Customer</a>' if c_phone_href else ''}
                     <a href="mailto:{c_email_mailto}?subject={urllib.parse.quote(f'Re: Affordable Home A/C Order #{sanitize_header_val(order_id)}')}" style="display: inline-block; padding: 4px 12px; background-color: #000000; color: #ffffff; text-decoration: none; font-weight: 800; border-radius: 3px;">Email Customer</a>
                 </div>
             </div>
@@ -930,12 +932,16 @@ async def send_order_confirmation(to_email: str, order_id: str, total_cents: int
         email=to_email,
         name=(customer_info or {}).get("name") or "",
         order_id=order_id or "",
+        phone=raw_c_phone if raw_c_phone != "N/A" else "",
     )
 
     admin_primary_list, admin_bcc_list, is_intercepted = get_admin_notification_recipients(is_test_order)
     client_target_email = DEV_TEST_EMAIL if IS_STAGING else to_email
 
-    admin_subject = f"New Order Alert: {order_id} (Admin Copy)"
+    clean_subj_name = sanitize_header_val(((customer_info or {}).get("name") or "Customer").strip())[:80]
+    clean_subj_oid = sanitize_header_val(order_id or "ORDER")
+    mode_subj_tag = "OAHU DELIVERY" if is_delivery else "DOOR #203 PICKUP"
+    admin_subject = f"New Paid Order #{clean_subj_oid} (${(total_cents or 0)/100:,.2f} • {mode_subj_tag}) — {clean_subj_name}"
     if is_intercepted:
         admin_subject = f"[SYSTEM TEST - NO CEO NOTIFICATION] {admin_subject}"
 
@@ -969,8 +975,8 @@ async def send_order_confirmation(to_email: str, order_id: str, total_cents: int
             traceback.print_exc()
             raise
 
-    # Send both emails synchronously in thread pool
-    await asyncio.get_event_loop().run_in_executor(None, _send_both_emails)
+    # Send both emails synchronously in thread pool without deprecated get_event_loop()
+    await asyncio.to_thread(_send_both_emails)
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10), reraise=True)
 async def send_inquiry_notification(lead):

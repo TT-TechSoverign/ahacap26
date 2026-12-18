@@ -294,7 +294,7 @@ export default async function ProductLayout({ params, children }: Props) {
         "color": "White",
         "category": product.id === 16 ? "Air Conditioner Wall Sleeves" : "Window Air Conditioners",
         "image": schemaImages,
-        "description": `Buy the ${displayNameWithMpn} at Affordable Home A/C in Waipahu, Oahu. ${specs.idealFor ? `Ideal for ${specs.idealFor}. ` : ''}${specs.benefits ? `${specs.benefits} ` : ''}Free Waipahu warehouse pickup by appointment or $50 flat Oahu island-wide delivery.`,
+        "description": `Buy the ${displayNameWithMpn} at Affordable Home A/C in Waipahu, Oahu. ${specs.idealFor ? `Ideal for ${specs.idealFor}. ` : ''}${specs.benefits ? `${specs.benefits} ` : ''}Free Waipahu warehouse pickup by appointment or $50 flat-rate Oahu residential delivery.`,
         "sku": String(product.id), // 1:1 parity with Google Merchant <g:id> & GA4 item_id ("1".."16")
         "productID": String(product.id),
         "mpn": manufacturerMpn, // Real manufacturer MPN for Google Shopping matching
@@ -410,7 +410,7 @@ export default async function ProductLayout({ params, children }: Props) {
         "review": selectedReviews.map((r, i) => {
             const years = [2024, 2025, 2026];
             const months2024_2025 = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"];
-            const months2026 = ["01", "02", "03", "04", "05", "06", "07", "08", "09"];
+            const months2026 = ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11"];
             const days = ["05", "10", "15", "20", "25"];
             
             const hashVal = (idHash + i) * 31;

@@ -6,6 +6,7 @@ import { safeStorage } from '@/lib/safe-storage';
 import {
     buildGa4EcommerceItem,
     extractGa4SessionIdentifiers,
+    getActiveAiSearchSource,
     trackEcommerceEvent,
 } from '@/lib/tracking';
 
@@ -19,24 +20,40 @@ export function resolveSellableStock(raw: { stock?: number | null; sellable_stoc
     return Math.max(0, fallback);
 }
 
+export function readPendingReservationId(): string | undefined {
+    try {
+        const raw = safeStorage.getItem('ahac_pending_order', 'local');
+        if (!raw) return undefined;
+        const parsed = JSON.parse(raw);
+        const rsv = typeof parsed?.reservationId === 'string' ? parsed.reservationId.trim() : '';
+        return /^RSV-[A-Z0-9]{4,32}$/i.test(rsv) ? rsv.toUpperCase() : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
 interface StartExpressPickupParams {
     product: Product;
     activePrice: number;
-    cartItems: CartItem[];
-    addToCart?: (product: Product, options?: { openDrawer?: boolean }) => void;
+    cartItems?: CartItem[];
+    addToCart?: (product: Product, options?: { openDrawer?: boolean; quantity?: number; fulfillmentMode?: 'pickup' | 'delivery' }) => void;
     syncInventory?: () => Promise<void> | void;
     fulfillmentMode?: 'pickup' | 'delivery';
+    quantity?: number;
+    cancelOrigin?: string;
 }
 
 export async function startExpressPickupCheckout({
     product,
     activePrice,
-    cartItems,
     syncInventory,
     fulfillmentMode = 'pickup',
+    quantity = 1,
+    cancelOrigin,
 }: StartExpressPickupParams): Promise<void> {
-    if ((product.stock ?? 0) <= 0) {
-        throw new Error('This model is currently out of stock.');
+    const sellable = resolveSellableStock(product);
+    if (sellable <= 0) {
+        throw new Error('This model is currently out of stock at our Waipahu warehouse.');
     }
 
     const resolvedImage = getProductImages(product.id)[0] || product.image_url;
@@ -46,9 +63,9 @@ export async function startExpressPickupCheckout({
         image_url: resolvedImage,
     };
 
-    const existingMatch = cartItems.find((ci) => ci.id === product.id);
-    // Do NOT mutate ahac_cart during single-SKU Express Checkout so unpurchased cart items remain intact!
-    const clampedQty = Math.min(existingMatch?.quantity || 1, Math.max(1, resolvedProduct.stock || 1));
+    // Never override explicit 1-tap quantity with leftover cartItems quantity (prevents 2x/3x total surprise)
+    // and never mutate ahac_cart during single-SKU Express Checkout so unpurchased cart items remain intact!
+    const clampedQty = Math.min(Math.max(1, Math.floor(quantity || 1)), sellable);
     const checkoutItems = [{ ...resolvedProduct, quantity: clampedQty }];
 
     const subtotal = checkoutItems.reduce((acc, it) => acc + it.price * (it.quantity || 1), 0);
@@ -68,6 +85,15 @@ export async function startExpressPickupCheckout({
     const utmSource = safeStorage.getItem('utm_source', 'session') || safeStorage.getItem('utm_source', 'local');
     const utmMedium = safeStorage.getItem('utm_medium', 'session') || safeStorage.getItem('utm_medium', 'local');
     const utmCampaign = safeStorage.getItem('utm_campaign', 'session') || safeStorage.getItem('utm_campaign', 'local');
+    const aiSource = getActiveAiSearchSource();
+    const previousReservationId = readPendingReservationId();
+    const resolvedCancelOrigin =
+        cancelOrigin ||
+        (typeof window !== 'undefined' && /^\/(?:checkout|shop(?:\/[a-z0-9-]+)?)$/.test(window.location.pathname)
+            ? window.location.pathname.startsWith('/shop/')
+                ? '/checkout'
+                : window.location.pathname
+            : '/checkout');
 
     try {
         const response = await fetch('/create-checkout-session', {
@@ -81,10 +107,13 @@ export async function startExpressPickupCheckout({
                 utmSource,
                 utmMedium,
                 utmCampaign,
+                aiSource,
+                previousReservationId,
+                cancelOrigin: resolvedCancelOrigin,
             }),
         });
 
-        const { url, error: apiError } = await response.json();
+        const { url, reservationId, error: apiError } = await response.json();
         if (apiError) throw new Error(apiError);
         if (!url) throw new Error('Checkout URL missing');
 
@@ -103,8 +132,10 @@ export async function startExpressPickupCheckout({
                 'ahac_pending_order',
                 JSON.stringify({
                     items: ga4Items,
+                    rescueItems: [{ id: resolvedProduct.id, quantity: clampedQty }],
                     purchasedIds: [resolvedProduct.id],
                     expressSingleItem: true,
+                    reservationId: typeof reservationId === 'string' ? reservationId : undefined,
                     netSubtotal: Number(subtotal.toFixed(2)),
                     totalAmount: totalWithTax,
                     shippingFee,
@@ -124,10 +155,10 @@ export async function startExpressPickupCheckout({
             if (syncInventory) {
                 syncInventory();
             }
-            throw new Error('Stock just updated — refreshing live Waipahu count.');
+            throw new Error('Stock just updated at our Waipahu warehouse — refreshing live count.');
         }
         throw new Error(
-            err?.message || 'Unable to open Express Pickup. Please tap Cart / Delivery or call (808) 488-1111.'
+            err?.message || 'Unable to open Express Checkout. Please try again or call (808) 488-1111.'
         );
     }
 }

@@ -210,8 +210,8 @@ async def reserve_inventory(
 ):
     from fastapi import HTTPException
     ip = get_client_ip(request)
-    if not await check_rate_limit(ip, "inventory_reserve", limit=20, period=300):
-        raise HTTPException(status_code=429, detail="Too many checkout reservation attempts. Please wait a moment.")
+    if not await check_rate_limit(ip, "inventory_reserve", limit=40, period=300):
+        raise HTTPException(status_code=429, detail="Too many checkout reservation attempts. Please wait a moment or call (808) 488-1111.")
     items_data = [item.model_dump() for item in payload.items]
     res = await catalog.reserve_inventory_service(
         db,
@@ -233,7 +233,7 @@ async def bind_reservation(
 ):
     from fastapi import HTTPException
     ip = get_client_ip(request)
-    if not await check_rate_limit(ip, "inventory_bind", limit=40, period=300):
+    if not await check_rate_limit(ip, "inventory_bind", limit=60, period=300):
         raise HTTPException(status_code=429, detail="Too many reservation bind attempts. Please wait a moment.")
     ok = await catalog.bind_reservation_session_service(db, payload.reservation_id, payload.stripe_session_id)
     return {"bound": ok}
@@ -247,8 +247,11 @@ async def release_reservation(
 ):
     from fastapi import HTTPException
     ip = get_client_ip(request)
-    if not await check_rate_limit(ip, "inventory_release", limit=40, period=300):
+    if not await check_rate_limit(ip, "inventory_release", limit=60, period=300):
         raise HTTPException(status_code=429, detail="Too many reservation release attempts. Please wait a moment.")
+    bound_session_id = await catalog.get_active_reservation_stripe_session_service(
+        db, reservation_id=payload.reservation_id
+    )
     released = await catalog.release_reservation_service(
         db,
         reservation_id=payload.reservation_id,
@@ -256,7 +259,7 @@ async def release_reservation(
     )
     if released and int(released) > 0:
         _trigger_frontend_revalidation_async()
-    return {"released": released}
+    return {"released": released, "stripe_session_id": bound_session_id if (released and int(released) > 0) else None}
 
 @router.post("", dependencies=[Depends(verify_admin_token)])
 async def create_product(

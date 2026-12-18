@@ -59,10 +59,14 @@ export default function CleanVsReplacePage() {
                 addToCart,
                 syncInventory,
             });
-        } catch {
+        } catch (err: any) {
             setExpressLoadingId(null);
+            const msg = String(err?.message || '').toLowerCase();
+            if (msg.includes('stock') || msg.includes('sold out')) {
+                syncInventory();
+                return;
+            }
             addToCart(prod);
-            openCart();
         }
     };
     // Interactive Decision State

@@ -11,7 +11,8 @@ import { getProductImages } from '../lib/product-images';
 import { INITIAL_CATALOG_PRODUCTS } from '../lib/catalog-seed';
 import { fetchLiveCatalogProducts } from '../lib/use-live-inventory';
 import { safeStorage } from '../lib/safe-storage';
-import { buildGa4EcommerceItem, extractGa4SessionIdentifiers, trackEcommerceEvent, trackFunnelEvent } from '../lib/tracking';
+import { readPendingReservationId, resolveSellableStock } from '../lib/express-pickup';
+import { buildGa4EcommerceItem, extractGa4SessionIdentifiers, getActiveAiSearchSource, trackEcommerceEvent, trackFunnelEvent } from '../lib/tracking';
 import { ShoppingCart, X, Snowflake, AlertCircle, Warehouse, Truck, Trash2, AlertTriangle, Loader2, Lock, Phone, Calendar, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 function cn(...inputs: (string | undefined)[]) {
@@ -19,8 +20,7 @@ function cn(...inputs: (string | undefined)[]) {
 }
 
 export default function CartDrawer() {
-    const { items, isOpen, closeCart, addToCart, removeFromCart, updateQuantity, cartTotal, syncInventory } = useCart();
-    const [fulfillmentMode, setFulfillmentMode] = useState<'pickup' | 'delivery'>('pickup');
+    const { items, isOpen, fulfillmentMode, setFulfillmentMode, closeCart, addToCart, removeFromCart, updateQuantity, cartTotal, syncInventory } = useCart();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [liveCatalog, setLiveCatalog] = useState(INITIAL_CATALOG_PRODUCTS);
@@ -36,6 +36,8 @@ export default function CartDrawer() {
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
+        const onPageShow = () => setLoading(false);
+        window.addEventListener('pageshow', onPageShow);
         const onPrefill = (ev: Event) => {
             const detail = (ev as CustomEvent)?.detail;
             if (detail?.city && typeof detail.city === 'string') {
@@ -43,7 +45,10 @@ export default function CartDrawer() {
             }
         };
         window.addEventListener('ahac:prefill-estimate', onPrefill);
-        return () => window.removeEventListener('ahac:prefill-estimate', onPrefill);
+        return () => {
+            window.removeEventListener('pageshow', onPageShow);
+            window.removeEventListener('ahac:prefill-estimate', onPrefill);
+        };
     }, []);
 
     // Sync Inventory / Reset state & Body Scroll Lock
@@ -88,22 +93,23 @@ export default function CartDrawer() {
 
     const campaignActive = isCampaignActive();
     const payableItems = items
-        .filter((item) => (item.stock || 0) > 0)
+        .filter((item) => resolveSellableStock(item) > 0)
         .map((item) => {
-            const clampedQty = Math.min(item.quantity || 1, item.stock || 1);
+            const avail = resolveSellableStock(item);
+            const clampedQty = Math.min(item.quantity || 1, Math.max(1, avail));
             const activePrice =
                 campaignActive && item.promo_price && item.promo_price > 0
                     ? item.promo_price
                     : item.price;
-            return { ...item, price: activePrice, quantity: clampedQty };
+            return { ...item, stock: avail, price: activePrice, quantity: clampedQty };
         });
     const hasPayableItems = payableItems.length > 0;
-    const hasIssue = items.some((item) => (item.stock || 0) < item.quantity || (item.stock || 0) <= 0);
+    const hasIssue = items.some((item) => resolveSellableStock(item) < item.quantity || resolveSellableStock(item) <= 0);
     const hasOos8kBedroom = !hasPayableItems && items.some((item) => item.id === 2);
 
     const pruneStaleCartItems = () => {
         items.forEach((i) => {
-            const avail = i.stock || 0;
+            const avail = resolveSellableStock(i);
             if (avail <= 0) {
                 removeFromCart(i.id);
             } else if (i.quantity > avail) {
@@ -262,6 +268,10 @@ export default function CartDrawer() {
             const utmSource = safeStorage.getItem('utm_source', 'session') || safeStorage.getItem('utm_source', 'local');
             const utmMedium = safeStorage.getItem('utm_medium', 'session') || safeStorage.getItem('utm_medium', 'local');
             const utmCampaign = safeStorage.getItem('utm_campaign', 'session') || safeStorage.getItem('utm_campaign', 'local');
+            const aiSource = getActiveAiSearchSource();
+            const previousReservationId = readPendingReservationId();
+            const cancelOrigin =
+                typeof window !== 'undefined' && window.location.pathname === '/shop' ? '/shop' : '/checkout';
 
             const ga4Items = payableItems.map((it, idx) => buildGa4EcommerceItem(it, it.quantity || 1, idx, it.price));
             trackEcommerceEvent('begin_checkout', {
@@ -281,10 +291,13 @@ export default function CartDrawer() {
                     utmSource,
                     utmMedium,
                     utmCampaign,
+                    aiSource,
+                    previousReservationId,
+                    cancelOrigin,
                 }),
             });
 
-            const { url, error: apiError } = await response.json();
+            const { url, reservationId, error: apiError } = await response.json();
             if (apiError) throw new Error(apiError);
             if (!url) throw new Error('Checkout URL missing');
 
@@ -301,8 +314,10 @@ export default function CartDrawer() {
                     'ahac_pending_order',
                     JSON.stringify({
                         items: ga4Items,
+                        rescueItems: payableItems.map((it) => ({ id: Number(it.id), quantity: it.quantity || 1 })),
                         purchasedIds: payableItems.map((it) => Number(it.id)),
                         expressSingleItem: false,
+                        reservationId: typeof reservationId === 'string' ? reservationId : undefined,
                         netSubtotal: Number(validTotal.toFixed(2)),
                         totalAmount: Number(expressFinalTotal.toFixed(2)),
                         shippingFee,
@@ -621,10 +636,15 @@ export default function CartDrawer() {
                                     )}
 
                                     {/* 1-Tap Express Stripe Checkout CTA */}
-                                    <div className="text-center text-[10px] text-slate-300 font-sans leading-snug px-1">
-                                        {fulfillmentMode === 'delivery'
-                                            ? 'Waipahu coordinator confirms Oahu delivery window & plug/fit within 24 business hrs.'
-                                            : 'Waipahu coordinator confirms your staged Door #203 pickup window within 24 business hrs.'}
+                                    <div className="text-center text-[10px] text-slate-300 font-sans leading-snug px-1 space-y-0.5">
+                                        <div>
+                                            {fulfillmentMode === 'delivery'
+                                                ? 'Waipahu coordinator confirms Oahu residential delivery window ($50 threshold drop-off) within 24 business hrs.'
+                                                : 'Waipahu coordinator confirms your staged Door #203 pickup window within 24 business hrs.'}
+                                        </div>
+                                        <div className="text-cyan-300/90">
+                                            Need installation too? Lock in your unit now, then request a <strong>$0 Free Install Estimate</strong> on your receipt—or tap <strong>Hold / $0 Quote</strong> below.
+                                        </div>
                                     </div>
                                     <button
                                         type="button"

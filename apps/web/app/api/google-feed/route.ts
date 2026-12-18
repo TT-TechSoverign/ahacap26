@@ -162,8 +162,8 @@ export async function GET() {
       if (product.warranty) descParts.push(`Warranty: ${product.warranty}`);
       descParts.push(
         isRebateEligible
-          ? 'Local Waipahu warehouse pickup by appointment or $50 island-wide Oahu delivery available. Qualifies for $45 Hawaii Energy cash rebate (official AHAC form included).'
-          : 'Local Waipahu warehouse pickup by appointment or $50 island-wide Oahu delivery available.'
+          ? 'Local Waipahu warehouse pickup by appointment or $50 flat-rate Oahu delivery (standard service zones) available. Qualifies for $45 Hawaii Energy cash rebate (official AHAC form included).'
+          : 'Local Waipahu warehouse pickup by appointment or $50 flat-rate Oahu delivery (standard service zones) available.'
       );
       const description = descParts.join('. ');
 
@@ -294,7 +294,7 @@ export async function GET() {
           <g:shipping>
             <g:country>US</g:country>
             <g:region>HI</g:region>
-            <g:service>Island-Wide Oahu Delivery</g:service>
+            <g:service>Flat-Rate Oahu Residential Delivery</g:service>
             <g:price>50.00 USD</g:price>
             <g:min_handling_time>0</g:min_handling_time>
             <g:max_handling_time>1</g:max_handling_time>

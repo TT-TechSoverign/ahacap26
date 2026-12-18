@@ -37,8 +37,33 @@ function extractOriginFromReferer(referer: string | null): string {
 }
 
 const CHECKOUT_RATE_WINDOW_MS = 10 * 60 * 1000;
-const CHECKOUT_RATE_LIMIT = 12;
+const CHECKOUT_RATE_LIMIT = 30;
+const HOLD_COOKIE_NAME = 'ahac_checkout_hold';
 const checkoutRateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function extractHoldCookie(cookieHeader: string | null): string | undefined {
+    if (!cookieHeader) return undefined;
+    const parts = cookieHeader.split(';');
+    for (const raw of parts) {
+        const trimmed = raw.trim();
+        if (trimmed.startsWith(`${HOLD_COOKIE_NAME}=`)) {
+            const val = decodeURIComponent(trimmed.slice(HOLD_COOKIE_NAME.length + 1)).trim();
+            if (/^RSV-[A-Z0-9]{4,32}$/i.test(val)) {
+                return val.toUpperCase();
+            }
+        }
+    }
+    return undefined;
+}
+
+function sanitizeCancelOrigin(val: unknown): string {
+    if (typeof val !== 'string') return '/shop';
+    const trimmed = val.trim();
+    if (/^\/(?:checkout|shop(?:\/[a-z0-9-]+)?)$/.test(trimmed)) {
+        return trimmed;
+    }
+    return '/shop';
+}
 
 function extractClientIp(req: Request): string {
     const rawIp =
@@ -154,6 +179,9 @@ export async function POST(req: Request) {
             utmSource,
             utmMedium,
             utmCampaign,
+            aiSource,
+            previousReservationId,
+            cancelOrigin,
         } = body as Record<string, unknown>;
 
         if (!Array.isArray(items) || items.length === 0 || items.length > 25) {
@@ -197,6 +225,8 @@ export async function POST(req: Request) {
         const safeUtmSource = sanitizeMetaField(utmSource, 120);
         const safeUtmMedium = sanitizeMetaField(utmMedium, 120);
         const safeUtmCampaign = sanitizeMetaField(utmCampaign, 120);
+        const safeAiSource = sanitizeMetaField(aiSource, 60);
+        const safeCancelPath = sanitizeCancelOrigin(cancelOrigin);
 
         // 1. HARD GUARDRAIL: Atomic 30-Min Database Stock Reservation (`SELECT ... FOR UPDATE` prevents simultaneous last-unit oversells & refunds)
         const apiUrl = (process.env.API_INTERNAL_URL || 'http://prod-api:8000').replace(/\/api\/v1\/?$/, '');
@@ -213,6 +243,34 @@ export async function POST(req: Request) {
             'Content-Type': 'application/json',
             ...(clientIp !== 'unknown' ? { 'X-Real-IP': clientIp } : {}),
         };
+
+        // Release any superseded unpaid hold from the same browser (Safari bfcache swipe-back or Pickup <-> Delivery switch)
+        // so a buyer on a 1-unit SKU (e.g. ID 14) never locks themselves out of their own 35-min hold.
+        const priorHoldCandidates = new Set<string>();
+        const cookieHold = extractHoldCookie(req.headers.get('cookie'));
+        if (cookieHold) priorHoldCandidates.add(cookieHold);
+        if (typeof previousReservationId === 'string' && /^RSV-[A-Z0-9]{4,32}$/i.test(previousReservationId.trim())) {
+            priorHoldCandidates.add(previousReservationId.trim().toUpperCase());
+        }
+        for (const oldRsvId of priorHoldCandidates) {
+            try {
+                const relRes = await fetch(`${apiUrl}/api/v1/products/release-reservation`, {
+                    method: 'POST',
+                    headers: internalHeaders,
+                    body: JSON.stringify({ reservation_id: oldRsvId }),
+                    cache: 'no-store',
+                });
+                if (relRes.ok) {
+                    const relData = await relRes.json().catch(() => null);
+                    const oldCsId = typeof relData?.stripe_session_id === 'string' ? relData.stripe_session_id.trim() : '';
+                    if (oldCsId && /^cs_(?:live|test)_/.test(oldCsId)) {
+                        await stripe.checkout.sessions.expire(oldCsId).catch(() => {});
+                    }
+                }
+            } catch {
+                // Non-blocking superseded hold cleanup
+            }
+        }
 
         const reserveRes = await fetch(`${apiUrl}/api/v1/products/reserve`, {
             method: 'POST',
@@ -340,23 +398,37 @@ export async function POST(req: Request) {
         const origin = resolveTrustedOrigin(req.headers.get('origin'));
         const expiresAt = Math.floor(Date.now() / 1000) + 31 * 60; // 31-min window matching atomic DB soft-hold (Stripe min is 30m)
 
+        const itemsSummary = normalizedItems
+            .map((it) => `${it.id}:${it.quantity}`)
+            .join(',')
+            .slice(0, 200);
         const sharedTrackingMeta: Record<string, string> = {
             reservation_id: reservationId,
+            items_summary: itemsSummary,
             ...(safeGaClientId ? { ga_client_id: safeGaClientId } : {}),
             ...(safeGaSessionId ? { ga_session_id: safeGaSessionId } : {}),
             ...(safeUtmSource ? { utm_source: safeUtmSource } : {}),
             ...(safeUtmMedium ? { utm_medium: safeUtmMedium } : {}),
             ...(safeUtmCampaign ? { utm_campaign: safeUtmCampaign } : {}),
+            ...(safeAiSource ? { discovery_source: safeAiSource } : {}),
         };
 
         const isDelivery = safeFulfillment === 'delivery';
         const primaryModelParam = normalizedItems[0]?.id ? `&sku=${normalizedItems[0].id}` : '';
+        const primaryQtyParam = normalizedItems[0]?.quantity ? `&qty=${normalizedItems[0].quantity}` : '';
         const releaseParam = `&release_hold=${encodeURIComponent(reservationId)}`;
+        const fulfillmentParam = `&fulfillment=${encodeURIComponent(safeFulfillment)}`;
+        const piItemLabels = line_items
+            .filter((li) => Boolean((li.price_data?.product_data as any)?.metadata?.product_id))
+            .map((li) => `${li.quantity || 1}x ${(li.price_data?.product_data as any)?.name || 'Window AC'}`)
+            .join(', ');
+        const piDescription = `Affordable Home A/C (${isDelivery ? 'Oahu Delivery' : 'Waipahu Door #203 Pickup'}): ${piItemLabels || 'Window AC Order'}`.slice(0, 350);
 
         let session: Stripe.Checkout.Session;
         try {
             session = await stripe.checkout.sessions.create({
                 mode: 'payment',
+                customer_creation: 'always',
                 payment_method_types: ['card'], // Hard-locks 2.9% + $0.30 US Cards, Apple Pay & Google Pay; blocks 5.99% Link/BNPL
                 line_items,
                 expires_at: expiresAt,
@@ -367,6 +439,8 @@ export async function POST(req: Request) {
                 },
                 ...(safeCustomerEmail && { customer_email: safeCustomerEmail }),
                 payment_intent_data: {
+                    description: piDescription,
+                    ...(safeCustomerEmail && { receipt_email: safeCustomerEmail }),
                     metadata: {
                         fulfillment_mode: safeFulfillment,
                         ...(safeCustomerEmail && { customer_email: safeCustomerEmail }),
@@ -375,7 +449,7 @@ export async function POST(req: Request) {
                     },
                 },
                 success_url: `${origin}/checkout?success=true&fulfillment=${encodeURIComponent(safeFulfillment)}&session_id={CHECKOUT_SESSION_ID}`,
-                cancel_url: `${origin}/shop?canceled=true${releaseParam}${primaryModelParam}`,
+                cancel_url: `${origin}${safeCancelPath}?canceled=true${releaseParam}${primaryModelParam}${primaryQtyParam}${fulfillmentParam}`,
                 ...(isDelivery && {
                     shipping_address_collection: {
                         allowed_countries: ['US'],
@@ -390,8 +464,8 @@ export async function POST(req: Request) {
                     }),
                     submit: {
                         message: isDelivery
-                            ? 'Brand-New Factory-Sealed Unit • Full 1-Yr LG / 2-Yr GE Manufacturer Warranty • Waipahu Warehouse Support: (808) 488-1111.'
-                            : 'FREE WAIPAHU WAREHOUSE PICKUP (94-150 Leoleo St. #203): Coordinator calls within 24 business hours to schedule your 5-min pre-staged Door #203 pickup window. Brand-New Factory-Sealed Unit • Full Manufacturer Warranty.',
+                            ? 'Brand-New Factory-Sealed Unit • Full 1-Yr LG / 2-Yr GE Manufacturer Warranty • $0 Hidden Fees • Waipahu Warehouse Support: (808) 488-1111.'
+                            : 'FREE WAIPAHU WAREHOUSE PICKUP (94-150 Leoleo St. #203): Coordinator calls within 24 business hours to schedule your 5-min pre-staged Door #203 pickup window. Brand-New Factory-Sealed Unit • Full 1-Yr LG / 2-Yr GE Manufacturer Warranty • $0 Hidden Fees • (808) 488-1111.',
                     },
                 },
                 phone_number_collection: {
@@ -420,7 +494,15 @@ export async function POST(req: Request) {
         }).catch(() => {});
 
         console.log('Checkout Session Created:', { id: session.id, fulfillment: safeFulfillment });
-        return NextResponse.json({ sessionId: session.id, url: session.url });
+        const jsonRes = NextResponse.json({ sessionId: session.id, url: session.url, reservationId });
+        jsonRes.cookies.set(HOLD_COOKIE_NAME, reservationId, {
+            httpOnly: true,
+            sameSite: 'lax',
+            secure: process.env.NODE_ENV === 'production',
+            path: '/',
+            maxAge: 2100,
+        });
+        return jsonRes;
     } catch (err: any) {
         console.error('Stripe Checkout Error:', err?.message || 'Unknown error');
         return NextResponse.json(

@@ -67,7 +67,7 @@ const WAREHOUSE_INVENTORY: WarehouseProduct[] = [
         plugType: "Standard 115V (NEMA 5-15P)",
         hecoMonthly: "~$32 / mo",
         rebateAmount: 45,
-        badge: "15.5 CEER Whisper Quiet",
+        badge: "★ #1 Oahu Best Seller",
         image_url: "/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp"
     },
     {
@@ -96,7 +96,7 @@ const WAREHOUSE_INVENTORY: WarehouseProduct[] = [
         plugType: "Standard 115V (NEMA 5-15P)",
         hecoMonthly: "~$38 / mo",
         rebateAmount: 45,
-        badge: "★ #1 Oahu Best Seller",
+        badge: "15.0 CEER Dual Inverter",
         image_url: "/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp"
     },
     {
@@ -550,8 +550,11 @@ export function WarehouseInventoryGrid() {
             }
         }
         fetchLiveWarehouseStock();
+        const onPageShow = () => setExpressLoadingId(null);
+        window.addEventListener('pageshow', onPageShow);
         return () => {
             isMounted = false;
+            window.removeEventListener('pageshow', onPageShow);
         };
     }, []);
 
@@ -593,17 +596,22 @@ export function WarehouseInventoryGrid() {
             id: product.id,
             name: product.name,
             price: activePrice,
+            promo_price: product.promo_price ?? null,
             stock: product.stock,
             category: product.category,
             subcategory: product.subcategory,
             image_url: product.image_url,
             btu: product.btu,
-            voltage: product.voltage
+            voltage: product.voltage,
+            coverage: product.coverage,
+            coverage_aham: product.coverageAham,
+            coverage_oahu: product.coverageOahu,
+            key_spec: product.modelNumber,
+            noise_level: product.noise_level,
         });
 
         setAddedId(product.id);
         setTimeout(() => setAddedId(null), 2500);
-        openCart();
     };
 
     const handleExpressPickup = async (product: WarehouseProduct) => {
@@ -726,7 +734,7 @@ export function WarehouseInventoryGrid() {
                                         Waipahu: {product.stock} In Stock
                                     </span>
                                 )}
-                                {product.badge && (
+                                {!isOutOfStock && product.badge && (
                                     <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
                                         {product.badge}
                                     </span>

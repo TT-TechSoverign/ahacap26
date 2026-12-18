@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useCart } from '../context/CartContext';
 import { safeStorage } from '../lib/safe-storage';
-import { buildGa4EcommerceItem, extractGa4SessionIdentifiers, trackEcommerceEvent } from '../lib/tracking';
+import { readPendingReservationId, resolveSellableStock } from '../lib/express-pickup';
+import { buildGa4EcommerceItem, extractGa4SessionIdentifiers, getActiveAiSearchSource, trackEcommerceEvent } from '../lib/tracking';
 import { Loader2, Lock } from 'lucide-react';
 
 interface CheckoutFormProps {
@@ -20,11 +21,18 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const onPageShow = () => setLoading(false);
+        window.addEventListener('pageshow', onPageShow);
+        return () => window.removeEventListener('pageshow', onPageShow);
+    }, []);
+
     const payableItems = items
-        .filter((it) => (it.stock ?? 0) > 0)
-        .map((it) => ({ ...it, quantity: Math.min(it.quantity || 1, it.stock ?? 1) }));
+        .filter((it) => resolveSellableStock(it) > 0)
+        .map((it) => ({ ...it, stock: resolveSellableStock(it), quantity: Math.min(it.quantity || 1, Math.max(1, resolveSellableStock(it))) }));
     const hasPayableItems = payableItems.length > 0;
-    const hasInventoryConflict = items.some((it) => (it.stock ?? 0) <= 0 || it.quantity > (it.stock ?? 0));
+    const hasInventoryConflict = items.some((it) => resolveSellableStock(it) <= 0 || it.quantity > resolveSellableStock(it));
     const effectiveTotalAmount =
         hasInventoryConflict && hasPayableItems
             ? Number(
@@ -38,7 +46,7 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
 
     const handleAutoFix = () => {
         for (const it of items) {
-            const avail = it.stock ?? 0;
+            const avail = resolveSellableStock(it);
             if (avail <= 0) {
                 removeFromCart(it.id);
             } else if (it.quantity > avail) {
@@ -62,6 +70,8 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
             const utmSource = safeStorage.getItem('utm_source', 'session') || safeStorage.getItem('utm_source', 'local');
             const utmMedium = safeStorage.getItem('utm_medium', 'session') || safeStorage.getItem('utm_medium', 'local');
             const utmCampaign = safeStorage.getItem('utm_campaign', 'session') || safeStorage.getItem('utm_campaign', 'local');
+            const aiSource = getActiveAiSearchSource();
+            const previousReservationId = readPendingReservationId();
 
             const response = await fetch('/create-checkout-session', {
                 method: 'POST',
@@ -76,11 +86,14 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
                     gaSessionId,
                     utmSource,
                     utmMedium,
-                    utmCampaign
+                    utmCampaign,
+                    aiSource,
+                    previousReservationId,
+                    cancelOrigin: '/checkout',
                 }),
             });
 
-            const { url, error: apiError } = await response.json();
+            const { url, reservationId, error: apiError } = await response.json();
 
             if (apiError) throw new Error(apiError);
             if (!url) throw new Error('Checkout URL missing');
@@ -103,8 +116,10 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
                     'ahac_pending_order',
                     JSON.stringify({
                         items: ga4Items,
+                        rescueItems: payableItems.map((it) => ({ id: Number(it.id), quantity: it.quantity || 1 })),
                         purchasedIds: payableItems.map((it) => Number(it.id)),
                         expressSingleItem: false,
+                        reservationId: typeof reservationId === 'string' ? reservationId : undefined,
                         netSubtotal,
                         totalAmount: effectiveTotalAmount,
                         shippingFee,

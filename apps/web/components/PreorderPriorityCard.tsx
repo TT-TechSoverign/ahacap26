@@ -42,6 +42,10 @@ export function PreorderPriorityCard({ productId, productName, unitPrice }: Preo
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setErrorMsg('');
+        if (customerPhone.replace(/\D/g, '').length < 7) {
+            setErrorMsg('Please enter a valid 10-digit phone number (e.g. 808-222-3456) or call (808) 488-1111.');
+            return;
+        }
         setSubmitting(true);
         try {
             const res = await fetch('/api/v1/preorders', {
@@ -62,7 +66,13 @@ export function PreorderPriorityCard({ productId, productName, unitPrice }: Preo
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok) {
-                setErrorMsg(data?.detail || 'Unable to register queue spot right now.');
+                const safeDetail =
+                    typeof data?.detail === 'string'
+                        ? data.detail
+                        : Array.isArray(data?.detail)
+                        ? 'Please verify your phone number and email address, or call (808) 488-1111.'
+                        : 'Unable to register queue spot right now.';
+                setErrorMsg(safeDetail);
                 return;
             }
             setResult({
@@ -193,7 +203,7 @@ export function PreorderPriorityCard({ productId, productName, unitPrice }: Preo
                             <select
                                 value={quantity}
                                 onChange={(e) => setQuantity(Number(e.target.value))}
-                                className="w-full h-10 rounded-lg bg-slate-950 border border-white/15 px-2.5 text-xs text-white"
+                                className="w-full h-10 rounded-lg bg-slate-950 border border-white/15 px-2.5 text-base sm:text-xs text-white"
                             >
                                 {[1, 2, 3, 4, 5].map((n) => (
                                     <option key={n} value={n}>
@@ -237,18 +247,21 @@ export function PreorderPriorityCard({ productId, productName, unitPrice }: Preo
                         <input
                             type="text"
                             required
+                            autoComplete="name"
                             placeholder="Full Name *"
                             value={customerName}
                             onChange={(e) => setCustomerName(e.target.value)}
-                            className="h-10 rounded-lg bg-slate-950 border border-white/15 px-3 text-xs text-white placeholder-slate-500"
+                            className="h-10 rounded-lg bg-slate-950 border border-white/15 px-3 text-base sm:text-xs text-white placeholder-slate-500"
                         />
                         <input
                             type="tel"
                             required
+                            autoComplete="tel"
+                            inputMode="tel"
                             placeholder="Phone (808) *"
                             value={customerPhone}
                             onChange={(e) => setCustomerPhone(e.target.value)}
-                            className="h-10 rounded-lg bg-slate-950 border border-white/15 px-3 text-xs text-white placeholder-slate-500"
+                            className="h-10 rounded-lg bg-slate-950 border border-white/15 px-3 text-base sm:text-xs text-white placeholder-slate-500"
                         />
                     </div>
 
@@ -256,17 +269,20 @@ export function PreorderPriorityCard({ productId, productName, unitPrice }: Preo
                         <input
                             type="email"
                             required
+                            autoComplete="email"
+                            inputMode="email"
                             placeholder="Email Address *"
                             value={customerEmail}
                             onChange={(e) => setCustomerEmail(e.target.value)}
-                            className="h-10 rounded-lg bg-slate-950 border border-white/15 px-3 text-xs text-white placeholder-slate-500"
+                            className="h-10 rounded-lg bg-slate-950 border border-white/15 px-3 text-base sm:text-xs text-white placeholder-slate-500"
                         />
                         <input
                             type="text"
+                            autoComplete="address-level2"
                             placeholder="Oahu City / Neighborhood"
                             value={city}
                             onChange={(e) => setCity(e.target.value)}
-                            className="h-10 rounded-lg bg-slate-950 border border-white/15 px-3 text-xs text-white placeholder-slate-500"
+                            className="h-10 rounded-lg bg-slate-950 border border-white/15 px-3 text-base sm:text-xs text-white placeholder-slate-500"
                         />
                     </div>
 
@@ -275,7 +291,7 @@ export function PreorderPriorityCard({ productId, productName, unitPrice }: Preo
                         placeholder="Optional notes (timeline, installation needed, wall sleeve / jalousie fit...)"
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
-                        className="w-full h-10 rounded-lg bg-slate-950 border border-white/15 px-3 text-xs text-white placeholder-slate-500"
+                        className="w-full h-10 rounded-lg bg-slate-950 border border-white/15 px-3 text-base sm:text-xs text-white placeholder-slate-500"
                     />
 
                     {errorMsg && (

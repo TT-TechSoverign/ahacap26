@@ -65,14 +65,18 @@ export function DispatchWizard() {
         if (serviceParam) {
             const rawLower = serviceParam.toLowerCase();
             let mappedService = serviceParam;
-            if (rawLower === 'cleaning' || rawLower.includes('maintenance') || rawLower.includes('cleaning')) {
-                mappedService = services.find(s => s.toLowerCase().includes('cleaning')) || 'Window AC Deep Cleaning & Sanitization';
-            } else if (rawLower === 'repair' || rawLower.includes('diagnostic') || rawLower.includes('troubleshooting')) {
-                mappedService = services.find(s => s.toLowerCase().includes('diagnosis')) || 'Window AC Diagnosis/Troubleshooting';
-            } else if (rawLower === 'install' || rawLower === 'window_ac_purchase' || rawLower.includes('window ac install')) {
-                mappedService = services.find(s => s.toLowerCase().includes('window ac installation')) || 'Window AC Installation';
-            } else if (rawLower.includes('clean-vs-replace') || rawLower.includes('assessment')) {
+            if (rawLower.includes('clean-vs-replace') || rawLower.includes('assessment')) {
                 mappedService = services.find(s => s.toLowerCase().includes('clean-vs-replace')) || 'Window AC Clean-vs-Replace Assessment';
+            } else if (rawLower.includes('clean') || rawLower.includes('maint')) {
+                mappedService = services.find(s => s.toLowerCase().includes('cleaning')) || 'Window AC Deep Cleaning & Sanitization';
+            } else if (rawLower.includes('repair') || rawLower.includes('diagnos') || rawLower.includes('troubleshoot')) {
+                mappedService = services.find(s => s.toLowerCase().includes('diagnosis')) || 'Window AC Diagnosis/Troubleshooting';
+            } else if (rawLower.includes('sleeve') || rawLower.includes('26') || rawLower.includes('thru-the-wall') || rawLower.includes('wall')) {
+                mappedService = services.find(s => s.toLowerCase().includes('26') || s.toLowerCase().includes('wall')) || '26" Thru-The-Wall AC Replacement';
+            } else if (rawLower.includes('pickup') || rawLower.includes('warehouse')) {
+                mappedService = services.find(s => s.toLowerCase().includes('pickup')) || 'Waipahu Warehouse Pickup Inquiry';
+            } else if (rawLower.includes('install') || rawLower === 'window_ac_purchase') {
+                mappedService = services.find(s => s.toLowerCase().includes('window ac installation')) || 'Window AC Installation';
             } else {
                 const exactOrPartial = services.find(s => s.toLowerCase() === rawLower);
                 if (exactOrPartial) mappedService = exactOrPartial;
@@ -108,7 +112,9 @@ export function DispatchWizard() {
 
     const handleServiceToggle = (service: string) => {
         setSelectedServices(prev =>
-            prev.includes(service) ? prev.filter(s => s !== service) : [...prev, service]
+            prev.includes(service)
+                ? (prev.length > 1 ? prev.filter(s => s !== service) : prev)
+                : [...prev, service]
         );
     };
 
@@ -121,6 +127,11 @@ export function DispatchWizard() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (isSubmittingRef.current || isSubmitting) return;
+        const phoneDigits = formData.phone.replace(/\D/g, '');
+        if (phoneDigits.length < 7) {
+            setErrorMessage('Please enter a valid 10-digit phone number (e.g. 808-222-3456) or call (808) 488-1111.');
+            return;
+        }
         isSubmittingRef.current = true;
         setIsSubmitting(true);
         setErrorMessage('');
@@ -171,7 +182,13 @@ export function DispatchWizard() {
                 setIsSuccess(true);
             } else {
                 const errData = await res.json().catch(() => ({}));
-                setErrorMessage(errData.detail || 'Transmission failed. Please try again.');
+                const safeDetail =
+                    typeof errData?.detail === 'string'
+                        ? errData.detail
+                        : Array.isArray(errData?.detail)
+                        ? 'Please check your phone number (10 digits) and try again, or call (808) 488-1111.'
+                        : 'Transmission failed. Please try again or call (808) 488-1111.';
+                setErrorMessage(safeDetail);
             }
         } catch (err) {
             console.error('Lead submission failed', err);

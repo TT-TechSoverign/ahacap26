@@ -10,6 +10,7 @@ import models
 from database import get_db
 from dependencies import get_client_ip
 from services import email as email_service
+import asyncio
 import hmac
 import logging
 import os
@@ -23,6 +24,19 @@ DEFAULT_OFFICE_EMAIL = "@".join(("office", "affordablehome-ac.com"))
 
 # In-memory deduplication cache: {dedup_key: (lead_id, timestamp)}
 RECENT_LEAD_SUBMISSIONS = {}
+_ACTIVE_LEAD_BG_TASKS: set[asyncio.Task] = set()
+
+
+def _spawn_detached_lead_task(coro, label: str) -> None:
+    async def _runner():
+        try:
+            await coro
+        except Exception as exc:
+            logger.error(f"[Lead Detached Task Warning — {label}]: {exc}")
+
+    task = asyncio.create_task(_runner())
+    _ACTIVE_LEAD_BG_TASKS.add(task)
+    task.add_done_callback(_ACTIVE_LEAD_BG_TASKS.discard)
 
 router = APIRouter()
 
@@ -42,7 +56,11 @@ _HAWAII_RESIDENCE_TOKENS = (
     "kapolei", "ewa", "pearl city", "mililani", "aiea", "wahiawa", "haleiwa",
     "hawaii kai", "kahala", "manoa", "kaimuki", "salt lake", "moanalua",
     "nanakuli", "waianae", "makaha", "waimanalo", "kahuku", "laie", "hauula",
-    "kaaawa", "kahaluu", "kunia", "967", "968",
+    "kaaawa", "kahaluu", "kunia", "aina haina", "kalihi", "makiki", "mccully",
+    "waikele", "waipio", "ala moana", "kakaako", "moiliili", "kapahulu",
+    "palolo", "nuuanu", "liliha", "waialua", "ko olina", "lanikai",
+    "schofield", "wheeler", "hickam", "pearl harbor", "jbphh", "mcbh",
+    "kaneohe bay", "tripler", "fort shafter", "camp smith", "967", "968",
 )
 _B2B_SPAM_PHRASES = (
     "every week, homeowners in",
@@ -70,10 +88,6 @@ _B2B_SPAM_PHRASES = (
     "dedicated virtual assistant",
     "bookkeeping service",
     "accounting & bookkeeping",
-    "calendly.com/",
-    "bit.ly/",
-    "tinyurl.com/",
-    "t.me/",
 )
 _KNOWN_BOT_PHONES = frozenset({
     "5182018296",
@@ -81,7 +95,8 @@ _KNOWN_BOT_PHONES = frozenset({
 })
 _DAST_INJECTION_RE = re.compile(
     r"(?:\bpg_sleep\s*\(|\bwaitfor\s+delay\b|\bbenchmark\s*\(|\bunion\s+(?:all\s+)?select\b"
-    r"|'\s*(?:or|and)\s*'1'\s*=\s*'1|;\s*(?:select|drop|delete|insert|update)\b"
+    r"|'\s*(?:or|and)\s*'1'\s*=\s*'1"
+    r"|;\s*(?:select\s+[\w*]+\s+from|drop\s+(?:table|database)\b|delete\s+from\s+\w+|insert\s+into\s+\w+|update\s+\w+\s+set)\b"
     r"|\|\|\s*pg_sleep|<\s*script\b|javascript\s*:|\$\{\s*jndi\s*:)",
     re.IGNORECASE,
 )
@@ -372,10 +387,18 @@ async def create_lead(
                 logger.warning(f"🛡️ [DEDUPLICATION SHIELD] Duplicate lead submission within 60s from {ip}. Returning existing Lead ID {prev_id}.")
                 return {"status": "success", "lead_id": prev_id, "message": "Inquiry already received (deduplicated)."}
 
-        # Rate limit check (only bypassed via authenticated X-Dev-OS-Key header, never by unauthenticated email string!)
+        # Rate limit check (2-tier: per-phone burst + shared military/hotel/CGNAT IPv4 ceiling; only bypassed via authenticated X-Dev-OS-Key!)
         if not is_authenticated_master:
-            if not await check_rate_limit(ip, "leads", limit=10, period=3600):
-                raise HTTPException(status_code=429, detail="Too many inquiries. Please try again later.")
+            if clean_phone and not await check_rate_limit(clean_phone, "leads_phone", limit=4, period=600):
+                raise HTTPException(
+                    status_code=429,
+                    detail="We recently received multiple inquiries for this phone number. Please wait a few minutes or call (808) 488-1111.",
+                )
+            if not await check_rate_limit(ip, "leads_ip", limit=25, period=900):
+                raise HTTPException(
+                    status_code=429,
+                    detail="Too many inquiries from this network. Please wait a few minutes or call (808) 488-1111 for immediate assistance.",
+                )
 
         # 1. Create DB Model
         new_lead = models.Lead(
@@ -408,31 +431,35 @@ async def create_lead(
         
         logger.info(f"Lead Created: {new_lead.id} | {email_service.mask_email(new_lead.email)} | Service: {new_lead.service_type}")
 
-        # 3. Queue Staff Inquiry Notification, Customer Appointment Confirmation & Non-Blocking CRM Sync
-        background_tasks.add_task(
-            email_service.send_inquiry_notification,
-            lead=new_lead
+        # 3. Dispatch CRM Sync & Email Notifications in Error-Isolated Detached Tasks
+        # (Prevents Starlette BaseHTTPMiddleware task_group from holding HTTP connections open during SMTP handshakes
+        #  and guarantees an SMTP glitch can never abort CRM lead synchronization.)
+        from services import crm_bridge
+        _spawn_detached_lead_task(
+            crm_bridge.sync_lead_to_crm(
+                lead_id=new_lead.id,
+                first_name=new_lead.first_name,
+                last_name=new_lead.last_name,
+                email=new_lead.email,
+                phone=new_lead.phone,
+                address=new_lead.address,
+                city=new_lead.city,
+                zip_code=new_lead.zip,
+                service_type=new_lead.service_type,
+                urgency=new_lead.urgency,
+                notes=new_lead.notes,
+            ),
+            f"crm_sync:{new_lead.id}",
+        )
+        _spawn_detached_lead_task(
+            email_service.send_inquiry_notification(lead=new_lead),
+            f"staff_email:{new_lead.id}",
         )
         if validated_email and validated_email.lower() != DEFAULT_OFFICE_EMAIL:
-            background_tasks.add_task(
-                email_service.send_customer_appointment_confirmation,
-                lead=new_lead
+            _spawn_detached_lead_task(
+                email_service.send_customer_appointment_confirmation(lead=new_lead),
+                f"customer_ack:{new_lead.id}",
             )
-        from services import crm_bridge
-        background_tasks.add_task(
-            crm_bridge.sync_lead_to_crm,
-            lead_id=new_lead.id,
-            first_name=new_lead.first_name,
-            last_name=new_lead.last_name,
-            email=new_lead.email,
-            phone=new_lead.phone,
-            address=new_lead.address,
-            city=new_lead.city,
-            zip_code=new_lead.zip,
-            service_type=new_lead.service_type,
-            urgency=new_lead.urgency,
-            notes=new_lead.notes,
-        )
 
         return {"status": "success", "lead_id": new_lead.id, "message": "Inquiry received."}
 

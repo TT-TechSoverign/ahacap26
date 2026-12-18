@@ -5,6 +5,8 @@ export interface Product {
     category: string;
     subcategory?: string;
     stock: number;
+    sellable_stock?: number | null;
+    reserved_stock?: number | null;
     image_url?: string;
     btu?: number;
     voltage?: string;

@@ -46,7 +46,7 @@ def test_express_pickup_silent_drawer_single_sku_and_stripe_pickup_billing_auto(
     and Stripe Checkout must use billing_address_collection='auto' on pickup with line-item descriptions.
     """
     cart_ctx = (REPO_ROOT / "apps/web/context/CartContext.tsx").read_text(encoding="utf-8")
-    assert "options?: { openDrawer?: boolean }" in cart_ctx
+    assert "options?: { openDrawer?: boolean" in cart_ctx
     assert "if (options?.openDrawer !== false)" in cart_ctx
 
     express_helper = (REPO_ROOT / "apps/web/lib/express-pickup.ts").read_text(encoding="utf-8")
@@ -94,6 +94,6 @@ def test_mobile_checkout_pay_now_wall_sleeve_guard_and_shop_top_rescue():
 
     shop_page = (REPO_ROOT / "apps/web/app/shop/page.tsx").read_text(encoding="utf-8")
     assert "Request $0 Callback / Hold Unit" in shop_page
-    assert "Resume Express Pickup ($0)" in shop_page
+    assert "Free Pickup ($0)" in shop_page and "Oahu Delivery ($50)" in shop_page
     assert "Hold Unit / $0 Callback" in shop_page
     assert 'id="shop-top-callback"' in shop_page

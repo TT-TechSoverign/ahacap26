@@ -215,15 +215,35 @@ export default function ProductDetailPage() {
     const [error, setError] = useState('');
     const { content } = useContent();
 
-    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
+    const { items: cartItems, fulfillmentMode: cartFulfillmentMode, setFulfillmentMode: setCartFulfillmentMode, addToCart, openCart, syncInventory } = useCart();
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
     const [isSpecModalOpen, setIsSpecModalOpen] = useState(false);
     const [isPurchaseBarSticky, setIsPurchaseBarSticky] = useState(false);
-    const [pdpFulfillmentMode, setPdpFulfillmentMode] = useState<'pickup' | 'delivery'>('pickup');
+    const [pdpFulfillmentMode, setPdpFulfillmentModeState] = useState<'pickup' | 'delivery'>(cartFulfillmentMode || 'pickup');
+    const [pdpQty, setPdpQty] = useState<number>(1);
     const [expressLoading, setExpressLoading] = useState(false);
     const [expressError, setExpressError] = useState('');
     const [showPdpHoldDrawer, setShowPdpHoldDrawer] = useState(false);
     const [pdpHoldMode, setPdpHoldMode] = useState<'pickup' | 'install'>('pickup');
+
+    const setPdpFulfillmentMode = (mode: 'pickup' | 'delivery') => {
+        const clean = mode === 'delivery' ? 'delivery' : 'pickup';
+        setPdpFulfillmentModeState(clean);
+        setCartFulfillmentMode(clean);
+    };
+
+    useEffect(() => {
+        if (cartFulfillmentMode === 'delivery' || cartFulfillmentMode === 'pickup') {
+            setPdpFulfillmentModeState(cartFulfillmentMode);
+        }
+    }, [cartFulfillmentMode]);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const onPageShow = () => setExpressLoading(false);
+        window.addEventListener('pageshow', onPageShow);
+        return () => window.removeEventListener('pageshow', onPageShow);
+    }, []);
     
     const [mounted, setMounted] = useState(false);
     const [isTouchDevice, setIsTouchDevice] = useState(false);
@@ -452,9 +472,12 @@ export default function ProductDetailPage() {
     const isWallSleeve = product.subcategory === 'ge' || product.subcategory === 'casement';
     const activeUnitPrice = (isPromo && product.promo_price) ? product.promo_price : product.price;
     const isRebateEligible = product.subcategory === 'dual_inverter' || product.id === 15;
+    const maxPdpSelectableQty = Math.min(10, Math.max(1, resolveSellableStock(product, Number(product.stock || 0))));
+    const effectivePdpQty = Math.min(Math.max(1, pdpQty), maxPdpSelectableQty);
+    const pdpEquipSubtotal = activeUnitPrice * effectivePdpQty;
     const pdpDeliveryFee = pdpFulfillmentMode === 'delivery' ? 50 : 0;
-    const pdpTaxAmount = Math.round(((activeUnitPrice + pdpDeliveryFee) * 0.04712) * 100) / 100;
-    const pdpEstimatedTotal = Math.round(((activeUnitPrice + pdpDeliveryFee) * 1.04712) * 100) / 100;
+    const pdpTaxAmount = Math.round(((pdpEquipSubtotal + pdpDeliveryFee) * 0.04712) * 100) / 100;
+    const pdpEstimatedTotal = Math.round(((pdpEquipSubtotal + pdpDeliveryFee) * 1.04712) * 100) / 100;
 
     const handlePdpExpressCheckout = async () => {
         if (expressLoading || !product || product.stock <= 0) return;
@@ -467,8 +490,10 @@ export default function ProductDetailPage() {
                     image_url: productImages[0] || product.image_url,
                 },
                 activePrice: activeUnitPrice,
+                quantity: effectivePdpQty,
                 cartItems,
                 fulfillmentMode: pdpFulfillmentMode,
+                cancelOrigin: '/checkout',
                 syncInventory: () => {
                     syncInventory();
                     fetch(`/api/v1/products?_t=${Date.now()}`, { cache: 'no-store' })
@@ -747,9 +772,35 @@ export default function ProductDetailPage() {
                                         ) : (
                                             <div className="text-[11px] text-slate-300 bg-cyan-500/[0.07] border border-cyan-500/20 rounded-xl px-2.5 py-1.5 leading-snug">
                                                 <strong className="text-cyan-300 font-bold">$50 Flat Residential Delivery:</strong>{' '}
-                                                Honolulu, Waipahu, Kapolei, Ewa, Mililani, Pearl City, Kailua, Kaneohe &amp; Hawaii Kai.
+                                                Honolulu, Waipahu, Kapolei, Ewa, Mililani, Pearl City, Kailua, Kaneohe &amp; Hawaii Kai (threshold drop-off).
                                             </div>
                                         )}
+                                        <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-950/75 border border-white/10 text-[11px]">
+                                            <span className="font-mono text-slate-300">
+                                                Qty {product.stock <= 5 ? <strong className="text-amber-300">({product.stock === 1 ? 'Only 1 Left' : `Only ${product.stock} Left`})</strong> : <span className="text-emerald-400">({product.stock} In Stock)</span>}
+                                            </span>
+                                            <div className="flex items-center gap-1 rounded-lg bg-slate-900 border border-white/15 px-1 py-0.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setPdpQty((q) => Math.max(1, q - 1))}
+                                                    disabled={effectivePdpQty <= 1}
+                                                    className="size-6 flex items-center justify-center rounded text-white hover:bg-white/10 disabled:opacity-30 font-mono font-bold text-sm"
+                                                    aria-label="Decrease quantity"
+                                                >
+                                                    -
+                                                </button>
+                                                <span className="font-mono text-xs font-black text-white min-w-[1.4rem] text-center">{effectivePdpQty}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setPdpQty((q) => Math.min(maxPdpSelectableQty, q + 1))}
+                                                    disabled={effectivePdpQty >= maxPdpSelectableQty}
+                                                    className="size-6 flex items-center justify-center rounded text-white hover:bg-white/10 disabled:opacity-30 font-mono font-bold text-sm"
+                                                    aria-label="Increase quantity"
+                                                >
+                                                    +
+                                                </button>
+                                            </div>
+                                        </div>
                                         <button
                                             type="button"
                                             onClick={handlePdpExpressCheckout}
@@ -764,7 +815,7 @@ export default function ProductDetailPage() {
                                             ) : (
                                                 <>
                                                     <Lock className="size-3.5 shrink-0" />
-                                                    <span>Express Pay • Apple Pay / Card (${pdpEstimatedTotal.toFixed(2)})</span>
+                                                    <span>Express Pay {effectivePdpQty > 1 ? `(${effectivePdpQty} Units) ` : ''}• Apple Pay / Card (${pdpEstimatedTotal.toFixed(2)})</span>
                                                 </>
                                             )}
                                         </button>
@@ -772,17 +823,19 @@ export default function ProductDetailPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => {
-                                                    addToCart({
-                                                        ...product,
-                                                        price: activeUnitPrice,
-                                                        image_url: productImages[0] || product.image_url,
-                                                    });
-                                                    openCart();
+                                                    addToCart(
+                                                        {
+                                                            ...product,
+                                                            price: activeUnitPrice,
+                                                            image_url: productImages[0] || product.image_url,
+                                                        },
+                                                        { quantity: effectivePdpQty, fulfillmentMode: pdpFulfillmentMode }
+                                                    );
                                                 }}
                                                 className="py-2.5 px-3 bg-primary/20 hover:bg-primary/30 border border-primary/50 text-white font-header font-black uppercase tracking-wider text-[11px] rounded-xl flex items-center justify-center gap-1.5 active:scale-[0.99] transition-colors"
                                             >
                                                 <ShoppingCart className="size-3.5 text-cyan-300 shrink-0" />
-                                                <span>Add to Cart</span>
+                                                <span>Add {effectivePdpQty > 1 ? `${effectivePdpQty} ` : ''}to Cart</span>
                                             </button>
                                             <a
                                                 href="#quick-estimate"
@@ -843,13 +896,18 @@ export default function ProductDetailPage() {
                                                                     activePrice: alt.price,
                                                                     cartItems,
                                                                     syncInventory,
-                                                                }).catch(() => {
+                                                                }).catch((err: any) => {
+                                                                    const msg = String(err?.message || '').toLowerCase();
+                                                                    if (msg.includes('stock') || msg.includes('sold out')) {
+                                                                        setExpressError(err?.message || 'Stock just updated — refreshing live Waipahu count.');
+                                                                        syncInventory();
+                                                                        return;
+                                                                    }
                                                                     addToCart({
                                                                         ...alt,
                                                                         price: alt.price,
                                                                         image_url: getProductImages(alt.id)[0] || alt.image_url,
                                                                     });
-                                                                    openCart();
                                                                 });
                                                             }}
                                                             className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider shrink-0"
@@ -1091,13 +1149,39 @@ export default function ProductDetailPage() {
                                                 <Truck className={cn("size-4 shrink-0", pdpFulfillmentMode === 'delivery' ? "text-cyan-400" : "text-slate-500")} />
                                                 <div className="min-w-0">
                                                     <div className="text-[11px] font-header font-black uppercase leading-tight">Oahu Delivery</div>
-                                                    <div className="text-[10px] font-mono text-cyan-300 font-bold">$50 Flat Island-Wide</div>
+                                                    <div className="text-[10px] font-mono text-cyan-300 font-bold">$50 Flat Oahu Zones</div>
                                                 </div>
                                             </button>
                                         </div>
+                                        <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-white/5 text-[11px]">
+                                            <span className="text-slate-300 font-mono">
+                                                Quantity {product.stock <= 5 ? <strong className="text-amber-300">({product.stock === 1 ? 'Only 1 Left' : `Only ${product.stock} Left`})</strong> : ''}
+                                            </span>
+                                            <div className="flex items-center gap-1 rounded-lg bg-slate-950 border border-white/15 px-1 py-0.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setPdpQty((q) => Math.max(1, q - 1))}
+                                                    disabled={effectivePdpQty <= 1}
+                                                    className="size-6 flex items-center justify-center rounded text-white hover:bg-white/10 disabled:opacity-30 font-mono font-bold text-sm"
+                                                    aria-label="Decrease quantity"
+                                                >
+                                                    -
+                                                </button>
+                                                <span className="font-mono text-xs font-black text-white min-w-[1.5rem] text-center">{effectivePdpQty}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setPdpQty((q) => Math.min(maxPdpSelectableQty, q + 1))}
+                                                    disabled={effectivePdpQty >= maxPdpSelectableQty}
+                                                    className="size-6 flex items-center justify-center rounded text-white hover:bg-white/10 disabled:opacity-30 font-mono font-bold text-sm"
+                                                    aria-label="Increase quantity"
+                                                >
+                                                    +
+                                                </button>
+                                            </div>
+                                        </div>
                                         <div className="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-white/5 text-[11px]">
                                             <span className="text-slate-400">
-                                                Unit ${activeUnitPrice.toLocaleString()}{pdpDeliveryFee > 0 ? ` + $50 Delivery` : ''} + ${pdpTaxAmount.toFixed(2)} HI GET
+                                                {effectivePdpQty > 1 ? `${effectivePdpQty} × $${activeUnitPrice.toLocaleString()}` : `Unit $${activeUnitPrice.toLocaleString()}`}{pdpDeliveryFee > 0 ? ` + $50 Delivery` : ''} + ${pdpTaxAmount.toFixed(2)} HI GET
                                             </span>
                                             <span className="font-mono font-bold text-white">
                                                 Total: <span className="text-emerald-400">${pdpEstimatedTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
@@ -1105,10 +1189,13 @@ export default function ProductDetailPage() {
                                         </div>
                                         {isRebateEligible && (
                                             <div className="text-[10px] font-mono text-cyan-300 bg-cyan-500/10 border border-cyan-500/25 rounded-lg px-2.5 py-1 flex items-center justify-between">
-                                                <span>Qualifies for $45 Hawaii Energy Rebate PDF</span>
-                                                <strong className="text-emerald-300">${(activeUnitPrice - 45).toLocaleString()} Net Unit Cost</strong>
+                                                <span>Qualifies for $45 Hawaii Energy Rebate PDF{effectivePdpQty > 1 ? ` ($${45 * effectivePdpQty} for ${effectivePdpQty})` : ''}</span>
+                                                <strong className="text-emerald-300">${(activeUnitPrice - 45).toLocaleString()} Net / Unit</strong>
                                             </div>
                                         )}
+                                        <div className="text-[11px] text-slate-300 bg-white/[0.03] border border-white/10 rounded-xl px-2.5 py-2 leading-snug">
+                                            <strong className="text-cyan-300">Need Installation Too?</strong> Buy your unit now to lock in Waipahu stock, then tap <strong>$0 Free Install Estimate</strong> on your confirmation receipt—or tap <strong>$0 In-Home Install Est.</strong> below if you want a window/jalousie/sleeve check first.
+                                        </div>
                                     </div>
 
                                     {expressError && (
@@ -1146,17 +1233,19 @@ export default function ProductDetailPage() {
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            addToCart({
-                                                ...product,
-                                                price: activeUnitPrice,
-                                                image_url: productImages[0] || product.image_url,
-                                            });
-                                            openCart();
+                                            addToCart(
+                                                {
+                                                    ...product,
+                                                    price: activeUnitPrice,
+                                                    image_url: productImages[0] || product.image_url,
+                                                },
+                                                { quantity: effectivePdpQty, fulfillmentMode: pdpFulfillmentMode }
+                                            );
                                         }}
                                         className="w-full h-12 py-3 px-4 bg-gradient-to-r from-primary/20 to-cyan-500/20 hover:from-primary/30 hover:to-cyan-500/30 border border-primary/50 text-white font-black uppercase tracking-[0.18em] text-xs rounded-xl transition-all flex items-center justify-center gap-2.5 group active:scale-[0.99]"
                                     >
                                         <ShoppingCart className="size-4 text-cyan-300 group-hover:rotate-12 transition-transform shrink-0" />
-                                        <span>Add to Cart &amp; Review Order</span>
+                                        <span>Add {effectivePdpQty > 1 ? `${effectivePdpQty} Units ` : ''}to Cart &amp; Review Order</span>
                                     </button>
 
                                     {/* Tertiary Actions: Zero-Scroll Hold Unit / Callback + $0 In-Home Fit & Installation */}
@@ -1402,13 +1491,18 @@ export default function ProductDetailPage() {
                                                                                 activePrice: altPrice,
                                                                                 cartItems,
                                                                                 syncInventory,
-                                                                            }).catch(() => {
+                                                                            }).catch((err: any) => {
+                                                                                const msg = String(err?.message || '').toLowerCase();
+                                                                                if (msg.includes('stock') || msg.includes('sold out')) {
+                                                                                    setExpressError(err?.message || 'Stock just updated — refreshing live Waipahu count.');
+                                                                                    syncInventory();
+                                                                                    return;
+                                                                                }
                                                                                 addToCart({
                                                                                     ...alt,
                                                                                     price: altPrice,
                                                                                     image_url: altImg,
                                                                                 });
-                                                                                openCart();
                                                                             });
                                                                         }}
                                                                         className="py-2 px-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 shadow-md transition-all"
@@ -1932,12 +2026,14 @@ export default function ProductDetailPage() {
                             {product.stock > 0 ? (
                                 <button
                                     onClick={() => {
-                                        addToCart({
-                                            ...product,
-                                            price: activeUnitPrice,
-                                            image_url: productImages[0] || product.image_url,
-                                        });
-                                        openCart();
+                                        addToCart(
+                                            {
+                                                ...product,
+                                                price: activeUnitPrice,
+                                                image_url: productImages[0] || product.image_url,
+                                            },
+                                            { quantity: effectivePdpQty, fulfillmentMode: pdpFulfillmentMode }
+                                        );
                                     }}
                                     className="h-11 px-3.5 bg-gradient-to-r from-primary to-cyan-500 text-white font-header font-black text-xs uppercase tracking-wider rounded-xl shadow-lg active:scale-95 flex items-center justify-center gap-1.5 grow max-w-[150px]"
                                 >
@@ -2054,12 +2150,14 @@ export default function ProductDetailPage() {
                                 {product.stock > 0 ? (
                                     <button
                                         onClick={() => {
-                                            addToCart({
-                                                ...product,
-                                                price: activeUnitPrice,
-                                                image_url: productImages[0] || product.image_url,
-                                            });
-                                            openCart();
+                                            addToCart(
+                                                {
+                                                    ...product,
+                                                    price: activeUnitPrice,
+                                                    image_url: productImages[0] || product.image_url,
+                                                },
+                                                { quantity: effectivePdpQty, fulfillmentMode: pdpFulfillmentMode }
+                                            );
                                         }}
                                         className="h-11 px-6 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider rounded-xl shadow-[0_0_25px_rgba(16,185,129,0.35)] active:scale-95 transition-all flex items-center gap-2"
                                     >

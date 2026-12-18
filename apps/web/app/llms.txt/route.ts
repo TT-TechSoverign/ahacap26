@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { PRODUCT_IDENTIFIERS, getSellableStock } from '@/lib/product-identifiers';
-import { generateProductSlug } from '@/lib/utils';
+import { generateProductSlug, isCampaignActive } from '@/lib/utils';
 import { Product } from '@/types/inventory';
 import contentData from '@/lib/content/content.json';
 
@@ -65,9 +65,10 @@ export async function GET() {
         const gtin = idInfo?.gtin12 || '';
         const slug = generateProductSlug(p.id, p.name);
         const stockQty = getSellableStock(p);
+        const activePrice = isCampaignActive() && p.promo_price && p.promo_price > 0 && p.promo_price < p.price ? p.promo_price : p.price;
         const stockText = stockQty > 0 ? `IN STOCK (${stockQty} units available)` : 'Temporarily Out of Stock';
         const rebateText = (p.subcategory === 'dual_inverter' || p.id === 15) ? ' • Eligible for $45 Hawaii Energy Cash Rebate' : '';
-        return `- [${p.name}](${baseUrl}/shop/${slug}): MPN ${mpn}${gtin ? `, UPC/GTIN ${gtin}` : ''} — $${p.price.toFixed(2)} | ${p.btu?.toLocaleString() || '26-Inch Sleeve'} BTU | ${p.voltage} | Coverage: ${p.coverage_aham || p.coverage} (${p.coverage_oahu || 'Oahu calibrated'}) | Noise: ${p.noise_level} | ${stockText}${rebateText}`;
+        return `- [${p.name}](${baseUrl}/shop/${slug}): MPN ${mpn}${gtin ? `, UPC/GTIN ${gtin}` : ''} — $${activePrice.toFixed(2)} | ${p.btu?.toLocaleString() || '26-Inch Sleeve'} BTU | ${p.voltage} | Coverage: ${p.coverage_aham || p.coverage} (${p.coverage_oahu || 'Oahu calibrated'}) | Noise: ${p.noise_level} | ${stockText}${rebateText}`;
     });
 
     const inStockLgCount = products.filter((p) => p.id <= 12 && getSellableStock(p) > 0).length;

@@ -12,7 +12,7 @@ import { Product } from '../../types/inventory';
 import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
 import { buildGa4EcommerceItem, trackEcommerceEvent } from '@/lib/tracking';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
-import { startExpressPickupCheckout } from '@/lib/express-pickup';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { fetchLiveCatalogProducts, invalidateLiveInventoryCache } from '@/lib/use-live-inventory';
 import { EditableText } from '@/components/EditableText';
 import { useContent } from '@/lib/context/ContentContext';
@@ -91,11 +91,21 @@ function ShopPageContent() {
     const [isCompareOpen, setIsCompareOpen] = useState<boolean>(false);
     const [isCheckoutCanceled, setIsCheckoutCanceled] = useState<boolean>(false);
     const [canceledSku, setCanceledSku] = useState<number | null>(null);
+    const [canceledQty, setCanceledQty] = useState<number>(1);
+    const [canceledFulfillment, setCanceledFulfillment] = useState<'pickup' | 'delivery'>('pickup');
     const [isTopCallbackOpen, setIsTopCallbackOpen] = useState<boolean>(false);
     const [topCallbackService, setTopCallbackService] = useState<string>('Waipahu Warehouse Pickup Inquiry');
     const [topCallbackNotes, setTopCallbackNotes] = useState<string>('');
-    const [resumePickupLoading, setResumePickupLoading] = useState<boolean>(false);
+    const [resumePickupLoading, setResumePickupLoading] = useState<'pickup' | 'delivery' | null>(null);
+    const [resumeCheckoutError, setResumeCheckoutError] = useState<string>('');
     const [preorderNotice, setPreorderNotice] = useState<{ type: 'deposit' | 'balance'; code: string } | null>(null);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const onPageShow = () => setResumePickupLoading(null);
+        window.addEventListener('pageshow', onPageShow);
+        return () => window.removeEventListener('pageshow', onPageShow);
+    }, []);
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
@@ -171,6 +181,14 @@ function ShopPageContent() {
             const skuNum = Number(params.get('sku'));
             if (Number.isInteger(skuNum) && skuNum >= 1 && skuNum <= 16) {
                 setCanceledSku(skuNum);
+            }
+            const qtyNum = Number(params.get('qty'));
+            if (Number.isInteger(qtyNum) && qtyNum >= 1 && qtyNum <= 20) {
+                setCanceledQty(qtyNum);
+            }
+            const fMode = params.get('fulfillment');
+            if (fMode === 'delivery' || fMode === 'pickup') {
+                setCanceledFulfillment(fMode);
             }
             const releaseHold = params.get('release_hold');
             if (releaseHold && /^RSV-[A-Z0-9]{4,32}$/i.test(releaseHold)) {
@@ -664,7 +682,7 @@ function ShopPageContent() {
                         </div>
                         <div className="text-left">
                             <div className="text-white font-header font-black text-xs uppercase tracking-wider">$50 Flat Delivery</div>
-                            <div className="text-slate-400 text-[10px] leading-tight">Island-Wide Direct to Door</div>
+                            <div className="text-slate-400 text-[10px] leading-tight">Standard Oahu Residential Zones</div>
                         </div>
                     </div>
 
@@ -781,7 +799,7 @@ function ShopPageContent() {
                             <span className="text-white/20 hidden sm:inline">•</span>
                             <span className="inline-flex items-center gap-1.5 text-cyan-400">
                                 <Truck className="size-3.5 shrink-0" />
-                                <span>$50 Flat Island Delivery</span>
+                                <span>$50 Flat Oahu Delivery</span>
                             </span>
                             <span className="text-white/20 hidden sm:inline">•</span>
                             <a href="#rebate" className="inline-flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 hover:underline transition-colors">
@@ -871,53 +889,103 @@ function ShopPageContent() {
                         canceledModel && isCampaignActiveChecker() && canceledModel.promo_price && canceledModel.promo_price > 0
                             ? canceledModel.promo_price
                             : canceledModel?.price ?? 0;
-                    const canResumeExpress = Boolean(canceledModel && (canceledModel.stock ?? 0) > 0);
+                    const canceledSellable = canceledModel ? resolveSellableStock(canceledModel) : 0;
+                    const canResumeExpress = Boolean(canceledModel && canceledSellable > 0);
+                    const effectiveCanceledQty = Math.min(Math.max(1, canceledQty), Math.max(1, canceledSellable));
                     return (
                         <div className="max-w-7xl mx-auto px-2 sm:px-4 mb-4">
                             <div className="p-4 rounded-2xl bg-amber-950/60 border border-amber-500/40 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 text-xs">
                                 <div className="flex items-start gap-2.5 text-amber-200">
                                     <AlertTriangle className="size-4 text-amber-400 shrink-0 mt-0.5" />
-                                    <span>
-                                        <strong className="text-white uppercase font-header tracking-wide">Checkout Paused — Zero Charge Made:</strong>{' '}
-                                        {canceledModel
-                                            ? `Your ${canceledModel.name} ($${canceledActivePrice.toLocaleString()}) is still in stock at Waipahu. Resume fast pickup checkout (no street address required) or ask our coordinator to call you back.`
-                                            : 'Your selected Window AC units remain saved in your cart.'}
-                                    </span>
+                                    <div className="space-y-1">
+                                        <span>
+                                            <strong className="text-white uppercase font-header tracking-wide">Checkout Paused — Zero Charge Made:</strong>{' '}
+                                            {canceledModel
+                                                ? `Your ${effectiveCanceledQty > 1 ? `${effectiveCanceledQty}x ` : ''}${canceledModel.name} ($${canceledActivePrice.toLocaleString()}) is still in stock at Waipahu. Resume Free Pickup ($0) or Oahu Delivery ($50), or request a $0 window-fit / hold callback.`
+                                                : 'Your selected Window AC units remain saved in your cart.'}
+                                        </span>
+                                        {resumeCheckoutError && (
+                                            <div role="alert" className="text-red-300 font-bold">
+                                                {resumeCheckoutError}
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2 shrink-0 w-full lg:w-auto justify-end">
                                     {canResumeExpress && canceledModel && (
-                                        <button
-                                            type="button"
-                                            disabled={resumePickupLoading}
-                                            onClick={async () => {
-                                                setResumePickupLoading(true);
-                                                try {
-                                                    await startExpressPickupCheckout({
-                                                        product: canceledModel,
-                                                        activePrice: canceledActivePrice,
-                                                        cartItems: items,
-                                                        addToCart,
-                                                        syncInventory,
-                                                    });
-                                                } catch {
-                                                    setResumePickupLoading(false);
-                                                    openCart();
-                                                }
-                                            }}
-                                            className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black uppercase text-[10px] tracking-wider transition-all flex items-center gap-1.5 disabled:opacity-60"
-                                        >
-                                            {resumePickupLoading ? (
-                                                <Loader2 className="size-3.5 animate-spin" />
-                                            ) : (
-                                                <Lock className="size-3.5" />
-                                            )}
-                                            <span>Resume Express Pickup ($0)</span>
-                                        </button>
+                                        <>
+                                            <button
+                                                type="button"
+                                                disabled={resumePickupLoading !== null}
+                                                onClick={async () => {
+                                                    setResumeCheckoutError('');
+                                                    setResumePickupLoading('pickup');
+                                                    try {
+                                                        await startExpressPickupCheckout({
+                                                            product: canceledModel,
+                                                            activePrice: canceledActivePrice,
+                                                            quantity: effectiveCanceledQty,
+                                                            fulfillmentMode: 'pickup',
+                                                            cancelOrigin: '/shop',
+                                                            syncInventory,
+                                                        });
+                                                    } catch (err: any) {
+                                                        setResumePickupLoading(null);
+                                                        setResumeCheckoutError(err?.message || 'Unable to resume checkout. Please call (808) 488-1111.');
+                                                    }
+                                                }}
+                                                className={`px-3.5 py-2 rounded-xl font-header font-black uppercase text-[10px] tracking-wider transition-all flex items-center gap-1.5 disabled:opacity-60 ${
+                                                    canceledFulfillment === 'pickup'
+                                                        ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950'
+                                                        : 'bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200'
+                                                }`}
+                                            >
+                                                {resumePickupLoading === 'pickup' ? (
+                                                    <Loader2 className="size-3.5 animate-spin" />
+                                                ) : (
+                                                    <Warehouse className="size-3.5" />
+                                                )}
+                                                <span>Free Pickup ($0)</span>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                disabled={resumePickupLoading !== null}
+                                                onClick={async () => {
+                                                    setResumeCheckoutError('');
+                                                    setResumePickupLoading('delivery');
+                                                    try {
+                                                        await startExpressPickupCheckout({
+                                                            product: canceledModel,
+                                                            activePrice: canceledActivePrice,
+                                                            quantity: effectiveCanceledQty,
+                                                            fulfillmentMode: 'delivery',
+                                                            cancelOrigin: '/shop',
+                                                            syncInventory,
+                                                        });
+                                                    } catch (err: any) {
+                                                        setResumePickupLoading(null);
+                                                        setResumeCheckoutError(err?.message || 'Unable to resume checkout. Please call (808) 488-1111.');
+                                                    }
+                                                }}
+                                                className={`px-3.5 py-2 rounded-xl font-header font-black uppercase text-[10px] tracking-wider transition-all flex items-center gap-1.5 disabled:opacity-60 ${
+                                                    canceledFulfillment === 'delivery'
+                                                        ? 'bg-cyan-400 hover:bg-cyan-300 text-slate-950'
+                                                        : 'bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200'
+                                                }`}
+                                            >
+                                                {resumePickupLoading === 'delivery' ? (
+                                                    <Loader2 className="size-3.5 animate-spin" />
+                                                ) : (
+                                                    <Truck className="size-3.5" />
+                                                )}
+                                                <span>Oahu Delivery ($50)</span>
+                                            </button>
+                                        </>
                                     )}
                                     {items.length > 0 && (
                                         <button
                                             type="button"
-                                            onClick={openCart}
+                                            onClick={() => openCart()}
                                             className="px-3 py-2 rounded-xl bg-primary/20 hover:bg-primary/30 border border-primary/40 text-cyan-200 font-header font-bold uppercase text-[10px] tracking-wider transition-all flex items-center gap-1.5"
                                         >
                                             <ShoppingCart className="size-3.5" />
@@ -929,7 +997,7 @@ function ShopPageContent() {
                                         onClick={() => {
                                             if (canceledModel) {
                                                 setTopCallbackNotes(
-                                                    `Waipahu Pickup Hold / Fit Question for ${canceledModel.name} ($${canceledModel.price.toLocaleString()}) — Please call me back`
+                                                    `Waipahu Pickup Hold / Fit Question for ${canceledModel.name} ($${canceledActivePrice.toLocaleString()}) — Please call me back`
                                                 );
                                             }
                                             setIsTopCallbackOpen(true);
@@ -1025,7 +1093,7 @@ function ShopPageContent() {
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     placeholder="Search 16 models by brand, BTU, plug..."
-                                    className="w-full pl-9 pr-8 py-2 bg-slate-950/70 border border-white/10 rounded-xl text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/40 transition-all font-sans"
+                                    className="w-full pl-9 pr-8 py-2 bg-slate-950/70 border border-white/10 rounded-xl text-base sm:text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/40 transition-all font-sans"
                                 />
                                 {searchQuery && (
                                     <button
@@ -1060,7 +1128,7 @@ function ShopPageContent() {
                                     aria-label="Sort Window AC Models"
                                     value={sortOption}
                                     onChange={(e) => setSortOption(e.target.value as any)}
-                                    className="pl-7 pr-6 py-2 bg-slate-950/70 border border-white/10 rounded-xl text-xs font-mono text-slate-200 uppercase tracking-wider focus:outline-none focus:border-primary transition-all appearance-none cursor-pointer"
+                                    className="pl-7 pr-6 py-2 bg-slate-950/70 border border-white/10 rounded-xl text-base sm:text-xs font-mono text-slate-200 uppercase tracking-wider focus:outline-none focus:border-primary transition-all appearance-none cursor-pointer"
                                 >
                                     <option value="featured">Sort: Featured</option>
                                     <option value="price_asc">Price: Low to High</option>
