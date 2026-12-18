@@ -321,6 +321,10 @@ async def process_stripe_event(event: dict, payload_data: dict):
 
         if stripe_pid:
             fulfillment_mode = metadata.get('fulfillment_mode', 'pickup')
+            raw_ai_discovery = metadata.get('discovery_source') or metadata.get('ai_source')
+            resolved_utm_source = metadata.get('utm_source') or raw_ai_discovery
+            resolved_utm_medium = metadata.get('utm_medium') or ('ai_referral' if raw_ai_discovery else None)
+            resolved_utm_campaign = metadata.get('utm_campaign')
             print(f"Processing Payment Success: {stripe_pid} | Mode: {fulfillment_mode}")
             should_dispatch_notifications = False
 
@@ -354,9 +358,9 @@ async def process_stripe_event(event: dict, payload_data: dict):
                         status=models.OrderStatus.PAID,
                         items_json=json.dumps(items_data) if items_data else None,
                         fulfillment_mode=fulfillment_mode,
-                        utm_source=metadata.get('utm_source'),
-                        utm_medium=metadata.get('utm_medium'),
-                        utm_campaign=metadata.get('utm_campaign'),
+                        utm_source=resolved_utm_source,
+                        utm_medium=resolved_utm_medium,
+                        utm_campaign=resolved_utm_campaign,
                         created_at=datetime.now(timezone.utc).replace(tzinfo=None)
                     )
                     session.add(order)
@@ -397,11 +401,11 @@ async def process_stripe_event(event: dict, payload_data: dict):
                     if items_data and not order.items_json:
                         order.items_json = json.dumps(items_data)
                     if not order.utm_source:
-                        order.utm_source = metadata.get('utm_source')
+                        order.utm_source = resolved_utm_source
                     if not order.utm_medium:
-                        order.utm_medium = metadata.get('utm_medium')
+                        order.utm_medium = resolved_utm_medium
                     if not order.utm_campaign:
-                        order.utm_campaign = metadata.get('utm_campaign')
+                        order.utm_campaign = resolved_utm_campaign
 
                 # 2. Enrich, deduct stock, and trigger GA4 on checkout.session.completed (Idempotently locked)
                 if event['type'] == 'checkout.session.completed':
@@ -410,9 +414,9 @@ async def process_stripe_event(event: dict, payload_data: dict):
                     order.customer_phone = customer_info.get('phone', order.customer_phone)
                     order.customer_address = json.dumps(customer_info.get('address', {}))
                     order.fulfillment_mode = fulfillment_mode
-                    order.utm_source = metadata.get('utm_source', order.utm_source)
-                    order.utm_medium = metadata.get('utm_medium', order.utm_medium)
-                    order.utm_campaign = metadata.get('utm_campaign', order.utm_campaign)
+                    order.utm_source = resolved_utm_source or order.utm_source
+                    order.utm_medium = resolved_utm_medium or order.utm_medium
+                    order.utm_campaign = resolved_utm_campaign or order.utm_campaign
                     
                     if items_data and not order.items_json:
                         order.items_json = json.dumps(items_data)

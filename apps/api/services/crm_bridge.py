@@ -179,6 +179,7 @@ async def sync_paid_order_to_crm(
 
         async with AsyncSessionLocal() as db:
             cust_id = None
+            phone_digits = re.sub(r"\D", "", clean_phone)
             if clean_email:
                 row = (
                     await db.execute(
@@ -188,6 +189,24 @@ async def sync_paid_order_to_crm(
                 ).fetchone()
                 if row:
                     cust_id = row[0]
+
+            if not cust_id and len(phone_digits) >= 7:
+                row = (
+                    await db.execute(
+                        text(
+                            "SELECT id, COALESCE(email, '') FROM customers "
+                            "WHERE regexp_replace(COALESCE(phone, ''), '[^0-9]', '', 'g') = :dg LIMIT 1"
+                        ),
+                        {"dg": phone_digits},
+                    )
+                ).fetchone()
+                if row:
+                    cust_id = row[0]
+                    if clean_email and not (row[1] or "").strip():
+                        await db.execute(
+                            text("UPDATE customers SET email = :em WHERE id = :cid"),
+                            {"em": clean_email, "cid": cust_id},
+                        )
 
             if not cust_id:
                 cust_id = str(uuid.uuid4())
@@ -218,10 +237,15 @@ async def sync_paid_order_to_crm(
                 return
 
             for item in items_data or []:
-                desc = str(item.get("description") or "")
-                if "Tax" in desc or "Delivery" in desc:
-                    continue
+                desc = str(item.get("description") or item.get("name") or "")
+                lower_desc = desc.lower()
                 pid = item.get("product_id")
+                if not pid and (
+                    "tax" in lower_desc
+                    or "delivery" in lower_desc
+                    or "warehouse pickup" in lower_desc
+                ):
+                    continue
                 if pid == 16:
                     continue  # Skip empty metal wall sleeve for AC warranty/coil-cleaning recalls
                 qty = max(1, min(20, int(item.get("quantity") or 1)))

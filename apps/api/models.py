@@ -172,7 +172,7 @@ class Equipment(Base):
     __tablename__ = "equipment"
     id = Column(String, primary_key=True, index=True) # UUID
     customer_id = Column(String, ForeignKey("customers.id"))
-    order_id = Column(String, ForeignKey("orders.id"), nullable=True)
+    order_id = Column(String, index=True, nullable=True)
     model_number = Column(String, nullable=True)
     serial_number = Column(String, nullable=True)
     install_date = Column(DateTime, nullable=True)

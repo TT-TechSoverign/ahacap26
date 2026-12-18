@@ -40,7 +40,7 @@ class PreorderCreateRequest(BaseModel):
     customer_name: str = Field(..., min_length=2, max_length=160)
     customer_email: str = Field(..., min_length=5, max_length=254)
     customer_phone: str = Field(..., min_length=7, max_length=40)
-    city: Optional[str] = Field(default="Honolulu", max_length=80)
+    city: Optional[str] = Field(default="", max_length=80)
     fulfillment_mode: Literal["pickup", "delivery"] = "pickup"
     preferred_tier: Literal["deposit_priority", "free_waitlist"] = "deposit_priority"
     notes: Optional[str] = Field(default="", max_length=1200)
@@ -258,7 +258,7 @@ async def create_preorder_request(
         customer_name=payload.customer_name.strip()[:160],
         customer_email=clean_email,
         customer_phone=payload.customer_phone.strip()[:40],
-        city=(payload.city or "Honolulu").strip()[:80],
+        city=(payload.city or "").strip()[:80] or "Oahu",
         fulfillment_mode=payload.fulfillment_mode,
         preferred_tier=payload.preferred_tier,
         queue_tier=2,
@@ -434,6 +434,7 @@ async def confirm_and_send_preorder_deposit_link(
         stripe.checkout.Session.create,
         payment_method_types=["card"],
         mode="payment",
+        customer_creation="always",
         expires_at=expires_unix,
         customer_email=entry.customer_email,
         line_items=[{
@@ -455,11 +456,13 @@ async def confirm_and_send_preorder_deposit_link(
             "fulfillment_mode": entry.fulfillment_mode or "pickup",
         },
         payment_intent_data={
+            "receipt_email": entry.customer_email,
+            "description": f"Affordable Home A/C Priority Pre-Order Deposit ({entry.public_code}) — {entry.product_name}"[:240],
             "metadata": {
                 "source": "preorder_deposit",
                 "preorder_id": str(entry.id),
                 "public_code": entry.public_code,
-            }
+            },
         },
         success_url=f"{website_url}/shop?preorder_confirmed={entry.public_code}",
         cancel_url=f"{website_url}/shop?preorder_cancelled={entry.public_code}",
@@ -565,6 +568,7 @@ async def allocate_incoming_stock_to_preorder(
             stripe.checkout.Session.create,
             payment_method_types=["card"],
             mode="payment",
+            customer_creation="always",
             expires_at=int(time.time()) + (23 * 3600),
             customer_email=entry.customer_email,
             line_items=[{
@@ -585,11 +589,13 @@ async def allocate_incoming_stock_to_preorder(
                 "product_id": str(entry.product_id),
             },
             payment_intent_data={
+                "receipt_email": entry.customer_email,
+                "description": f"Affordable Home A/C Pre-Order Balance ({entry.public_code}) — {entry.product_name}"[:240],
                 "metadata": {
                     "source": "preorder_balance",
                     "preorder_id": str(entry.id),
                     "public_code": entry.public_code,
-                }
+                },
             },
             success_url=f"{website_url}/shop?preorder_settled={entry.public_code}",
             cancel_url=f"{website_url}/shop?preorder_balance_pending={entry.public_code}",

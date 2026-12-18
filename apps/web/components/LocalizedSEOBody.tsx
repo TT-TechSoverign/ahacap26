@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ThermometerSun, Settings, AlertTriangle, Truck, Package, ShieldCheck } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
+import { isCampaignActive } from '@/lib/utils';
 
 interface SEOBodyProps {
     city: string;
@@ -14,15 +15,25 @@ interface SEOBodyProps {
 }
 
 export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
-    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
+    const { items: cartItems, addToCart, syncInventory } = useCart();
     const { products: liveCatalog } = useLiveInventorySummary();
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const [expressError, setExpressError] = useState<string>('');
+    const campaignActive = isCampaignActive();
+
+    useEffect(() => {
+        const resetLoading = () => setExpressLoadingId(null);
+        window.addEventListener('pageshow', resetLoading);
+        return () => window.removeEventListener('pageshow', resetLoading);
+    }, []);
 
     const getProd = (productId: number) => {
         const found = liveCatalog.find((item) => item.id === productId) || INITIAL_CATALOG_PRODUCTS.find((item) => item.id === productId);
         if (!found) return undefined;
+        const activePrice = campaignActive && found.promo_price && found.promo_price > 0 ? found.promo_price : found.price;
         return {
             ...found,
+            price: activePrice,
             stock: resolveSellableStock(found as any, Number(found.stock || 0)),
         };
     };
@@ -32,6 +43,7 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
         const prod = getProd(productId);
         if (!prod || prod.stock <= 0) return;
         setExpressLoadingId(productId);
+        setExpressError('');
         try {
             await startExpressPickupCheckout({
                 product: prod,
@@ -42,12 +54,11 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
             });
         } catch (err: any) {
             setExpressLoadingId(null);
-            const msg = String(err?.message || '').toLowerCase();
-            if (msg.includes('stock') || msg.includes('sold out')) {
-                syncInventory();
-                return;
-            }
-            addToCart(prod);
+            setExpressError(
+                err?.message ||
+                    'Unable to open Express Pickup right now — please try again or call Waipahu dispatch at (808) 488-1111.'
+            );
+            syncInventory();
         }
     };
     
@@ -207,6 +218,15 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                             </Link>
                         </div>
                     </div>
+
+                    {expressError && (
+                        <div role="alert" className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs font-sans">
+                            {expressError}{' '}
+                            <a href="tel:8084881111" className="underline font-bold text-white">
+                                Call (808) 488-1111
+                            </a>
+                        </div>
+                    )}
 
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse text-xs md:text-sm font-sans">

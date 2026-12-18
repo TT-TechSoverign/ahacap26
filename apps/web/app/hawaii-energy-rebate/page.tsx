@@ -24,6 +24,7 @@ import {
 import { useCart } from '@/context/CartContext';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
+import { isCampaignActive } from '@/lib/utils';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
@@ -148,6 +149,13 @@ export default function HawaiiEnergyRebatePage() {
     const [liveCatalog, setLiveCatalog] = useState(INITIAL_CATALOG_PRODUCTS);
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
     const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
+    const campaignActive = isCampaignActive();
+
+    React.useEffect(() => {
+        const resetLoading = () => setExpressLoadingId(null);
+        window.addEventListener('pageshow', resetLoading);
+        return () => window.removeEventListener('pageshow', resetLoading);
+    }, []);
 
     React.useEffect(() => {
         let active = true;
@@ -315,6 +323,9 @@ export default function HawaiiEnergyRebatePage() {
                             const idPart = parseInt(item.slug.split('-')[0], 10);
                             const liveItem = liveCatalog.find((p) => p.id === idPart) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === idPart);
                             const isInStock = (liveItem?.stock ?? 0) > 0;
+                            const activePrice = liveItem
+                                ? (campaignActive && liveItem.promo_price && liveItem.promo_price > 0 ? liveItem.promo_price : liveItem.price)
+                                : 0;
                             const alt6k = liveCatalog.find((p) => p.id === 1 && p.stock > 0);
                             const alt10k = liveCatalog.find((p) => p.id === 3 && p.stock > 0);
                             return (
@@ -341,15 +352,18 @@ export default function HawaiiEnergyRebatePage() {
                                 <div className="border-t border-white/10 pt-4 space-y-2">
                                     <div className="flex items-baseline justify-between mb-1">
                                         <span className="text-xl font-header font-black text-white">
-                                            {liveItem ? `$${liveItem.price.toLocaleString()}` : item.price}
+                                            {liveItem ? `$${activePrice.toLocaleString()}` : item.price}
                                         </span>
                                         <span className="text-xs font-mono text-emerald-400 font-semibold">
-                                            {liveItem ? `$${Math.max(0, liveItem.price - 45).toLocaleString()} after $45 rebate` : item.rebatePrice}
+                                            {liveItem ? `$${Math.max(0, activePrice - 45).toLocaleString()} after $45 rebate` : item.rebatePrice}
                                         </span>
                                     </div>
                                     {expressError?.id === idPart && (
                                         <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300 text-center">
-                                            {expressError.message}
+                                            {expressError.message}{' '}
+                                            <a href="tel:8084881111" className="underline font-bold text-white">
+                                                Call (808) 488-1111
+                                            </a>
                                         </div>
                                     )}
                                     {isInStock && liveItem ? (
@@ -364,7 +378,7 @@ export default function HawaiiEnergyRebatePage() {
                                                     try {
                                                         await startExpressPickupCheckout({
                                                             product: liveItem,
-                                                            activePrice: liveItem.price,
+                                                            activePrice,
                                                             cartItems,
                                                             addToCart,
                                                             syncInventory,

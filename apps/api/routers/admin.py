@@ -108,9 +108,10 @@ class LeadUpdate(BaseModel):
 
 
 def sanitize_csv_cell(val: Any) -> str:
-    """Neutralizes spreadsheet formula injection (=, +, -, @, tab, CR) in exported CSV cells."""
+    """Neutralizes spreadsheet formula injection (=, +, -, @, tab, CR, including leading spaces) in exported CSV cells."""
     s = "" if val is None else str(val).replace("\r", " ").replace("\n", " ")
-    if s and s[0] in ("=", "+", "-", "@", "\t"):
+    stripped = s.lstrip(" ")
+    if (s and s[0] in ("=", "+", "-", "@", "\t")) or (stripped and stripped[0] in ("=", "+", "-", "@", "\t")):
         return f"'{s}"
     return s
 
@@ -129,26 +130,44 @@ async def export_orders_csv(request: Request, db: AsyncSession = Depends(get_db)
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow([
-        "Order ID", "Status", "Date", "Customer Name", "Customer Email",
-        "Customer Phone", "Fulfillment Mode", "Subtotal ($)", "Oahu GET Tax 4.712% ($)",
-        "Total ($)", "Stripe PID"
+        "Order ID", "Status", "Date (UTC)", "Customer Name", "Customer Email",
+        "Customer Phone", "Fulfillment Mode", "Equipment Subtotal ($)", "Oahu Delivery ($)",
+        "Oahu GET Tax 4.712% ($)", "Total ($)", "Attribution Source", "Items Summary", "Stripe PID"
     ])
 
     for order in orders:
         total = (order.total_cents or 0) / 100.0
         mode = (order.fulfillment_mode or "pickup").lower()
         exact_tax = None
+        delivery_dollars = 50.0 if mode == "delivery" and total >= 50.0 else 0.0
+        item_labels = []
         if getattr(order, "items_json", None):
             try:
                 parsed_items = json.loads(order.items_json)
                 if isinstance(parsed_items, list):
-                    tax_rows = [
-                        float(it.get("amount_total", it.get("price_cents", 0)) or 0) / 100.0
-                        for it in parsed_items
-                        if isinstance(it, dict) and "tax" in str(it.get("description") or it.get("name") or "").lower()
-                    ]
+                    tax_rows = []
+                    shipping_rows = []
+                    for it in parsed_items:
+                        if not isinstance(it, dict):
+                            continue
+                        label = str(it.get("description") or it.get("name") or "").strip()
+                        lower_lbl = label.lower()
+                        line_val = float(it.get("amount_total", it.get("price_cents", 0)) or 0) / 100.0
+                        if not it.get("product_id") and "tax" in lower_lbl:
+                            tax_rows.append(line_val)
+                        elif not it.get("product_id") and (
+                            "island-wide delivery" in lower_lbl
+                            or "oahu delivery" in lower_lbl
+                            or "flat-rate delivery" in lower_lbl
+                            or "warehouse pickup" in lower_lbl
+                        ):
+                            shipping_rows.append(line_val)
+                        elif label:
+                            item_labels.append(f"{int(it.get('quantity') or 1)}x {label}")
                     if tax_rows and sum(tax_rows) > 0:
                         exact_tax = round(sum(tax_rows), 2)
+                    if shipping_rows:
+                        delivery_dollars = round(sum(shipping_rows), 2)
             except Exception:
                 exact_tax = None
         if exact_tax is not None:
@@ -156,18 +175,24 @@ async def export_orders_csv(request: Request, db: AsyncSession = Depends(get_db)
         else:
             # Oahu 4.712% GET applies to full storefront total (including $50 island delivery line item)
             tax = round(total * 0.04712 / 1.04712, 2)
-        subtotal = round(total - tax, 2)
+        subtotal = round(max(0.0, total - tax - delivery_dollars), 2)
+        src_parts = [p for p in (getattr(order, "utm_source", None), getattr(order, "utm_medium", None)) if p]
+        source_str = " / ".join(src_parts) if src_parts else "direct"
+        iso_utc = (order.created_at.isoformat() + "Z") if order.created_at else ""
         writer.writerow([
             sanitize_csv_cell(order.id),
             sanitize_csv_cell(order.status),
-            order.created_at.isoformat() if order.created_at else "",
+            iso_utc,
             sanitize_csv_cell(order.customer_name or ""),
             sanitize_csv_cell(order.customer_email or ""),
             sanitize_csv_cell(order.customer_phone or ""),
             sanitize_csv_cell(order.fulfillment_mode or "pickup"),
             f"{subtotal:.2f}",
+            f"{delivery_dollars:.2f}",
             f"{tax:.2f}",
             f"{total:.2f}",
+            sanitize_csv_cell(source_str),
+            sanitize_csv_cell(", ".join(item_labels)),
             sanitize_csv_cell(order.stripe_pid or "")
         ])
 
@@ -341,11 +366,26 @@ async def backfill_historical_orders(
              order.customer_phone = extracted.get('phone') or order.customer_phone or ''
              if extracted.get('address'):
                  order.customer_address = json.dumps(extracted['address'])
+             raw_ai = s_meta.get('discovery_source') or s_meta.get('ai_source')
+             if not order.utm_source:
+                 order.utm_source = s_meta.get('utm_source') or raw_ai
+             if not order.utm_medium:
+                 order.utm_medium = s_meta.get('utm_medium') or ('ai_referral' if raw_ai else None)
+             if not order.utm_campaign:
+                 order.utm_campaign = s_meta.get('utm_campaign')
                  
-             line_items_res = await asyncio.to_thread(stripe.checkout.Session.list_line_items, session.id, limit=100)
+             line_items_res = await asyncio.to_thread(
+                 stripe.checkout.Session.list_line_items,
+                 session.id,
+                 limit=100,
+                 expand=['data.price.product'],
+             )
+             from main import _resolve_stripe_line_item_product_id
              items_data = []
              for item in line_items_res.data:
+                 item_dict = item.to_dict() if hasattr(item, 'to_dict') else dict(item)
                  items_data.append({
+                     'product_id': _resolve_stripe_line_item_product_id(item_dict),
                      'description': item.description,
                      'name': item.description,
                      'quantity': item.quantity,

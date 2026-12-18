@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { 
@@ -32,7 +32,8 @@ import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { useCart } from '@/context/CartContext';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
-import { startExpressPickupCheckout } from '@/lib/express-pickup';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
+import { isCampaignActive } from '@/lib/utils';
 import { ShoppingCart, Lock, Loader2, Calendar } from 'lucide-react';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
@@ -41,32 +42,50 @@ import ACRepairFunnel from '@/components/ACRepairFunnel';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 export default function CleanVsReplacePage() {
-    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
+    const { items: cartItems, addToCart, syncInventory } = useCart();
     const { products: liveCatalogProducts } = useLiveInventorySummary();
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const [expressError, setExpressError] = useState<string>('');
+    const campaignActive = isCampaignActive();
     const live14kUnit = liveCatalogProducts.find((item) => item.id === 5);
 
+    useEffect(() => {
+        const resetLoading = () => setExpressLoadingId(null);
+        window.addEventListener('pageshow', resetLoading);
+        return () => window.removeEventListener('pageshow', resetLoading);
+    }, []);
+
     const handleQuickExpressPickup = async (productId: number) => {
-        const prod = liveCatalogProducts.find((item) => item.id === productId);
-        if (!prod || prod.stock <= 0 || expressLoadingId !== null) return;
+        const rawProd = liveCatalogProducts.find((item) => item.id === productId);
+        if (!rawProd || expressLoadingId !== null) return;
+        const sellable = resolveSellableStock(rawProd as any, Number(rawProd.stock || 0));
+        if (sellable <= 0) {
+            setExpressError('That unit just sold out — please refresh or call Waipahu dispatch at (808) 488-1111.');
+            syncInventory();
+            return;
+        }
+        const activePrice =
+            campaignActive && rawProd.promo_price && rawProd.promo_price > 0
+                ? rawProd.promo_price
+                : rawProd.price;
         setExpressLoadingId(productId);
+        setExpressError('');
         trackFunnelEvent('decision_matrix_quick_buy', { product_id: productId });
         try {
             await startExpressPickupCheckout({
-                product: prod,
-                activePrice: prod.price,
+                product: { ...rawProd, stock: sellable },
+                activePrice,
                 cartItems,
                 addToCart,
                 syncInventory,
             });
         } catch (err: any) {
             setExpressLoadingId(null);
-            const msg = String(err?.message || '').toLowerCase();
-            if (msg.includes('stock') || msg.includes('sold out')) {
-                syncInventory();
-                return;
-            }
-            addToCart(prod);
+            setExpressError(
+                err?.message ||
+                    'Unable to open Express Pickup right now — please try again or call Waipahu dispatch at (808) 488-1111.'
+            );
+            syncInventory();
         }
     };
     // Interactive Decision State
@@ -463,6 +482,14 @@ export default function CleanVsReplacePage() {
                                         </div>
 
                                         <div className="space-y-2 pt-2">
+                                            {expressError && (
+                                                <div role="alert" className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs font-sans">
+                                                    {expressError}{' '}
+                                                    <a href="tel:8084881111" className="underline font-bold text-white">
+                                                        Call (808) 488-1111
+                                                    </a>
+                                                </div>
+                                            )}
                                             <div className="grid grid-cols-2 gap-2">
                                                 <button
                                                     type="button"

@@ -188,6 +188,12 @@ export default function LgDualInverterGuidePage() {
     const isPromo = isCampaignActive();
 
     useEffect(() => {
+        const resetLoading = () => setExpressLoadingId(null);
+        window.addEventListener('pageshow', resetLoading);
+        return () => window.removeEventListener('pageshow', resetLoading);
+    }, []);
+
+    useEffect(() => {
         let isMounted = true;
         fetch('/api/v1/products', { cache: 'no-store' })
             .then((res) => (res.ok ? res.json() : null))

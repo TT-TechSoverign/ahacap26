@@ -869,6 +869,14 @@ export default function ProductDetailPage() {
                                             <span>⚡ Sold Out — In-Stock Oahu Options Ready Now:</span>
                                             <a href="#product-purchase-section" className="text-cyan-300 underline font-mono text-[9px]">Waitlist ↓</a>
                                         </div>
+                                        {expressError && (
+                                            <div role="alert" className="p-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-[11px] font-sans">
+                                                {expressError}{' '}
+                                                <a href="tel:8084881111" className="underline font-bold text-white">
+                                                    Call (808) 488-1111
+                                                </a>
+                                            </div>
+                                        )}
                                         <div className="space-y-1.5">
                                             {(isWallSleeve
                                                 ? [15, 13, 14, 8, 9]
@@ -882,40 +890,41 @@ export default function ProductDetailPage() {
                                                 .map((aid) => liveCatalog.find((p) => p.id === aid) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === aid))
                                                 .filter((p): p is Product => Boolean(p && p.stock > 0))
                                                 .slice(0, 2)
-                                                .map((alt) => (
-                                                    <div key={alt.id} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950/90 border border-emerald-500/25">
-                                                        <Link href={`/shop/${generateProductSlug(alt.id, alt.name)}`} className="min-w-0 flex-1">
-                                                            <div className="text-[11px] font-header font-black text-white truncate">{alt.name}</div>
-                                                            <div className="text-[10px] font-mono text-emerald-400">${alt.price.toLocaleString()} • {alt.stock} In Stock Waipahu</div>
-                                                        </Link>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => {
-                                                                startExpressPickupCheckout({
-                                                                    product: alt,
-                                                                    activePrice: alt.price,
-                                                                    cartItems,
-                                                                    syncInventory,
-                                                                }).catch((err: any) => {
-                                                                    const msg = String(err?.message || '').toLowerCase();
-                                                                    if (msg.includes('stock') || msg.includes('sold out')) {
-                                                                        setExpressError(err?.message || 'Stock just updated — refreshing live Waipahu count.');
+                                                .map((alt) => {
+                                                    const altPrice =
+                                                        isCampaignActiveChecker() && alt.promo_price && alt.promo_price > 0
+                                                            ? alt.promo_price
+                                                            : alt.price;
+                                                    return (
+                                                        <div key={alt.id} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950/90 border border-emerald-500/25">
+                                                            <Link href={`/shop/${generateProductSlug(alt.id, alt.name)}`} className="min-w-0 flex-1">
+                                                                <div className="text-[11px] font-header font-black text-white truncate">{alt.name}</div>
+                                                                <div className="text-[10px] font-mono text-emerald-400">${altPrice.toLocaleString()} • {alt.stock} In Stock Waipahu</div>
+                                                            </Link>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    setExpressError('');
+                                                                    startExpressPickupCheckout({
+                                                                        product: alt,
+                                                                        activePrice: altPrice,
+                                                                        cartItems,
+                                                                        syncInventory,
+                                                                    }).catch((err: any) => {
+                                                                        setExpressError(
+                                                                            err?.message ||
+                                                                                'Unable to open Express Pickup right now — please try again or call Waipahu dispatch at (808) 488-1111.'
+                                                                        );
                                                                         syncInventory();
-                                                                        return;
-                                                                    }
-                                                                    addToCart({
-                                                                        ...alt,
-                                                                        price: alt.price,
-                                                                        image_url: getProductImages(alt.id)[0] || alt.image_url,
                                                                     });
-                                                                });
-                                                            }}
-                                                            className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider shrink-0"
-                                                        >
-                                                            Pickup ${alt.price}
-                                                        </button>
-                                                    </div>
-                                                ))}
+                                                                }}
+                                                                className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider shrink-0"
+                                                            >
+                                                                Pickup ${altPrice}
+                                                            </button>
+                                                        </div>
+                                                    );
+                                                })}
                                         </div>
                                     </div>
                                 )}
@@ -1199,8 +1208,11 @@ export default function ProductDetailPage() {
                                     </div>
 
                                     {expressError && (
-                                        <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-sans text-center">
-                                            {expressError}
+                                        <div role="alert" className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-sans text-center">
+                                            {expressError}{' '}
+                                            <a href="tel:8084881111" className="underline font-bold text-white">
+                                                Call (808) 488-1111
+                                            </a>
                                         </div>
                                     )}
 
@@ -1321,7 +1333,7 @@ export default function ProductDetailPage() {
                                             <div className="[&>section]:my-0 [&>section]:p-4">
                                                 <QuickEstimateCapture
                                                     id="pdp-buybox-callback"
-                                                    defaultCity="Waipahu"
+                                                    defaultCity={pdpHoldMode === 'pickup' ? 'Waipahu' : ''}
                                                     defaultService={
                                                         pdpHoldMode === 'pickup'
                                                             ? 'Waipahu Warehouse Pickup Inquiry'
@@ -1446,6 +1458,14 @@ export default function ProductDetailPage() {
                                                         Live Waipahu Stock
                                                     </span>
                                                 </div>
+                                                {expressError && (
+                                                    <div role="alert" className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-sans">
+                                                        {expressError}{' '}
+                                                        <a href="tel:8084881111" className="underline font-bold text-white">
+                                                            Call (808) 488-1111
+                                                        </a>
+                                                    </div>
+                                                )}
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                                     {alternatives.map(alt => {
                                                         const altPrice = (isCampaignActiveChecker() && alt.promo_price && alt.promo_price > 0) ? alt.promo_price : alt.price;
@@ -1486,23 +1506,18 @@ export default function ProductDetailPage() {
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => {
+                                                                            setExpressError('');
                                                                             startExpressPickupCheckout({
                                                                                 product: alt,
                                                                                 activePrice: altPrice,
                                                                                 cartItems,
                                                                                 syncInventory,
                                                                             }).catch((err: any) => {
-                                                                                const msg = String(err?.message || '').toLowerCase();
-                                                                                if (msg.includes('stock') || msg.includes('sold out')) {
-                                                                                    setExpressError(err?.message || 'Stock just updated — refreshing live Waipahu count.');
-                                                                                    syncInventory();
-                                                                                    return;
-                                                                                }
-                                                                                addToCart({
-                                                                                    ...alt,
-                                                                                    price: altPrice,
-                                                                                    image_url: altImg,
-                                                                                });
+                                                                                setExpressError(
+                                                                                    err?.message ||
+                                                                                        'Unable to open Express Pickup right now — please try again or call Waipahu dispatch at (808) 488-1111.'
+                                                                                );
+                                                                                syncInventory();
                                                                             });
                                                                         }}
                                                                         className="py-2 px-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 shadow-md transition-all"

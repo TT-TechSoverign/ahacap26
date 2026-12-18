@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Calculator, CheckCircle2, AlertTriangle, ArrowRight, ShieldCheck, HelpCircle, ShoppingCart, Lock, Loader2 } from 'lucide-react';
 import Link from 'next/link';
-import { cn, generateProductSlug } from '@/lib/utils';
+import { cn, generateProductSlug, isCampaignActive } from '@/lib/utils';
 import { useCart } from '../context/CartContext';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
+import { buildGa4EcommerceItem, trackEcommerceEvent } from '@/lib/tracking';
 
 interface ACCalculatorProps {
     productId?: number;
@@ -15,7 +16,7 @@ interface ACCalculatorProps {
 }
 
 export function ACCalculator({ productId, productSubcategory, productBtu, productName }: ACCalculatorProps) {
-    const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
+    const { items: cartItems, addToCart, openCart, setFulfillmentMode, syncInventory } = useCart();
     const [expressLoading, setExpressLoading] = useState(false);
     const [expressError, setExpressError] = useState<string | null>(null);
     const [width, setWidth] = useState<number>(12);
@@ -36,8 +37,15 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                 setLiveProducts(data);
             }
         });
+        const onPageShow = () => setExpressLoading(false);
+        if (typeof window !== 'undefined') {
+            window.addEventListener('pageshow', onPageShow);
+        }
         return () => {
             active = false;
+            if (typeof window !== 'undefined') {
+                window.removeEventListener('pageshow', onPageShow);
+            }
         };
     }, []);
 
@@ -231,6 +239,14 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
             stock: resolveSellableStock(fallback as any, fallback.stock || 0),
         };
     }, [calculations.compatibility, calculations.recommendedBtu, isWallSleevePdp, liveProducts, productId, productName]);
+
+    const matchedActivePrice = useMemo(
+        () =>
+            isCampaignActive() && matchedProduct.promo_price && matchedProduct.promo_price > 0
+                ? matchedProduct.promo_price
+                : matchedProduct.price,
+        [matchedProduct]
+    );
 
     const recommendedShopLink = useMemo(
         () => `/shop/${generateProductSlug(matchedProduct.id, matchedProduct.name)}`,
@@ -431,7 +447,7 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                                         try {
                                             await startExpressPickupCheckout({
                                                 product: matchedProduct,
-                                                activePrice: matchedProduct.price,
+                                                activePrice: matchedActivePrice,
                                                 cartItems,
                                                 addToCart,
                                                 syncInventory,
@@ -451,7 +467,7 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                                     ) : (
                                         <>
                                             <Lock className="size-3.5" />
-                                            <span>Express Pickup {matchedProduct.btu?.toLocaleString()} BTU ({matchedProduct.key_spec}) &mdash; ${matchedProduct.price}</span>
+                                            <span>Express Pickup {matchedProduct.btu?.toLocaleString()} BTU ({matchedProduct.key_spec}) &mdash; ${matchedActivePrice}</span>
                                         </>
                                     )}
                                 </button>
@@ -459,7 +475,12 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            addToCart(matchedProduct);
+                                            addToCart({ ...matchedProduct, price: matchedActivePrice });
+                                            trackEcommerceEvent('add_to_cart', {
+                                                currency: 'USD',
+                                                value: matchedActivePrice,
+                                                items: [buildGa4EcommerceItem(matchedProduct, 1, 0, matchedActivePrice)],
+                                            });
                                             openCart();
                                         }}
                                         className="w-full text-center bg-white/5 hover:bg-white/10 border border-white/15 text-white text-[10px] font-header font-bold uppercase tracking-wider py-2.5 px-2 rounded-xl transition-all flex items-center justify-center gap-1 min-h-[40px]"
@@ -512,7 +533,7 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                                         try {
                                             await startExpressPickupCheckout({
                                                 product: matchedProduct,
-                                                activePrice: matchedProduct.price,
+                                                activePrice: matchedActivePrice,
                                                 cartItems,
                                                 addToCart,
                                                 syncInventory,
@@ -532,14 +553,20 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                                     ) : (
                                         <>
                                             <Lock className="size-4 text-slate-950" />
-                                            <span>Perfect Match ({matchedProduct.key_spec}) &mdash; Express Pickup (${matchedProduct.price})</span>
+                                            <span>Perfect Match ({matchedProduct.key_spec}) &mdash; Express Pickup (${matchedActivePrice})</span>
                                         </>
                                     )}
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => {
-                                        addToCart(matchedProduct);
+                                        setFulfillmentMode('delivery');
+                                        addToCart({ ...matchedProduct, price: matchedActivePrice }, { fulfillmentMode: 'delivery' });
+                                        trackEcommerceEvent('add_to_cart', {
+                                            currency: 'USD',
+                                            value: matchedActivePrice,
+                                            items: [buildGa4EcommerceItem(matchedProduct, 1, 0, matchedActivePrice)],
+                                        });
                                         openCart();
                                     }}
                                     className="w-full text-center bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 text-[11px] font-header font-bold uppercase tracking-wider py-2.5 px-4 rounded-xl transition-all flex items-center justify-center gap-1.5"

@@ -25,7 +25,7 @@ export default function ACRepairFunnel() {
     const [customNotes, setCustomNotes] = useState<string>('');
     const [fullName, setFullName] = useState<string>('');
     const [phone, setPhone] = useState<string>('');
-    const [city, setCity] = useState<string>('Honolulu');
+    const [city, setCity] = useState<string>('');
     const [email, setEmail] = useState<string>('');
     const [faxTrap, setFaxTrap] = useState<string>('');
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -72,8 +72,12 @@ export default function ACRepairFunnel() {
     const handleInlineSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (isSubmitting) return;
-        setIsSubmitting(true);
         setSubmitError(null);
+        if (phone.replace(/\D/g, '').length < 7) {
+            setSubmitError('Please enter a valid 10-digit phone number (e.g. 808-222-3456) so dispatch can call you back.');
+            return;
+        }
+        setIsSubmitting(true);
 
         try {
             const parts = fullName.trim().split(/\s+/);
@@ -108,7 +112,9 @@ export default function ACRepairFunnel() {
                 setSubmitError(
                     typeof errBody?.detail === 'string'
                         ? errBody.detail
-                        : 'Could not transmit request. Please call Waipahu Dispatch at (808) 488-1111.'
+                        : Array.isArray(errBody?.detail)
+                          ? 'Please check your phone number and contact details, or call Waipahu Dispatch at (808) 488-1111.'
+                          : 'Could not transmit request. Please call Waipahu Dispatch at (808) 488-1111.'
                 );
                 return;
             }

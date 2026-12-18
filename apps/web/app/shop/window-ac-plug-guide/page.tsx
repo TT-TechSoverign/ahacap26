@@ -182,6 +182,12 @@ export default function WindowAcPlugGuidePage() {
     const isPromo = isCampaignActive();
 
     useEffect(() => {
+        const resetLoading = () => setExpressLoadingId(null);
+        window.addEventListener('pageshow', resetLoading);
+        return () => window.removeEventListener('pageshow', resetLoading);
+    }, []);
+
+    useEffect(() => {
         let isMounted = true;
         fetch('/api/v1/products', { cache: 'no-store' })
             .then((res) => (res.ok ? res.json() : null))
@@ -243,15 +249,14 @@ export default function WindowAcPlugGuidePage() {
                 syncInventory,
             });
         } catch (err: any) {
-            if (err?.message === 'out_of_stock') {
+            const msg = String(err?.message || '').toLowerCase();
+            if (msg.includes('stock') || msg.includes('sold out')) {
                 syncInventory();
-                setExpressError({ id: unit.id, message: 'Stock updated — refreshing live Waipahu count.' });
-            } else {
-                setExpressError({
-                    id: unit.id,
-                    message: err?.message || 'Unable to start Express Pickup. Tap Cart / Delivery or call (808) 488-1111.',
-                });
             }
+            setExpressError({
+                id: unit.id,
+                message: err?.message || 'Unable to start Express Pickup. Tap Cart / Delivery or call (808) 488-1111.',
+            });
             setExpressLoadingId(null);
         }
     };

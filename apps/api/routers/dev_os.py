@@ -859,9 +859,10 @@ async def get_analytics_overview(db: AsyncSession = Depends(get_db)):
             tallies[name] += 1
 
     # Fetch total completed orders and service appointment leads from database
+    SETTLED_ORDER_STATUSES = ("PAID", "SHIPPED", "DELIVERED")
     orders_res = await db.execute(select(models.Order))
     orders = orders_res.scalars().all()
-    paid_orders = [o for o in orders if o.status == "PAID"]
+    paid_orders = [o for o in orders if o.status in SETTLED_ORDER_STATUSES]
     paid_count = len(paid_orders)
 
     leads_res = await db.execute(select(models.Lead))
@@ -1059,8 +1060,11 @@ async def get_dev_os_orders(db: AsyncSession = Depends(get_db)):
             "customer_phone": o.customer_phone or "N/A",
             "customer_address": o.customer_address or "N/A",
             "fulfillment_mode": o.fulfillment_mode or "pickup",
+            "utm_source": getattr(o, "utm_source", None),
+            "utm_medium": getattr(o, "utm_medium", None),
+            "utm_campaign": getattr(o, "utm_campaign", None),
             "items": items,
-            "created_at": o.created_at.isoformat() if o.created_at else None
+            "created_at": (o.created_at.isoformat() + "Z") if o.created_at else None
         })
 
     return {"orders": output, "count": len(output)}
@@ -1086,7 +1090,7 @@ async def get_dev_os_financials(db: AsyncSession = Depends(get_db)):
     Calculates gross sales volume, Hawaii General Excise Tax (4.712%),
     estimated Stripe processing fees (2.9% + $0.30 per txn), and net revenue.
     """
-    res = await db.execute(select(models.Order).where(models.Order.status == "PAID"))
+    res = await db.execute(select(models.Order).where(models.Order.status.in_(("PAID", "SHIPPED", "DELIVERED"))))
     paid_orders = res.scalars().all()
 
     gross_cents = sum(o.total_cents or 0 for o in paid_orders)
@@ -1860,7 +1864,7 @@ async def run_agent_db_guardian(db: AsyncSession) -> Dict[str, Any]:
     }
 
 async def run_agent_revenue_reconciler(db: AsyncSession) -> Dict[str, Any]:
-    res = await db.execute(select(models.Order).where(models.Order.status == "PAID"))
+    res = await db.execute(select(models.Order).where(models.Order.status.in_(("PAID", "SHIPPED", "DELIVERED"))))
     paid = res.scalars().all()
     gross_cents = sum(o.total_cents or 0 for o in paid)
     est_get_tax = int(gross_cents * (0.04712 / 1.04712))
@@ -1908,7 +1912,7 @@ async def run_agent_funnel_telemetry() -> Dict[str, Any]:
 async def run_agent_cro_optimizer(db: AsyncSession) -> Dict[str, Any]:
     orders_res = await db.execute(select(models.Order))
     orders = orders_res.scalars().all()
-    paid = [o for o in orders if o.status == "PAID"]
+    paid = [o for o in orders if o.status in ("PAID", "SHIPPED", "DELIVERED")]
     
     pickup_orders = [o for o in paid if (o.fulfillment_mode or "").lower() == "pickup"]
     pickup_share = round((len(pickup_orders) / max(len(paid), 1)) * 100, 1)
@@ -2948,7 +2952,7 @@ AGENT_RUNNERS = {
 async def get_agent_org_tree():
     """
     Returns the complete hierarchical Agent Org Tree:
-    Sovereign Master -> 10 Category Sub-Masters -> 40 Specialized Agents (50 SOPs, 60 Synapses).
+    Sovereign Master -> 10 Category Sub-Masters -> 40 Specialized Agents (50 SOPs, 62 Synapses).
     Includes full SOP protocols and operational dossiers.
     """
     submasters_output = []
@@ -3743,7 +3747,7 @@ async def inject_brain_history(request: Request, db: AsyncSession = Depends(get_
         ("submaster_serp_acquisition", "EPOCH 15 (Sep 27-28, 2026) Brand Reframing & Subcontractor Grounding: Purged competitor bashing and buzzwords, grounded 208/230V circuit work to licensed electrical subcontractors, and standardized $0 Free In-Home Estimate.", "HISTORY_INGEST"),
         ("submaster_conversion_velocity", "EPOCH 16-19 (Sep 25 - Oct 18, 2026) 16/16 Factory Spec PDFs, GE AJCQ12AXXWA, CRM Multi-Stage Invoice Guardrails & Live Stock Sync: Upgraded to GE AJCQ12AXXWA R-32 inverter with 16/16 factory PDFs + 2x Retina WebP viewers, Deposit Paid vs Balance Due fresh Stripe sessions, and live /api/v1/products stock sync.", "HISTORY_INGEST"),
         ("submaster_growth_grounding", "EPOCH 20 (Oct 19, 2026) 100% Window AC & Window AC Cleaning Consolidation: Retired all legacy mini-split/ductless/central AC routes with 301 redirects across 120 canonical routes. Routed production admin emails to brian@affordablehome-ac.com with irasmussenjobs@gmail.com BCC.", "HISTORY_INGEST"),
-        ("SOVEREIGN_MASTER", "EPOCH 21 (Oct 20 - Nov 12, 2026) Swarm Omniscience v2.8.0-SOVEREIGN, 60 Synapses, 5 Workspace Skills, 120-Route Google Indexing Expansion, 3-Row Navbar Viewport Armor, Shop #rebate Restoration & Email Fortress: Upgraded all 10 Sub-Masters, 40 Agents, 50 SOPs (100% 1:1 parity), and 60 Synapses. Enforced 3-row NavbarV2 viewport clearance across all 86 NavbarV2 page.tsx routes, solid #060a12 z-[120] dropdown armor, mandatory Shop #rebate section in code + DB, 6-Layer Email Fortress, isolated /admin Command Deck, and live 120-URL SEO/Merchant/FAQ verification.", "TIMELINE_EPOCH")
+        ("SOVEREIGN_MASTER", "EPOCH 21 (Oct 20 - Nov 12, 2026) Swarm Omniscience v2.8.0-SOVEREIGN, 62 Synapses, 5 Workspace Skills, 120-Route Google Indexing Expansion, 3-Row Navbar Viewport Armor, Shop #rebate Restoration & Email Fortress: Upgraded all 10 Sub-Masters, 40 Agents, 50 SOPs (100% 1:1 parity), and 62 Synapses. Enforced 3-row NavbarV2 viewport clearance across all 86 NavbarV2 page.tsx routes, solid #060a12 z-[120] dropdown armor, mandatory Shop #rebate section in code + DB, 6-Layer Email Fortress, isolated /admin Command Deck, and live 120-URL SEO/Merchant/FAQ verification.", "TIMELINE_EPOCH")
     ]
 
     for source, thought, event_type in historical_injections:

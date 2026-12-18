@@ -98,7 +98,10 @@ function ShopPageContent() {
     const [topCallbackNotes, setTopCallbackNotes] = useState<string>('');
     const [resumePickupLoading, setResumePickupLoading] = useState<'pickup' | 'delivery' | null>(null);
     const [resumeCheckoutError, setResumeCheckoutError] = useState<string>('');
-    const [preorderNotice, setPreorderNotice] = useState<{ type: 'deposit' | 'balance'; code: string } | null>(null);
+    const [preorderNotice, setPreorderNotice] = useState<{
+        type: 'deposit' | 'balance' | 'cancelled' | 'balance_pending';
+        code: string;
+    } | null>(null);
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
@@ -217,10 +220,16 @@ function ShopPageContent() {
 
         const preorderConfirmed = params.get('preorder_confirmed');
         const preorderSettled = params.get('preorder_settled');
+        const preorderCancelled = params.get('preorder_cancelled');
+        const preorderBalancePending = params.get('preorder_balance_pending');
         if (preorderConfirmed && /^PO-[A-Z0-9]{4,24}$/i.test(preorderConfirmed)) {
             setPreorderNotice({ type: 'deposit', code: preorderConfirmed.toUpperCase() });
         } else if (preorderSettled && /^PO-[A-Z0-9]{4,24}$/i.test(preorderSettled)) {
             setPreorderNotice({ type: 'balance', code: preorderSettled.toUpperCase() });
+        } else if (preorderCancelled && /^PO-[A-Z0-9]{4,24}$/i.test(preorderCancelled)) {
+            setPreorderNotice({ type: 'cancelled', code: preorderCancelled.toUpperCase() });
+        } else if (preorderBalancePending && /^PO-[A-Z0-9]{4,24}$/i.test(preorderBalancePending)) {
+            setPreorderNotice({ type: 'balance_pending', code: preorderBalancePending.toUpperCase() });
         }
 
         setSearchQuery(qParam || '');
@@ -839,21 +848,45 @@ function ShopPageContent() {
                     </div>
                 </div>
 
-                {/* Pre-Order Deposit / Balance Confirmation Banner */}
+                {/* Pre-Order Deposit / Balance / Pause Banner */}
                 {preorderNotice && (
                     <div className="max-w-7xl mx-auto px-2 sm:px-4 mb-4">
-                        <div className="p-4 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-                            <div className="flex items-center gap-2.5 text-emerald-200">
-                                <ShieldCheck className="size-4 text-emerald-400 shrink-0" />
+                        <div
+                            className={cn(
+                                "p-4 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs",
+                                preorderNotice.type === 'cancelled' || preorderNotice.type === 'balance_pending'
+                                    ? "bg-amber-950/60 border-amber-500/40"
+                                    : "bg-emerald-950/60 border-emerald-500/40"
+                            )}
+                        >
+                            <div
+                                className={cn(
+                                    "flex items-center gap-2.5",
+                                    preorderNotice.type === 'cancelled' || preorderNotice.type === 'balance_pending'
+                                        ? "text-amber-200"
+                                        : "text-emerald-200"
+                                )}
+                            >
+                                {preorderNotice.type === 'cancelled' || preorderNotice.type === 'balance_pending' ? (
+                                    <AlertTriangle className="size-4 text-amber-400 shrink-0" />
+                                ) : (
+                                    <ShieldCheck className="size-4 text-emerald-400 shrink-0" />
+                                )}
                                 <span>
                                     <strong className="text-white uppercase font-header tracking-wide">
                                         {preorderNotice.type === 'deposit'
                                             ? `Priority Pre-Order Locked (${preorderNotice.code}):`
-                                            : `Pre-Order Balance Paid (${preorderNotice.code}):`}
+                                            : preorderNotice.type === 'balance'
+                                            ? `Pre-Order Balance Paid (${preorderNotice.code}):`
+                                            : `Pre-Order Payment Paused — Zero Charge Made (${preorderNotice.code}):`}
                                     </strong>{' '}
                                     {preorderNotice.type === 'deposit'
                                         ? 'Your deposit is confirmed and your unit is upgraded to Tier-1 Priority on the incoming Waipahu shipment. Check your email for your receipt.'
-                                        : 'Your remaining unit balance is settled in full. Our Waipahu dispatch desk will coordinate your pickup or delivery window shortly.'}
+                                        : preorderNotice.type === 'balance'
+                                        ? 'Your remaining unit balance is settled in full. Our Waipahu dispatch desk will coordinate your pickup or delivery window shortly.'
+                                        : preorderNotice.type === 'balance_pending'
+                                        ? 'No balance payment was charged. Your priority pre-order remains safely reserved — check your approval email to reopen your Stripe balance link or call Waipahu dispatch at (808) 488-1111.'
+                                        : 'No deposit was charged and your incoming-shipment waitlist spot remains active. Check your approval email to complete your priority deposit link whenever ready, or call (808) 488-1111.'}
                                 </span>
                             </div>
                             <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
@@ -861,14 +894,21 @@ function ShopPageContent() {
                                     href="tel:8084881111"
                                     className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-white font-mono text-[10px] font-bold flex items-center gap-1"
                                 >
-                                    <Phone className="size-3 text-emerald-400" />
+                                    <Phone
+                                        className={cn(
+                                            "size-3",
+                                            preorderNotice.type === 'cancelled' || preorderNotice.type === 'balance_pending'
+                                                ? "text-amber-400"
+                                                : "text-emerald-400"
+                                        )}
+                                    />
                                     <span>(808) 488-1111</span>
                                 </a>
                                 <button
                                     type="button"
                                     onClick={() => setPreorderNotice(null)}
                                     className="p-1.5 rounded-lg text-slate-400 hover:text-white"
-                                    aria-label="Dismiss pre-order confirmation"
+                                    aria-label="Dismiss pre-order notice"
                                 >
                                     <X className="size-4" />
                                 </button>
@@ -1647,16 +1687,22 @@ function ShopPageContent() {
 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             {compareList.map(item => {
-                                const img = item.image_url || getProductImages(item.id)?.[0];
+                                const liveItem = products.find((p) => p.id === item.id) || item;
+                                const liveSellable = resolveSellableStock(liveItem);
+                                const livePrice =
+                                    isCampaignActiveChecker() && liveItem.promo_price && liveItem.promo_price > 0
+                                        ? liveItem.promo_price
+                                        : liveItem.price;
+                                const img = liveItem.image_url || getProductImages(liveItem.id)?.[0];
                                 return (
-                                    <div key={item.id} className="bg-slate-900/90 border border-white/10 rounded-2xl p-4 flex flex-col justify-between">
+                                    <div key={liveItem.id} className="bg-slate-900/90 border border-white/10 rounded-2xl p-4 flex flex-col justify-between">
                                         <div>
                                             <div className="relative w-full aspect-[4/3] bg-black/40 rounded-xl mb-3 overflow-hidden">
-                                                {img && <Image src={img} alt={item.name} fill sizes="(max-width: 768px) 90vw, 280px" quality={75} className="object-contain p-2" unoptimized={img.endsWith('.svg')} />}
+                                                {img && <Image src={img} alt={liveItem.name} fill sizes="(max-width: 768px) 90vw, 280px" quality={75} className="object-contain p-2" unoptimized={img.endsWith('.svg')} />}
                                             </div>
-                                            <div className="text-[10px] font-mono text-primary uppercase">{item.category}</div>
-                                            <h4 className="text-sm font-header font-black text-white uppercase mb-2 line-clamp-2">{item.name}</h4>
-                                            <div className="text-xl font-header font-black text-cyan-400 mb-4">${item.price.toLocaleString()}</div>
+                                            <div className="text-[10px] font-mono text-primary uppercase">{liveItem.category}</div>
+                                            <h4 className="text-sm font-header font-black text-white uppercase mb-2 line-clamp-2">{liveItem.name}</h4>
+                                            <div className="text-xl font-header font-black text-cyan-400 mb-4">${livePrice.toLocaleString()}</div>
 
                                             <div className="space-y-2 text-xs border-t border-white/5 pt-3">
                                                 <div className="flex justify-between py-1 border-b border-white/5">
@@ -1696,16 +1742,20 @@ function ShopPageContent() {
 
                                         <div className="mt-4 pt-3 border-t border-white/5">
                                             <button
-                                                disabled={item.stock <= 0}
+                                                disabled={liveSellable <= 0}
                                                 onClick={() => {
-                                                    if (item.stock <= 0) return;
-                                                    addToCart(item);
+                                                    if (liveSellable <= 0) return;
+                                                    addToCart({
+                                                        ...liveItem,
+                                                        price: livePrice,
+                                                        stock: liveSellable,
+                                                    });
                                                     setIsCompareOpen(false);
                                                     openCart();
                                                 }}
                                                 className="w-full py-2.5 bg-primary hover:bg-cyan-300 disabled:bg-slate-800 disabled:text-slate-500 disabled:shadow-none text-slate-950 font-header font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-[0_0_15px_rgba(0,174,239,0.3)]"
                                             >
-                                                {item.stock > 0 ? `Add to Cart ($${item.price})` : 'Out of Stock'}
+                                                {liveSellable > 0 ? `Add to Cart ($${livePrice})` : 'Out of Stock'}
                                             </button>
                                         </div>
                                     </div>
@@ -2663,6 +2713,9 @@ function ProductCard({
             navigator.maxTouchPoints > 0 || 
             window.matchMedia('(pointer: coarse)').matches
         );
+        const onPageShow = () => setExpressLoading(false);
+        window.addEventListener('pageshow', onPageShow);
+        return () => window.removeEventListener('pageshow', onPageShow);
     }, []);
 
     const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {

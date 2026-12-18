@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
     Maximize2, 
@@ -23,6 +23,7 @@ import {
 import { useCart } from '@/context/CartContext';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
+import { isCampaignActive } from '@/lib/utils';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
@@ -104,6 +105,14 @@ export default function LivingRoomWindowAcPage() {
     const { products: liveProducts } = useLiveInventorySummary();
     const [openFaq, setOpenFaq] = useState<number | null>(0);
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
+    const campaignActive = isCampaignActive();
+
+    useEffect(() => {
+        const resetLoading = () => setExpressLoadingId(null);
+        window.addEventListener('pageshow', resetLoading);
+        return () => window.removeEventListener('pageshow', resetLoading);
+    }, []);
 
     return (
         <main className="bg-[#0a0e14] text-white min-h-screen selection:bg-primary selection:text-white pt-[92px] md:pt-[180px] pb-36 lg:pb-24">
@@ -206,7 +215,7 @@ export default function LivingRoomWindowAcPage() {
                             const sellableStock = liveProd ? resolveSellableStock(liveProd as any, Number(liveProd.stock || 0)) : 1;
                             const isInStock = sellableStock > 0;
                             const activePrice = liveProd
-                                ? (liveProd.promo_price && liveProd.promo_price > 0 && liveProd.promo_price < liveProd.price ? liveProd.promo_price : liveProd.price)
+                                ? (campaignActive && liveProd.promo_price && liveProd.promo_price > 0 && liveProd.promo_price < liveProd.price ? liveProd.promo_price : liveProd.price)
                                 : null;
                             const displayPrice = activePrice ? `$${activePrice.toLocaleString()}` : item.price;
                             return (
@@ -239,12 +248,21 @@ export default function LivingRoomWindowAcPage() {
                                         <span className="text-xs font-mono text-emerald-400">{activePrice ? `$${(activePrice - 45).toLocaleString()} after $45 rebate` : item.afterRebate}</span>
                                     </div>
                                     <div className="space-y-2">
+                                        {expressError?.id === idPart && (
+                                            <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300 text-center">
+                                                {expressError.message}{' '}
+                                                <a href="tel:8084881111" className="underline font-bold text-white">
+                                                    Call (808) 488-1111
+                                                </a>
+                                            </div>
+                                        )}
                                         <button
                                             type="button"
                                             disabled={!isInStock || expressLoadingId !== null}
                                             onClick={async () => {
                                                 if (!liveProd || !isInStock) return;
                                                 setExpressLoadingId(liveProd.id);
+                                                setExpressError(null);
                                                 try {
                                                     await startExpressPickupCheckout({
                                                         product: { ...liveProd, stock: sellableStock },
@@ -255,12 +273,13 @@ export default function LivingRoomWindowAcPage() {
                                                     });
                                                 } catch (err: any) {
                                                     setExpressLoadingId(null);
-                                                    const msg = String(err?.message || '').toLowerCase();
-                                                    if (msg.includes('stock') || msg.includes('sold out')) {
-                                                        syncInventory();
-                                                        return;
-                                                    }
-                                                    addToCart({ ...liveProd, stock: sellableStock });
+                                                    setExpressError({
+                                                        id: idPart,
+                                                        message:
+                                                            err?.message ||
+                                                            'Unable to open Express Pickup right now — please try again.',
+                                                    });
+                                                    syncInventory();
                                                 }
                                             }}
                                             className="w-full py-3 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all shadow-md"

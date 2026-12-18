@@ -32,7 +32,7 @@ export default function AcRepairOahuPage() {
     const [fullName, setFullName] = useState('');
     const [phone, setPhone] = useState('');
     const [email, setEmail] = useState('');
-    const [city, setCity] = useState('Waipahu');
+    const [city, setCity] = useState('');
     const [address, setAddress] = useState('');
     const [notes, setNotes] = useState('');
     const [websiteUrl, setWebsiteUrl] = useState('');
@@ -73,6 +73,11 @@ export default function AcRepairOahuPage() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (isSubmitting) return;
+        setSubmitError(null);
+        if (phone.replace(/\D/g, '').length < 7) {
+            setSubmitError('Please enter a valid 10-digit phone number (e.g. 808-222-3456) so dispatch can call you back.');
+            return;
+        }
         setIsSubmitting(true);
         try {
             const nameParts = fullName.trim().split(/\s+/);
@@ -504,12 +509,11 @@ export default function AcRepairOahuPage() {
                                             />
                                         </div>
                                         <div>
-                                            <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Oahu City / Area *</label>
+                                            <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Oahu City / Area</label>
                                             <input
                                                 type="text"
                                                 name="city"
                                                 autoComplete="address-level2"
-                                                required
                                                 value={city}
                                                 onChange={e => setCity(e.target.value)}
                                                 placeholder="e.g. Pearl City"

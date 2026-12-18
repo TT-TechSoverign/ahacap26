@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
     Moon, 
@@ -21,8 +21,9 @@ import {
     Loader2
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { startExpressPickupCheckout } from '@/lib/express-pickup';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
+import { isCampaignActive } from '@/lib/utils';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
@@ -94,6 +95,13 @@ export default function QuietBedroomWindowAcPage() {
     const [openFaq, setOpenFaq] = useState<number | null>(0);
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
     const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
+    const campaignActive = isCampaignActive();
+
+    useEffect(() => {
+        const resetLoading = () => setExpressLoadingId(null);
+        window.addEventListener('pageshow', resetLoading);
+        return () => window.removeEventListener('pageshow', resetLoading);
+    }, []);
 
     return (
         <main className="bg-[#0a0e14] text-white min-h-screen selection:bg-primary selection:text-white pt-[92px] md:pt-[180px] pb-36 lg:pb-24">
@@ -242,11 +250,12 @@ export default function QuietBedroomWindowAcPage() {
                         {BEDROOM_MODELS.map((item, idx) => {
                             const idPart = parseInt(item.slug.split('-')[0], 10);
                             const liveProd = liveProducts.find(p => p.id === idPart);
-                            const alt6k = liveProducts.find(p => p.id === 1 && p.stock > 0);
-                            const alt10k = liveProducts.find(p => p.id === 3 && p.stock > 0);
-                            const isInStock = liveProd ? liveProd.stock > 0 : false;
+                            const sellableStock = liveProd ? resolveSellableStock(liveProd as any, Number(liveProd.stock || 0)) : 0;
+                            const alt6k = liveProducts.find(p => p.id === 1 && resolveSellableStock(p as any, Number(p.stock || 0)) > 0);
+                            const alt10k = liveProducts.find(p => p.id === 3 && resolveSellableStock(p as any, Number(p.stock || 0)) > 0);
+                            const isInStock = sellableStock > 0;
                             const activePrice = liveProd
-                                ? (liveProd.promo_price && liveProd.promo_price > 0 && liveProd.promo_price < liveProd.price ? liveProd.promo_price : liveProd.price)
+                                ? (campaignActive && liveProd.promo_price && liveProd.promo_price > 0 && liveProd.promo_price < liveProd.price ? liveProd.promo_price : liveProd.price)
                                 : null;
                             const displayPrice = activePrice ? `$${activePrice.toLocaleString()}` : item.price;
                             return (
@@ -292,7 +301,10 @@ export default function QuietBedroomWindowAcPage() {
                                     </div>
                                     {expressError?.id === idPart && (
                                         <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300 text-center">
-                                            {expressError.message}
+                                            {expressError.message}{' '}
+                                            <a href="tel:8084881111" className="underline font-bold text-white">
+                                                Call (808) 488-1111
+                                            </a>
                                         </div>
                                     )}
                                     {isInStock && liveProd ? (

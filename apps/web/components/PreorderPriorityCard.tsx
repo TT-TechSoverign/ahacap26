@@ -18,7 +18,7 @@ export function PreorderPriorityCard({ productId, productName, unitPrice }: Preo
     const [customerName, setCustomerName] = useState('');
     const [customerEmail, setCustomerEmail] = useState('');
     const [customerPhone, setCustomerPhone] = useState('');
-    const [city, setCity] = useState('Honolulu');
+    const [city, setCity] = useState('');
     const [notes, setNotes] = useState('');
     const [honeypot, setHoneypot] = useState('');
     const [submitting, setSubmitting] = useState(false);
@@ -57,11 +57,12 @@ export function PreorderPriorityCard({ productId, productName, unitPrice }: Preo
                     customer_name: customerName,
                     customer_email: customerEmail,
                     customer_phone: customerPhone,
-                    city,
+                    city: city.trim() || 'Oahu',
                     fulfillment_mode: fulfillmentMode,
                     preferred_tier: preferredTier,
                     notes,
                     website_url: honeypot,
+                    ahac_fax_ext_confirm: honeypot,
                 }),
             });
             const data = await res.json().catch(() => ({}));

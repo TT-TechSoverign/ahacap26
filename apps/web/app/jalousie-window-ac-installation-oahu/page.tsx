@@ -59,7 +59,7 @@ export default function JalousieWindowAcInstallationPage() {
     const [fullName, setFullName] = useState('');
     const [phone, setPhone] = useState('');
     const [email, setEmail] = useState('');
-    const [city, setCity] = useState('Honolulu');
+    const [city, setCity] = useState('');
     const [bracketNeeded, setBracketNeeded] = useState('yes');
     const [notes, setNotes] = useState('');
     const [websiteUrl, setWebsiteUrl] = useState('');
@@ -87,17 +87,22 @@ export default function JalousieWindowAcInstallationPage() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (isSubmitting) return;
-        setIsSubmitting(true);
         setSubmitError('');
+        if (phone.replace(/\D/g, '').length < 7) {
+            setSubmitError('Please enter a valid 10-digit phone number (e.g. 808-222-3456) so dispatch can call you back.');
+            return;
+        }
+        setIsSubmitting(true);
         try {
+            const resolvedCity = city.trim() || 'Oahu';
             const nameParts = fullName.trim().split(/\s+/);
             const payload = {
                 first_name: nameParts[0] || 'Customer',
                 last_name: nameParts.slice(1).join(' ') || 'Oahu',
                 email: email.trim(),
                 phone: phone.trim(),
-                address: city.trim(),
-                city: city.trim(),
+                address: resolvedCity,
+                city: resolvedCity,
                 zip: '',
                 service_type: 'Jalousie Window AC Installation',
                 urgency: 'flexible',
@@ -110,9 +115,16 @@ export default function JalousieWindowAcInstallationPage() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
-            if (!res.ok) throw new Error('Lead submission failed');
+            if (!res.ok) {
+                const errBody = await res.json().catch(() => ({}));
+                throw new Error(
+                    typeof errBody?.detail === 'string'
+                        ? errBody.detail
+                        : 'Unable to submit online right now. Please call (808) 488-1111 directly for immediate assistance.'
+                );
+            }
             trackFunnelEvent('jalousie_install_lead', {
-                city,
+                city: resolvedCity,
                 bracket_needed: bracketNeeded,
             });
             trackFunnelEvent('generate_lead', {
@@ -120,11 +132,11 @@ export default function JalousieWindowAcInstallationPage() {
                 value: 0,
                 lead_type: 'jalousie_window_ac_installation',
                 form_name: 'jalousie_installation_form',
-                city,
+                city: resolvedCity,
             });
             setIsSuccess(true);
-        } catch {
-            setSubmitError('Unable to submit online right now. Please call (808) 488-1111 directly for immediate assistance.');
+        } catch (err: any) {
+            setSubmitError(err?.message || 'Unable to submit online right now. Please call (808) 488-1111 directly for immediate assistance.');
         } finally {
             setIsSubmitting(false);
         }
@@ -349,12 +361,11 @@ export default function JalousieWindowAcInstallationPage() {
                                     />
                                 </div>
                                 <div>
-                                    <label className="block text-xs font-mono text-slate-300 mb-1">Oahu Neighborhood *</label>
+                                    <label className="block text-xs font-mono text-slate-300 mb-1">Oahu Neighborhood</label>
                                     <input 
                                         type="text"
                                         name="city"
                                         autoComplete="address-level2"
-                                        required
                                         value={city}
                                         onChange={(e) => setCity(e.target.value)}
                                         placeholder="e.g. Waipahu, Honolulu"
@@ -382,7 +393,7 @@ export default function JalousieWindowAcInstallationPage() {
                                 <select 
                                     value={bracketNeeded}
                                     onChange={(e) => setBracketNeeded(e.target.value)}
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-xs focus:border-primary focus:outline-none"
+                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
                                 >
                                     <option value="yes">Yes, include security bracket evaluation (recommended for 10K+ BTU)</option>
                                     <option value="unsure">Unsure / Let technician inspect on site</option>

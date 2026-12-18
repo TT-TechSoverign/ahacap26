@@ -1,6 +1,64 @@
 import re
 from typing import Optional, Tuple, List, Dict, Any
 
+_GA4_MPN_TO_ID: Dict[str, str] = {
+    "LW6023IVSM": "1",
+    "LW8022IVSM": "2",
+    "LW1022IVSM": "3",
+    "LW1022FVSM": "3",
+    "LW1222IVSM": "4",
+    "LW1522FVSM": "5",
+    "LW1522IVSM": "5",
+    "LW1822IVSM": "6",
+    "LW2422IVSM": "7",
+    "LW8023HRSM": "8",
+    "LW1823HRSM": "9",
+    "LW2423HRSM": "10",
+    "LW8024RD": "11",
+    "LW1217ERSM1": "12",
+    "AJCQ08AWJ": "13",
+    "AJCQ10AWJ": "14",
+    "AJCQ12AXXWA": "15",
+    "AJCQ12AWJ": "15",
+    "RAB26A": "16",
+}
+
+
+def _as_plain_dict(val: Any) -> Dict[str, Any]:
+    """Safely converts StripeObject / mapping wrappers into plain Python dicts."""
+    if val is None:
+        return {}
+    if isinstance(val, dict):
+        return val
+    if hasattr(val, "to_dict_recursive"):
+        try:
+            res = val.to_dict_recursive()
+            if isinstance(res, dict):
+                return res
+        except Exception:
+            pass
+    if hasattr(val, "to_dict"):
+        try:
+            res = val.to_dict()
+            if isinstance(res, dict):
+                return res
+        except Exception:
+            pass
+    try:
+        return dict(val)
+    except Exception:
+        return {}
+
+
+def _resolve_ga4_item_id(raw_pid: Any, desc: str) -> str:
+    if raw_pid is not None and str(raw_pid).strip() and str(raw_pid).strip().upper() != "UNKNOWN":
+        return str(raw_pid).strip()
+    upper_desc = (desc or "").upper()
+    for mpn, mapped_id in _GA4_MPN_TO_ID.items():
+        if mpn in upper_desc:
+            return mapped_id
+    return "UNKNOWN"
+
 
 def normalize_ga4_identifiers(
     ga_client_id: Optional[str], ga_session_id: Optional[str]
@@ -44,20 +102,34 @@ def compute_ga4_purchase_breakdown(
     inferred_shipping = 0
     ga_items: List[Dict[str, Any]] = []
 
-    for item in items_data or []:
-        desc = item.get("description") or ""
+    for raw_item in items_data or []:
+        item = _as_plain_dict(raw_item)
+        desc = str(item.get("description") or item.get("name") or "")
+        lower_desc = desc.lower()
+        raw_pid = item.get("product_id")
         line_cents = int(item.get("amount_total") or 0)
-        if "Tax" in desc:
+        if not raw_pid and (
+            "hawaii state tax" in lower_desc
+            or "general excise tax" in lower_desc
+            or "tax" in lower_desc
+        ):
             inferred_tax += line_cents
             continue
-        if "Delivery" in desc:
+        if not raw_pid and (
+            "island-wide delivery" in lower_desc
+            or "oahu delivery" in lower_desc
+            or "flat-rate delivery" in lower_desc
+            or "waipahu warehouse pickup" in lower_desc
+            or "delivery" in lower_desc
+        ):
             inferred_shipping += line_cents
             continue
 
         qty = int(item.get("quantity") or 1) or 1
+        resolved_item_id = _resolve_ga4_item_id(raw_pid, desc)
         ga_items.append(
             {
-                "item_id": str(item.get("product_id")) if item.get("product_id") else "UNKNOWN",
+                "item_id": resolved_item_id,
                 "item_name": desc,
                 "price": round((line_cents / 100.0) / qty, 2),
                 "quantity": qty,
@@ -85,14 +157,14 @@ def extract_stripe_customer_info(
     when fulfillment_mode == 'delivery' so Oahu delivery dispatch receives the street address
     rather than the card billing address.
     """
-    cust = obj.get("customer_details") or {}
-    shipping = (
-        obj.get("shipping_details")
-        or (obj.get("collected_information") or {}).get("shipping_details")
-        or {}
+    root = _as_plain_dict(obj)
+    cust = _as_plain_dict(root.get("customer_details"))
+    collected = _as_plain_dict(root.get("collected_information"))
+    shipping = _as_plain_dict(root.get("shipping_details")) or _as_plain_dict(
+        collected.get("shipping_details")
     )
-    shipping_addr = shipping.get("address") or {}
-    billing_addr = cust.get("address") or {}
+    shipping_addr = _as_plain_dict(shipping.get("address"))
+    billing_addr = _as_plain_dict(cust.get("address"))
     has_shipping_street = bool(
         shipping_addr.get("line1")
         or shipping_addr.get("city")

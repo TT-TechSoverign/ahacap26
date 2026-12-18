@@ -63,6 +63,12 @@ export function RelatedProducts({ currentProduct }: RelatedProductsProps) {
     currentProduct.subcategory === 'ge' || currentProduct.subcategory === 'casement';
 
   useEffect(() => {
+    const resetLoading = () => setExpressLoadingId(null);
+    window.addEventListener('pageshow', resetLoading);
+    return () => window.removeEventListener('pageshow', resetLoading);
+  }, []);
+
+  useEffect(() => {
     let active = true;
     fetchLiveProductsClient().then((data) => {
       if (!active || !Array.isArray(data) || data.length === 0) return;
@@ -184,7 +190,10 @@ export function RelatedProducts({ currentProduct }: RelatedProductsProps) {
 
                 {expressError?.id === prod.id && (
                   <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300 text-center">
-                    {expressError.message}
+                    {expressError.message}{' '}
+                    <a href="tel:8084881111" className="underline font-bold text-white">
+                      Call (808) 488-1111
+                    </a>
                   </div>
                 )}
 

@@ -8,8 +8,20 @@ import models
 from database import get_db
 from dependencies import verify_admin_token, get_client_ip
 from datetime import datetime, timezone
+import json
 
 router = APIRouter()
+
+
+def _safe_parse(raw_str: Optional[str]) -> Dict[str, Any]:
+    if not raw_str:
+        return {}
+    try:
+        parsed = json.loads(raw_str)
+        return parsed if isinstance(parsed, dict) else {}
+    except (json.JSONDecodeError, TypeError):
+        return {}
+
 
 class ContentPayload(BaseModel):
     data: Dict[str, Any]
@@ -39,12 +51,11 @@ async def get_content(request: Request, path: str = "/", draft: bool = False, db
         # Return empty structure if not found (Puck expects data)
         return {"data": {}, "path": path}
 
-    import json
-    
     # If asking for draft, favor draft_data, fallback to published
     if draft:
-        return {"data": json.loads(page.draft_data) if page.draft_data else (json.loads(page.data) if page.data else {}), "path": path}
-    
+        draft_obj = _safe_parse(page.draft_data)
+        return {"data": draft_obj if draft_obj else _safe_parse(page.data), "path": path}
+
     # If asking for published
-    return {"data": json.loads(page.data) if page.data else {}, "path": path}
+    return {"data": _safe_parse(page.data), "path": path}
 

@@ -202,6 +202,10 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                     logger.warning(f"Could not retrieve card brand for {stripe_pid}: {pi_err}")
 
                 # 1. Insert or Hydrate Skeleton Order
+                raw_ai_discovery = metadata.get('discovery_source') or metadata.get('ai_source')
+                resolved_utm_source = metadata.get('utm_source') or raw_ai_discovery
+                resolved_utm_medium = metadata.get('utm_medium') or ('ai_referral' if raw_ai_discovery else None)
+                resolved_utm_campaign = metadata.get('utm_campaign')
                 created_at = (
                     datetime.fromtimestamp(s.created, tz=timezone.utc).replace(tzinfo=None)
                     if getattr(s, 'created', None)
@@ -218,9 +222,9 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                     if items_data:
                         recovered_order.items_json = json.dumps(items_data)
                     recovered_order.fulfillment_mode = fulfillment_mode
-                    recovered_order.utm_source = metadata.get('utm_source') or recovered_order.utm_source
-                    recovered_order.utm_medium = metadata.get('utm_medium') or recovered_order.utm_medium
-                    recovered_order.utm_campaign = metadata.get('utm_campaign') or recovered_order.utm_campaign
+                    recovered_order.utm_source = resolved_utm_source or recovered_order.utm_source
+                    recovered_order.utm_medium = resolved_utm_medium or recovered_order.utm_medium
+                    recovered_order.utm_campaign = resolved_utm_campaign or recovered_order.utm_campaign
                     await db_session.commit()
                     logger.info(f"✅ [Auto-Reconciliation] Hydrated skeleton order {order_id} in database.")
                 else:
@@ -235,9 +239,9 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                         status=models.OrderStatus.PAID,
                         items_json=json.dumps(items_data),
                         fulfillment_mode=fulfillment_mode,
-                        utm_source=metadata.get('utm_source'),
-                        utm_medium=metadata.get('utm_medium'),
-                        utm_campaign=metadata.get('utm_campaign'),
+                        utm_source=resolved_utm_source,
+                        utm_medium=resolved_utm_medium,
+                        utm_campaign=resolved_utm_campaign,
                         created_at=created_at
                     )
                     db_session.add(recovered_order)

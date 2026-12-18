@@ -9,7 +9,7 @@ import { getProductImages } from '@/lib/product-images';
 import { useCart } from '@/context/CartContext';
 import { Button } from '@/components/ui/Button';
 import { sendGAEvent } from '@next/third-parties/google';
-import { trackFunnelEvent } from '@/lib/tracking';
+import { trackFunnelEvent, trackEcommerceEvent, buildGa4EcommerceItem } from '@/lib/tracking';
 import Link from 'next/link';
 import { ProtectedEmailLink } from './ProtectedEmailLink';
 import { QuickEstimateCapture } from './QuickEstimateCapture';
@@ -122,6 +122,12 @@ export function ACSelectorWizard() {
         
         // Track wizard start event in GA4
         sendGAEvent('event', 'sizing_wizard_start', { event_category: 'Sizing', event_label: 'AC Sizing Wizard Opened' });
+    }, []);
+
+    useEffect(() => {
+        const resetLoading = () => setExpressLoadingId(null);
+        window.addEventListener('pageshow', resetLoading);
+        return () => window.removeEventListener('pageshow', resetLoading);
     }, []);
 
     // Load previously calculated session on mount
@@ -262,11 +268,26 @@ export function ACSelectorWizard() {
         return matched;
     }, [products, calculation.recommendedBtu]);
 
-    // Handle complete sizing calculation step & scroll results into mobile viewport
+    // Handle complete sizing calculation step, prefill page-level #quick-estimate & scroll results into mobile viewport
     useEffect(() => {
         if (step === 5) {
-            if (typeof window !== 'undefined' && wizardTopRef.current) {
-                wizardTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (typeof window !== 'undefined') {
+                if (wizardTopRef.current) {
+                    wizardTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+                const activeRegionLabel =
+                    region === 'leeward' ? 'Leeward Oahu (Kapolei/Ewa)' :
+                    region === 'windward' ? 'Windward Oahu (Kailua/Kaneohe)' :
+                    region === 'urban' ? 'Honolulu / Urban Metro' : 'Standard Oahu';
+                const notes = `Oahu Sizing Wizard Result: Room size is ${width}x${length} ft (${calculation.area} sq ft). Calculated load is ${calculation.recommendedBtu.toLocaleString()} BTU. Ceiling: ${ceilHeight}, Insulation: ${insulation}, Exposure: ${sunExposure}, Kitchen: ${isKitchen ? 'Yes' : 'No'}, Occupants: ${occupants}, Region: ${activeRegionLabel}.`;
+                window.dispatchEvent(
+                    new CustomEvent('ahac:prefill-estimate', {
+                        detail: {
+                            service: 'Window AC Installation',
+                            notes,
+                        },
+                    })
+                );
             }
             sendGAEvent('event', 'sizing_wizard_complete', {
                 event_category: 'Sizing',
@@ -283,7 +304,7 @@ export function ACSelectorWizard() {
                 room_length: length,
             });
         }
-    }, [step, calculation.recommendedBtu, calculation.area, region, width, length]);
+    }, [step, calculation.recommendedBtu, calculation.area, region, width, length, ceilHeight, insulation, sunExposure, isKitchen, occupants]);
 
     // Handle pro help dispatch click
     const handleProHelpClick = () => {
@@ -328,23 +349,128 @@ export function ACSelectorWizard() {
                 {[1, 2, 3, 4, 5].map((s) => (
                     <button
                         key={s}
-                        onClick={() => step > s && setStep(s)}
-                        disabled={step < s}
-                        className="flex flex-col items-center gap-2 cursor-pointer z-10 group/step outline-none disabled:cursor-not-allowed"
+                        type="button"
+                        onClick={() => setStep(s)}
+                        className="flex flex-col items-center gap-2 cursor-pointer z-10 group/step outline-none"
                     >
-                        <div className={`size-8 lg:size-10 rounded-full flex items-center justify-center text-[10px] lg:text-xs font-black border-2 transition-all duration-500 ${step >= s ? 'bg-primary border-primary text-black shadow-[0_0_15px_rgba(0,174,239,0.35)]' : 'bg-background-dark border-white/10 text-slate-400'}`}>
+                        <div className={`size-8 lg:size-10 rounded-full flex items-center justify-center text-[10px] lg:text-xs font-black border-2 transition-all duration-500 ${step >= s ? 'bg-primary border-primary text-black shadow-[0_0_15px_rgba(0,174,239,0.35)]' : 'bg-background-dark border-white/10 text-slate-400 group-hover/step:border-primary/50 group-hover/step:text-white'}`}>
                             {s === 1 ? <Settings className="size-3.5" /> : 
                              s === 2 ? <Home className="size-3.5" /> : 
                              s === 3 ? <Sun className="size-3.5" /> : 
                              s === 4 ? <User className="size-3.5" /> : 
                              <Check className="size-3.5" />}
                         </div>
-                        <span className={`font-mono text-[8px] lg:text-[9px] uppercase tracking-[0.2em] font-black transition-colors duration-300 ${step >= s ? 'text-white' : 'text-slate-500'}`}>
+                        <span className={`font-mono text-[8px] lg:text-[9px] uppercase tracking-[0.2em] font-black transition-colors duration-300 ${step >= s ? 'text-white' : 'text-slate-500 group-hover/step:text-slate-300'}`}>
                             {s === 1 ? 'Space' : s === 2 ? 'Room' : s === 3 ? 'Sun' : s === 4 ? 'Users' : 'Match'}
                         </span>
                     </button>
                 ))}
             </div>
+
+            {/* Live Oahu BTU & Best In-Stock Match Preview Bar on Steps 1-4 (eliminates 4-step click gate) */}
+            {step < 5 && matches.length > 0 && (() => {
+                const topMatch = matches[0];
+                const topIsPromo = isCampaignActive() && Boolean(topMatch.promo_price && topMatch.promo_price > 0);
+                const topPrice = topIsPromo ? topMatch.promo_price! : topMatch.price;
+                return (
+                    <div className="max-w-2xl mx-auto mb-7 rounded-2xl bg-[#0b1324] border border-emerald-500/25 p-3.5 sm:p-4 shadow-lg">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="space-y-1 text-left">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="px-2 py-0.5 rounded-full bg-primary/15 border border-primary/35 text-primary font-mono text-[9px] font-black uppercase tracking-wider">
+                                        Live Oahu Load: {calculation.recommendedBtu.toLocaleString()} BTU
+                                    </span>
+                                    <span className="font-mono text-[9px] text-slate-400">
+                                        {width}&times;{length} ft ({calculation.area} sq ft)
+                                    </span>
+                                </div>
+                                <p className="text-xs sm:text-sm font-header font-black text-white leading-snug">
+                                    Top In-Stock Match: <span className="text-emerald-300">{topMatch.name}</span>{' '}
+                                    <span className="text-white">(${topPrice})</span>{' '}
+                                    <span className="text-[10px] font-mono text-emerald-400 font-bold">
+                                        • {topMatch.stock} in Waipahu
+                                    </span>
+                                </p>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                <button
+                                    type="button"
+                                    disabled={expressLoadingId !== null}
+                                    onClick={async () => {
+                                        if (expressLoadingId !== null) return;
+                                        setExpressLoadingId(topMatch.id);
+                                        setExpressError(null);
+                                        try {
+                                            await startExpressPickupCheckout({
+                                                product: topMatch,
+                                                activePrice: topPrice,
+                                                cartItems,
+                                                addToCart,
+                                                syncInventory,
+                                            });
+                                        } catch (err: any) {
+                                            setExpressError({
+                                                id: topMatch.id,
+                                                message: err?.message || 'Unable to open Express Pickup.',
+                                            });
+                                            setExpressLoadingId(null);
+                                        }
+                                    }}
+                                    className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black uppercase tracking-wider text-[10px] transition-all flex items-center gap-1.5 disabled:opacity-60"
+                                >
+                                    {expressLoadingId === topMatch.id ? (
+                                        <>
+                                            <Loader2 className="size-3 animate-spin" />
+                                            <span>Opening...</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Lock className="size-3" />
+                                            <span>Express Pickup ($0)</span>
+                                        </>
+                                    )}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setStep(5)}
+                                    className="px-3 py-2 rounded-xl bg-primary/15 hover:bg-primary/25 border border-primary/40 text-cyan-200 font-header font-bold uppercase tracking-wider text-[10px] transition-all"
+                                >
+                                    See All {matches.length} Matches &rarr;
+                                </button>
+                                <a
+                                    href="#quick-estimate"
+                                    onClick={(e) => {
+                                        const el = document.getElementById('quick-estimate');
+                                        if (el) {
+                                            e.preventDefault();
+                                            window.dispatchEvent(
+                                                new CustomEvent('ahac:prefill-estimate', {
+                                                    detail: {
+                                                        service: topMatch.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                        notes: `${getDispatchNotes()} | Live Match: ${topMatch.name} ($${topPrice})`,
+                                                    },
+                                                })
+                                            );
+                                            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                        }
+                                    }}
+                                    className="px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-mono text-[9px] font-bold uppercase tracking-wider transition-all"
+                                >
+                                    $0 Estimate &darr;
+                                </a>
+                            </div>
+                        </div>
+                        {expressError?.id === topMatch.id && (
+                            <div role="alert" className="mt-2 p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300">
+                                {expressError.message}{' '}
+                                <a href="tel:8084881111" className="underline font-bold text-white">
+                                    Call (808) 488-1111
+                                </a>
+                            </div>
+                        )}
+                    </div>
+                );
+            })()}
 
             {/* Step Body wrapper with AnimatePresence */}
             <div className="min-h-[350px]">
@@ -910,7 +1036,10 @@ export function ACSelectorWizard() {
                                                     <div className="space-y-2 pt-5 mt-4 border-t border-white/5">
                                                         {expressError?.id === product.id && (
                                                             <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300 text-center">
-                                                                {expressError.message}
+                                                                {expressError.message}{' '}
+                                                                <a href="tel:8084881111" className="underline font-bold text-white">
+                                                                    Call (808) 488-1111
+                                                                </a>
                                                             </div>
                                                         )}
                                                         <button
@@ -959,6 +1088,13 @@ export function ACSelectorWizard() {
                                                                         price: activePrice,
                                                                         promo_price: isPromo ? product.promo_price! : undefined,
                                                                         image_url: unitImage,
+                                                                    });
+                                                                    trackEcommerceEvent('add_to_cart', {
+                                                                        currency: 'USD',
+                                                                        value: activePrice,
+                                                                        item_list_id: 'sizing_wizard_matches',
+                                                                        item_list_name: 'Oahu BTU Sizing Wizard Matches',
+                                                                        items: [buildGa4EcommerceItem(product, 1, undefined, activePrice)],
                                                                     });
                                                                     trackFunnelEvent('sizing_add_to_cart', {
                                                                         product_id: product.id,
@@ -1031,9 +1167,10 @@ export function ACSelectorWizard() {
                                 )}
                             </div>
 
-                            {/* Inline $0 In-Home Sizing & Installation Capture (Pre-Filled with Calculated Room BTU) */}
+                            {/* Inline $0 In-Home Sizing & Installation Capture (distinct id="sizing-step5-estimate" avoids duplicate #quick-estimate ID on /sizing) */}
                             <div className="text-left">
                                 <QuickEstimateCapture
+                                    id="sizing-step5-estimate"
                                     defaultService="Window AC Installation"
                                     defaultNotes={getDispatchNotes()}
                                     heading={`Request a $0 In-Home Window & Circuit Assessment (${calculation.recommendedBtu.toLocaleString()} BTU Load)`}

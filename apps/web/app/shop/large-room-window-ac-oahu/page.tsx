@@ -93,6 +93,12 @@ export default function LargeRoomWindowAcPage() {
     const isPromo = isCampaignActive();
 
     useEffect(() => {
+        const resetLoading = () => setExpressLoading(false);
+        window.addEventListener('pageshow', resetLoading);
+        return () => window.removeEventListener('pageshow', resetLoading);
+    }, []);
+
+    useEffect(() => {
         let isMounted = true;
         fetch('/api/v1/products', { cache: 'no-store' })
             .then((res) => (res.ok ? res.json() : null))

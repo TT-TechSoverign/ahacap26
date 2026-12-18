@@ -101,6 +101,9 @@ interface Order {
     customer_address?: string;
     items_json?: string;
     fulfillment_mode?: string;
+    utm_source?: string;
+    utm_medium?: string;
+    utm_campaign?: string;
     created_at: string;
 }
 
@@ -126,6 +129,86 @@ function sanitizeTelHref(phone?: string): string {
     return String(phone || '').replace(/[^0-9+()-]/g, '');
 }
 
+function formatAdminApiError(data: any, fallback: string): string {
+    const detail = data?.detail;
+    if (Array.isArray(detail) && detail.length > 0) {
+        return detail
+            .map((entry: any) => {
+                if (typeof entry === 'string') return entry;
+                const loc = Array.isArray(entry?.loc) ? entry.loc.filter((p: any) => p !== 'body').join('.') : '';
+                const msg = entry?.msg || 'Invalid value';
+                return loc ? `${loc}: ${msg}` : msg;
+            })
+            .join('; ');
+    }
+    if (typeof detail === 'string' && detail.trim()) {
+        return detail.trim();
+    }
+    if (typeof data?.message === 'string' && data.message.trim()) {
+        return data.message.trim();
+    }
+    return fallback;
+}
+
+function parseUtcTimestamp(iso?: string): Date | null {
+    if (!iso) return null;
+    const trimmed = String(iso).trim();
+    if (!trimmed) return null;
+    const normalized = /[zZ]|[+-]\d{2}:?\d{2}$/.test(trimmed)
+        ? trimmed
+        : `${trimmed.replace(' ', 'T')}Z`;
+    const parsed = new Date(normalized);
+    return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function formatHstDate(iso?: string): string {
+    const dt = parseUtcTimestamp(iso);
+    if (!dt) return '—';
+    try {
+        return dt.toLocaleDateString('en-US', {
+            timeZone: 'Pacific/Honolulu',
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+        });
+    } catch {
+        return dt.toLocaleDateString();
+    }
+}
+
+function formatHstDateTime(iso?: string): string {
+    const dt = parseUtcTimestamp(iso);
+    if (!dt) return '—';
+    try {
+        return `${dt.toLocaleString('en-US', {
+            timeZone: 'Pacific/Honolulu',
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+            hour: 'numeric',
+            minute: '2-digit',
+        })} HST`;
+    } catch {
+        return dt.toLocaleString();
+    }
+}
+
+function formatOrderAttribution(order: Order): { label: string; isAi: boolean } | null {
+    const src = String(order.utm_source || '').trim();
+    if (!src) return null;
+    const lower = src.toLowerCase();
+    const med = String(order.utm_medium || '').trim().toLowerCase();
+    if (lower.includes('chatgpt') || lower.includes('openai')) return { label: 'ChatGPT AI', isAi: true };
+    if (lower.includes('perplexity')) return { label: 'Perplexity AI', isAi: true };
+    if (lower.includes('claude') || lower.includes('anthropic')) return { label: 'Claude AI', isAi: true };
+    if (lower.includes('gemini')) return { label: 'Gemini AI', isAi: true };
+    if (lower.includes('copilot')) return { label: 'Copilot AI', isAi: true };
+    if (med === 'ai_referral') return { label: `${src} (AI)`, isAi: true };
+    if (lower === 'bing' || lower.includes('bing.com')) return { label: 'Bing Search', isAi: false };
+    if (lower === 'google' || lower.includes('google.com')) return { label: 'Google Search', isAi: false };
+    return { label: src, isAi: false };
+}
+
 function parseOrderManifest(order: Order) {
     let rawItems: any[] = [];
     try {
@@ -138,14 +221,20 @@ function parseOrderManifest(order: Order) {
     }
     const isTaxLine = (it: any) => {
         const label = String(it?.name || it?.description || '').toLowerCase();
-        return label.includes('hawaii state tax') || label.includes('general excise tax');
+        return label.includes('hawaii state tax') || label.includes('general excise tax') || label.includes('4.712%');
     };
     const isShippingLine = (it: any) => {
         const label = String(it?.name || it?.description || '').toLowerCase();
-        return label.includes('island-wide delivery') || label.includes('waipahu warehouse pickup');
+        return (
+            label.includes('island-wide delivery') ||
+            label.includes('oahu delivery') ||
+            label.includes('waipahu warehouse pickup') ||
+            label.includes('flat-rate delivery')
+        );
     };
     const items = rawItems.filter((it) => !isTaxLine(it));
     const productItems = items.filter((it) => !isShippingLine(it));
+    const shippingItems = items.filter(isShippingLine);
     const recordedTaxCents = rawItems
         .filter(isTaxLine)
         .reduce(
@@ -157,11 +246,27 @@ function parseOrderManifest(order: Order) {
                 ),
             0
         );
+    const recordedDeliveryCents = shippingItems.reduce(
+        (acc, it) =>
+            acc +
+            Number(
+                it?.amount_total ??
+                    Number(it?.price || 0) * Number(it?.quantity || 1)
+            ),
+        0
+    );
     const total = (Number(order.total_cents) || 0) / 100;
     const getTaxNum =
         recordedTaxCents > 0
             ? recordedTaxCents / 100
             : (total * 0.04712) / 1.04712;
+    const deliveryFeeNum =
+        recordedDeliveryCents > 0
+            ? recordedDeliveryCents / 100
+            : order.fulfillment_mode === 'delivery' && total >= 50
+              ? 50
+              : 0;
+    const equipmentSubtotalNum = Math.max(0, total - getTaxNum - deliveryFeeNum);
     const itemSummary = productItems
         .map((it) => `${Number(it?.quantity || 1)}× ${String(it?.name || it?.description || 'Window AC').trim()}`)
         .join(', ');
@@ -170,7 +275,9 @@ function parseOrderManifest(order: Order) {
         total,
         getTaxNum,
         getTax: getTaxNum.toFixed(2),
-        subtotal: Math.max(0, total - getTaxNum).toFixed(2),
+        deliveryFeeNum,
+        deliveryFee: deliveryFeeNum.toFixed(2),
+        subtotal: equipmentSubtotalNum.toFixed(2),
         itemSummary,
         isPickup: order.fulfillment_mode !== 'delivery',
     };
@@ -483,7 +590,11 @@ export default function AdminPage() {
                 const nameMatch = order.customer_name?.toLowerCase().includes(q);
                 const emailMatch = order.customer_email?.toLowerCase().includes(q);
                 const phoneMatch = order.customer_phone?.toLowerCase().includes(q);
-                return !!(idMatch || nameMatch || emailMatch || phoneMatch);
+                const sourceMatch =
+                    order.utm_source?.toLowerCase().includes(q) ||
+                    order.utm_medium?.toLowerCase().includes(q) ||
+                    order.utm_campaign?.toLowerCase().includes(q);
+                return !!(idMatch || nameMatch || emailMatch || phoneMatch || sourceMatch);
             }
             return true;
         });
@@ -625,7 +736,7 @@ export default function AdminPage() {
                                     onChange={(e) => setPin(e.target.value)}
                                     className={cn(
                                         "w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-center text-white focus:border-primary/50 focus:ring-4 focus:ring-primary/10 outline-none transition-all placeholder:text-slate-700",
-                                        pin.length <= 4 ? "text-xl tracking-[1em]" : "text-sm font-mono tracking-wider"
+                                        pin.length <= 4 ? "text-xl tracking-[1em]" : "text-base sm:text-sm font-mono tracking-wider"
                                     )}
                                     maxLength={128}
                                     autoFocus
@@ -964,7 +1075,7 @@ export default function AdminPage() {
                                                 placeholder="Search model, BTU, specs..."
                                                 value={inventorySearch}
                                                 onChange={(e) => setInventorySearch(e.target.value)}
-                                                className="w-full pl-10 pr-4 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white placeholder-slate-500 focus:border-primary/50 focus:outline-none"
+                                                className="w-full pl-10 pr-4 py-2 bg-black/40 border border-white/10 rounded-xl text-base sm:text-xs text-white placeholder-slate-500 focus:border-primary/50 focus:outline-none"
                                             />
                                         </div>
                                         <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
@@ -1176,10 +1287,10 @@ export default function AdminPage() {
                                                 <Search className="size-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                                                 <input 
                                                     type="text"
-                                                    placeholder="Search customer, email, order ID..."
+                                                    placeholder="Search customer, email, ID, source..."
                                                     value={orderSearch}
                                                     onChange={(e) => setOrderSearch(e.target.value)}
-                                                    className="w-full pl-10 pr-4 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white placeholder-slate-500 focus:border-primary/50 focus:outline-none"
+                                                    className="w-full pl-10 pr-4 py-2 bg-black/40 border border-white/10 rounded-xl text-base sm:text-xs text-white placeholder-slate-500 focus:border-primary/50 focus:outline-none"
                                                 />
                                             </div>
                                             <div className="flex items-center gap-2 w-full md:w-auto justify-end">
@@ -1247,6 +1358,7 @@ export default function AdminPage() {
                                         <tbody className="divide-y divide-white/5">
                                             {filteredOrders.map(order => {
                                                 const { total, getTax, itemSummary } = parseOrderManifest(order);
+                                                const attr = formatOrderAttribution(order);
                                                 return (
                                                     <tr key={order.id} className="hover:bg-white/[0.02] transition-colors group">
                                                         <td className="px-6 py-5 font-mono text-[10px] text-primary">{order.id}</td>
@@ -1268,7 +1380,7 @@ export default function AdminPage() {
                                                                     {itemSummary}
                                                                 </div>
                                                             )}
-                                                            <div className="mt-1.5">
+                                                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                                                                 {order.fulfillment_mode === 'delivery' ? (
                                                                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/20">
                                                                         🚚 Oahu Delivery ($50)
@@ -1278,10 +1390,22 @@ export default function AdminPage() {
                                                                         📦 Waipahu Pickup ($0)
                                                                     </span>
                                                                 )}
+                                                                {attr && (
+                                                                    <span
+                                                                        className={cn(
+                                                                            "inline-flex items-center px-2 py-0.5 rounded text-[8px] font-mono font-bold uppercase tracking-wider border",
+                                                                            attr.isAi
+                                                                                ? "bg-purple-500/15 text-purple-300 border-purple-500/30"
+                                                                                : "bg-cyan-500/10 text-cyan-300 border-cyan-500/25"
+                                                                        )}
+                                                                    >
+                                                                        {attr.label}
+                                                                    </span>
+                                                                )}
                                                             </div>
                                                         </td>
                                                         <td className="px-6 py-5 text-center text-[10px] text-slate-500 font-mono">
-                                                            {new Date(order.created_at).toLocaleDateString()}
+                                                            {formatHstDate(order.created_at)}
                                                         </td>
                                                         <td className="px-6 py-5 text-center">
                                                             <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${order.status === 'PAID' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' :
@@ -1316,12 +1440,28 @@ export default function AdminPage() {
                                     <div className="md:hidden divide-y divide-white/5">
                                         {filteredOrders.map(order => {
                                             const { total, itemSummary } = parseOrderManifest(order);
+                                            const attr = formatOrderAttribution(order);
                                             return (
                                                 <div key={order.id} className="p-4 space-y-2.5">
                                                     <div className="flex items-start justify-between gap-2">
                                                         <div>
                                                             <div className="text-white font-bold text-xs">{order.customer_name || 'Anonymous User'}</div>
-                                                            <div className="text-[9px] font-mono text-primary">{order.id}</div>
+                                                            <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                                                <span className="text-[9px] font-mono text-primary">{order.id}</span>
+                                                                <span className="text-[9px] font-mono text-slate-500">• {formatHstDate(order.created_at)}</span>
+                                                                {attr && (
+                                                                    <span
+                                                                        className={cn(
+                                                                            "px-1.5 py-0.5 rounded text-[8px] font-mono font-bold uppercase border",
+                                                                            attr.isAi
+                                                                                ? "bg-purple-500/15 text-purple-300 border-purple-500/30"
+                                                                                : "bg-cyan-500/10 text-cyan-300 border-cyan-500/25"
+                                                                        )}
+                                                                    >
+                                                                        {attr.label}
+                                                                    </span>
+                                                                )}
+                                                            </div>
                                                             {order.customer_phone && (
                                                                 <a
                                                                     href={`tel:${sanitizeTelHref(order.customer_phone)}`}
@@ -1377,7 +1517,7 @@ export default function AdminPage() {
                                                     placeholder="Search customer, phone, city, notes..."
                                                     value={leadSearch}
                                                     onChange={(e) => setLeadSearch(e.target.value)}
-                                                    className="w-full pl-10 pr-4 py-2 bg-black/40 border border-white/10 rounded-xl text-xs text-white placeholder-slate-500 focus:border-primary/50 focus:outline-none"
+                                                    className="w-full pl-10 pr-4 py-2 bg-black/40 border border-white/10 rounded-xl text-base sm:text-xs text-white placeholder-slate-500 focus:border-primary/50 focus:outline-none"
                                                 />
                                             </div>
                                             <div className="flex items-center gap-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
@@ -1460,7 +1600,7 @@ export default function AdminPage() {
                                                         </span>
                                                     </td>
                                                     <td className="px-6 py-5 text-center text-[10px] text-slate-500 font-mono">
-                                                        {new Date(lead.created_at).toLocaleDateString()}
+                                                        {formatHstDate(lead.created_at)}
                                                     </td>
                                                     <td className="px-6 py-5 text-right">
                                                         <div className="flex items-center justify-end gap-1.5">
@@ -1597,7 +1737,7 @@ function LeadDetailModal({ lead, adminFetch, onClose, onSave }: { lead: Lead, ad
                 onSave();
             } else {
                 const data = await res.json().catch(() => ({}));
-                setError(data.detail || 'Failed to update lead details.');
+                setError(formatAdminApiError(data, 'Failed to update lead details.'));
             }
         } catch (err) {
             console.error('Update failed', err);
@@ -1615,7 +1755,7 @@ Service: ${lead.service_type}
 Urgency: ${lead.urgency}
 Status: ${status}
 Notes: ${notes || lead.notes || 'None'}
-Created: ${new Date(lead.created_at).toLocaleString()}`;
+Created: ${formatHstDateTime(lead.created_at)}`;
         navigator.clipboard.writeText(text);
         setCopied(true);
         setTimeout(() => setCopied(false), 2500);
@@ -1637,7 +1777,7 @@ Created: ${new Date(lead.created_at).toLocaleString()}`;
                 onSave();
             } else {
                 const data = await res.json().catch(() => ({}));
-                setError(data.detail || 'Failed to delete lead.');
+                setError(formatAdminApiError(data, 'Failed to delete lead.'));
             }
         } catch {
             setError('Connection error. Failed to reach the server.');
@@ -1645,7 +1785,7 @@ Created: ${new Date(lead.created_at).toLocaleString()}`;
     };
 
     return (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[140] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
             <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="w-full max-w-2xl bg-[#0a0e14] border border-white/10 rounded-3xl overflow-hidden shadow-2xl shadow-primary/10 my-auto">
                 <div className="p-6 sm:p-8 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
                     <div>
@@ -1725,7 +1865,7 @@ Created: ${new Date(lead.created_at).toLocaleString()}`;
                             <select
                                 value={status}
                                 onChange={(e) => setStatus(e.target.value)}
-                                className="w-full bg-black/80 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none appearance-none font-bold uppercase tracking-widest text-xs shadow-lg"
+                                className="w-full bg-black/80 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none appearance-none font-bold uppercase tracking-widest text-base sm:text-xs shadow-lg"
                             >
                                 <option value="NEW">NEW</option>
                                 <option value="CONTACTED">CONTACTED</option>
@@ -1785,14 +1925,14 @@ Created: ${new Date(lead.created_at).toLocaleString()}`;
                         <textarea
                             value={notes}
                             onChange={(e) => setNotes(e.target.value)}
-                            className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white focus:border-primary/50 outline-none text-xs leading-relaxed resize-y min-h-[140px] shadow-inner font-sans"
+                            className="w-full bg-black/50 border border-white/10 rounded-2xl px-4 py-3 text-white focus:border-primary/50 outline-none text-base sm:text-xs leading-relaxed resize-y min-h-[140px] shadow-inner font-sans"
                             placeholder="Add your internal notes, tracking IDs, technician assignment, or service updates here..."
                         ></textarea>
                     </div>
                 </div>
 
                 {error && (
-                    <div className="mx-6 sm:mx-8 mb-4 text-red-500 text-xs font-bold uppercase tracking-wide bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-center">
+                    <div role="alert" className="mx-6 sm:mx-8 mb-4 text-red-500 text-xs font-bold uppercase tracking-wide bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-center">
                         {error}
                     </div>
                 )}
@@ -1812,7 +1952,8 @@ Created: ${new Date(lead.created_at).toLocaleString()}`;
 function OrderDetailModal({ order, adminFetch, onClose, onSave }: { order: Order, adminFetch: any, onClose: () => void, onSave: () => void }) {
     const [status, setStatus] = useState(order.status);
     const [error, setError] = useState('');
-    const { items, total, getTax, subtotal, isPickup } = parseOrderManifest(order);
+    const { items, total, getTax, deliveryFeeNum, deliveryFee, subtotal, isPickup } = parseOrderManifest(order);
+    const attribution = formatOrderAttribution(order);
 
     // Parse the saved address JSON string if it exists
     let address = null;
@@ -1835,7 +1976,7 @@ function OrderDetailModal({ order, adminFetch, onClose, onSave }: { order: Order
                 onSave();
             } else {
                 const data = await res.json().catch(() => ({}));
-                setError(data.detail || 'Failed to update order status.');
+                setError(formatAdminApiError(data, 'Failed to update order status.'));
             }
         } catch (err) {
             console.error('Update failed', err);
@@ -1844,7 +1985,7 @@ function OrderDetailModal({ order, adminFetch, onClose, onSave }: { order: Order
     };
 
     return (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[140] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6">
             <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="w-full max-w-2xl bg-[#0a0e14] border border-white/10 rounded-3xl overflow-hidden shadow-2xl shadow-primary/10 max-h-[90vh] overflow-y-auto">
                 <div className="p-6 sm:p-8 border-b border-white/5 flex items-center justify-between bg-white/[0.02] sticky top-0 z-10 backdrop-blur-lg">
                     <div>
@@ -1929,7 +2070,7 @@ function OrderDetailModal({ order, adminFetch, onClose, onSave }: { order: Order
                                 <select
                                     value={status}
                                     onChange={(e) => setStatus(e.target.value)}
-                                    className="w-full bg-black/80 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none appearance-none font-bold uppercase tracking-widest text-xs shadow-lg"
+                                    className="w-full bg-black/80 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none appearance-none font-bold uppercase tracking-widest text-base sm:text-xs shadow-lg"
                                 >
                                     <option value="AWAIT_PAYMENT">AWAIT PAYMENT</option>
                                     <option value="PAID">PAID</option>
@@ -1938,7 +2079,15 @@ function OrderDetailModal({ order, adminFetch, onClose, onSave }: { order: Order
                                     <option value="CANCELLED">CANCELLED (RESTORES PAID STOCK)</option>
                                 </select>
                                 <div className="text-[11px] text-slate-500 space-y-1">
-                                    <p>Order Placed: <span className="text-slate-300">{new Date(order.created_at).toLocaleString()}</span></p>
+                                    <p>Order Placed: <span className="text-slate-300">{formatHstDateTime(order.created_at)}</span></p>
+                                    {attribution && (
+                                        <p>
+                                            Attribution:{' '}
+                                            <span className={attribution.isAi ? "text-purple-300 font-bold" : "text-cyan-300 font-bold"}>
+                                                {attribution.label}
+                                            </span>
+                                        </p>
+                                    )}
                                     <p>Payment: {
                                         ['PAID', 'SHIPPED', 'DELIVERED'].includes(order.status) ? (
                                             <span className="text-emerald-400 font-bold">Stripe Verified</span>
@@ -1976,9 +2125,15 @@ function OrderDetailModal({ order, adminFetch, onClose, onSave }: { order: Order
                                 </tbody>
                                 <tfoot className="bg-white/[0.04] border-t border-white/10 text-xs">
                                     <tr className="text-slate-400">
-                                        <td colSpan={2} className="px-5 py-2 text-right">Subtotal:</td>
+                                        <td colSpan={2} className="px-5 py-2 text-right">Equipment Subtotal:</td>
                                         <td className="px-5 py-2 text-right font-mono text-slate-300">${subtotal}</td>
                                     </tr>
+                                    {deliveryFeeNum > 0 && (
+                                        <tr className="text-slate-400">
+                                            <td colSpan={2} className="px-5 py-2 text-right">Oahu Delivery:</td>
+                                            <td className="px-5 py-2 text-right font-mono text-sky-300">${deliveryFee}</td>
+                                        </tr>
+                                    )}
                                     <tr className="text-slate-400">
                                         <td colSpan={2} className="px-5 py-2 text-right">Oahu GET Tax (4.712%):</td>
                                         <td className="px-5 py-2 text-right font-mono text-amber-400/90">${getTax}</td>
@@ -1994,7 +2149,7 @@ function OrderDetailModal({ order, adminFetch, onClose, onSave }: { order: Order
                 </div>
 
                 {error && (
-                    <div className="mx-6 sm:mx-8 mb-4 text-red-500 text-xs font-bold uppercase tracking-wide bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-center">
+                    <div role="alert" className="mx-6 sm:mx-8 mb-4 text-red-500 text-xs font-bold uppercase tracking-wide bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-center">
                         {error}
                     </div>
                 )}
@@ -2175,7 +2330,7 @@ function ProductModal({ product, adminFetch, onClose, onSave }: { product?: Prod
                 onSave();
             } else {
                 const data = await res.json().catch(() => ({}));
-                setError(data.detail || 'Failed to save product changes. Please check inputs.');
+                setError(formatAdminApiError(data, 'Failed to save product changes. Please check inputs.'));
             }
         } catch (err) {
             console.error('Save failed', err);
@@ -2188,7 +2343,7 @@ function ProductModal({ product, adminFetch, onClose, onSave }: { product?: Prod
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+            className="fixed inset-0 z-[140] bg-black/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
         >
             <motion.div
                 initial={{ scale: 0.95, opacity: 0 }}
@@ -2266,7 +2421,7 @@ function ProductModal({ product, adminFetch, onClose, onSave }: { product?: Prod
                                             required
                                             value={formData.name}
                                             onChange={e => setFormData({ ...formData, name: e.target.value })}
-                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all placeholder:text-slate-700 text-sm"
+                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all placeholder:text-slate-700 text-base sm:text-sm"
                                             placeholder="e.g. LG Dual Inverter 12,000 BTU (LW1222IVSM)"
                                         />
                                     </div>
@@ -2278,7 +2433,7 @@ function ProductModal({ product, adminFetch, onClose, onSave }: { product?: Prod
                                             value={displayPrice}
                                             onChange={handlePriceChange}
                                             onBlur={handlePriceBlur}
-                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all text-sm font-mono"
+                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all text-base sm:text-sm font-mono"
                                             placeholder="$699.00"
                                         />
                                     </div>
@@ -2289,7 +2444,7 @@ function ProductModal({ product, adminFetch, onClose, onSave }: { product?: Prod
                                             value={displayPromoPrice}
                                             onChange={handlePromoPriceChange}
                                             onBlur={handlePromoPriceBlur}
-                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all text-sm font-mono"
+                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all text-base sm:text-sm font-mono"
                                             placeholder="e.g. $629.00"
                                         />
                                     </div>
@@ -2301,7 +2456,7 @@ function ProductModal({ product, adminFetch, onClose, onSave }: { product?: Prod
                                             min={0}
                                             max={100}
                                             onChange={e => setFormData({ ...formData, discount_percent: e.target.value })}
-                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all text-sm"
+                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all text-base sm:text-sm"
                                             placeholder="e.g. 10"
                                         />
                                     </div>
@@ -2313,7 +2468,7 @@ function ProductModal({ product, adminFetch, onClose, onSave }: { product?: Prod
                                             value={formData.stock}
                                             min={0}
                                             onChange={e => setFormData({ ...formData, stock: parseInt(e.target.value) || 0 })}
-                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all text-sm font-bold"
+                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all text-base sm:text-sm font-bold"
                                         />
                                     </div>
                                     <div className="space-y-2">
@@ -2321,7 +2476,7 @@ function ProductModal({ product, adminFetch, onClose, onSave }: { product?: Prod
                                         <select
                                             value={formData.category}
                                             onChange={e => setFormData({ ...formData, category: e.target.value })}
-                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all appearance-none text-sm"
+                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all appearance-none text-base sm:text-sm"
                                         >
                                             <option value="WINDOW_AC">Window AC</option>
                                             <option value="SERVICE">Service</option>
@@ -2332,7 +2487,7 @@ function ProductModal({ product, adminFetch, onClose, onSave }: { product?: Prod
                                         <select
                                             value={formData.subcategory}
                                             onChange={e => setFormData({ ...formData, subcategory: e.target.value })}
-                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all appearance-none text-sm"
+                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all appearance-none text-base sm:text-sm"
                                         >
                                             <option value="dual_inverter">Dual Inverter</option>
                                             <option value="universal_fit">Universal Fit</option>
@@ -2347,7 +2502,7 @@ function ProductModal({ product, adminFetch, onClose, onSave }: { product?: Prod
                                             type="text"
                                             value={formData.image_url}
                                             onChange={e => setFormData({ ...formData, image_url: e.target.value })}
-                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all placeholder:text-slate-700 text-xs font-mono"
+                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all placeholder:text-slate-700 text-base sm:text-xs font-mono"
                                             placeholder="/assets/window-unit-images/lg-units/..."
                                         />
                                     </div>
@@ -2478,7 +2633,7 @@ function ProductModal({ product, adminFetch, onClose, onSave }: { product?: Prod
                                         <textarea
                                             value={formData.performance_specs}
                                             onChange={e => setFormData({ ...formData, performance_specs: e.target.value })}
-                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all min-h-[70px] text-xs font-mono"
+                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all min-h-[70px] text-base sm:text-xs font-mono"
                                             placeholder="44dB Sleep Mode (CEER 15.0 / Energy Star Most Efficient 2026)"
                                         />
                                     </div>
@@ -2628,7 +2783,7 @@ function ProductModal({ product, adminFetch, onClose, onSave }: { product?: Prod
                                         <textarea
                                             value={formData.sizing_notes}
                                             onChange={e => setFormData({ ...formData, sizing_notes: e.target.value })}
-                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all min-h-[90px] text-xs leading-relaxed"
+                                            className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all min-h-[90px] text-base sm:text-xs leading-relaxed"
                                             placeholder="Factory AHAM rated up to 550 sq. ft. Calibrated for 250–380 sq. ft. in typical Oahu homes with single-wall construction and moderate solar load."
                                         />
                                     </div>
@@ -2638,7 +2793,7 @@ function ProductModal({ product, adminFetch, onClose, onSave }: { product?: Prod
                     </AnimatePresence>
 
                     {error && (
-                        <div className="text-red-500 text-xs font-bold uppercase tracking-wide bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-center">
+                        <div role="alert" className="text-red-500 text-xs font-bold uppercase tracking-wide bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-center">
                             {error}
                         </div>
                     )}
@@ -2698,7 +2853,7 @@ function DateRangeInput({ label, name, value, onChange }: { label: string, name:
                     name={name}
                     value={value}
                     onChange={onChange}
-                    className="flex-1 bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all text-sm"
+                    className="flex-1 bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all text-base sm:text-sm"
                     placeholder="e.g. Oct 20-24, 2026"
                 />
                 <button
@@ -2725,11 +2880,11 @@ function DateRangeInput({ label, name, value, onChange }: { label: string, name:
                             <div className="space-y-3">
                                 <div>
                                     <label className="text-[9px] text-slate-500 uppercase font-black block mb-1">Start Date</label>
-                                    <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-sm text-white focus:border-primary outline-none [color-scheme:dark]" />
+                                    <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-base sm:text-sm text-white focus:border-primary outline-none [color-scheme:dark]" />
                                 </div>
                                 <div>
                                     <label className="text-[9px] text-slate-500 uppercase font-black block mb-1">End Date</label>
-                                    <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-sm text-white focus:border-primary outline-none [color-scheme:dark]" />
+                                    <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="w-full bg-black/50 border border-white/10 rounded-lg p-2 text-base sm:text-sm text-white focus:border-primary outline-none [color-scheme:dark]" />
                                 </div>
                                 <button type="button" onClick={handleApply} className="w-full mt-2 bg-primary text-black font-black uppercase text-[10px] tracking-wider py-2 rounded-lg hover:bg-white transition-all shadow-lg shadow-primary/20">Apply Range</button>
                             </div>
@@ -2814,7 +2969,7 @@ function ScheduleManager({ adminFetch }: { adminFetch: any }) {
                 setTimeout(() => setSuccess(false), 3000);
             } else {
                 const data = await res.json().catch(() => ({}));
-                setError(data.detail || 'Failed to save schedule updates.');
+                setError(formatAdminApiError(data, 'Failed to save schedule updates.'));
             }
         } catch (err) {
             console.error('Failed to save schedule', err);
@@ -2864,7 +3019,7 @@ function ScheduleManager({ adminFetch }: { adminFetch: any }) {
                                 value={formData.cleaning_label || ""}
                                 onChange={handleChange}
                                 placeholder="WINDOW AC CLEANING"
-                                className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all text-sm"
+                                className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all text-base sm:text-sm"
                             />
                         </div>
                         <DateRangeInput
@@ -2894,7 +3049,7 @@ function ScheduleManager({ adminFetch }: { adminFetch: any }) {
                                 value={formData.window_ac_label || ""}
                                 onChange={handleChange}
                                 placeholder="WINDOW AC SALES & INSTALL"
-                                className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all text-sm"
+                                className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-primary/50 outline-none transition-all text-base sm:text-sm"
                             />
                         </div>
                         <DateRangeInput
@@ -2913,7 +3068,7 @@ function ScheduleManager({ adminFetch }: { adminFetch: any }) {
                 </div>
 
                 {error && (
-                    <div className="text-red-500 text-xs font-bold uppercase tracking-wide bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-center">
+                    <div role="alert" className="text-red-500 text-xs font-bold uppercase tracking-wide bg-red-500/10 border border-red-500/20 rounded-xl p-3 text-center">
                         {error}
                     </div>
                 )}

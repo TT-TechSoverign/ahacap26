@@ -45,11 +45,12 @@ export default function WindowAcInstallationPage() {
     const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const { products: liveProducts } = useLiveInventorySummary();
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
     const [windowType, setWindowType] = useState<string>('jalousie');
     const [includeBracket, setIncludeBracket] = useState<boolean>(true);
     const [unitStatus, setUnitStatus] = useState<string>('need_unit');
     const [selectedBtu, setSelectedBtu] = useState<string>('10000');
-    const [city, setCity] = useState<string>('Waipahu');
+    const [city, setCity] = useState<string>('');
     const [activeFaq, setActiveFaq] = useState<number | null>(0);
 
     // Form state
@@ -91,13 +92,23 @@ export default function WindowAcInstallationPage() {
             if (detail.city) setCity(detail.city);
             if (detail.notes) setNotes(detail.notes);
         };
+        const handlePageShow = () => setExpressLoadingId(null);
         window.addEventListener('ahac:prefill-estimate', handlePrefill);
-        return () => window.removeEventListener('ahac:prefill-estimate', handlePrefill);
+        window.addEventListener('pageshow', handlePageShow);
+        return () => {
+            window.removeEventListener('ahac:prefill-estimate', handlePrefill);
+            window.removeEventListener('pageshow', handlePageShow);
+        };
     }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (isSubmitting) return;
+        setSubmitError(null);
+        if (phone.replace(/\D/g, '').length < 7) {
+            setSubmitError('Please enter a valid 10-digit phone number (e.g. 808-222-3456) so dispatch can call you back.');
+            return;
+        }
         setIsSubmitting(true);
         try {
             const nameParts = fullName.trim().split(/\s+/);
@@ -755,12 +766,11 @@ export default function WindowAcInstallationPage() {
                                             />
                                         </div>
                                         <div>
-                                            <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">Oahu City / Town *</label>
+                                            <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">Oahu City / Town</label>
                                             <input
                                                 type="text"
                                                 name="city"
                                                 autoComplete="address-level2"
-                                                required
                                                 value={city}
                                                 onChange={(e) => setCity(e.target.value)}
                                                 placeholder="e.g. Kaneohe"
@@ -922,12 +932,19 @@ export default function WindowAcInstallationPage() {
                                 </div>
 
                                 <div className="pt-6 space-y-2">
+                                    {expressError?.id === unit.id && (
+                                        <div role="alert" className="p-2 rounded-lg bg-red-500/15 border border-red-500/35 text-[10px] text-red-200 text-center">
+                                            {expressError.message}{' '}
+                                            <a href="tel:8084881111" className="underline font-bold text-white">(808) 488-1111</a>
+                                        </div>
+                                    )}
                                     <button
                                         type="button"
                                         disabled={!isInStock || expressLoadingId !== null}
                                         onClick={async () => {
                                             if (!liveProd || !isInStock) return;
                                             setExpressLoadingId(liveProd.id);
+                                            setExpressError(null);
                                             try {
                                                 await startExpressPickupCheckout({
                                                     product: { ...liveProd, stock: sellableStock },
@@ -936,9 +953,11 @@ export default function WindowAcInstallationPage() {
                                                     addToCart,
                                                     syncInventory,
                                                 });
-                                            } catch {
-                                                addToCart({ ...liveProd, stock: sellableStock });
-                                                openCart();
+                                            } catch (err: any) {
+                                                setExpressError({
+                                                    id: unit.id,
+                                                    message: err?.message || 'Unable to open Express Pickup right now.',
+                                                });
                                                 setExpressLoadingId(null);
                                             }
                                         }}

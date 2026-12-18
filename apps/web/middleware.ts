@@ -544,6 +544,10 @@ export function middleware(request: NextRequest) {
         'session_id',
         'fulfillment',
         'release_hold',
+        'preorder_confirmed',
+        'preorder_cancelled',
+        'preorder_settled',
+        'preorder_balance_pending',
         '_t',
         '_rsc',
     ];

@@ -28,7 +28,7 @@ export default function CartDrawer() {
     const [holdMode, setHoldMode] = useState<'pickup' | 'install'>('pickup');
     const [holdName, setHoldName] = useState('');
     const [holdPhone, setHoldPhone] = useState('');
-    const [holdCity, setHoldCity] = useState('Waipahu');
+    const [holdCity, setHoldCity] = useState('');
     const [holdFaxTrap, setHoldFaxTrap] = useState('');
     const [holdSubmitting, setHoldSubmitting] = useState(false);
     const [holdSuccess, setHoldSuccess] = useState(false);
@@ -92,10 +92,13 @@ export default function CartDrawer() {
     }, [isOpen]);
 
     const campaignActive = isCampaignActive();
+    const liveCatalogById = new Map(liveCatalog.map((p) => [p.id, p]));
+    const getCartItemSellable = (item: any) =>
+        resolveSellableStock(liveCatalogById.get(item.id) ?? item, item.stock || 0);
     const payableItems = items
-        .filter((item) => resolveSellableStock(item) > 0)
+        .filter((item) => getCartItemSellable(item) > 0)
         .map((item) => {
-            const avail = resolveSellableStock(item);
+            const avail = getCartItemSellable(item);
             const clampedQty = Math.min(item.quantity || 1, Math.max(1, avail));
             const activePrice =
                 campaignActive && item.promo_price && item.promo_price > 0
@@ -104,12 +107,12 @@ export default function CartDrawer() {
             return { ...item, stock: avail, price: activePrice, quantity: clampedQty };
         });
     const hasPayableItems = payableItems.length > 0;
-    const hasIssue = items.some((item) => resolveSellableStock(item) < item.quantity || resolveSellableStock(item) <= 0);
+    const hasIssue = items.some((item) => getCartItemSellable(item) < item.quantity || getCartItemSellable(item) <= 0);
     const hasOos8kBedroom = !hasPayableItems && items.some((item) => item.id === 2);
 
     const pruneStaleCartItems = () => {
         items.forEach((i) => {
-            const avail = resolveSellableStock(i);
+            const avail = getCartItemSellable(i);
             if (avail <= 0) {
                 removeFromCart(i.id);
             } else if (i.quantity > avail) {
@@ -122,13 +125,15 @@ export default function CartDrawer() {
         const replacement =
             liveCatalog.find((p) => p.id === replacementId) ||
             INITIAL_CATALOG_PRODUCTS.find((p) => p.id === replacementId);
-        if (!replacement || (replacement.stock || 0) <= 0) {
+        const replacementSellable = replacement ? resolveSellableStock(replacement, replacement.stock || 0) : 0;
+        if (!replacement || replacementSellable <= 0) {
             setError('That replacement unit was just claimed — please select another in-stock model.');
             return;
         }
         removeFromCart(2);
         addToCart({
             ...replacement,
+            stock: replacementSellable,
             image_url: getProductImages(replacement.id)[0] || replacement.image_url,
         });
         syncInventory();
@@ -173,7 +178,7 @@ export default function CartDrawer() {
                     phone: holdPhone.trim(),
                     email: '',
                     address: '',
-                    city: holdCity.trim() || 'Waipahu',
+                    city: holdCity.trim() || (holdMode === 'pickup' ? 'Waipahu' : 'Oahu'),
                     zip: '',
                     service_type: selectedService,
                     urgency: 'standard',
@@ -194,7 +199,7 @@ export default function CartDrawer() {
             }
             trackFunnelEvent('generate_lead', {
                 service_category: selectedService,
-                city: holdCity.trim() || 'Waipahu',
+                city: holdCity.trim() || (holdMode === 'pickup' ? 'Waipahu' : 'Oahu'),
                 form_name: 'Cart Drawer Inline Hold & Quote',
                 cart_mode: holdMode,
             });
@@ -422,6 +427,7 @@ export default function CartDrawer() {
                             ) : (
                                 <AnimatePresence mode="popLayout">
                                     {items.map((item) => {
+                                        const itemSellable = getCartItemSellable(item);
                                         const thumbSrc = (item.image_url || getProductImages(item.id)?.[0] || '/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp').replace(/\.(png|jpg|jpeg)$/i, '.webp');
                                         return (
                                         <motion.div
@@ -430,7 +436,7 @@ export default function CartDrawer() {
                                             initial={{ opacity: 0, x: 20 }}
                                             animate={{ opacity: 1, x: 0 }}
                                             exit={{ opacity: 0, x: -100 }}
-                                            className={`group relative flex gap-4 bg-slate-900/80 border p-4 rounded-xl transition-colors shadow-lg shadow-black/20 ${item.quantity > (item.stock || 0) ? 'border-red-500/50 bg-red-950/10' : 'border-white/5 hover:border-cyan-500/30'}`}
+                                            className={`group relative flex gap-4 bg-slate-900/80 border p-4 rounded-xl transition-colors shadow-lg shadow-black/20 ${item.quantity > itemSellable ? 'border-red-500/50 bg-red-950/10' : 'border-white/5 hover:border-cyan-500/30'}`}
                                         >
                                             {/* Glow Effect */}
                                             <div className="absolute inset-0 bg-gradient-to-r from-cyan-500/0 to-cyan-500/0 group-hover:from-cyan-500/5 group-hover:to-transparent rounded-xl transition-all duration-500" />
@@ -458,7 +464,7 @@ export default function CartDrawer() {
                                                             </span>
                                                         </div>
                                                     ) : (
-                                                        <span className={`font-header font-black text-lg tracking-wide ${item.quantity > (item.stock || 0) ? 'text-red-500 line-through opacity-60' : 'text-cyan-400 shadow-cyan-glow'}`}>
+                                                        <span className={`font-header font-black text-lg tracking-wide ${item.quantity > itemSellable ? 'text-red-500 line-through opacity-60' : 'text-cyan-400 shadow-cyan-glow'}`}>
                                                             ${item.price.toLocaleString()}
                                                         </span>
                                                     )}
@@ -466,7 +472,7 @@ export default function CartDrawer() {
                                                 </div>
 
                                                 <div className="flex items-center gap-3 mt-3">
-                                                    <div className={`flex items-center gap-1.5 rounded-lg px-1.5 py-0.5 border ${item.quantity > (item.stock || 0) ? 'bg-red-500/20 border-red-500 ring-1 ring-red-500/50' : 'bg-black/40 border-white/10'}`}>
+                                                    <div className={`flex items-center gap-1.5 rounded-lg px-1.5 py-0.5 border ${item.quantity > itemSellable ? 'bg-red-500/20 border-red-500 ring-1 ring-red-500/50' : 'bg-black/40 border-white/10'}`}>
                                                         <button
                                                             type="button"
                                                             onClick={() => updateQuantity(item.id, item.quantity - 1)}
@@ -475,13 +481,13 @@ export default function CartDrawer() {
                                                         >
                                                             -
                                                         </button>
-                                                        <span className={`font-mono text-xs font-bold min-w-[1.25rem] text-center ${item.quantity > (item.stock || 0) ? 'text-red-200' : 'text-white'}`}>
+                                                        <span className={`font-mono text-xs font-bold min-w-[1.25rem] text-center ${item.quantity > itemSellable ? 'text-red-200' : 'text-white'}`}>
                                                             {item.quantity}
                                                         </span>
                                                         <button
                                                             type="button"
                                                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                                                            disabled={item.quantity >= (item.stock || 1)}
+                                                            disabled={item.quantity >= Math.max(1, itemSellable)}
                                                             className="size-7 flex items-center justify-center rounded text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-30 font-mono font-bold text-xs transition-colors"
                                                             aria-label="Increase quantity"
                                                         >
@@ -489,7 +495,7 @@ export default function CartDrawer() {
                                                         </button>
                                                     </div>
 
-                                                    {item.quantity > (item.stock || 0) ? (
+                                                    {item.quantity > itemSellable ? (
                                                         <span className="text-red-500 font-bold uppercase text-[10px] tracking-wider flex items-center gap-1 animate-pulse">
                                                             <AlertCircle className="size-3" />
                                                             Sold Out
@@ -630,8 +636,11 @@ export default function CartDrawer() {
                                     )}
 
                                     {error && (
-                                        <div className="p-2.5 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400 text-xs font-bold text-center">
-                                            {error}
+                                        <div role="alert" className="p-2.5 bg-red-500/10 border border-red-500/20 rounded-lg text-red-300 text-xs font-bold text-center">
+                                            {error}{' '}
+                                            <a href="tel:8084881111" className="underline text-white">
+                                                Call (808) 488-1111
+                                            </a>
                                         </div>
                                     )}
 
