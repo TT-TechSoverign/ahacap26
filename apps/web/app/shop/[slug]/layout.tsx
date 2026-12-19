@@ -379,7 +379,7 @@ export default async function ProductLayout({ params, children }: Props) {
                 "@type": "PropertyValue",
                 "name": "Hawaii Energy Rebate Eligibility",
                 "value": (product.subcategory === 'dual_inverter' || product.id === 15)
-                    ? '$45 Instant Hawaii Energy Cash Rebate Eligible'
+                    ? '$45 Hawaii Energy Cash Rebate Eligible (Form Included)'
                     : 'Standard High-Efficiency Unit'
             },
             {

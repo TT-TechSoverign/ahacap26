@@ -6,7 +6,7 @@ import { EditableText } from './EditableText';
 import { useContent } from '@/lib/context/ContentContext';
 import contentData from '@/lib/content/content.json';
 import { sendGAEvent } from '@next/third-parties/google';
-import { trackFunnelEvent } from '@/lib/tracking';
+import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 import { CheckCircle, Settings, Calendar, User, Check, ArrowRight, Zap, ShoppingBag, ArrowLeft, Phone } from 'lucide-react';
 
 export function DispatchWizard() {
@@ -159,7 +159,7 @@ export function DispatchWizard() {
                 zip: formData.zip,
                 urgency: formData.urgency || 'ASAP',
                 service_type: selectedServices.join(', ') || 'General Inquiry',
-                notes: combinedNotesParts.join('\n') || 'No additional notes provided.',
+                notes: appendLeadAttribution(combinedNotesParts.join('\n') || 'No additional notes provided.'),
                 ahac_fax_ext_confirm: formData.ahac_fax_ext_confirm,
             };
 
@@ -463,9 +463,9 @@ export function DispatchWizard() {
                                 Oahu City / Town
                             </label>
                             <input
-                                name="city"
+                                name="oahu_neighborhood"
                                 value={formData.city}
-                                onChange={handleChange}
+                                onChange={(e) => setFormData((prev) => ({ ...prev, city: e.target.value }))}
                                 className="w-full bg-slate-950/80 border border-white/20 rounded-xl focus:ring-1 focus:ring-primary focus:border-primary text-base sm:text-sm p-3 text-white placeholder-slate-500 transition-all hover:border-white/30"
                                 type="text"
                                 autoComplete="off"

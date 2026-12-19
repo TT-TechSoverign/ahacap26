@@ -36,7 +36,7 @@ import { useCart } from '@/context/CartContext';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { ShoppingCart } from 'lucide-react';
-import { trackFunnelEvent } from '@/lib/tracking';
+import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
@@ -142,7 +142,9 @@ export default function WindowAcInstallationPage() {
                 zip: '',
                 service_type: 'Window AC Installation',
                 urgency: 'standard',
-                notes: `Window Style: ${windowType.toUpperCase()} | Bracket: ${includeBracket ? 'Cantilever Bracket Requested (Tech Assessed)' : 'Standard Sill Mount (No Bracket Needed)'} | Equipment: ${unitStatus === 'need_unit' ? `Bundle In-Stock LG Unit (${selectedBtu} BTU)` : 'Customer Already Owns Unit'} | Notes: ${notes.trim() || 'None'}`,
+                notes: appendLeadAttribution(
+                    `Window Style: ${windowType.toUpperCase()} | Bracket: ${includeBracket ? 'Cantilever Bracket Requested (Tech Assessed)' : 'Standard Sill Mount (No Bracket Needed)'} | Equipment: ${unitStatus === 'need_unit' ? `Bundle In-Stock LG Unit (${selectedBtu} BTU)` : 'Customer Already Owns Unit'} | Notes: ${notes.trim() || 'None'}`
+                ),
                 ahac_fax_ext_confirm: websiteUrl,
             };
 
@@ -424,7 +426,7 @@ export default function WindowAcInstallationPage() {
                                 Option A: Installation Service Only
                             </div>
                             <h3 className="text-xl sm:text-2xl font-header font-black uppercase text-white">
-                                Book Installation Appointment
+                                Request $0 Install Estimate
                             </h3>
                             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                                 Already own your AC? Have our certified technicians safely mount, level, and seal your unit. Zero upfront deposit required to schedule—pay upon completed testing.
@@ -786,8 +788,8 @@ export default function WindowAcInstallationPage() {
                                             <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">Oahu City / Town</label>
                                             <input
                                                 type="text"
-                                                name="city"
-                                                autoComplete="address-level2"
+                                                name="oahu_neighborhood"
+                                                autoComplete="off"
                                                 value={city}
                                                 onChange={(e) => setCity(e.target.value)}
                                                 placeholder="e.g. Kaneohe"

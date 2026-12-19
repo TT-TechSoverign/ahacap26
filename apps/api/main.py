@@ -72,6 +72,18 @@ async def lifespan(app: FastAPI):
     yield
     if reconciliation_task:
         reconciliation_task.cancel()
+    # Drain any in-flight detached Stripe webhook, lead, or pre-order SMTP tasks cleanly before container stop
+    pending_bg: set[asyncio.Task] = set(_ACTIVE_WEBHOOK_BG_TASKS)
+    try:
+        pending_bg.update(leads._ACTIVE_LEAD_BG_TASKS)
+    except Exception:
+        pass
+    try:
+        pending_bg.update(preorders._ACTIVE_PREORDER_BG_TASKS)
+    except Exception:
+        pass
+    if pending_bg:
+        await asyncio.wait(pending_bg, timeout=15.0)
     await close_redis()
     await engine.dispose()
 
@@ -353,10 +365,10 @@ async def process_stripe_event(event: dict, payload_data: dict):
                         id=new_order_id,
                         stripe_pid=stripe_pid,
                         total_cents=amount_received or 0,
-                        customer_email=customer_info.get('email', receipt_email),
-                        customer_name=customer_info.get('name', ''),
-                        customer_phone=customer_info.get('phone', ''),
-                        customer_address=json.dumps(customer_info.get('address', {})),
+                        customer_email=customer_info.get('email') or receipt_email,
+                        customer_name=customer_info.get('name') or '',
+                        customer_phone=customer_info.get('phone') or '',
+                        customer_address=json.dumps(customer_info.get('address') or {}),
                         status=models.OrderStatus.PAID,
                         items_json=json.dumps(items_data) if items_data else None,
                         fulfillment_mode=fulfillment_mode,
@@ -382,16 +394,16 @@ async def process_stripe_event(event: dict, payload_data: dict):
                                 id=fallback_order_id,
                                 stripe_pid=stripe_pid,
                                 total_cents=amount_received or 0,
-                                customer_email=customer_info.get('email', receipt_email),
-                                customer_name=customer_info.get('name', ''),
-                                customer_phone=customer_info.get('phone', ''),
-                                customer_address=json.dumps(customer_info.get('address', {})),
+                                customer_email=customer_info.get('email') or receipt_email,
+                                customer_name=customer_info.get('name') or '',
+                                customer_phone=customer_info.get('phone') or '',
+                                customer_address=json.dumps(customer_info.get('address') or {}),
                                 status=models.OrderStatus.PAID,
                                 items_json=json.dumps(items_data) if items_data else None,
                                 fulfillment_mode=fulfillment_mode,
-                                utm_source=metadata.get('utm_source'),
-                                utm_medium=metadata.get('utm_medium'),
-                                utm_campaign=metadata.get('utm_campaign'),
+                                utm_source=resolved_utm_source,
+                                utm_medium=resolved_utm_medium,
+                                utm_campaign=resolved_utm_campaign,
                                 created_at=datetime.now(timezone.utc).replace(tzinfo=None)
                             )
                             session.add(order)
@@ -411,10 +423,11 @@ async def process_stripe_event(event: dict, payload_data: dict):
 
                 # 2. Enrich, deduct stock, and trigger GA4 on checkout.session.completed (Idempotently locked)
                 if event['type'] == 'checkout.session.completed':
-                    order.customer_email = customer_info.get('email', order.customer_email)
-                    order.customer_name = customer_info.get('name', order.customer_name)
-                    order.customer_phone = customer_info.get('phone', order.customer_phone)
-                    order.customer_address = json.dumps(customer_info.get('address', {}))
+                    order.customer_email = customer_info.get('email') or order.customer_email or receipt_email
+                    order.customer_name = customer_info.get('name') or order.customer_name
+                    order.customer_phone = customer_info.get('phone') or order.customer_phone
+                    if customer_info.get('address'):
+                        order.customer_address = json.dumps(customer_info.get('address'))
                     order.fulfillment_mode = fulfillment_mode
                     order.utm_source = resolved_utm_source or order.utm_source
                     order.utm_medium = resolved_utm_medium or order.utm_medium
@@ -442,6 +455,8 @@ async def process_stripe_event(event: dict, payload_data: dict):
                                 qty_by_pid[int(p_id)] = qty_by_pid.get(int(p_id), 0) + qty
                         if items_data:
                             order.inventory_deducted = True
+                            if not str(order.idempotency_key or "").startswith("EMAIL_CONFIRMED:"):
+                                order.idempotency_key = f"EMAIL_PENDING:{order.id}"
                         from routers.catalog import serialize_product_seed_dict
                         for p_id in sorted(qty_by_pid.keys()):
                             qty = qty_by_pid[p_id]
@@ -517,6 +532,22 @@ async def process_stripe_event(event: dict, payload_data: dict):
                                 customer_info=customer_info,
                                 payment_info=payment_info
                             )
+                            try:
+                                async with AsyncSessionLocal() as confirm_sess:
+                                    await confirm_sess.execute(
+                                        update(models.Order)
+                                        .where(models.Order.id == order.id)
+                                        .values(idempotency_key=f"EMAIL_CONFIRMED:{order.id}")
+                                    )
+                                    await confirm_sess.commit()
+                            except Exception:
+                                pass
+                            try:
+                                from cache import redis_client
+                                if redis_client:
+                                    await redis_client.set(f"email_confirmed:order:{order.id}", "1", ex=30 * 86400)
+                            except Exception:
+                                pass
                             print(f"✅ Email Pipeline Completed Successfully for order {order.id}.")
                         except Exception as e:
                             print(f"❌ FATAL: Email Pipeline failed permanently after all retries for order {order.id}: {e}")
@@ -686,8 +717,10 @@ async def get_checkout_return_summary(
             clean_sid,
             expand=["line_items.data.price.product"],
         )
-    except Exception:
+    except stripe.error.InvalidRequestError:
         raise HTTPException(status_code=404, detail="Checkout session not found.")
+    except Exception:
+        raise HTTPException(status_code=503, detail="Temporary checkout verification delay. Retrying...")
 
     if getattr(sess, "payment_status", None) != "paid":
         raise HTTPException(status_code=409, detail="Checkout session not paid.")
@@ -744,7 +777,12 @@ async def get_checkout_return_summary(
             "quantity": qty,
             "index": idx,
         })
-        rebate_probe_items.append({"description": desc, "quantity": qty, "amount_total": amt_total})
+        rebate_probe_items.append({
+            "product_id": int(resolved_id) if resolved_id.isdigit() else None,
+            "description": desc,
+            "quantity": qty,
+            "amount_total": amt_total,
+        })
 
     total_dollars = round(int(getattr(sess, "amount_total", 0) or 0) / 100.0, 2)
     shipping_dollars = round(shipping_cents / 100.0, 2) if shipping_cents > 0 else (50.0 if fulfillment_mode == "delivery" else 0.0)
@@ -763,6 +801,14 @@ async def get_checkout_return_summary(
                 ).scalar_one_or_none()
                 if ord_row:
                     resolved_order_id = str(ord_row)
+                elif resolved_order_id:
+                    colliding_pid = (
+                        await db_sess.execute(
+                            select(models.Order.stripe_pid).where(models.Order.id == resolved_order_id)
+                        )
+                    ).scalar_one_or_none()
+                    if colliding_pid and colliding_pid != pi_str and len(pi_str) >= 10:
+                        resolved_order_id = f"ORD-{pi_str[-10:].upper()}"
         except Exception:
             pass
 

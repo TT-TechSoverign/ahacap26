@@ -154,18 +154,18 @@ export function ACSelectorWizard() {
     const calculation = useMemo(() => {
         const area = width * length;
         
-        // Base BTU Sizing Chart Alignment
+        // Continuous BTU Sizing Curve (smooth across 100–600+ sq ft with zero 2,000-BTU step cliffs)
         let baseBtu = 6000;
-        if (area >= 100 && area <= 200) {
-            baseBtu = 6000 + ((area - 100) / 100) * 2000;
-        } else if (area > 200 && area <= 250) {
-            baseBtu = 10000 + ((area - 200) / 50) * 2000;
-        } else if (area > 250 && area <= 350) {
-            baseBtu = 14000 + ((area - 250) / 100) * 1000;
-        } else if (area > 350 && area <= 400) {
-            baseBtu = 15000 + ((area - 350) / 50) * 3000;
-        } else if (area > 400) {
-            baseBtu = 18000 + ((area - 400) / 200) * 6000;
+        if (area > 100 && area <= 200) {
+            baseBtu = 6000 + ((area - 100) / 100) * 2500; // 100 -> 6,000 | 200 -> 8,500
+        } else if (area > 200 && area <= 260) {
+            baseBtu = 8500 + ((area - 200) / 60) * 3500;  // 200 -> 8,500 | 260 -> 12,000
+        } else if (area > 260 && area <= 350) {
+            baseBtu = 12000 + ((area - 260) / 90) * 3000; // 260 -> 12,000 | 350 -> 15,000
+        } else if (area > 350 && area <= 420) {
+            baseBtu = 15000 + ((area - 350) / 70) * 3000; // 350 -> 15,000 | 420 -> 18,000
+        } else if (area > 420) {
+            baseBtu = 18000 + ((area - 420) / 180) * 5500;
         }
 
         // Ceiling Height Modifier
@@ -932,7 +932,7 @@ export function ACSelectorWizard() {
                                             <Shield className="size-5 text-primary shrink-0 mt-0.5" />
                                             <div className="text-left text-xs">
                                                 <span className="font-header font-black text-white uppercase tracking-wider block">Zero Cost Sizing & Installation Estimates • By Appointment First</span>
-                                                <span className="text-slate-300 text-[11px] leading-relaxed">It is $0 to book an in-home estimate for new or replacement LG &amp; GE window AC installations. Submit your room details below, email <ProtectedEmailLink className="text-primary font-bold hover:underline" eventLabel="SizingWizard Email" />, or call our office at <a href="tel:808-488-1111" className="text-primary font-bold hover:underline">(808) 488-1111</a> to schedule your free estimate appointment window.</span>
+                                                <span className="text-slate-300 text-[11px] leading-relaxed">It is $0 to request an in-home estimate for new or replacement LG &amp; GE window AC installations. Submit your room details below, email <ProtectedEmailLink className="text-primary font-bold hover:underline" eventLabel="SizingWizard Email" />, or call our office at <a href="tel:808-488-1111" className="text-primary font-bold hover:underline">(808) 488-1111</a> to schedule your free estimate appointment window.</span>
                                             </div>
                                         </div>
 
@@ -1106,7 +1106,7 @@ export function ACSelectorWizard() {
                                                                 <span>Cart / Deliv.</span>
                                                             </button>
                                                             <a
-                                                                href="#quick-estimate"
+                                                                href="#sizing-step5-estimate"
                                                                 onClick={(e) => {
                                                                     trackFunnelEvent('sizing_appointment_intent', {
                                                                         product_id: product.id,
@@ -1114,7 +1114,9 @@ export function ACSelectorWizard() {
                                                                         price: activePrice,
                                                                         btu: product.btu
                                                                     });
-                                                                    const el = document.getElementById('quick-estimate');
+                                                                    const el =
+                                                                        document.getElementById('sizing-step5-estimate') ||
+                                                                        document.getElementById('quick-estimate');
                                                                     if (el) {
                                                                         e.preventDefault();
                                                                         window.dispatchEvent(

@@ -1604,7 +1604,7 @@ export default function ProductDetailPage() {
                                     <div className="flex items-center gap-2">
                                         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                                         <span className="font-header font-black text-xs uppercase tracking-wider text-emerald-300">
-                                            By Appointment First • Free Estimates ($0 to Book)
+                                            By Appointment First • Free Estimates ($0 Upfront)
                                         </span>
                                     </div>
                                     <span className="text-[10px] font-mono uppercase tracking-widest text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2.5 py-0.5 rounded-full">
@@ -1612,7 +1612,7 @@ export default function ProductDetailPage() {
                                     </span>
                                 </div>
                                 <p className="text-slate-200 text-xs font-sans leading-relaxed">
-                                    Prefer to verify your room sizing, electrical compatibility (115V vs 230V), or installation requirements before purchasing? It is <strong className="text-white font-bold">zero cost to book an appointment for estimates</strong> on new or replacement installations! Call us, email us, or submit the form below to reserve your appointment window.
+                                    Prefer to verify your room sizing, electrical compatibility (115V vs 230V), or installation requirements before purchasing? It is <strong className="text-white font-bold">zero cost to request an in-home estimate</strong> on new or replacement installations! Call us, email us, or submit the form below and our Waipahu coordinator will contact you to schedule.
                                 </p>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
                                     <a

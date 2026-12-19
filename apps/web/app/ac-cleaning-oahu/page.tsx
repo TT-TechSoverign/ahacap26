@@ -12,7 +12,7 @@ import {
     ShieldCheck
 } from 'lucide-react';
 import { BackToTop } from '@/components/BackToTop';
-import { trackFunnelEvent } from '@/lib/tracking';
+import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
@@ -83,7 +83,9 @@ export default function AcCleaningOahuPage() {
                 zip: '',
                 service_type: serviceName,
                 urgency: 'standard',
-                notes: `Service: ${serviceName} | Location: ${city.trim() || 'Oahu'} | Service Type: Window AC Cleaning (Drop Cloth Floor Protection) | Notes: ${notes.trim() || 'None'}`,
+                notes: appendLeadAttribution(
+                    `Service: ${serviceName} | Location: ${city.trim() || 'Oahu'} | Service Type: Window AC Cleaning (Drop Cloth Floor Protection) | Notes: ${notes.trim() || 'None'}`
+                ),
                 ahac_fax_ext_confirm: websiteUrl,
             };
 
@@ -567,8 +569,8 @@ export default function AcCleaningOahuPage() {
                                             <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">City / Area</label>
                                             <input
                                                 type="text"
-                                                name="city"
-                                                autoComplete="address-level2"
+                                                name="oahu_neighborhood"
+                                                autoComplete="off"
                                                 value={city}
                                                 onChange={e => setCity(e.target.value)}
                                                 placeholder="e.g. Honolulu, Waipahu"

@@ -104,7 +104,7 @@ export function HomeServicesDivisions() {
                 href: '#in-stock-waipahu-models'
             },
             secondaryCta: {
-                text: 'Book $0 Install Estimate ↑',
+                text: 'Request $0 Install Estimate ↑',
                 href: '#quick-estimate'
             }
         },
@@ -157,7 +157,7 @@ export function HomeServicesDivisions() {
                 }
             ],
             primaryCta: {
-                text: 'Book Window AC Cleaning ($0) ↑',
+                text: 'Request Window AC Cleaning ($0) ↑',
                 href: '#quick-estimate'
             },
             secondaryCta: {
@@ -374,7 +374,7 @@ export function HomeServicesDivisions() {
                                 Floor Drop-Cloth Protection • Waipahu Warehouse Direct
                             </div>
                             <h4 className="font-header font-black text-lg sm:text-xl text-white uppercase tracking-tight">
-                                By Appointment First • Free Installation Estimates ($0 to Book)
+                                By Appointment First • Free Installation Estimates ($0 Upfront)
                             </h4>
                             <p className="font-sans text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
                                 Our technicians protect your home by laying drop cloths on the floor under the unit during every service call. Zero upfront payment barriers—we evaluate your space first before any work begins.

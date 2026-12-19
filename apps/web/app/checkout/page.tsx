@@ -166,6 +166,25 @@ function CheckoutContent() {
             // Ignore malformed storage
         }
 
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            const itemsParam = (params.get('items') || '').trim();
+            if (itemsParam) {
+                const parsedMulti = itemsParam
+                    .split(',')
+                    .map((pair) => {
+                        const [rawId, rawQty] = pair.split(':');
+                        return {
+                            id: Number(rawId),
+                            quantity: Math.min(20, Math.max(1, Number(rawQty || 1) || 1)),
+                        };
+                    })
+                    .filter((entry) => Number.isInteger(entry.id) && entry.id >= 1 && entry.id <= 16);
+                if (parsedMulti.length > 0) {
+                    setRescuedEntries((prev) => (prev.length > 0 ? prev : parsedMulti));
+                }
+            }
+        }
         const skuParam = Number(params.get('sku') || params.get('pid'));
         const qtyParam = Math.min(20, Math.max(1, Number(params.get('qty') || 1) || 1));
         if (Number.isInteger(skuParam) && skuParam >= 1) {
@@ -282,12 +301,33 @@ function CheckoutContent() {
             }
 
             // Always verify paid status + hydrate real ORD-XXXXXX reference & canonical net equipment revenue via zero-PII API
-            fetch(`/api/v1/orders/checkout-summary?session_id=${encodeURIComponent(sessionId)}`, {
-                cache: 'no-store',
-            })
-                .then((r) => (r.ok ? r.json() : null))
+            // Retries transient 404/409/429/5xx race windows while detached Stripe webhook or instant redirect settles,
+            // and throws after retries so .catch() guarantees local cart cleanup, GA4 purchase, & unit-name prefill.
+            const fetchCheckoutSummaryWithRetry = async () => {
+                const delaysMs = [0, 700, 1600];
+                for (let attempt = 0; attempt < delaysMs.length; attempt++) {
+                    if (delaysMs[attempt] > 0) {
+                        await new Promise((resolve) => setTimeout(resolve, delaysMs[attempt]));
+                    }
+                    const r = await fetch(`/api/v1/orders/checkout-summary?session_id=${encodeURIComponent(sessionId)}`, {
+                        cache: 'no-store',
+                    });
+                    if (r.ok) {
+                        const data = await r.json();
+                        if (data && data.payment_status === 'paid') {
+                            return data;
+                        }
+                    }
+                    if (r.status === 400) {
+                        break;
+                    }
+                }
+                throw new Error('checkout_summary_unavailable');
+            };
+
+            fetchCheckoutSummaryWithRetry()
                 .then((summary) => {
-                    if (!summary || summary.payment_status !== 'paid') return;
+                    if (!summary || summary.payment_status !== 'paid') throw new Error('checkout_not_paid');
                     if (typeof summary.order_id === 'string' && summary.order_id.trim()) {
                         setConfirmedOrderRef(summary.order_id.trim());
                         safeStorage.setItem(orderRefGuardKey, summary.order_id.trim(), 'local');
@@ -379,8 +419,14 @@ function CheckoutContent() {
             hasTrackedBeginCheckoutRef.current = true;
             trackEcommerceEvent('begin_checkout', {
                 currency: 'USD',
-                value: Number(cartTotal.toFixed(2)),
-                items: items.map((item, index) => buildGa4EcommerceItem(item, item.quantity, index, item.price)),
+                value: Number(payableSubtotal.toFixed(2)),
+                items: payableItems.map((item, index) => {
+                    const activeUnitPrice =
+                        isCampaignActive() && item.promo_price && item.promo_price > 0 && item.promo_price < item.price
+                            ? item.promo_price
+                            : item.price;
+                    return buildGa4EcommerceItem(item, item.quantity, index, activeUnitPrice);
+                }),
             });
         }
     }, [items, cartTotal, searchParams]);

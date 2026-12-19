@@ -272,7 +272,7 @@ export default function QuietBedroomWindowAcPage() {
                                     <div className="flex items-center justify-between mb-2">
                                         <span className="font-mono text-xs text-primary font-bold">{item.btu}</span>
                                         <span className={`font-mono text-xs font-bold ${isInStock ? 'text-emerald-400' : 'text-amber-400'}`}>
-                                            {isInStock ? `$45 Rebate • ${liveProd?.stock} In Stock` : 'Out of Stock • $45 Rebate'}
+                                            {isInStock ? `$45 Rebate • ${sellableStock} In Stock` : 'Out of Stock • $45 Rebate'}
                                         </span>
                                     </div>
                                     <h3 className="font-header font-bold text-xl uppercase text-white mb-1">
@@ -318,7 +318,7 @@ export default function QuietBedroomWindowAcPage() {
                                                     setExpressError(null);
                                                     try {
                                                         await startExpressPickupCheckout({
-                                                            product: liveProd,
+                                                            product: { ...liveProd, stock: sellableStock },
                                                             activePrice: activePrice || liveProd.price,
                                                             cartItems,
                                                             addToCart,
@@ -350,7 +350,7 @@ export default function QuietBedroomWindowAcPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        addToCart(liveProd, { fulfillmentMode: 'delivery' });
+                                                        addToCart({ ...liveProd, stock: sellableStock }, { fulfillmentMode: 'delivery' });
                                                         openCart();
                                                     }}
                                                     className="w-full py-2.5 px-2 rounded-xl bg-primary/15 hover:bg-primary hover:text-slate-950 border border-primary/40 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
@@ -372,7 +372,7 @@ export default function QuietBedroomWindowAcPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        addToCart(alt6k);
+                                                        addToCart(alt6k, { fulfillmentMode: 'delivery' });
                                                         openCart();
                                                     }}
                                                     className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all"
@@ -384,7 +384,7 @@ export default function QuietBedroomWindowAcPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        addToCart(alt10k);
+                                                        addToCart(alt10k, { fulfillmentMode: 'delivery' });
                                                         openCart();
                                                     }}
                                                     className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all"

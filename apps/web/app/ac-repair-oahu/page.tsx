@@ -16,7 +16,7 @@ import {
     Gauge
 } from 'lucide-react';
 import { BackToTop } from '@/components/BackToTop';
-import { trackFunnelEvent } from '@/lib/tracking';
+import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
@@ -94,7 +94,9 @@ export default function AcRepairOahuPage() {
                 zip: '',
                 service_type: 'Window AC Diagnosis/Repair',
                 urgency: 'flexible',
-                notes: `Symptom: ${selectedSymptom.toUpperCase()} | Equipment: ${equipmentType.toUpperCase()} | Estimated Age: ${unitAge} Years | Customer Notes: ${notes.trim() || 'None'}`,
+                notes: appendLeadAttribution(
+                    `Symptom: ${selectedSymptom.toUpperCase()} | Equipment: ${equipmentType.toUpperCase()} | Estimated Age: ${unitAge} Years | Customer Notes: ${notes.trim() || 'None'}`
+                ),
                 ahac_fax_ext_confirm: websiteUrl,
             };
 
@@ -512,8 +514,8 @@ export default function AcRepairOahuPage() {
                                             <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Oahu City / Area</label>
                                             <input
                                                 type="text"
-                                                name="city"
-                                                autoComplete="address-level2"
+                                                name="oahu_neighborhood"
+                                                autoComplete="off"
                                                 value={city}
                                                 onChange={e => setCity(e.target.value)}
                                                 placeholder="e.g. Pearl City"

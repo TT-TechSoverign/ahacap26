@@ -47,7 +47,7 @@ const FEATURED_TABS: TabConfig[] = [
         shortLabel: 'Dual Inverter',
         title: 'In-Stock LG Dual Inverter Units ($45 Rebate)',
         subtitle:
-            'Whisper-quiet 44dB variable-speed Dual Inverter units in stock at our Waipahu warehouse. Every model in this view qualifies for the $45 Hawaii Energy instant rebate.',
+            'Whisper-quiet 44dB variable-speed Dual Inverter units in stock at our Waipahu warehouse. Every model in this view qualifies for the $45 Hawaii Energy cash rebate (official rebate PDF included).',
         ctaText: () => 'Shop All LG Dual Inverters',
         ctaHref: '/shop/lg-dual-inverter-guide',
         priorityIds: [1, 5, 3, 6, 7, 4],

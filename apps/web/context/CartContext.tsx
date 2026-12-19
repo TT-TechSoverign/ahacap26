@@ -66,8 +66,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                 }
 
                 if (!utmSource) {
-                    if (params.get('gclid')) {
+                    if (params.get('gclid') || params.get('gbraid') || params.get('wbraid')) {
                         utmSource = 'google';
+                        utmMedium = utmMedium || 'cpc';
+                    } else if (params.get('srsltid')) {
+                        utmSource = 'google';
+                        utmMedium = utmMedium || 'shopping_organic';
+                    } else if (params.get('msclkid')) {
+                        utmSource = 'bing';
                         utmMedium = utmMedium || 'cpc';
                     } else if (params.get('fbclid')) {
                         utmSource = 'meta';
@@ -78,16 +84,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                             if (refHost && !refHost.includes('affordablehome-ac.com') && !refHost.includes('stripe.com') && !refHost.includes('localhost')) {
                                 if (refHost.includes('chatgpt.com') || refHost.includes('openai.com')) {
                                     utmSource = 'chatgpt.com';
-                                    utmMedium = 'ai_assistant';
+                                    utmMedium = 'ai_referral';
                                 } else if (refHost.includes('perplexity.ai')) {
                                     utmSource = 'perplexity.ai';
-                                    utmMedium = 'ai_assistant';
+                                    utmMedium = 'ai_referral';
                                 } else if (refHost.includes('claude.ai')) {
                                     utmSource = 'claude.ai';
-                                    utmMedium = 'ai_assistant';
+                                    utmMedium = 'ai_referral';
                                 } else if (refHost.includes('gemini.google.com')) {
                                     utmSource = 'gemini.google.com';
-                                    utmMedium = 'ai_assistant';
+                                    utmMedium = 'ai_referral';
                                 } else if (refHost.includes('google.')) {
                                     utmSource = 'google';
                                     utmMedium = 'organic';
@@ -111,8 +117,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                     }
                 }
 
+                const clickIdEntry = (['gclid', 'gbraid', 'wbraid', 'srsltid', 'msclkid', 'fbclid'] as const)
+                    .map((key) => [key, params.get(key)] as const)
+                    .find(([, val]) => Boolean(val && val.trim()));
+                if (clickIdEntry && clickIdEntry[1]) {
+                    const formattedClickId = `${clickIdEntry[0]}=${clickIdEntry[1].trim().slice(0, 120)}`;
+                    safeStorage.setItem('ahac_click_id', formattedClickId, 'session');
+                    safeStorage.setItem('ahac_click_id', formattedClickId, 'local');
+                }
+                if (!safeStorage.getItem('ahac_landing_page', 'session')) {
+                    safeStorage.setItem('ahac_landing_page', (window.location.pathname || '/').slice(0, 120), 'session');
+                }
+
                 const hasExistingLocal = Boolean(safeStorage.getItem('utm_source', 'local'));
-                const hasExplicitQuery = Boolean(params.get('utm_source') || params.get('gclid') || params.get('fbclid'));
+                const hasExplicitQuery = Boolean(
+                    params.get('utm_source') ||
+                    params.get('gclid') ||
+                    params.get('gbraid') ||
+                    params.get('wbraid') ||
+                    params.get('srsltid') ||
+                    params.get('msclkid') ||
+                    params.get('fbclid')
+                );
 
                 if (utmSource && (hasExplicitQuery || !hasExistingLocal)) {
                     const cleanSrc = utmSource.slice(0, 120);

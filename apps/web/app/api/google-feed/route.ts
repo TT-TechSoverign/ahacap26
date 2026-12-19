@@ -252,7 +252,7 @@ export async function GET() {
       productDetails.push({
         section: 'Rebates & Fulfillment',
         attr: 'Hawaii Energy Rebate',
-        val: (product.subcategory === 'dual_inverter' || product.id === 15) ? '$45 Instant Rebate Form Provided' : 'Standard Efficiency Tier',
+        val: (product.subcategory === 'dual_inverter' || product.id === 15) ? '$45 Hawaii Energy Cash Rebate Form Included' : 'Standard Efficiency Tier',
       });
 
       const productDetailsXml = productDetails.map((d) => `

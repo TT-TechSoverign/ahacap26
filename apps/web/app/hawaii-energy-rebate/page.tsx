@@ -431,7 +431,7 @@ export default function HawaiiEnergyRebatePage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        addToCart(alt6k);
+                                                        addToCart(alt6k, { fulfillmentMode: 'delivery' });
                                                         openCart();
                                                     }}
                                                     className="py-2.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all"
@@ -443,7 +443,7 @@ export default function HawaiiEnergyRebatePage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        addToCart(alt10k);
+                                                        addToCart(alt10k, { fulfillmentMode: 'delivery' });
                                                         openCart();
                                                     }}
                                                     className="py-2.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all"
@@ -466,7 +466,11 @@ export default function HawaiiEnergyRebatePage() {
                         })}
                     </div>
 
-                    <WindowAcQuickShop sectionId="related-waipahu-models" title="Live Waipahu Rebate-Eligible Inventory" />
+                    <WindowAcQuickShop
+                        sectionId="related-waipahu-models"
+                        title="Live Waipahu Rebate-Eligible Inventory"
+                        modelIds={[1, 3, 4, 15]}
+                    />
                 </section>
 
                 {/* Warehouse & Fulfillment Proof */}

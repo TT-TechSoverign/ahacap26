@@ -436,6 +436,7 @@ export async function POST(req: Request) {
         const isDelivery = safeFulfillment === 'delivery';
         const primaryModelParam = normalizedItems[0]?.id ? `&sku=${normalizedItems[0].id}` : '';
         const primaryQtyParam = normalizedItems[0]?.quantity ? `&qty=${normalizedItems[0].quantity}` : '';
+        const multiItemsParam = itemsSummary ? `&items=${encodeURIComponent(itemsSummary)}` : '';
         const releaseParam = `&release_hold=${encodeURIComponent(reservationId)}`;
         const fulfillmentParam = `&fulfillment=${encodeURIComponent(safeFulfillment)}`;
         const piItemLabels = line_items
@@ -469,7 +470,7 @@ export async function POST(req: Request) {
                     },
                 },
                 success_url: `${origin}/checkout?success=true&fulfillment=${encodeURIComponent(safeFulfillment)}&session_id={CHECKOUT_SESSION_ID}`,
-                cancel_url: `${origin}${safeCancelPath}?canceled=true${releaseParam}${primaryModelParam}${primaryQtyParam}${fulfillmentParam}`,
+                cancel_url: `${origin}${safeCancelPath}?canceled=true${releaseParam}${primaryModelParam}${primaryQtyParam}${multiItemsParam}${fulfillmentParam}`,
                 ...(isDelivery && {
                     shipping_address_collection: {
                         allowed_countries: ['US'],

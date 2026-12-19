@@ -214,7 +214,7 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                                 prefetch={false}
                                 className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-500/30 text-cyan-300 font-header font-bold text-xs uppercase tracking-wider transition-all"
                             >
-                                Book Window AC Cleaning &rarr;
+                                Request Window AC Cleaning &rarr;
                             </Link>
                         </div>
                     </div>

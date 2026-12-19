@@ -745,7 +745,10 @@ export function WarehouseInventoryGrid() {
                             </div>
 
                             {/* Image & Title */}
-                            <div className="px-6 py-4 flex flex-col items-center text-center">
+                            <Link
+                                href={`/shop/${product.slug}`}
+                                className="px-6 py-4 flex flex-col items-center text-center group/title"
+                            >
                                 <div className="relative w-48 h-32 my-2 transition-transform duration-300 group-hover:scale-105">
                                     <Image
                                         src={product.image_url || '/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp'}
@@ -757,7 +760,7 @@ export function WarehouseInventoryGrid() {
                                         unoptimized={(product.image_url || '').endsWith('.svg')}
                                     />
                                 </div>
-                                <h3 className="text-lg font-extrabold text-white mt-2">
+                                <h3 className="text-lg font-extrabold text-white mt-2 group-hover/title:text-emerald-300 transition-colors">
                                     {product.name}
                                 </h3>
                                 <p className="text-xs font-mono text-emerald-400 mt-0.5">
@@ -766,7 +769,7 @@ export function WarehouseInventoryGrid() {
                                 <p className="text-xs text-slate-400 mt-1">
                                     {product.idealFor}
                                 </p>
-                            </div>
+                            </Link>
 
                             {/* Dual Sizing & Spatial Fit Specs Matrix */}
                             <div className="px-5 py-3 mx-4 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-2.5 text-xs text-slate-300">
@@ -863,66 +866,75 @@ export function WarehouseInventoryGrid() {
                                         </div>
                                     )}
                                     {isOutOfStock ? (
-                                        product.id === 2 ? (
-                                            <div className="space-y-1.5">
-                                                <div className="grid grid-cols-2 gap-1.5">
-                                                    {[1, 3].map((altId) => {
-                                                        const alt = inventory.find((item) => item.id === altId && item.stock > 0);
-                                                        if (!alt) return null;
-                                                        const altPrice = (isPromo && alt.promo_price) ? alt.promo_price : alt.price;
+                                        <div className="space-y-1.5">
+                                            {product.id === 2 ? (
+                                                <div className="space-y-1.5">
+                                                    <div className="grid grid-cols-2 gap-1.5">
+                                                        {[1, 3].map((altId) => {
+                                                            const alt = inventory.find((item) => item.id === altId && item.stock > 0);
+                                                            if (!alt) return null;
+                                                            const altPrice = (isPromo && alt.promo_price) ? alt.promo_price : alt.price;
+                                                            return (
+                                                                <button
+                                                                    key={alt.id}
+                                                                    type="button"
+                                                                    onClick={() => handleAddToCart(alt)}
+                                                                    className="py-2.5 px-2 rounded-xl font-black text-[11px] uppercase tracking-wide transition-all bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/35 flex items-center justify-center gap-1"
+                                                                >
+                                                                    <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
+                                                                    <span>{alt.id === 1 ? '6k' : '10k'} (${altPrice})</span>
+                                                                </button>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                    {(() => {
+                                                        const altStd = inventory.find((item) => item.id === 11 && item.stock > 0);
+                                                        if (!altStd) return null;
+                                                        const stdPrice = (isPromo && altStd.promo_price) ? altStd.promo_price : altStd.price;
                                                         return (
                                                             <button
-                                                                key={alt.id}
                                                                 type="button"
-                                                                onClick={() => handleAddToCart(alt)}
-                                                                className="py-2.5 px-2 rounded-xl font-black text-[11px] uppercase tracking-wide transition-all bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/35 flex items-center justify-center gap-1"
+                                                                onClick={() => handleAddToCart(altStd)}
+                                                                className="w-full py-2 px-2.5 rounded-xl font-bold text-[10px] uppercase tracking-wide transition-all bg-cyan-500/10 hover:bg-cyan-400 hover:text-slate-950 text-cyan-200 border border-cyan-500/35 flex items-center justify-center gap-1"
                                                             >
-                                                                <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
-                                                                <span>{alt.id === 1 ? '6k' : '10k'} (${altPrice})</span>
+                                                                <ShoppingCart className="w-3 h-3 shrink-0" />
+                                                                <span>Or 8k LG Standard (${stdPrice})</span>
                                                             </button>
                                                         );
-                                                    })}
+                                                    })()}
                                                 </div>
-                                                {(() => {
-                                                    const altStd = inventory.find((item) => item.id === 11 && item.stock > 0);
-                                                    if (!altStd) return null;
-                                                    const stdPrice = (isPromo && altStd.promo_price) ? altStd.promo_price : altStd.price;
-                                                    return (
+                                            ) : (
+                                                (() => {
+                                                    const altId = product.id === 10 ? 7 : product.id === 14 ? 15 : 4;
+                                                    const alt = inventory.find((item) => item.id === altId && item.stock > 0);
+                                                    const altPrice = alt ? ((isPromo && alt.promo_price) ? alt.promo_price : alt.price) : 0;
+                                                    return alt ? (
                                                         <button
                                                             type="button"
-                                                            onClick={() => handleAddToCart(altStd)}
-                                                            className="w-full py-2 px-2.5 rounded-xl font-bold text-[10px] uppercase tracking-wide transition-all bg-cyan-500/10 hover:bg-cyan-400 hover:text-slate-950 text-cyan-200 border border-cyan-500/35 flex items-center justify-center gap-1"
+                                                            onClick={() => handleAddToCart(alt)}
+                                                            className="w-full py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/40 shadow-md"
                                                         >
-                                                            <ShoppingCart className="w-3 h-3 shrink-0" />
-                                                            <span>Or 8k LG Standard (${stdPrice})</span>
+                                                            <ShoppingCart className="w-4 h-4 shrink-0" />
+                                                            <span>In-Stock Alt: {alt.modelNumber} (${altPrice})</span>
+                                                        </button>
+                                                    ) : (
+                                                        <button
+                                                            disabled
+                                                            className="w-full py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider bg-slate-800/80 text-slate-500 cursor-not-allowed border border-slate-700/50"
+                                                        >
+                                                            Out of Stock
                                                         </button>
                                                     );
-                                                })()}
-                                            </div>
-                                        ) : (
-                                            (() => {
-                                                const altId = product.id === 10 ? 7 : product.id === 14 ? 15 : 4;
-                                                const alt = inventory.find((item) => item.id === altId && item.stock > 0);
-                                                const altPrice = alt ? ((isPromo && alt.promo_price) ? alt.promo_price : alt.price) : 0;
-                                                return alt ? (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => handleAddToCart(alt)}
-                                                        className="w-full py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/40 shadow-md"
-                                                    >
-                                                        <ShoppingCart className="w-4 h-4 shrink-0" />
-                                                        <span>In-Stock Alt: {alt.modelNumber} (${altPrice})</span>
-                                                    </button>
-                                                ) : (
-                                                    <button
-                                                        disabled
-                                                        className="w-full py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider bg-slate-800/80 text-slate-500 cursor-not-allowed border border-slate-700/50"
-                                                    >
-                                                        Out of Stock
-                                                    </button>
-                                                );
-                                            })()
-                                        )
+                                                })()
+                                            )}
+                                            <Link
+                                                href={`/shop/${product.slug}`}
+                                                className="w-full py-2 px-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-center text-[10px] font-bold uppercase tracking-wider text-slate-300 hover:text-emerald-300 transition-colors flex items-center justify-center gap-1"
+                                            >
+                                                <span>View 3D Fit, Specs &amp; Restock Waitlist</span>
+                                                <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                                            </Link>
+                                        </div>
                                     ) : (
                                         <>
                                             <button

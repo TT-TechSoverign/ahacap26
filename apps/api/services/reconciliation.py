@@ -2,6 +2,7 @@ import asyncio
 import os
 import json
 import logging
+import time
 from datetime import datetime, timezone
 import stripe
 from sqlalchemy import update
@@ -15,7 +16,7 @@ from routers.catalog import persist_product_changes, _trigger_frontend_revalidat
 
 logger = logging.getLogger("reconciliation")
 
-async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
+async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: int = 0) -> dict:
     """
     Self-Healing Order Reconciliation Pipeline:
     Cross-checks recent successful Stripe Checkout sessions against the database.
@@ -42,6 +43,12 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                 if getattr(s, 'payment_status', None) != "paid":
                     continue
 
+                if min_age_seconds > 0:
+                    raw_created = getattr(s, 'created', None)
+                    if isinstance(raw_created, (int, float)) and raw_created > 0:
+                        if (time.time() - float(raw_created)) < min_age_seconds:
+                            continue
+
                 stripe_pid = getattr(s, 'payment_intent', None)
                 if not stripe_pid:
                     continue
@@ -55,21 +62,27 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                 ):
                     continue
 
-                # Check if order exists in DB (or if 6-char suffix collides with another order)
+                # Check if order exists in DB (or if 6-char suffix collides with another order) under row lock
                 candidate_id = f"ORD-{stripe_pid[-6:].upper()}"
                 res = await db_session.execute(
                     select(models.Order).where(
                         (models.Order.stripe_pid == stripe_pid) | (models.Order.id == candidate_id)
-                    )
+                    ).with_for_update()
                 )
                 existing_order = res.scalars().first()
 
+                is_email_only_recovery = False
                 if existing_order and getattr(existing_order, "stripe_pid", None) == stripe_pid:
-                    # Only skip if checkout.session.completed already populated items AND deducted inventory;
-                    # if payment_intent.succeeded created a skeleton row first and session webhook dropped, hydrate it!
+                    # Only skip if checkout.session.completed already populated items, deducted inventory, AND did not leave EMAIL_PENDING
+                    idem_val = str(getattr(existing_order, "idempotency_key", "") or "")
                     if bool(getattr(existing_order, "inventory_deducted", False)) and bool(getattr(existing_order, "items_json", None)):
-                        continue
-                    is_skeleton_hydration = True
+                        if idem_val.startswith("EMAIL_PENDING:"):
+                            is_email_only_recovery = True
+                            is_skeleton_hydration = True
+                        else:
+                            continue
+                    else:
+                        is_skeleton_hydration = True
                 else:
                     is_skeleton_hydration = False
 
@@ -229,15 +242,15 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                     recovered_order.customer_email = receipt_email or recovered_order.customer_email
                     recovered_order.customer_name = customer_name or recovered_order.customer_name
                     recovered_order.customer_phone = customer_phone or recovered_order.customer_phone
-                    recovered_order.customer_address = json.dumps(customer_address)
-                    if items_data:
+                    if customer_address:
+                        recovered_order.customer_address = json.dumps(customer_address)
+                    if items_data and not recovered_order.items_json:
                         recovered_order.items_json = json.dumps(items_data)
                     recovered_order.fulfillment_mode = fulfillment_mode
                     recovered_order.utm_source = resolved_utm_source or recovered_order.utm_source
                     recovered_order.utm_medium = resolved_utm_medium or recovered_order.utm_medium
                     recovered_order.utm_campaign = resolved_utm_campaign or recovered_order.utm_campaign
-                    await db_session.commit()
-                    logger.info(f"✅ [Auto-Reconciliation] Hydrated skeleton order {order_id} in database.")
+                    logger.info(f"✅ [Auto-Reconciliation] Hydrating skeleton order {order_id} in single atomic transaction.")
                 else:
                     recovered_order = models.Order(
                         id=order_id,
@@ -250,6 +263,7 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                         status=models.OrderStatus.PAID,
                         items_json=json.dumps(items_data),
                         fulfillment_mode=fulfillment_mode,
+                        idempotency_key=f"EMAIL_PENDING:{order_id}",
                         utm_source=resolved_utm_source,
                         utm_medium=resolved_utm_medium,
                         utm_campaign=resolved_utm_campaign,
@@ -257,26 +271,33 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                     )
                     db_session.add(recovered_order)
                     try:
-                        await db_session.commit()
-                        logger.info(f"✅ [Auto-Reconciliation] Persisted order {order_id} in database.")
+                        await db_session.flush()
+                        logger.info(f"✅ [Auto-Reconciliation] Staged order {order_id} in database transaction.")
                     except Exception:
                         await db_session.rollback()
-                        pid_check = await db_session.execute(select(models.Order).where(models.Order.stripe_pid == stripe_pid))
+                        pid_check = await db_session.execute(
+                            select(models.Order).where(models.Order.stripe_pid == stripe_pid).with_for_update()
+                        )
                         if pid_check.scalars().first():
                             logger.info(f"ℹ️ [Auto-Reconciliation] Order for {stripe_pid} already persisted concurrently. Skipping.")
                             continue
                         import secrets
                         order_id = f"ORD-{stripe_pid[-8:].upper()}-{secrets.token_hex(2).upper()}"
                         recovered_order.id = order_id
+                        recovered_order.idempotency_key = f"EMAIL_PENDING:{order_id}"
                         db_session.add(recovered_order)
-                        await db_session.commit()
-                        logger.info(f"✅ [Auto-Reconciliation] Persisted order {order_id} after suffix collision retry.")
+                        await db_session.flush()
+                        logger.info(f"✅ [Auto-Reconciliation] Staged order {order_id} after suffix collision retry.")
 
-                # 2. Deduct inventory & consume checkout reservation idempotently (sorted ascending product_id lock order)
+                # 2. Deduct inventory & consume checkout reservation idempotently inside the SAME locked transaction
                 persisted_seed_payloads = []
+                did_deduct_inventory = False
                 if not recovered_order.inventory_deducted:
                     if items_data:
                         recovered_order.inventory_deducted = True
+                        did_deduct_inventory = True
+                        if not str(recovered_order.idempotency_key or "").startswith("EMAIL_CONFIRMED:"):
+                            recovered_order.idempotency_key = f"EMAIL_PENDING:{recovered_order.id}"
                     res_group_id = metadata.get('reservation_id')
                     if res_group_id:
                         from domain.catalog import release_reservation_service
@@ -303,15 +324,15 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                             p_obj.stock = max(0, p_obj.stock - qty)
                             persisted_seed_payloads.append(serialize_product_seed_dict(p_obj))
                             logger.info(f"✅ [Auto-Reconciliation] Deducted {qty} from Product {p_id}. New stock: {p_obj.stock}")
-                    await db_session.commit()
+                await db_session.commit()
 
                 if persisted_seed_payloads:
                     for p_dict in persisted_seed_payloads:
                         await asyncio.to_thread(persist_product_changes, p_dict)
 
-                # 2b. Trigger GA4 Measurement Protocol & Personal CRM sync for recovered orders
+                # 2b. Trigger GA4 Measurement Protocol & Personal CRM sync only when inventory was newly deducted (not email-only retry)
                 ga_client_id = metadata.get('ga_client_id')
-                if ga_client_id:
+                if ga_client_id and (did_deduct_inventory and not is_email_only_recovery):
                     try:
                         from main import fire_ga4_purchase_event
                         total_details = s_dict.get('total_details') or {}
@@ -371,6 +392,15 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                                 customer_info=extracted_info,
                                 payment_info=payment_info
                             )
+                            try:
+                                await db_session.execute(
+                                    update(models.Order)
+                                    .where(models.Order.id == order_id)
+                                    .values(idempotency_key=f"EMAIL_CONFIRMED:{order_id}")
+                                )
+                                await db_session.commit()
+                            except Exception:
+                                pass
                             logger.info(f"✅ [Auto-Reconciliation] Email pipeline completed for {order_id}.")
                         except Exception as mail_err:
                             logger.error(f"❌ [Auto-Reconciliation] Email failed for {order_id}: {mail_err}")
@@ -437,7 +467,7 @@ async def periodic_reconciliation_runner(interval_seconds: int = 600):
                 except Exception as hold_err:
                     logger.warning(f"[Auto-Reconciliation] Stale hold sweep skipped: {hold_err}")
 
-                result = await reconcile_unrecorded_stripe_orders(limit=20)
+                result = await reconcile_unrecorded_stripe_orders(limit=20, min_age_seconds=90)
                 if result.get("recovered_count", 0) > 0:
                     logger.warning(f"🎉 [Auto-Reconciliation] Recovered {result['recovered_count']} unrecorded order(s)!")
         except Exception as e:

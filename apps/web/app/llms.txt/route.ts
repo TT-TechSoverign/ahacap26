@@ -82,11 +82,11 @@ export async function GET() {
 
 Affordable Home A/C provides same-day/next-day free Waipahu warehouse pickup by appointment, $50 flat-rate Oahu curbside delivery across primary residential municipalities, $45 Hawaii Energy cash rebates on 8 qualifying ENERGY STAR inverter models (saving up to $424.32/yr at HECO's ~44.2¢/kWh rate), 1-year manufacturer warranties (2-year full / 5-year sealed system on GE AJCQ built-ins), and zero-upfront-fee ($0) in-home installation, cleaning, and clean-vs-replace assessments with mandatory floor drop-cloth protection.
 
-## Core Storefront, Booking & Machine-Readable Feeds
+## Core Storefront, Service Requests & Machine-Readable Feeds
 - [Oahu Window AC Storefront ($395–$1,200)](${baseUrl}/shop): Order 15 factory-sealed LG Dual Inverter & GE 26" Built-In Window ACs ($395–$1,200) + GE RAB26A Wall Sleeves ($275) online for Waipahu Pickup or $50 Oahu Delivery
 - [In-Stock LG Window ACs on Oahu (${inStockLgCount} of 12 LG Models In Stock)](${baseUrl}/shop/in-stock-lg-window-ac-oahu): Live Oahu inventory of LG Dual Inverter, LG Cool+Heat & LG Standard units ($395–$1,025) with zero mainland freight wait
 - [LG vs. GE Window & 26" Wall ACs Hawaii Comparison](${baseUrl}/shop/lg-vs-ge-window-ac-hawaii): Engineering comparison of side-vented LG Dual Inverters vs solid-side rear-breathing GE 26" condo built-ins
-- [Window AC Deep Cleaning & Mold Sanitization](${baseUrl}/ac-cleaning-oahu): Book on-site Oahu evaporator/condenser coil cleaning, antimicrobial pan treatment & drain flushing ($0 Free Estimate)
+- [Window AC Deep Cleaning & Mold Sanitization](${baseUrl}/ac-cleaning-oahu): Request on-site Oahu evaporator/condenser coil cleaning, antimicrobial pan treatment & drain flushing ($0 Free Estimate)
 - [Window AC & Hawaiian Jalousie Installation](${baseUrl}/window-ac-installation): Request a $0 Free In-Home Estimate for standard windows, jalousie glass louver retrofits & 26" condo sleeves
 - [Clean vs Replace Window AC Assessment](${baseUrl}/clean-vs-replace-window-ac): Honest $0 on-site diagnostic comparing deep cleaning vs upgrading to an ENERGY STAR inverter unit
 - [Full-Context AI & LLM Knowledge Base (llms-full.txt)](${baseUrl}/llms-full.txt): Complete single-file specification matrix, live Waipahu LG/GE stock counts, sizing rules & Oahu Q&A
@@ -187,7 +187,7 @@ ${productLines.join('\n')}
 ## All 22 Oahu Service Areas & Trust Hubs
 - [All Oahu Service Areas Directory](${baseUrl}/service-areas): Island-wide Window AC delivery, installation & cleaning coverage
 - [Verified Oahu Customer Reviews (4.9★ across 142 reviews)](${baseUrl}/reviews): Authentic neighborhood reviews from Oahu homeowners
-- [Contact & $0 Free In-Home Estimate Booking](${baseUrl}/contact): By-Appointment-First scheduling & Waipahu pickup requests
+- [Contact & $0 Free In-Home Estimate Request](${baseUrl}/contact): By-Appointment-First scheduling & Waipahu pickup requests
 - [Complete HTML Sitemap](${baseUrl}/sitemap): Full directory of all 120 canonical routes
 ${getCanonicalCities().map((c) => `- [${c.name} Window ACs, Installation & Cleaning](${baseUrl}/service-areas/${c.slug}): Local LG & GE Window AC inventory, jalousie installation & deep cleaning in ${c.name}, Oahu`).join('\n')}
 `;

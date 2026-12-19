@@ -22,7 +22,7 @@ import { Breadcrumb } from '@/components/Breadcrumb';
 import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
-import { trackFunnelEvent } from '@/lib/tracking';
+import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
@@ -114,7 +114,9 @@ export default function AcFreezingUpPage() {
                 zip: '',
                 service_type: 'Window AC Diagnostic (Frozen Coils)',
                 urgency: 'high',
-                notes: `Symptom: FROZEN COILS / ICE | Equipment: ${unitType.toUpperCase()} | Notes: ${notes.trim() || 'None'}`,
+                notes: appendLeadAttribution(
+                    `Symptom: FROZEN COILS / ICE | Equipment: ${unitType.toUpperCase()} | Notes: ${notes.trim() || 'None'}`
+                ),
                 ahac_fax_ext_confirm: websiteUrl,
             };
 
@@ -180,7 +182,7 @@ export default function AcFreezingUpPage() {
                             className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
                         >
                             <Calendar className="size-4" />
-                            Book Diagnostic Inspection
+                            Request Diagnostic Inspection
                         </a>
                         <a href="#in-stock-waipahu-models" className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all">
                             <span>In-Stock $395+ New AC Swaps &darr;</span>
@@ -310,8 +312,8 @@ export default function AcFreezingUpPage() {
                                     <label className="block text-xs font-mono text-slate-300 mb-1">Oahu Neighborhood</label>
                                     <input 
                                         type="text"
-                                        name="city"
-                                        autoComplete="address-level2"
+                                        name="oahu_neighborhood"
+                                        autoComplete="off"
                                         value={city}
                                         onChange={(e) => setCity(e.target.value)}
                                         placeholder="e.g. Pearl City, Kailua"

@@ -27,6 +27,71 @@ const LEGACY_ID_TO_SLUG: Record<string, string> = {
     '2900': 'oahu-window-ac-warehouse',
 };
 
+// Canonical 16-SKU /shop/[slug] map + 12 static /shop/* buyer guides so MPN / non-ID links
+// (e.g. /shop/lw1222ivsm?utm_source=chatgpt.com) 301-redirect in Middleware WITH query params intact.
+const CANONICAL_SHOP_GUIDES = new Set<string>([
+    '10000-12000-btu-window-ac-oahu',
+    '26-inch-wall-sleeve-ac-dimensions-rab26a-oahu',
+    'ge-built-in-wall-ac-oahu',
+    'in-stock-lg-window-ac-oahu',
+    'large-room-window-ac-oahu',
+    'lg-cool-and-heat-window-ac-hawaii',
+    'lg-dual-inverter-8000-btu-oahu',
+    'lg-dual-inverter-guide',
+    'lg-standard-budget-window-ac-oahu',
+    'lg-vs-ge-window-ac-hawaii',
+    'oahu-window-ac-warehouse',
+    'window-ac-plug-guide',
+]);
+
+const CANONICAL_PRODUCT_SLUGS_BY_ID: Record<number, { slug: string; mpn: string }> = {
+    1: { slug: '1-lg-dual-inverter-6-000-btu-lw6023ivsm', mpn: 'lw6023ivsm' },
+    2: { slug: '2-lg-dual-inverter-8-000-btu-lw8022ivsm', mpn: 'lw8022ivsm' },
+    3: { slug: '3-lg-dual-inverter-10-000-btu-lw1022ivsm', mpn: 'lw1022ivsm' },
+    4: { slug: '4-lg-dual-inverter-12-000-btu-lw1222ivsm', mpn: 'lw1222ivsm' },
+    5: { slug: '5-lg-dual-inverter-14-000-btu-lw1522fvsm', mpn: 'lw1522fvsm' },
+    6: { slug: '6-lg-dual-inverter-18-000-btu-lw1822ivsm', mpn: 'lw1822ivsm' },
+    7: { slug: '7-lg-dual-inverter-23-500-btu-lw2422ivsm', mpn: 'lw2422ivsm' },
+    8: { slug: '8-lg-7-600-btu-lw8023hrsm', mpn: 'lw8023hrsm' },
+    9: { slug: '9-lg-18-000-btu-lw1823hrsm', mpn: 'lw1823hrsm' },
+    10: { slug: '10-lg-23-000-btu-lw2423hrsm', mpn: 'lw2423hrsm' },
+    11: { slug: '11-lg-8-000-btu-lw8024rd', mpn: 'lw8024rd' },
+    12: { slug: '12-lg-12-000-btu-lw1217ersm1', mpn: 'lw1217ersm1' },
+    13: { slug: '13-ge-8-200-btu-ajcq08awj', mpn: 'ajcq08awj' },
+    14: { slug: '14-ge-10-000-btu-ajcq10awj', mpn: 'ajcq10awj' },
+    15: { slug: '15-ge-12-000-btu-ajcq12axxwa', mpn: 'ajcq12axxwa' },
+    16: { slug: '16-ge-rab26a-wall-casement', mpn: 'rab26a' },
+};
+
+const CANONICAL_PRODUCT_SLUG_SET = new Set<string>(
+    Object.values(CANONICAL_PRODUCT_SLUGS_BY_ID).map((entry) => entry.slug)
+);
+
+function resolveNonCanonicalShopProductSlug(shopChildSlug: string): string | null {
+    if (!shopChildSlug || CANONICAL_SHOP_GUIDES.has(shopChildSlug) || CANONICAL_PRODUCT_SLUG_SET.has(shopChildSlug)) {
+        return null;
+    }
+    const idPrefixMatch = shopChildSlug.match(/^(\d+)(?:-|$)/);
+    if (idPrefixMatch) {
+        const pid = Number(idPrefixMatch[1]);
+        if (CANONICAL_PRODUCT_SLUGS_BY_ID[pid]) {
+            return CANONICAL_PRODUCT_SLUGS_BY_ID[pid].slug;
+        }
+    }
+    const stripped = shopChildSlug.replace(/^\d+-/, '');
+    const alphaNum = stripped.replace(/[^a-z0-9]/g, '');
+    for (const entry of Object.values(CANONICAL_PRODUCT_SLUGS_BY_ID)) {
+        const nameOnly = entry.slug.replace(/^\d+-/, '');
+        if (stripped === nameOnly) {
+            return entry.slug;
+        }
+        if (alphaNum.length >= 5 && (alphaNum === entry.mpn || alphaNum.includes(entry.mpn))) {
+            return entry.slug;
+        }
+    }
+    return null;
+}
+
 // Known WooCommerce & WordPress tracking/faceted navigation parameters to aggressively prune via 301
 const WOOCOMMERCE_BLOAT_PARAMS = [
     'add-to-cart',
@@ -271,20 +336,31 @@ export function middleware(request: NextRequest) {
         return makePermanentRedirect(CONSOLIDATED_REDIRECTS[pathLower]);
     }
 
+    // 4a-0. Non-canonical /shop/<mpn-or-partial-slug> -> 301 to canonical /shop/<id>-<slug> WITH query params (?utm_source=chatgpt.com, ?srsltid=, ?gclid=) preserved
+    if (pathLower.startsWith('/shop/')) {
+        const rest = pathLower.slice('/shop/'.length);
+        if (rest && !rest.includes('/')) {
+            const resolvedProductSlug = resolveNonCanonicalShopProductSlug(rest);
+            if (resolvedProductSlug) {
+                return makePermanentRedirect(`/shop/${resolvedProductSlug}`);
+            }
+        }
+    }
+
     // 4a. Legacy Synthetic AI Feed Spec Sheet URLs -> 301 Redirect to Real Factory Spec Sheet PDFs
     const legacySpecMatch = pathLower.match(/^\/assets\/specs\/spec_product_(\d+)\.pdf$/);
     if (legacySpecMatch) {
         const LEGACY_SPEC_PDF_MAP: Record<string, string> = {
-            '1': '/assets/specsheets/lg-dual-inverter+wifi/LW6023IVSM_spec_sheet-1.pdf',
-            '2': '/assets/specsheets/lg-dual-inverter+wifi/LW8022IVSM-Spec-Sheet.pdf',
-            '3': '/assets/specsheets/lg-dual-inverter+wifi/LW1022IVSM-Spec-Sheet.pdf',
-            '4': '/assets/specsheets/lg-dual-inverter+wifi/LW1222IVSM-Spec-Sheet.pdf',
-            '5': '/assets/specsheets/lg-dual-inverter+wifi/LW1522FVSM-Spec-Sheet.pdf',
-            '6': '/assets/specsheets/lg-dual-inverter+wifi/LW1822IVSM-Spec-Sheet-1.pdf',
-            '7': '/assets/specsheets/lg-dual-inverter+wifi/LW2422IVSM-Spec-Sheet-1.pdf',
-            '8': '/assets/specsheets/lg-universal-fit+wifi/LW8023HRSM_spec_sheet.pdf',
-            '9': '/assets/specsheets/lg-universal-fit+wifi/LW1823HRSM_spec_sheet.pdf',
-            '10': '/assets/specsheets/lg-universal-fit+wifi/LW2423HRSM_spec_sheet.pdf',
+            '1': '/assets/specsheets/lg-dual-inverter%2Bwifi/LW6023IVSM_spec_sheet-1.pdf',
+            '2': '/assets/specsheets/lg-dual-inverter%2Bwifi/LW8022IVSM-Spec-Sheet.pdf',
+            '3': '/assets/specsheets/lg-dual-inverter%2Bwifi/LW1022IVSM-Spec-Sheet.pdf',
+            '4': '/assets/specsheets/lg-dual-inverter%2Bwifi/LW1222IVSM-Spec-Sheet.pdf',
+            '5': '/assets/specsheets/lg-dual-inverter%2Bwifi/LW1522FVSM-Spec-Sheet.pdf',
+            '6': '/assets/specsheets/lg-dual-inverter%2Bwifi/LW1822IVSM-Spec-Sheet-1.pdf',
+            '7': '/assets/specsheets/lg-dual-inverter%2Bwifi/LW2422IVSM-Spec-Sheet-1.pdf',
+            '8': '/assets/specsheets/lg-universal-fit%2Bwifi/LW8023HRSM_spec_sheet.pdf',
+            '9': '/assets/specsheets/lg-universal-fit%2Bwifi/LW1823HRSM_spec_sheet.pdf',
+            '10': '/assets/specsheets/lg-universal-fit%2Bwifi/LW2423HRSM_spec_sheet.pdf',
             '11': '/assets/specsheets/lg-base/LW8024RD-Spec-Sheet.pdf',
             '12': '/assets/specsheets/lg-base/LW1217ERSM1-Spec-Sheet.pdf',
             '13': '/assets/specsheets/ge/GE-AJCQ08AWJ-spec-sheet.pdf',
@@ -523,20 +599,22 @@ export function middleware(request: NextRequest) {
         return makePermanentRedirect('/service-areas');
     }
 
-    // 6. Trailing, Backslash & Duplicate Slash Canonicalization for Valid Static/Dynamic Pages
-    // (e.g. //checkout -> /checkout, /shop/ -> /shop, /contact/ -> /contact)
-    if (hasBackslashes || hasTrailingSlash || hasDuplicateSlashes) {
-        return makePermanentRedirect(cleanPath || '/');
+    // 6. Trailing, Backslash, Duplicate Slash & Uppercase Canonicalization for Valid Static/Dynamic Pages
+    // (e.g. //checkout -> /checkout, /shop/ -> /shop, /Shop?srsltid=... -> /shop?srsltid=...)
+    const hasUppercasePagePath = cleanPath !== pathLower && !pathLower.startsWith('/assets/');
+    if (hasBackslashes || hasTrailingSlash || hasDuplicateSlashes || hasUppercasePagePath) {
+        return makePermanentRedirect(pathLower || '/');
     }
 
     // 7. Prune WooCommerce Bloat Params on Otherwise Valid Pages
     if (WOOCOMMERCE_BLOAT_PARAMS.some(param => url.searchParams.has(param))) {
-        return makePermanentRedirect(cleanPath);
+        return makePermanentRedirect(pathLower || '/');
     }
 
     const response = NextResponse.next();
 
     // 8. X-Robots-Tag: noindex for Internal/Secure Routes, Parameterized Filter/Prefill URLs & All Staging Traffic
+    // (Note: srsltid, gclid, gbraid, wbraid, fbclid, msclkid & utm_* remain indexable so Google Merchant StoreBot & AdsBot validate <link rel="canonical"> cleanly)
     const host = request.headers.get('host') || '';
     const isStagingHost = host.includes('staging') || host.includes('localhost');
     const noIndexPaths = [
@@ -548,6 +626,20 @@ export function middleware(request: NextRequest) {
     ];
     const noIndexParams = [
         'q',
+        'category',
+        'capacity',
+        'voltage',
+        'mount',
+        'sort',
+        'service',
+        'model',
+        'notes',
+        'city',
+        'unit',
+        'tier',
+        'btu',
+        'window',
+        'symptom',
         'canceled',
         'success',
         'session_id',
@@ -560,7 +652,7 @@ export function middleware(request: NextRequest) {
         '_t',
         '_rsc',
     ];
-    const isPrivateRoute = noIndexPaths.some(path => url.pathname.startsWith(path));
+    const isPrivateRoute = noIndexPaths.some(path => pathLower === path || pathLower.startsWith(`${path}/`));
     const hasNoIndexParam = noIndexParams.some(param => url.searchParams.has(param));
 
     if (isStagingHost || isPrivateRoute) {
@@ -582,8 +674,8 @@ export function middleware(request: NextRequest) {
     ];
     const hasTransactionalParam = transactionalParams.some(param => url.searchParams.has(param));
     const isLiveInventoryRoute =
-        url.pathname === '/' || url.pathname === '/shop' || url.pathname.startsWith('/shop/');
-    if (url.pathname.startsWith('/assets/')) {
+        pathLower === '/' || pathLower === '/shop' || pathLower.startsWith('/shop/');
+    if (pathLower.startsWith('/assets/')) {
         response.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
     } else if (isPrivateRoute || isStagingHost || hasTransactionalParam) {
         response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');

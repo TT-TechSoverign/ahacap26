@@ -361,10 +361,16 @@ REBATE_PDF_URL = "https://www.affordablehome-ac.com/assets/he-rebate-form/Afford
 INSTALL_ESTIMATE_URL = "https://www.affordablehome-ac.com/window-ac-installation?unit=purchased"
 
 
+REBATE_ELIGIBLE_PRODUCT_IDS = frozenset({1, 2, 3, 4, 5, 6, 7, 15})
+
+
 def order_qualifies_for_rebate(items: list | None) -> bool:
     if not items:
         return False
     for item in items:
+        raw_pid = (item or {}).get("product_id")
+        if raw_pid is not None and str(raw_pid).isdigit() and int(raw_pid) in REBATE_ELIGIBLE_PRODUCT_IDS:
+            return True
         desc = str((item or {}).get("description") or "").upper()
         if any(token in desc for token in REBATE_ELIGIBLE_MODEL_TOKENS):
             return True

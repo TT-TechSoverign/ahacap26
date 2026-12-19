@@ -118,47 +118,56 @@ export async function GET(request: NextRequest) {
             ? `${product.btu.toLocaleString()} BTU cooling capacity, ${product.voltage || '115V'}, ${product.ceer_rating ? `${product.ceer_rating} CEER, ` : ''}${product.noise_level ? `${product.noise_level} sound level, ` : ''}AHAM coverage ${product.coverage_aham || product.coverage || ''}, Oahu Island Microclimate calibrated for ${product.coverage_oahu || 'Hawaii single-wall & jalousie homes'}, window opening fit ${product.min_window_width || '22"'}-${product.max_window_width || '36"'} W x min ${product.min_window_height || '13"'} H.`
             : `Universal 26" W x 15.6" H x 16.9" D heavy-gauge galvanized steel structural wall sleeve with exterior grille for Honolulu condos and through-the-wall AC installations.`;
 
-        const oosAlternativesMap: Record<number, Array<{ mpn: string; catalog_id: string; price: string; url: string; note: string }>> = {
-            2: [
-                {
-                    mpn: 'LW6023IVSM',
-                    catalog_id: '1',
-                    price: '560.00 USD',
-                    url: `${domain}/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm`,
-                    note: 'In-Stock 6,000 BTU LG Dual Inverter ($515 net after $45 Hawaii Energy Rebate)',
-                },
-                {
-                    mpn: 'LW1022IVSM',
-                    catalog_id: '3',
-                    price: '650.00 USD',
-                    url: `${domain}/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm`,
-                    note: 'In-Stock 10,000 BTU LG Dual Inverter ($605 net after $45 Hawaii Energy Rebate)',
-                },
-                {
-                    mpn: 'LW8024RD',
-                    catalog_id: '11',
-                    price: '395.00 USD',
-                    url: `${domain}/shop/11-lg-8-000-btu-lw8024rd`,
-                    note: 'In-Stock 8,000 BTU LG Standard Budget Bedroom Unit ($395 Waipahu Direct)',
-                },
-            ],
-            10: [
-                {
-                    mpn: 'LW2422IVSM',
-                    catalog_id: '7',
-                    price: '1025.00 USD',
-                    url: `${domain}/shop/7-lg-dual-inverter-23-500-btu-lw2422ivsm`,
-                    note: 'In-Stock 23,500 BTU LG Dual Inverter ($980 net after $45 Hawaii Energy Rebate)',
-                },
-                {
-                    mpn: 'LW1823HRSM',
-                    catalog_id: '9',
-                    price: '990.00 USD',
-                    url: `${domain}/shop/9-lg-18-000-btu-lw1823hrsm`,
-                    note: 'In-Stock 18,000 BTU LG Cool + Heat Universal Fit Unit',
-                },
-            ],
+        const oosFallbackCandidateIds: Record<number, number[]> = {
+            1: [3, 11, 8],
+            2: [1, 3, 11, 8],
+            3: [4, 1, 11, 8],
+            4: [3, 5, 12, 15],
+            5: [4, 6, 3],
+            6: [7, 9, 5],
+            7: [6, 9, 5],
+            8: [1, 3, 11, 13],
+            9: [6, 7, 5],
+            10: [7, 9, 6],
+            11: [1, 3, 8],
+            12: [4, 3, 5],
+            13: [15, 14, 8],
+            14: [15, 13, 8],
+            15: [13, 14, 4],
         };
+
+        const resolveLiveAlternatives = (pid: number) => {
+            const candidateIds = oosFallbackCandidateIds[pid] || [];
+            const out: Array<{ mpn: string; catalog_id: string; price: string; stock_quantity: number; url: string; note: string }> = [];
+            for (const altId of candidateIds) {
+                const altProd = products.find((cand) => cand.id === altId);
+                if (!altProd) continue;
+                const altStock = getSellableStock(altProd);
+                if (altStock <= 0) continue;
+                const altIdent = PRODUCT_IDENTIFIERS[altId];
+                const altMpn = altIdent?.mpn || altProd.key_spec || `AHAC-${altId}`;
+                const altPromo = campaignActive && Boolean(altProd.promo_price && altProd.promo_price > 0 && altProd.promo_price < altProd.price);
+                const altPrice = altPromo ? Number(altProd.promo_price) : Number(altProd.price || 0);
+                const altRebate = QUALIFYING_REBATE_IDS.has(altId);
+                const altSlug = generateProductSlug(altProd.id, altProd.name);
+                const rebateNote = altRebate
+                    ? ` ($${Math.max(0, altPrice - 45).toFixed(0)} net after $45 Hawaii Energy Cash Rebate)`
+                    : ' (Waipahu Warehouse Direct)';
+                out.push({
+                    mpn: altMpn,
+                    catalog_id: String(altId),
+                    price: `${altPrice.toFixed(2)} USD`,
+                    stock_quantity: altStock,
+                    url: `${domain}/shop/${altSlug}`,
+                    note: `In-Stock ${altProd.name}${rebateNote}`,
+                });
+                if (out.length >= 3) break;
+            }
+            return out;
+        };
+
+        const oosAlternativesMap: Record<number, ReturnType<typeof resolveLiveAlternatives>> =
+            stockQty <= 0 ? { [product.id]: resolveLiveAlternatives(product.id) } : {};
 
         return {
             // Core 9 OpenAI ChatGPT Shopping & Agentic Commerce Required Fields

@@ -23,7 +23,7 @@ import { Breadcrumb } from '@/components/Breadcrumb';
 import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
-import { trackFunnelEvent } from '@/lib/tracking';
+import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
@@ -124,7 +124,9 @@ export default function AcBlowingWarmAirPage() {
                 zip: '',
                 service_type: 'Window AC Diagnostic (Warm Air)',
                 urgency: 'high',
-                notes: `Symptom: BLOWING WARM AIR | Equipment: ${systemType.toUpperCase()} | Notes: ${notes.trim() || 'None'}`,
+                notes: appendLeadAttribution(
+                    `Symptom: BLOWING WARM AIR | Equipment: ${systemType.toUpperCase()} | Notes: ${notes.trim() || 'None'}`
+                ),
                 ahac_fax_ext_confirm: websiteUrl,
             };
 
@@ -288,7 +290,7 @@ export default function AcBlowingWarmAirPage() {
                             SCHEDULE SERVICE DISPATCH &bull; $0 DEPOSIT TO BOOK
                         </span>
                         <h2 className="text-2xl sm:text-4xl font-header font-black uppercase text-white tracking-tight mb-3">
-                            Book Window AC Troubleshooting
+                            Request Window AC Troubleshooting
                         </h2>
                         <p className="text-xs sm:text-sm text-slate-300 font-sans">
                             Submit your contact details and our dispatch team will assign our earliest available field technician.
@@ -342,8 +344,8 @@ export default function AcBlowingWarmAirPage() {
                                     <label className="block text-xs font-mono text-slate-300 mb-1">Oahu Neighborhood</label>
                                     <input 
                                         type="text"
-                                        name="city"
-                                        autoComplete="address-level2"
+                                        name="oahu_neighborhood"
+                                        autoComplete="off"
                                         value={city}
                                         onChange={(e) => setCity(e.target.value)}
                                         placeholder="e.g. Kaneohe, Mililani"

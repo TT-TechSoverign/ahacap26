@@ -84,7 +84,7 @@ export default function OahuWindowAcWarehousePage() {
         },
         {
             q: "How do I claim the $45 Hawaii Energy cash rebate?",
-            a: "Every qualifying ENERGY STAR certified LG Dual Inverter unit and the GE R-32 Variable Speed Inverter (AJCQ12AXXWA) purchased from our warehouse comes with our official Hawaii Energy $45 Instant/Mail-In Rebate Form PDF. Simply submit your proof of purchase to Hawaii Energy and receive a $45 check back in the mail, reducing your effective equipment investment even further."
+            a: "Every qualifying ENERGY STAR certified LG Dual Inverter unit and the GE R-32 Variable Speed Inverter (AJCQ12AXXWA) purchased from our warehouse comes with our official Hawaii Energy $45 Cash Rebate Form PDF. Simply submit your proof of purchase to Hawaii Energy and receive a $45 check back in the mail, reducing your effective equipment investment even further."
         },
         {
             q: "Can you install the window AC for me as well?",

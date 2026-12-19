@@ -232,7 +232,7 @@ export default function MobileStickyBottomBar() {
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
                     <span className="text-emerald-400 font-bold uppercase tracking-wider text-[9px]">Free Estimates</span>
                     <span className="text-slate-500">•</span>
-                    <span className="truncate text-slate-200">$0 to Book Install / Cleaning</span>
+                    <span className="truncate text-slate-200">$0 Free Install &amp; Cleaning Estimates</span>
                 </div>
                 <span className="text-cyan-400 font-mono text-[9px] uppercase tracking-wider shrink-0 pl-1">
                     Waipahu Direct

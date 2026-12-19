@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useCart } from '../context/CartContext';
+import { isCampaignActive } from '../lib/utils';
 import { safeStorage } from '../lib/safe-storage';
 import { readPendingReservationId, resolveSellableStock } from '../lib/express-pickup';
 import { buildGa4EcommerceItem, extractGa4SessionIdentifiers, getActiveAiSearchSource, trackEcommerceEvent } from '../lib/tracking';
@@ -28,9 +29,22 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
         return () => window.removeEventListener('pageshow', onPageShow);
     }, []);
 
+    const campaignActive = isCampaignActive();
     const payableItems = items
         .filter((it) => resolveSellableStock(it) > 0)
-        .map((it) => ({ ...it, stock: resolveSellableStock(it), quantity: Math.min(it.quantity || 1, Math.max(1, resolveSellableStock(it))) }));
+        .map((it) => {
+            const avail = resolveSellableStock(it);
+            const activePrice =
+                campaignActive && it.promo_price && it.promo_price > 0 && it.promo_price < it.price
+                    ? it.promo_price
+                    : it.price;
+            return {
+                ...it,
+                stock: avail,
+                price: activePrice,
+                quantity: Math.min(it.quantity || 1, Math.max(1, avail)),
+            };
+        });
     const hasPayableItems = payableItems.length > 0;
     const hasInventoryConflict = items.some((it) => resolveSellableStock(it) <= 0 || it.quantity > resolveSellableStock(it));
     const effectiveTotalAmount =

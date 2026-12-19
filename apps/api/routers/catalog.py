@@ -31,60 +31,78 @@ def _has_valid_internal_reserve_key(request: Request) -> bool:
 _SEED_WRITE_LOCK = threading.Lock()
 _REVALIDATE_DEBOUNCE_LOCK = threading.Lock()
 _LAST_REVALIDATE_TS = 0.0
+_REVALIDATE_TRAILING_PENDING = False
 NON_NULLABLE_PRODUCT_FIELDS = {"name", "price", "category", "stock"}
+
+_REVALIDATE_BATCH_PATHS = [
+    {"path": "/", "type": "layout"},
+    {"path": "/", "type": "page"},
+    {"path": "/shop", "type": "page"},
+    {"path": "/shop/[slug]", "type": "page"},
+    {"path": "/shop/in-stock-lg-window-ac-oahu", "type": "page"},
+    {"path": "/shop/oahu-window-ac-warehouse", "type": "page"},
+    {"path": "/shop/ge-built-in-wall-ac-oahu", "type": "page"},
+    {"path": "/shop/lg-dual-inverter-guide", "type": "page"},
+    {"path": "/shop/10000-12000-btu-window-ac-oahu", "type": "page"},
+    {"path": "/shop/large-room-window-ac-oahu", "type": "page"},
+    {"path": "/shop/lg-cool-and-heat-window-ac-hawaii", "type": "page"},
+    {"path": "/shop/lg-standard-budget-window-ac-oahu", "type": "page"},
+    {"path": "/hawaii-energy-rebate", "type": "page"},
+    {"path": "/small-room-window-ac-6000-8000-btu", "type": "page"},
+    {"path": "/quiet-bedroom-window-ac-oahu", "type": "page"},
+    {"path": "/llms.txt", "type": "page"},
+    {"path": "/llms-full.txt", "type": "page"},
+    {"path": "/merchant-feed.xml", "type": "page"},
+    {"path": "/api/google-feed", "type": "page"},
+    {"path": "/openai-product-feed.json", "type": "page"},
+    {"path": "/api/openai-feed", "type": "page"},
+    {"path": "/sitemap", "type": "page"},
+    {"path": "/sitemap.xml", "type": "page"},
+]
+
+
+def _send_revalidate_batch_once() -> None:
+    try:
+        import urllib.request
+        frontend_url = os.environ.get("FRONTEND_INTERNAL_URL", "http://prod-web:3000").rstrip("/")
+        hook_url = f"{frontend_url}/api/revalidate"
+        revalidate_secret = os.environ.get("REVALIDATE_SECRET", "").strip()
+        if not revalidate_secret:
+            return
+        req = urllib.request.Request(
+            hook_url,
+            data=json.dumps({"secret": revalidate_secret, "paths": _REVALIDATE_BATCH_PATHS}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(req, timeout=5) as response:
+            response.read()
+    except Exception as e:
+        print(f"WARNING: Failed to trigger Next.js cache revalidation: {type(e).__name__}")
 
 
 def _trigger_frontend_revalidation_async():
-    global _LAST_REVALIDATE_TS
+    global _LAST_REVALIDATE_TS, _REVALIDATE_TRAILING_PENDING
     now_mono = time.monotonic()
+    schedule_trailing = False
     with _REVALIDATE_DEBOUNCE_LOCK:
-        if now_mono - _LAST_REVALIDATE_TS < 1.5:
-            return
-        _LAST_REVALIDATE_TS = now_mono
+        elapsed = now_mono - _LAST_REVALIDATE_TS
+        if elapsed < 1.5:
+            if _REVALIDATE_TRAILING_PENDING:
+                return
+            _REVALIDATE_TRAILING_PENDING = True
+            schedule_trailing = True
+            wait_sec = max(0.2, 1.5 - elapsed)
+        else:
+            _LAST_REVALIDATE_TS = now_mono
 
     def _run():
-        try:
-            import urllib.request
-            frontend_url = os.environ.get("FRONTEND_INTERNAL_URL", "http://prod-web:3000").rstrip("/")
-            hook_url = f"{frontend_url}/api/revalidate"
-            revalidate_secret = os.environ.get("REVALIDATE_SECRET", "").strip()
-            if not revalidate_secret:
-                return
-            paths_to_revalidate = (
-                ("/", "layout"),
-                ("/", "page"),
-                ("/shop", "page"),
-                ("/shop/[slug]", "page"),
-                ("/shop/in-stock-lg-window-ac-oahu", "page"),
-                ("/shop/oahu-window-ac-warehouse", "page"),
-                ("/shop/ge-built-in-wall-ac-oahu", "page"),
-                ("/shop/lg-dual-inverter-guide", "page"),
-                ("/shop/10000-12000-btu-window-ac-oahu", "page"),
-                ("/shop/large-room-window-ac-oahu", "page"),
-                ("/shop/lg-cool-and-heat-window-ac-hawaii", "page"),
-                ("/shop/lg-standard-budget-window-ac-oahu", "page"),
-                ("/hawaii-energy-rebate", "page"),
-                ("/small-room-window-ac-6000-8000-btu", "page"),
-                ("/quiet-bedroom-window-ac-oahu", "page"),
-                ("/llms.txt", "page"),
-                ("/llms-full.txt", "page"),
-                ("/merchant-feed.xml", "page"),
-                ("/api/google-feed", "page"),
-                ("/openai-product-feed.json", "page"),
-                ("/api/openai-feed", "page"),
-                ("/sitemap", "page"),
-                ("/sitemap.xml", "page"),
-            )
-            for route_path, rev_type in paths_to_revalidate:
-                req = urllib.request.Request(
-                    hook_url,
-                    data=json.dumps({"secret": revalidate_secret, "path": route_path, "type": rev_type}).encode("utf-8"),
-                    headers={"Content-Type": "application/json"},
-                )
-                with urllib.request.urlopen(req, timeout=3) as response:
-                    response.read()
-        except Exception as e:
-            print(f"WARNING: Failed to trigger Next.js cache revalidation: {type(e).__name__}")
+        global _LAST_REVALIDATE_TS, _REVALIDATE_TRAILING_PENDING
+        if schedule_trailing:
+            time.sleep(wait_sec)
+            with _REVALIDATE_DEBOUNCE_LOCK:
+                _REVALIDATE_TRAILING_PENDING = False
+                _LAST_REVALIDATE_TS = time.monotonic()
+        _send_revalidate_batch_once()
 
     threading.Thread(target=_run, daemon=True).start()
 
@@ -141,32 +159,52 @@ def persist_product_changes(product_data, action='update', trigger_revalidation:
                 print(f"WARNING: Seed file not found at {json_path}. Skipping persistence.")
                 return
 
-            with open(json_path, 'r', encoding='utf-8') as f:
-                products = json.load(f)
-            
-            if action == 'delete':
-                products = [p for p in products if p['id'] != product_data['id']]
-            else:
-                existing_index = next((index for (index, d) in enumerate(products) if d["id"] == product_data['id']), None)
-                if existing_index is not None:
-                    products[existing_index] = {**products[existing_index], **product_data}
-                else:
-                    products.append(product_data)
-            
             seed_dir = os.path.dirname(json_path)
-            tmp_path = None
+            lock_fd = None
             try:
-                with tempfile.NamedTemporaryFile('w', dir=seed_dir, delete=False, encoding='utf-8', suffix='.tmp') as tf:
-                    json.dump(products, tf, indent=4)
-                    tf.flush()
-                    os.fsync(tf.fileno())
-                    tmp_path = tf.name
-                os.replace(tmp_path, json_path)
+                try:
+                    import fcntl  # Cross-worker file lock on Linux (--workers 4)
+                    lock_fd = open(os.path.join(seed_dir, ".products_seed.lock"), "w", encoding="utf-8")
+                    fcntl.flock(lock_fd.fileno(), fcntl.LOCK_EX)
+                except Exception:
+                    pass
+
+                with open(json_path, 'r', encoding='utf-8') as f:
+                    products = json.load(f)
+                
+                if action == 'delete':
+                    products = [p for p in products if p['id'] != product_data['id']]
+                else:
+                    existing_index = next((index for (index, d) in enumerate(products) if d["id"] == product_data['id']), None)
+                    if existing_index is not None:
+                        products[existing_index] = {**products[existing_index], **product_data}
+                    else:
+                        products.append(product_data)
+                
+                tmp_path = None
+                try:
+                    with tempfile.NamedTemporaryFile('w', dir=seed_dir, delete=False, encoding='utf-8', suffix='.tmp') as tf:
+                        json.dump(products, tf, indent=4)
+                        tf.flush()
+                        os.fsync(tf.fileno())
+                        tmp_path = tf.name
+                    os.replace(tmp_path, json_path)
+                finally:
+                    if tmp_path and os.path.exists(tmp_path):
+                        try:
+                            os.remove(tmp_path)
+                        except OSError:
+                            pass
             finally:
-                if tmp_path and os.path.exists(tmp_path):
+                if lock_fd is not None:
                     try:
-                        os.remove(tmp_path)
-                    except OSError:
+                        import fcntl
+                        fcntl.flock(lock_fd.fileno(), fcntl.LOCK_UN)
+                    except Exception:
+                        pass
+                    try:
+                        lock_fd.close()
+                    except Exception:
                         pass
             
     except Exception as e:
@@ -274,9 +312,9 @@ async def release_reservation(
     bound_session_id = await catalog.get_active_reservation_stripe_session_service(
         db, reservation_id=payload.reservation_id
     )
-    # Guard against superseded-cookie cleanup releasing a hold whose Stripe Checkout Session was ALREADY paid
-    # (e.g. buyer opened 2 tabs and just finished paying in Tab A while Tab B starts a new session before webhook lands)
-    if payload.check_stripe_unpaid and bound_session_id and os.environ.get("STRIPE_SECRET_KEY", "").strip():
+    # Always verify Stripe session unpaid before releasing any bound session so bfcache pageshow / cross-tab returns
+    # can NEVER release an already-paid 1-unit SKU while its detached webhook is still fetching line items.
+    if (payload.check_stripe_unpaid or not is_internal) and bound_session_id and os.environ.get("STRIPE_SECRET_KEY", "").strip():
         try:
             import stripe
             stripe.api_key = os.environ.get("STRIPE_SECRET_KEY", "").strip()

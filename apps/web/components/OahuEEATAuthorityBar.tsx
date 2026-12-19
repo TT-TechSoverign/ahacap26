@@ -139,7 +139,7 @@ export function OahuEEATAuthorityBar({ topicTitle = 'Oahu Window AC & Cleaning T
                         <Sparkles className="size-4 text-emerald-400" />
                     </div>
                     <div className="font-header font-black text-sm sm:text-base uppercase text-white group-hover:text-emerald-300 transition-colors">
-                        Book Oahu Window AC Cleaning &rarr;
+                        Request Oahu Window AC Cleaning &rarr;
                     </div>
                     <p className="text-[11px] text-slate-300 font-sans">
                         On-site evaporator &amp; condenser coil foaming sanitization, antimicrobial pan flush &amp; mold removal across all 22 Oahu cities.
@@ -151,7 +151,7 @@ export function OahuEEATAuthorityBar({ topicTitle = 'Oahu Window AC & Cleaning T
                     className="p-4 rounded-2xl bg-white/[0.03] hover:bg-white/[0.07] border border-white/15 transition-all group flex flex-col justify-between gap-2"
                 >
                     <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-mono uppercase tracking-widest text-amber-300 font-bold">$0 Upfront Booking Barrier</span>
+                        <span className="text-[10px] font-mono uppercase tracking-widest text-amber-300 font-bold">$0 Upfront Estimate Request</span>
                         <Wrench className="size-4 text-amber-400" />
                     </div>
                     <div className="font-header font-black text-sm sm:text-base uppercase text-white group-hover:text-amber-300 transition-colors">

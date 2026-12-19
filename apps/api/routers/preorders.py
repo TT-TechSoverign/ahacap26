@@ -210,7 +210,7 @@ async def create_preorder_request(
     ) or _is_automated_spam_lead(
         payload.city,
         "",
-        payload.notes,
+        f"[Pre-Order] {payload.notes or ''}".strip(),
         first_name=payload.customer_name,
         phone=payload.customer_phone,
         email=payload.customer_email,
@@ -567,12 +567,30 @@ async def allocate_incoming_stock_to_preorder(
 
     deducted_dict = None
     if payload.deduct_from_stock and not entry.stock_allocated:
+        now_utc = models.utcnow_naive()
+        await db.execute(
+            update(models.StockReservation)
+            .where(models.StockReservation.status == "ACTIVE", models.StockReservation.expires_at <= now_utc)
+            .values(status="EXPIRED")
+        )
         p_res = await db.execute(select(models.Product).where(models.Product.id == entry.product_id).with_for_update())
         p_obj = p_res.scalar_one_or_none()
-        if not p_obj or int(p_obj.stock or 0) < entry.quantity:
+        hold_sum_res = await db.execute(
+            select(func.coalesce(func.sum(models.StockReservation.quantity), 0)).where(
+                models.StockReservation.product_id == entry.product_id,
+                models.StockReservation.status == "ACTIVE",
+                models.StockReservation.expires_at > now_utc,
+            )
+        )
+        active_reserved = int(hold_sum_res.scalar() or 0)
+        sellable_now = max(0, int(getattr(p_obj, "stock", 0) or 0) - active_reserved)
+        if not p_obj or sellable_now < entry.quantity:
             raise HTTPException(
                 status_code=409,
-                detail=f"Insufficient physical Waipahu stock ({getattr(p_obj, 'stock', 0)}) to allocate {entry.quantity} unit(s). Add incoming stock in Inventory first.",
+                detail=(
+                    f"Insufficient unreserved Waipahu stock ({sellable_now} sellable; {getattr(p_obj, 'stock', 0)} physical, "
+                    f"{active_reserved} locked in active checkout) to allocate {entry.quantity} unit(s)."
+                ),
             )
         p_obj.stock = max(0, int(p_obj.stock) - entry.quantity)
         entry.stock_allocated = True

@@ -24,7 +24,7 @@ import { Breadcrumb } from '@/components/Breadcrumb';
 import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
-import { trackFunnelEvent } from '@/lib/tracking';
+import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
@@ -106,7 +106,9 @@ export default function JalousieWindowAcInstallationPage() {
                 zip: '',
                 service_type: 'Jalousie Window AC Installation',
                 urgency: 'flexible',
-                notes: `Jalousie Lead | Bracket Requested: ${bracketNeeded} | Notes: ${notes.trim() || 'None'}`,
+                notes: appendLeadAttribution(
+                    `Jalousie Lead | Bracket Requested: ${bracketNeeded} | Notes: ${notes.trim() || 'None'}`
+                ),
                 ahac_fax_ext_confirm: websiteUrl,
             };
 
@@ -313,7 +315,7 @@ export default function JalousieWindowAcInstallationPage() {
                             Schedule Jalousie Window AC Installation
                         </h2>
                         <p className="text-xs sm:text-sm text-slate-300 font-sans">
-                            Book an appointment with our Oahu cooling technicians. Zero deposit required.
+                            Request a $0 free estimate with our Oahu cooling technicians. Zero deposit required.
                         </p>
                     </div>
 
@@ -364,8 +366,8 @@ export default function JalousieWindowAcInstallationPage() {
                                     <label className="block text-xs font-mono text-slate-300 mb-1">Oahu Neighborhood</label>
                                     <input 
                                         type="text"
-                                        name="city"
-                                        autoComplete="address-level2"
+                                        name="oahu_neighborhood"
+                                        autoComplete="off"
                                         value={city}
                                         onChange={(e) => setCity(e.target.value)}
                                         placeholder="e.g. Waipahu, Honolulu"

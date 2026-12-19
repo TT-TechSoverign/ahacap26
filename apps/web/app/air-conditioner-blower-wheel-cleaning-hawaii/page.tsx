@@ -70,7 +70,7 @@ export default function BlowerWheelCleaningPage() {
 
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                         <a href="#quick-estimate" className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]">
-                            Book Window AC Cleaning &amp; Care
+                            Request Window AC Cleaning &amp; Care
                             <ArrowRight className="size-4" />
                         </a>
                         <a href="#in-stock-waipahu-models" className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all">

@@ -16,7 +16,7 @@ import {
     Phone,
     Wind 
 } from 'lucide-react';
-import { trackFunnelEvent } from '@/lib/tracking';
+import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 
 export default function ACRepairFunnel() {
     const [step, setStep] = useState<number>(1);
@@ -102,7 +102,7 @@ export default function ACRepairFunnel() {
                     zip: '',
                     service_type: serviceType,
                     urgency: 'ASAP',
-                    notes: combinedNotes,
+                    notes: appendLeadAttribution(combinedNotes),
                     ahac_fax_ext_confirm: faxTrap,
                 }),
             });

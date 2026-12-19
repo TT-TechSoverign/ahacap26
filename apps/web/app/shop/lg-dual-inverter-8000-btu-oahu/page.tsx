@@ -649,7 +649,7 @@ export default function Lg8000BtuOahuPage() {
                                 href="/window-ac-installation"
                                 className="inline-flex items-center gap-1 text-xs font-mono text-cyan-400 hover:text-cyan-300 font-bold"
                             >
-                                Book Installation Appointment <ArrowRight className="size-3" />
+                                Request $0 Install Estimate <ArrowRight className="size-3" />
                             </Link>
                         </div>
                     </div>

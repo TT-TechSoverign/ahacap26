@@ -61,11 +61,22 @@ function DynamicIcon({ name, className }: { name: string; className?: string }) 
     return <IconComponent className={className} />;
 }
 
-function ShopUrlParamSync({ onSync }: { onSync: () => void }) {
+function ShopUrlParamSync({
+    onSync,
+    syncRef,
+}: {
+    onSync: () => void;
+    syncRef: React.MutableRefObject<string | null>;
+}) {
     const searchParams = useSearchParams();
+    const queryKey = searchParams.toString();
+    const onSyncRef = useRef(onSync);
+    onSyncRef.current = onSync;
     useEffect(() => {
-        onSync();
-    }, [searchParams, onSync]);
+        if (syncRef.current === queryKey) return;
+        syncRef.current = queryKey;
+        onSyncRef.current();
+    }, [queryKey, syncRef]);
     return null;
 }
 
@@ -75,6 +86,7 @@ function ShopPageContent() {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [searchQuery, setSearchQuery] = useState('');
+    const lastSyncedQueryRef = useRef<string | null>(null);
     const { content } = useContent();
 
     // Multi-tier filter states
@@ -146,6 +158,24 @@ function ShopPageContent() {
         });
     };
 
+    const stripUrlFilterKeys = (keys: string[]) => {
+        if (typeof window === 'undefined') return;
+        const params = new URLSearchParams(window.location.search);
+        let changed = false;
+        for (const k of keys) {
+            if (params.has(k)) {
+                params.delete(k);
+                changed = true;
+            }
+        }
+        const nextQs = params.toString();
+        lastSyncedQueryRef.current = nextQs;
+        if (changed) {
+            const nextUrl = `${window.location.pathname}${nextQs ? `?${nextQs}` : ''}${window.location.hash}`;
+            window.history.replaceState(null, '', nextUrl);
+        }
+    };
+
     const handleResetFilters = () => {
         setSearchQuery('');
         setSelectedCategory('ALL');
@@ -155,6 +185,7 @@ function ShopPageContent() {
         setInStockOnly(false);
         setSortOption('featured');
         setIsMoreFiltersOpen(false);
+        stripUrlFilterKeys(['q', 'category', 'capacity', 'voltage', 'mount', 'sort']);
     };
 
     const activeSecondaryFilterCount = (selectedCapacity !== 'ALL' ? 1 : 0) + (selectedVoltage !== 'ALL' ? 1 : 0) + (selectedMount !== 'ALL' ? 1 : 0);
@@ -181,6 +212,19 @@ function ShopPageContent() {
 
         if (params.get('canceled') === 'true') {
             setIsCheckoutCanceled(true);
+            const itemsParam = (params.get('items') || '').trim();
+            if (itemsParam) {
+                const firstPair = itemsParam.split(',')[0] || '';
+                const [firstId, firstQty] = firstPair.split(':');
+                const parsedFirstId = Number(firstId);
+                const parsedFirstQty = Number(firstQty);
+                if (Number.isInteger(parsedFirstId) && parsedFirstId >= 1 && parsedFirstId <= 16) {
+                    setCanceledSku(parsedFirstId);
+                }
+                if (Number.isInteger(parsedFirstQty) && parsedFirstQty >= 1 && parsedFirstQty <= 20) {
+                    setCanceledQty(parsedFirstQty);
+                }
+            }
             const skuNum = Number(params.get('sku'));
             if (Number.isInteger(skuNum) && skuNum >= 1 && skuNum <= 16) {
                 setCanceledSku(skuNum);
@@ -292,30 +336,56 @@ function ShopPageContent() {
         }
     };
 
-    // Sync URL query params (?q=, ?category=, ?capacity=, ?voltage=, ?mount=) and hash fragments (#dual_inverter, #standard, #wall_unit)
+    // Sync hash fragments (#dual_inverter, #base, #ge, #universal_fit, #rebate) & browser back/forward navigation
     useEffect(() => {
         if (typeof window === 'undefined') return;
-        applyUrlFilters();
-        window.addEventListener('hashchange', applyUrlFilters);
-        window.addEventListener('popstate', applyUrlFilters);
-        return () => {
-            window.removeEventListener('hashchange', applyUrlFilters);
-            window.removeEventListener('popstate', applyUrlFilters);
+        const onPopOrHash = () => {
+            lastSyncedQueryRef.current = new URLSearchParams(window.location.search).toString();
+            applyUrlFilters();
         };
+        window.addEventListener('hashchange', onPopOrHash);
+        window.addEventListener('popstate', onPopOrHash);
+        return () => {
+            window.removeEventListener('hashchange', onPopOrHash);
+            window.removeEventListener('popstate', onPopOrHash);
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const filteredProducts = useMemo(() => {
         let result = products.filter(p => {
-            // Search query across specifications, MPNs, shorthand BTUs, rebates & mounting styles
+            // Search query across specifications, MPNs, shorthand/fractional BTUs, prices, rebates & homeowner plug synonyms
             if (searchQuery.trim()) {
                 const q = searchQuery.toLowerCase().trim();
                 const qNorm = q.replace(/,/g, '');
                 const ident = PRODUCT_IDENTIFIERS[p.id];
-                const btuShorthand = p.btu ? `${Math.round(p.btu / 1000)}k` : '';
+                const brandUpper = (ident?.brand || (p.name.startsWith('GE') ? 'GE' : 'LG')).toUpperCase();
+
+                if (qNorm === 'ge' || qNorm === 'ge appliances') {
+                    if (!brandUpper.startsWith('GE')) return false;
+                } else if (qNorm === 'lg') {
+                    if (brandUpper !== 'LG') return false;
+                }
+
+                const btuRounded = p.btu ? `${Math.round(p.btu / 1000)}k` : '';
+                const btuExactFrac = p.btu && p.btu % 1000 !== 0 ? `${(p.btu / 1000).toFixed(1)}k ${Math.floor(p.btu / 1000)}k` : '';
+                const btuAliases =
+                    p.btu === 23500 || p.btu === 23000
+                        ? '24k 24000'
+                        : p.btu === 14000
+                        ? '15k 15000'
+                        : p.btu === 7600 || p.btu === 8200
+                        ? '8k 8000'
+                        : '';
                 const btuFormatted = p.btu ? p.btu.toLocaleString().toLowerCase() : '';
                 const isRebateModel = p.subcategory === 'dual_inverter' || p.id === 15;
                 const isWallOrSleeve = p.subcategory === 'ge' || p.subcategory === 'universal_fit' || p.subcategory === 'casement';
-                const isQuietModel = p.subcategory === 'dual_inverter' || p.id === 15 || (p.noise_level || '').toLowerCase().includes('44');
+                const is44dbModel = (p.noise_level || '').toLowerCase().includes('44');
+                const isQuietModel = p.subcategory === 'dual_inverter' || p.id === 15 || is44dbModel;
+                const isBedroomModel = Boolean(p.btu && p.btu > 0 && p.btu <= 12000);
+                const is115v = Boolean(p.voltage && p.voltage.includes('115V'));
+                const is230v = Boolean(p.voltage && (p.voltage.includes('230V') || p.voltage.includes('208')));
+                const isSmartWifi = p.subcategory === 'dual_inverter' || p.subcategory === 'universal_fit' || p.id === 15;
 
                 const searchableHaystack = [
                     p.name,
@@ -333,13 +403,27 @@ function ShopPageContent() {
                     p.ceer_rating,
                     p.btu ? String(p.btu) : '',
                     btuFormatted,
-                    btuShorthand,
+                    btuRounded,
+                    btuExactFrac,
+                    btuAliases,
+                    `$${p.price}`,
+                    String(p.price),
+                    p.price <= 450 ? 'budget affordable entry cheap' : '',
+                    ident?.brand,
                     ident?.mpn,
                     ident?.gtin12,
                     ident?.catalystBadge,
+                    ident?.bestFor,
+                    is115v ? '115v 110v 120v 15a standard outlet regular plug' : '',
+                    is230v ? '230v 220v 240v 208v heavy duty' : '',
+                    isSmartWifi ? 'wifi smart app thinq smarthq' : '',
+                    p.id === 15 ? 'r-32 r32 variable speed inverter' : '',
+                    p.subcategory === 'universal_fit' ? 'heat heater cool+heat cool and heat' : '',
                     isRebateModel ? 'rebate $45 hawaii energy star' : '',
                     isWallOrSleeve ? '26" 26 inch wall sleeve condo built-in thru-the-wall through-the-wall' : 'jalousie window hung',
-                    isQuietModel ? 'quiet whisper silent 44db bedroom' : '',
+                    is44dbModel ? '44db whisper silent' : '',
+                    isQuietModel ? 'quiet inverter' : '',
+                    isBedroomModel ? 'bedroom' : '',
                 ]
                     .filter(Boolean)
                     .join(' ')
@@ -348,7 +432,13 @@ function ShopPageContent() {
                 const searchableNorm = searchableHaystack.replace(/,/g, '');
                 const tokens = qNorm.split(/\s+/).filter(Boolean);
                 const matchesDirect = searchableHaystack.includes(q) || searchableNorm.includes(qNorm);
-                const matchesAllTokens = tokens.length > 1 && tokens.every(tok => searchableNorm.includes(tok));
+                const matchesAllTokens =
+                    tokens.length > 1 &&
+                    tokens.every(tok => {
+                        if (tok === 'ge') return brandUpper.startsWith('GE');
+                        if (tok === 'lg') return brandUpper === 'LG';
+                        return searchableNorm.includes(tok);
+                    });
 
                 if (!matchesDirect && !matchesAllTokens) {
                     return false;
@@ -629,7 +719,7 @@ function ShopPageContent() {
                             Need Professional Sizing or Installation Advice?
                         </h3>
                         <p className="font-sans text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-                            It is <strong className="text-white">zero cost to book an appointment for estimates</strong> on new or replacement window AC installations! Call our office directly at <a href="tel:808-488-1111" className="text-cyan-300 font-bold hover:underline">(808) 488-1111</a>, email <ProtectedEmailLink className="text-cyan-300 font-bold hover:underline" eventLabel="Shop Appointment Banner Email" />, or submit the appointment form.
+                            It is <strong className="text-white">zero cost to request an in-home estimate</strong> on new or replacement window AC installations! Call our office directly at <a href="tel:808-488-1111" className="text-cyan-300 font-bold hover:underline">(808) 488-1111</a>, email <ProtectedEmailLink className="text-cyan-300 font-bold hover:underline" eventLabel="Shop Appointment Banner Email" />, or submit the inquiry form.
                         </p>
                     </div>
 
@@ -774,7 +864,7 @@ function ShopPageContent() {
     return (
         <div className="min-h-screen bg-background-dark text-slate-100 font-sans selection:bg-primary/30">
             <Suspense fallback={null}>
-                <ShopUrlParamSync onSync={applyUrlFilters} />
+                <ShopUrlParamSync onSync={applyUrlFilters} syncRef={lastSyncedQueryRef} />
             </Suspense>
 
             <main className="max-w-[1600px] mx-auto w-full px-4 md:px-12 pt-[88px] md:pt-[190px] pb-36 md:pb-20 flex-grow">
@@ -1137,7 +1227,10 @@ function ShopPageContent() {
                                 />
                                 {searchQuery && (
                                     <button
-                                        onClick={() => setSearchQuery('')}
+                                        onClick={() => {
+                                            setSearchQuery('');
+                                            stripUrlFilterKeys(['q']);
+                                        }}
                                         className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1"
                                         title="Clear search"
                                     >
@@ -1338,35 +1431,75 @@ function ShopPageContent() {
                                 {searchQuery && (
                                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/30 text-primary text-[10px] font-mono">
                                         Search: &quot;{searchQuery}&quot;
-                                        <button onClick={() => setSearchQuery('')} className="hover:text-white"><X className="size-3" /></button>
+                                        <button
+                                            onClick={() => {
+                                                setSearchQuery('');
+                                                stripUrlFilterKeys(['q']);
+                                            }}
+                                            className="hover:text-white"
+                                        >
+                                            <X className="size-3" />
+                                        </button>
                                     </span>
                                 )}
 
                                 {selectedCategory !== 'ALL' && (
                                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 border border-primary/30 text-primary text-[10px] font-mono">
                                         {CATEGORIES.find(c => c.id === selectedCategory)?.label}
-                                        <button onClick={() => setSelectedCategory('ALL')} className="hover:text-white"><X className="size-3" /></button>
+                                        <button
+                                            onClick={() => {
+                                                setSelectedCategory('ALL');
+                                                stripUrlFilterKeys(['category']);
+                                            }}
+                                            className="hover:text-white"
+                                        >
+                                            <X className="size-3" />
+                                        </button>
                                     </span>
                                 )}
 
                                 {selectedCapacity !== 'ALL' && (
                                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-[10px] font-mono">
                                         Room: {selectedCapacity}
-                                        <button onClick={() => setSelectedCapacity('ALL')} className="hover:text-white"><X className="size-3" /></button>
+                                        <button
+                                            onClick={() => {
+                                                setSelectedCapacity('ALL');
+                                                stripUrlFilterKeys(['capacity']);
+                                            }}
+                                            className="hover:text-white"
+                                        >
+                                            <X className="size-3" />
+                                        </button>
                                     </span>
                                 )}
 
                                 {selectedVoltage !== 'ALL' && (
                                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-mono">
                                         Voltage: {selectedVoltage}
-                                        <button onClick={() => setSelectedVoltage('ALL')} className="hover:text-white"><X className="size-3" /></button>
+                                        <button
+                                            onClick={() => {
+                                                setSelectedVoltage('ALL');
+                                                stripUrlFilterKeys(['voltage']);
+                                            }}
+                                            className="hover:text-white"
+                                        >
+                                            <X className="size-3" />
+                                        </button>
                                     </span>
                                 )}
 
                                 {selectedMount !== 'ALL' && (
                                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-400 text-[10px] font-mono">
                                         Mount: {selectedMount}
-                                        <button onClick={() => setSelectedMount('ALL')} className="hover:text-white"><X className="size-3" /></button>
+                                        <button
+                                            onClick={() => {
+                                                setSelectedMount('ALL');
+                                                stripUrlFilterKeys(['mount']);
+                                            }}
+                                            className="hover:text-white"
+                                        >
+                                            <X className="size-3" />
+                                        </button>
                                     </span>
                                 )}
 
@@ -3181,6 +3314,44 @@ function ProductCard({
                                 className="w-full bg-cyan-500/10 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-500/35 font-header font-bold text-[9px] md:text-[10px] py-2 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
                             >
                                 Or 8k LG Standard ($395)
+                            </button>
+                        </div>
+                    ) : product.id === 10 ? (
+                        <div className="space-y-1.5 w-full">
+                            <div className="grid grid-cols-2 gap-1.5 w-full">
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        router.push('/shop/7-lg-dual-inverter-23-500-btu-lw2422ivsm');
+                                    }}
+                                    className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
+                                >
+                                    Buy 23.5k ($1,025)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        router.push('/shop/9-lg-18-000-btu-lw1823hrsm');
+                                    }}
+                                    className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
+                                >
+                                    Buy 18k Heat ($925)
+                                </button>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    router.push(`/shop/${generateProductSlug(product.id, product.name)}`);
+                                }}
+                                className="w-full bg-white/[0.04] hover:bg-white/10 text-slate-200 border border-white/10 font-header font-bold text-[9px] md:text-[10px] py-2 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
+                            >
+                                Specs &amp; Restock Waitlist &rarr;
                             </button>
                         </div>
                     ) : (

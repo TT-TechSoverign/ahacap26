@@ -12,7 +12,7 @@ import { INITIAL_CATALOG_PRODUCTS } from '../lib/catalog-seed';
 import { fetchLiveCatalogProducts } from '../lib/use-live-inventory';
 import { safeStorage } from '../lib/safe-storage';
 import { readPendingReservationId, resolveSellableStock } from '../lib/express-pickup';
-import { buildGa4EcommerceItem, extractGa4SessionIdentifiers, getActiveAiSearchSource, trackEcommerceEvent, trackFunnelEvent } from '../lib/tracking';
+import { appendLeadAttribution, buildGa4EcommerceItem, extractGa4SessionIdentifiers, getActiveAiSearchSource, trackEcommerceEvent, trackFunnelEvent } from '../lib/tracking';
 import { ShoppingCart, X, Snowflake, AlertCircle, Warehouse, Truck, Trash2, AlertTriangle, Loader2, Lock, Phone, Calendar, ArrowRight, CheckCircle2 } from 'lucide-react';
 
 function cn(...inputs: (string | undefined)[]) {
@@ -63,10 +63,19 @@ export default function CartDrawer() {
 
             // GA4 + GTM E-Commerce view_cart dispatch
             if (items.length > 0) {
+                const activeFlag = isCampaignActive();
+                const viewItems = items.map((item, index) => {
+                    const activeUnitPrice =
+                        activeFlag && item.promo_price && item.promo_price > 0 && item.promo_price < item.price
+                            ? item.promo_price
+                            : item.price;
+                    return buildGa4EcommerceItem(item, item.quantity, index, activeUnitPrice);
+                });
+                const viewTotal = viewItems.reduce((sum, gi) => sum + gi.price * gi.quantity, 0);
                 trackEcommerceEvent('view_cart', {
                     currency: 'USD',
-                    value: cartTotal,
-                    items: items.map((item, index) => buildGa4EcommerceItem(item, item.quantity, index, item.price)),
+                    value: Number(viewTotal.toFixed(2)),
+                    items: viewItems,
                 });
             }
 
@@ -109,6 +118,7 @@ export default function CartDrawer() {
     const hasPayableItems = payableItems.length > 0;
     const hasIssue = items.some((item) => getCartItemSellable(item) < item.quantity || getCartItemSellable(item) <= 0);
     const hasOos8kBedroom = !hasPayableItems && items.some((item) => item.id === 2);
+    const hasOos23kLarge = !hasPayableItems && items.some((item) => item.id === 10);
 
     const pruneStaleCartItems = () => {
         items.forEach((i) => {
@@ -121,7 +131,7 @@ export default function CartDrawer() {
         });
     };
 
-    const handleSwapBedroomReplacement = (replacementId: number) => {
+    const handleSwapOosReplacement = (oosId: number, replacementId: number) => {
         const replacement =
             liveCatalog.find((p) => p.id === replacementId) ||
             INITIAL_CATALOG_PRODUCTS.find((p) => p.id === replacementId);
@@ -130,7 +140,7 @@ export default function CartDrawer() {
             setError('That replacement unit was just claimed — please select another in-stock model.');
             return;
         }
-        removeFromCart(2);
+        removeFromCart(oosId);
         addToCart({
             ...replacement,
             stock: replacementSellable,
@@ -182,7 +192,9 @@ export default function CartDrawer() {
                     zip: '',
                     service_type: selectedService,
                     urgency: 'standard',
-                    notes: `Source: Cart Drawer Inline Hold/Quote | Mode: ${holdMode === 'pickup' ? 'Waipahu Pickup Hold ($0 Upfront)' : 'Unit + Oahu Installation ($0 Estimate)'} | Cart Items: ${modelSummary || 'Window AC Inquiry'}`,
+                    notes: appendLeadAttribution(
+                        `Source: Cart Drawer Inline Hold/Quote | Mode: ${holdMode === 'pickup' ? 'Waipahu Pickup Hold ($0 Upfront)' : 'Unit + Oahu Installation ($0 Estimate)'} | Cart Items: ${modelSummary || 'Window AC Inquiry'}`
+                    ),
                     ahac_fax_ext_confirm: holdFaxTrap,
                 }),
             });
@@ -569,7 +581,10 @@ export default function CartDrawer() {
                                     {/* Live Itemized Breakdown */}
                                     <div className="space-y-1 bg-slate-950/60 border border-white/5 rounded-xl px-3.5 py-2.5">
                                         <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
-                                            <span>Equipment ({items.reduce((sum, i) => sum + i.quantity, 0)} {items.reduce((sum, i) => sum + i.quantity, 0) === 1 ? 'Unit' : 'Units'})</span>
+                                            <span>
+                                                Equipment ({(hasPayableItems ? payableItems : items).reduce((sum, i) => sum + i.quantity, 0)}{' '}
+                                                {(hasPayableItems ? payableItems : items).reduce((sum, i) => sum + i.quantity, 0) === 1 ? 'Unit' : 'Units'})
+                                            </span>
                                             <span className="text-slate-200 font-bold">${validTotal.toLocaleString()}</span>
                                         </div>
                                         <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
@@ -612,20 +627,46 @@ export default function CartDrawer() {
                                                 </p>
                                             </div>
                                             {hasOos8kBedroom ? (
+                                                <div className="relative z-10 space-y-1.5 pt-0.5">
+                                                    <div className="grid grid-cols-2 gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleSwapOosReplacement(2, 1)}
+                                                            className="py-2 px-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-lg font-header font-black uppercase tracking-wider text-[10px] transition-all"
+                                                        >
+                                                            Swap to 6k ($560)
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleSwapOosReplacement(2, 3)}
+                                                            className="py-2 px-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded-lg font-header font-black uppercase tracking-wider text-[10px] transition-all"
+                                                        >
+                                                            Swap to 10k ($650)
+                                                        </button>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleSwapOosReplacement(2, 11)}
+                                                        className="w-full py-1.5 px-2 bg-white/10 hover:bg-white/15 border border-cyan-500/35 text-cyan-200 rounded-lg font-header font-bold uppercase tracking-wider text-[10px] transition-all"
+                                                    >
+                                                        Or Swap to 8k LG Standard ($395)
+                                                    </button>
+                                                </div>
+                                            ) : hasOos23kLarge ? (
                                                 <div className="relative z-10 grid grid-cols-2 gap-1.5 pt-0.5">
                                                     <button
                                                         type="button"
-                                                        onClick={() => handleSwapBedroomReplacement(1)}
+                                                        onClick={() => handleSwapOosReplacement(10, 7)}
                                                         className="py-2 px-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-lg font-header font-black uppercase tracking-wider text-[10px] transition-all"
                                                     >
-                                                        Swap to 6k ($560)
+                                                        23.5k Inv ($1,025)
                                                     </button>
                                                     <button
                                                         type="button"
-                                                        onClick={() => handleSwapBedroomReplacement(3)}
+                                                        onClick={() => handleSwapOosReplacement(10, 9)}
                                                         className="py-2 px-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded-lg font-header font-black uppercase tracking-wider text-[10px] transition-all"
                                                     >
-                                                        Swap to 10k ($650)
+                                                        18k Heat ($925)
                                                     </button>
                                                 </div>
                                             ) : (

@@ -138,7 +138,7 @@ export default function Section1HeroHomeV2() {
                     <div className="inline-flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2 bg-slate-900/90 border border-cyan-500/30 rounded-2xl backdrop-blur-md shadow-lg mt-1 sm:mt-2 text-center">
                         <div className="flex items-center gap-2 text-emerald-400 font-mono text-[11px] sm:text-xs font-bold uppercase tracking-wider text-center">
                             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                            Free In-Home Estimates ($0 to Book) • New &amp; Replacement Installations
+                            Free In-Home Estimates ($0 Upfront) • New &amp; Replacement Installations
                         </div>
                         <span className="hidden sm:inline text-slate-500">•</span>
                         <span className="text-slate-300 text-[11px] sm:text-xs font-sans">

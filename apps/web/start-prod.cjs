@@ -27,6 +27,9 @@ const INJECT_SHOP = critShopCss
     ? Buffer.from(`<meta charSet="utf-8"/><style id="ahac-crit">${critShopCss}</style>`)
     : INJECT;
 
+const NON_HTML_FEED_OR_ACTION_RE =
+    /\.(?:xml|json|jsonl|txt|ico|png|webp|svg|jpg|jpeg|pdf|css|js|map|woff2?)$|^\/create-checkout-session(?:\?|$)/i;
+
 const origEmit = http.Server.prototype.emit;
 http.Server.prototype.emit = function (event, req, res) {
     if (
@@ -34,9 +37,12 @@ http.Server.prototype.emit = function (event, req, res) {
         req &&
         req.headers &&
         req.url &&
+        (req.method === 'GET' || req.method === 'HEAD') &&
+        !req.headers['rsc'] &&
         !req.url.startsWith('/_next/') &&
         !req.url.startsWith('/api/') &&
-        !req.url.startsWith('/assets/')
+        !req.url.startsWith('/assets/') &&
+        !NON_HTML_FEED_OR_ACTION_RE.test(req.url.split('?')[0])
     ) {
         delete req.headers['accept-encoding'];
         if (res) {

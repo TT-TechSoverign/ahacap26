@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, ArrowRight, CheckCircle2, Phone, ShieldCheck } from 'lucide-react';
-import { trackFunnelEvent } from '@/lib/tracking';
+import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 
 export interface QuickEstimateCaptureProps {
     id?: string;
@@ -23,6 +23,19 @@ const SERVICE_OPTIONS = [
     'Waipahu Warehouse Pickup Inquiry',
 ];
 
+function matchServiceOption(rawService?: string): string | null {
+    if (!rawService) return null;
+    const trimmed = rawService.trim();
+    if (SERVICE_OPTIONS.includes(trimmed)) return trimmed;
+    const lower = trimmed.toLowerCase();
+    if (lower.includes('clean-vs-replace') || lower.includes('assess')) return 'Window AC Clean-vs-Replace Assessment';
+    if (lower.includes('clean') || lower.includes('sanit') || lower.includes('maint')) return 'Window AC Deep Cleaning & Sanitization';
+    if (lower.includes('repair') || lower.includes('diagnos')) return 'Window AC Diagnosis/Repair';
+    if (lower.includes('sleeve') || lower.includes('26') || lower.includes('wall')) return '26" Thru-The-Wall AC Replacement';
+    if (lower.includes('pickup') || lower.includes('warehouse')) return 'Waipahu Warehouse Pickup Inquiry';
+    if (lower.includes('install')) return 'Window AC Installation';
+    return null;
+}
 export function QuickEstimateCapture({
     id = 'quick-estimate',
     defaultCity = '',
@@ -37,9 +50,10 @@ export function QuickEstimateCapture({
     const [email, setEmail] = useState('');
     const [city, setCity] = useState(defaultCity);
     const [serviceType, setServiceType] = useState(
-        SERVICE_OPTIONS.includes(defaultService) ? defaultService : SERVICE_OPTIONS[0]
+        matchServiceOption(defaultService) || SERVICE_OPTIONS[0]
     );
     const [notes, setNotes] = useState(defaultNotes);
+    const [userEditedNotes, setUserEditedNotes] = useState(false);
     const [faxTrap, setFaxTrap] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
@@ -52,14 +66,19 @@ export function QuickEstimateCapture({
     useEffect(() => {
         if (defaultService && SERVICE_OPTIONS.includes(defaultService)) {
             setServiceType(defaultService);
+        } else {
+            const matched = matchServiceOption(defaultService);
+            if (matched) {
+                setServiceType(matched);
+            }
         }
     }, [defaultService]);
 
     useEffect(() => {
-        if (defaultNotes) {
+        if (defaultNotes && !userEditedNotes) {
             setNotes(defaultNotes);
         }
-    }, [defaultNotes]);
+    }, [defaultNotes, userEditedNotes]);
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
@@ -93,13 +112,15 @@ export function QuickEstimateCapture({
         const handlePrefill = (ev: Event) => {
             const detail = (ev as CustomEvent<{ service?: string; notes?: string; city?: string }>).detail;
             if (!detail) return;
-            if (detail.service && SERVICE_OPTIONS.includes(detail.service)) {
-                setServiceType(detail.service);
+            const matchedService = matchServiceOption(detail.service);
+            if (matchedService) {
+                setServiceType(matchedService);
             }
             if (detail.city && detail.city.trim()) {
                 setCity(detail.city.trim());
             }
             if (detail.notes) {
+                setUserEditedNotes(false);
                 setNotes(detail.notes);
             }
             setIsSuccess(false);
@@ -137,7 +158,9 @@ export function QuickEstimateCapture({
                     zip: '',
                     service_type: serviceType,
                     urgency: 'standard',
-                    notes: `Source: ${contextLabel} | Service: ${serviceType} | Neighborhood: ${city.trim() || 'Oahu'} | Details: ${notes.trim() || 'Callback requested'}`,
+                    notes: appendLeadAttribution(
+                        `Source: ${contextLabel} | Service: ${serviceType} | Neighborhood: ${city.trim() || 'Oahu'} | Details: ${notes.trim() || 'Callback requested'}`
+                    ),
                     ahac_fax_ext_confirm: faxTrap,
                 }),
             });
@@ -356,7 +379,10 @@ export function QuickEstimateCapture({
                                 type="text"
                                 name="notes"
                                 value={notes}
-                                onChange={(e) => setNotes(e.target.value)}
+                                onChange={(e) => {
+                                    setUserEditedNotes(true);
+                                    setNotes(e.target.value);
+                                }}
                                 placeholder='e.g. Jalousie, slider, 26" condo sleeve'
                                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
                             />

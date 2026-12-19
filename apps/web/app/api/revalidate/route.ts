@@ -11,16 +11,32 @@ function safeCompare(a: string, b: string): boolean {
     return crypto.timingSafeEqual(bufA, bufB);
 }
 
+function sanitizeRevalidatePath(rawPath: unknown): string {
+    return typeof rawPath === "string" &&
+        /^\/(?!.*\.\.)[A-Za-z0-9/_[\].-]*$/.test(rawPath) &&
+        rawPath.length <= 200
+        ? rawPath
+        : "/shop";
+}
+
+function revalidateSingleEntry(rawPath: unknown, rawType: unknown): string {
+    const path = sanitizeRevalidatePath(rawPath);
+    const revType = rawType === "layout" ? "layout" : "page";
+    revalidatePath(path, revType);
+    if (path === "/merchant-feed.xml") {
+        revalidatePath("/api/google-feed", "page");
+    } else if (path === "/openai-product-feed.json") {
+        revalidatePath("/api/openai-feed", "page");
+    } else if (path === "/sitemap.xml") {
+        revalidatePath("/api/sitemap-xml", "page");
+    }
+    return path;
+}
+
 export async function POST(req: NextRequest) {
     try {
         const body = await req.json().catch(() => ({}));
         const secret = body?.secret;
-        const rawPath = typeof body?.path === "string" ? body.path : "/shop";
-        const rawType = body?.type === "layout" ? "layout" : "page";
-        const path =
-            /^\/(?!.*\.\.)[A-Za-z0-9/_[\].-]*$/.test(rawPath) && rawPath.length <= 200
-                ? rawPath
-                : "/shop";
 
         const VALID_SECRET = (process.env.REVALIDATE_SECRET || "").trim();
         const incomingSecret = typeof secret === "string" ? secret.trim() : "";
@@ -28,15 +44,20 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Invalid token" }, { status: 401 });
         }
 
-        revalidatePath(path, rawType);
-        if (path === "/merchant-feed.xml") {
-            revalidatePath("/api/google-feed", "page");
-        } else if (path === "/openai-product-feed.json") {
-            revalidatePath("/api/openai-feed", "page");
-        } else if (path === "/sitemap.xml") {
-            revalidatePath("/api/sitemap-xml", "page");
+        if (Array.isArray(body?.paths) && body.paths.length > 0) {
+            const revalidatedPaths: string[] = [];
+            for (const entry of body.paths.slice(0, 50)) {
+                revalidatedPaths.push(revalidateSingleEntry(entry?.path, entry?.type));
+            }
+            return NextResponse.json({
+                revalidated: true,
+                count: revalidatedPaths.length,
+                paths: revalidatedPaths,
+                now: Date.now(),
+            });
         }
 
+        const path = revalidateSingleEntry(body?.path, body?.type);
         return NextResponse.json({ revalidated: true, path, now: Date.now() });
     } catch (err: any) {
         console.error("Revalidation error:", err?.message || err);

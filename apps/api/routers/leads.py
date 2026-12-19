@@ -17,6 +17,7 @@ import logging
 import os
 import re
 import time
+import unicodedata
 
 # Configure Logger
 logger = logging.getLogger("api.leads")
@@ -97,7 +98,7 @@ _KNOWN_BOT_PHONES = frozenset({
 _DAST_INJECTION_RE = re.compile(
     r"(?:\bpg_sleep\s*\(|\bwaitfor\s+delay\b|\bbenchmark\s*\(|\bunion\s+(?:all\s+)?select\b"
     r"|'\s*(?:or|and)\s*'1'\s*=\s*'1"
-    r"|;\s*(?:select\s+[\w*]+\s+from|drop\s+(?:table|database)\b|delete\s+from\s+\w+|insert\s+into\s+\w+|update\s+\w+\s+set)\b"
+    r"|;\s*(?:select\s+[\w*,]+\s+from\s+(?:pg_\w+|information_schema\b|users\b|orders\b|leads\b|admin_users\b|products\b|sqlite_master\b)|drop\s+(?:table|database)\b|delete\s+from\s+\w+|insert\s+into\s+\w+\s*(?:\(|values\b|select\b)|update\s+\w+\s+set\s+\w+\s*=)"
     r"|\|\|\s*pg_sleep|<\s*script\b|javascript\s*:|\$\{\s*jndi\s*:)",
     re.IGNORECASE,
 )
@@ -110,6 +111,7 @@ _ALLOWED_NOTE_URL_DOMAINS = (
     "hawaiienergy.com",
     "icloud.com",
     "photos.app.goo.gl",
+    "photos.google.com",
     "drive.google.com",
     "dropbox.com",
     "imgur.com",
@@ -134,6 +136,7 @@ _ALLOWED_NOTE_URL_DOMAINS = (
     "yelp.com",
     "sharepoint.com",
     "onedrive.live.com",
+    "1drv.ms",
     "hawaiiana.net",
     "associaonline.com",
     "fsresidential.com",
@@ -146,9 +149,22 @@ _AC_PROPERTY_INTENT_RE = re.compile(
     re.IGNORECASE,
 )
 _STRUCTURED_STOREFRONT_NOTE_RE = re.compile(
-    r"(?:\[(?:Quick Estimate|PDP|Shop|Cart|Post-Order|Clean-vs-Replace|Sizing|Pre-Order)|Window Type:|Mounting:|Symptom:|Selected Model:|Preferred Timing:|LW\d{4}|AJCQ\d{2}|RAB26A)",
+    r"(?:\[(?:Quick Estimate|PDP|Shop|Cart|Post-Order|Clean-vs-Replace|Sizing|Pre-Order|Attribution:)"
+    r"|Source:\s*(?:Inline Quick Estimate|Cart Drawer|Checkout|Post-Purchase|Homepage|PDP|Shop)"
+    r"|Window (?:Type|Style):|Mounting:|Symptoms?:|Selected Model:|Preferred Timing:"
+    r"|Jalousie Lead\s*\||Service Type:\s*Window AC|Service:\s*(?:Standard|Deep)\s+Window AC|Preferences:"
+    r"|LW\d{4}|AJCQ\d{2}|RAB26A)",
     re.IGNORECASE,
 )
+
+
+def _strip_hawaii_diacritics(val: Optional[str]) -> str:
+    """Normalizes Hawaiian ʻokina (U+02BB / curly apostrophes) & kahakō macrons (āēīōū) to ASCII for geo matching."""
+    if not val:
+        return ""
+    decomposed = unicodedata.normalize("NFKD", val)
+    no_marks = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return re.sub(r"[ʻ’‘'`]", "", no_marks).lower()
 _BLOCKED_SPAM_URL_DOMAINS = (
     "bit.ly",
     "tinyurl.com",
@@ -220,10 +236,12 @@ def _is_automated_spam_lead(
         return True
 
     clean_city = (city or "").strip().lower()
+    ascii_city = _strip_hawaii_diacritics(city).strip()
     clean_addr = (address or "").strip().lower()
     non_default_addr = "" if clean_addr in ("oahu, hi", "oahu", "callback / pickup inquiry") else clean_addr
     non_bot_city = "" if clean_city in _NON_HAWAII_BOT_CITIES else clean_city
     combined_geo = f"{non_bot_city} {non_default_addr} {notes or ''}".lower()
+    ascii_combined_geo = _strip_hawaii_diacritics(combined_geo)
     clean_email_lower = (email or "").strip().lower()
     is_hawaii_or_mil_email = clean_email_lower.endswith((".mil", "@hawaii.edu", ".hawaii.edu", "@hawaii.gov", "@honolulu.gov"))
     has_hawaii_zip = bool(re.search(r"\b96[78]\d{2}\b", combined_geo))
@@ -233,13 +251,13 @@ def _is_automated_spam_lead(
         or (len(clean_phone_digits) >= 11 and clean_phone_digits.startswith("1808"))
     )
     has_hawaii_anchor = (
-        any(tok in combined_geo for tok in _HAWAII_RESIDENCE_TOKENS)
+        any(tok in ascii_combined_geo for tok in _HAWAII_RESIDENCE_TOKENS)
         or has_hawaii_zip
         or is_hawaii_phone
         or is_hawaii_or_mil_email
         or has_relocation_anchor
     )
-    has_hawaii_city = any(tok in clean_city for tok in _HAWAII_RESIDENCE_TOKENS)
+    has_hawaii_city = any(tok in ascii_city for tok in _HAWAII_RESIDENCE_TOKENS)
     has_valid_phone = len(clean_phone_digits) >= 10
     has_ac_property_intent = bool(_AC_PROPERTY_INTENT_RE.search(notes or ""))
     has_structured_storefront_context = bool(

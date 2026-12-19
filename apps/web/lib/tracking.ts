@@ -330,3 +330,58 @@ export function trackFunnelEvent(eventName: string, params: FunnelEventParams = 
         // Silently prevent any analytics failure from blocking user experience
     }
 }
+
+function stripProtocolForSafeLeadTag(val: string | null | undefined, maxLen = 80): string {
+    if (!val) return '';
+    return String(val)
+        .replace(/https?:\/\//gi, '')
+        .replace(/[\r\n|[\]]/g, ' ')
+        .trim()
+        .slice(0, maxLen);
+}
+
+/**
+ * Appends compact, zero-URL-scheme marketing & AI-referral attribution context to lead/preorder notes
+ * without ever emitting `http://` or `https://` (so backend spam URL filters never trigger).
+ */
+export function appendLeadAttribution(baseNotes: string): string {
+    const cleanBase = (baseNotes || '').trim();
+    if (typeof window === 'undefined') return cleanBase;
+    try {
+        if (cleanBase.includes('[Attribution:')) return cleanBase;
+        const page = stripProtocolForSafeLeadTag(window.location.pathname || '/', 90);
+        const landing = stripProtocolForSafeLeadTag(safeStorage.getItem('ahac_landing_page', 'session'), 90);
+        const src = stripProtocolForSafeLeadTag(
+            safeStorage.getItem('utm_source', 'session') || safeStorage.getItem('utm_source', 'local'),
+            60
+        );
+        const med = stripProtocolForSafeLeadTag(
+            safeStorage.getItem('utm_medium', 'session') || safeStorage.getItem('utm_medium', 'local'),
+            40
+        );
+        const camp = stripProtocolForSafeLeadTag(
+            safeStorage.getItem('utm_campaign', 'session') || safeStorage.getItem('utm_campaign', 'local'),
+            60
+        );
+        const ai = stripProtocolForSafeLeadTag(getActiveAiSearchSource(), 32);
+        const click = stripProtocolForSafeLeadTag(
+            safeStorage.getItem('ahac_click_id', 'session') || safeStorage.getItem('ahac_click_id', 'local'),
+            90
+        );
+
+        const parts: string[] = [];
+        if (page) parts.push(`page=${page}`);
+        if (landing && landing !== page) parts.push(`lp=${landing}`);
+        if (src) parts.push(`src=${src}`);
+        if (med) parts.push(`med=${med}`);
+        if (camp) parts.push(`camp=${camp}`);
+        if (ai) parts.push(`ai=${ai}`);
+        if (click) parts.push(`click=${click}`);
+        if (parts.length === 0) return cleanBase;
+
+        const tag = `[Attribution: ${parts.join(' | ')}]`;
+        return cleanBase ? `${cleanBase} | ${tag}` : tag;
+    } catch {
+        return cleanBase;
+    }
+}

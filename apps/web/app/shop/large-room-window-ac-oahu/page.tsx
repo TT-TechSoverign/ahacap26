@@ -670,8 +670,8 @@ export default function LargeRoomWindowAcPage() {
                             </tr>
                             <tr>
                                 <td className="py-3 px-4 font-bold text-white">Hawaii Energy Cash Rebate</td>
-                                <td className="py-3 px-4 text-emerald-400 font-bold">$45 Instant / Mail-In</td>
-                                <td className="py-3 px-4 text-emerald-400 font-bold">$45 Instant / Mail-In</td>
+                                <td className="py-3 px-4 text-emerald-400 font-bold">$45 Cash Rebate (PDF Included)</td>
+                                <td className="py-3 px-4 text-emerald-400 font-bold">$45 Cash Rebate (PDF Included)</td>
                             </tr>
                             <tr>
                                 <td className="py-3 px-4 font-bold text-white">Waipahu Warehouse Stock</td>

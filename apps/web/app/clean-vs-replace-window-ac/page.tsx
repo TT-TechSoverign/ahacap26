@@ -590,7 +590,7 @@ export default function CleanVsReplacePage() {
                                                     window.dispatchEvent(
                                                         new CustomEvent('ahac:prefill-estimate', {
                                                             detail: {
-                                                                service: 'Window AC Deep Cleaning',
+                                                                service: 'Window AC Deep Cleaning & Sanitization',
                                                                 notes: `[Clean-vs-Replace Diagnostic: CLEAN & MAINTAIN] Unit Age: ${age} yrs | Condition: ${condition} | Tech: ${techType} — Requesting $0 On-Site Cleaning / Inspection Estimate`,
                                                             },
                                                         })

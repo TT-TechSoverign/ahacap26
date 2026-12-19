@@ -179,7 +179,7 @@ export default function ServiceAreasPage() {
                             className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs sm:text-sm uppercase tracking-wider transition-all"
                         >
                             <LucideIcons.Calendar className="size-4 text-emerald-400" />
-                            <span>Book $0 Free Estimate &darr;</span>
+                            <span>Request $0 Free Estimate &darr;</span>
                         </a>
                         <a
                             href="tel:808-488-1111"

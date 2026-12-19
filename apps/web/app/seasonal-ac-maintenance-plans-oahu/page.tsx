@@ -142,7 +142,7 @@ export default function SeasonalMaintenancePage() {
                         </p>
                         <div className="pt-2">
                             <Link href="/ac-cleaning-oahu" className="text-xs font-header font-bold uppercase tracking-wider text-primary hover:underline">
-                                Book Window AC Cleaning &rarr;
+                                Request Window AC Cleaning &rarr;
                             </Link>
                         </div>
                     </div>

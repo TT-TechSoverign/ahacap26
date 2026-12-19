@@ -21,7 +21,7 @@ import { Breadcrumb } from '@/components/Breadcrumb';
 import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
-import { trackFunnelEvent } from '@/lib/tracking';
+import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
@@ -122,7 +122,9 @@ export default function AcDrippingWaterPage() {
                 zip: '',
                 service_type: 'Window AC Diagnostic (Water Leak)',
                 urgency: 'high',
-                notes: `Symptom: WATER LEAKING INSIDE | Location: ${leakLocation.toUpperCase()} | Notes: ${notes.trim() || 'None'}`,
+                notes: appendLeadAttribution(
+                    `Symptom: WATER LEAKING INSIDE | Location: ${leakLocation.toUpperCase()} | Notes: ${notes.trim() || 'None'}`
+                ),
                 ahac_fax_ext_confirm: websiteUrl,
             };
 
@@ -339,8 +341,8 @@ export default function AcDrippingWaterPage() {
                                     <label className="block text-xs font-mono text-slate-300 mb-1">Oahu Neighborhood</label>
                                     <input 
                                         type="text"
-                                        name="city"
-                                        autoComplete="address-level2"
+                                        name="oahu_neighborhood"
+                                        autoComplete="off"
                                         value={city}
                                         onChange={(e) => setCity(e.target.value)}
                                         placeholder="e.g. Honolulu, Ewa Beach"

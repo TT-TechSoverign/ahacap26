@@ -515,7 +515,14 @@ export default function GeBuiltInWallAcGuidePage() {
 
                                 <div className="pt-5 border-t border-white/10 mt-4 space-y-3">
                                     <div className="flex items-baseline justify-between">
-                                        <span className="text-2xl font-black text-white font-mono">${activePrice}</span>
+                                        <div>
+                                            <span className="text-2xl font-black text-white font-mono">${activePrice}</span>
+                                            {product.id === 15 && (
+                                                <div className="text-[11px] font-mono text-emerald-400 font-bold mt-0.5">
+                                                    -$45 Hawaii Energy Rebate (${Math.max(0, activePrice - 45).toLocaleString()} Net)
+                                                </div>
+                                            )}
+                                        </div>
                                         <Link
                                             href={`/shop/${slug}`}
                                             className="text-[11px] font-mono text-cyan-400 hover:underline flex items-center gap-1"

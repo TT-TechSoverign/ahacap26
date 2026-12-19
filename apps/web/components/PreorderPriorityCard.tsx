@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Clock, ShieldCheck, Sparkles, Truck, Warehouse } from 'lucide-react';
-import { trackFunnelEvent } from '@/lib/tracking';
+import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 
 interface PreorderPriorityCardProps {
     productId: number;
@@ -60,7 +60,7 @@ export function PreorderPriorityCard({ productId, productName, unitPrice }: Preo
                     city: city.trim() || 'Oahu',
                     fulfillment_mode: fulfillmentMode,
                     preferred_tier: preferredTier,
-                    notes,
+                    notes: appendLeadAttribution(notes),
                     website_url: honeypot,
                     ahac_fax_ext_confirm: honeypot,
                 }),
