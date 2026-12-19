@@ -171,6 +171,18 @@ async def validate_inventory_service(db: AsyncSession, validation_items: List[di
             valid_pids.append(pid)
 
     holds_map = await _get_active_holds_map(db, list(set(valid_pids)))
+    products_by_id: dict[int, models.Product] = {}
+    used_real_batch = False
+    if valid_pids:
+        batch_res = await db.execute(
+            select(models.Product).where(models.Product.id.in_(list(set(valid_pids))))
+        )
+        batch_rows = batch_res.scalars().all()
+        if isinstance(batch_rows, list):
+            used_real_batch = True
+            products_by_id = {
+                int(p.id): p for p in batch_rows if getattr(p, "id", None) is not None
+            }
 
     for item in validation_items:
         pid = item['product_id']
@@ -191,9 +203,12 @@ async def validate_inventory_service(db: AsyncSession, validation_items: List[di
             })
             all_valid = False
             continue
-        query = select(models.Product).where(models.Product.id == pid)
-        result = await db.execute(query)
-        product = result.scalar_one_or_none()
+        if used_real_batch:
+            product = products_by_id.get(pid)
+        else:
+            single_res = await db.execute(select(models.Product).where(models.Product.id == pid))
+            cand = single_res.scalar_one_or_none()
+            product = cand if (cand is not None and int(getattr(cand, "id", 0) or 0) == pid) else None
         
         if not product:
             results.append({
@@ -367,18 +382,19 @@ async def bind_reservation_session_service(db: AsyncSession, reservation_id: str
 async def get_active_reservation_stripe_session_service(
     db: AsyncSession,
     reservation_id: Optional[str] = None,
+    stripe_session_id: Optional[str] = None,
 ) -> Optional[str]:
-    if not reservation_id:
+    if not reservation_id and not stripe_session_id:
         return None
-    res = await db.execute(
-        select(models.StockReservation.stripe_session_id)
-        .where(
-            models.StockReservation.reservation_group_id == reservation_id,
-            models.StockReservation.status == "ACTIVE",
-            models.StockReservation.stripe_session_id.isnot(None),
-        )
-        .limit(1)
+    stmt = select(models.StockReservation.stripe_session_id).where(
+        models.StockReservation.status == "ACTIVE",
+        models.StockReservation.stripe_session_id.isnot(None),
     )
+    if reservation_id:
+        stmt = stmt.where(models.StockReservation.reservation_group_id == reservation_id)
+    elif stripe_session_id:
+        stmt = stmt.where(models.StockReservation.stripe_session_id == stripe_session_id)
+    res = await db.execute(stmt.limit(1))
     val = res.scalars().first()
     return str(val).strip() if val else None
 
@@ -388,6 +404,7 @@ async def release_reservation_service(
     reservation_id: Optional[str] = None,
     stripe_session_id: Optional[str] = None,
     new_status: str = "RELEASED",
+    commit: bool = True,
 ) -> int:
     if not reservation_id and not stripe_session_id:
         return 0
@@ -397,5 +414,6 @@ async def release_reservation_service(
     elif stripe_session_id:
         stmt = stmt.where(models.StockReservation.stripe_session_id == stripe_session_id)
     res = await db.execute(stmt.values(status=new_status))
-    await db.commit()
+    if commit:
+        await db.commit()
     return int(res.rowcount or 0)

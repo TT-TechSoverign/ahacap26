@@ -218,7 +218,7 @@ export default function AcFreezingUpPage() {
                                 </div>
                                 <div className="p-3 rounded-xl bg-black/40 border border-white/10">
                                     <span className="text-primary font-bold block mb-1">Step 3: Schedule Service</span>
-                                    <span className="text-slate-300 text-[11px] font-sans">Book an inspection to identify the underlying airflow blockage or coil leak.</span>
+                                    <span className="text-slate-300 text-[11px] font-sans">Request an inspection to identify the underlying airflow blockage or coil leak.</span>
                                 </div>
                             </div>
                         </div>
@@ -255,7 +255,7 @@ export default function AcFreezingUpPage() {
                 <section id="diagnostic-form" className="mb-16 p-8 sm:p-10 rounded-3xl bg-surface-dark border border-primary/30 shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
                     <div className="max-w-2xl mx-auto text-center mb-8">
                         <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] font-bold block mb-2">
-                            PREVENT COMPRESSOR BURNOUT &bull; $0 TO BOOK
+                            PREVENT COMPRESSOR BURNOUT &bull; $0 UPFRONT ESTIMATE
                         </span>
                         <h2 className="text-2xl sm:text-4xl font-header font-black uppercase text-white tracking-tight mb-3">
                             Schedule Frozen AC Inspection

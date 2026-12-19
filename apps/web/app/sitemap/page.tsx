@@ -5,6 +5,8 @@ import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { generateProductSlug } from '@/lib/utils';
 import { BackToTop } from '@/components/BackToTop';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
+import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
+import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import contentData from '@/lib/content/content.json';
 import { Navigation, ArrowRight, Package, MapPin, Wrench, Shield, Home, ShoppingCart, AlertCircle, Sparkles } from 'lucide-react';
 
@@ -434,7 +436,19 @@ export default async function SitemapPage() {
                         </div>
                     </div>
 
-                    {/* Directory FAQ Accordion for 118/118 FAQPage Parity */}
+                    <div className="mt-14">
+                        <WindowAcQuickShop />
+                    </div>
+
+                    <div className="mt-12">
+                        <QuickEstimateCapture
+                            heading="Request a $0 Free Oahu Window AC Estimate"
+                            subheading="By Appointment First • Zero upfront fees for custom jalousie & window AC installation, deep coil cleaning, or 26-inch condo wall sleeve replacements."
+                            contextLabel="HTML Sitemap Directory"
+                        />
+                    </div>
+
+                    {/* Directory FAQ Accordion for 120/120 FAQPage Parity */}
                     <section id="sitemap-faqs" className="scroll-mt-28 md:scroll-mt-48 mt-16 p-8 rounded-3xl bg-white/[0.02] border border-white/10 space-y-5">
                         <h2 className="text-xl font-header font-black uppercase tracking-wider text-white">
                             Affordable Home A/C Directory — Frequently Asked Questions
@@ -450,10 +464,10 @@ export default async function SitemapPage() {
                             </details>
                             <details className="p-4 rounded-2xl bg-slate-950/70 border border-white/10">
                                 <summary className="font-header font-bold text-white cursor-pointer">
-                                    How do I book a $0 Free In-Home Estimate for Window AC installation, cleaning, or repair?
+                                    How do I request a $0 Free In-Home Estimate for Window AC installation, cleaning, or repair?
                                 </summary>
                                 <p className="mt-2 text-slate-300 leading-relaxed">
-                                    Affordable Home A/C operates strictly By Appointment First with $0 upfront booking fees. Request service online via <Link href="/window-ac-installation" className="text-cyan-400 hover:underline">/window-ac-installation</Link>, <Link href="/ac-cleaning-oahu" className="text-cyan-400 hover:underline">/ac-cleaning-oahu</Link>, or <Link href="/ac-repair-oahu" className="text-cyan-400 hover:underline">/ac-repair-oahu</Link>, or call Waipahu dispatch at (808) 488-1111.
+                                    Affordable Home A/C operates strictly By Appointment First with $0 upfront estimate fees. Request service online via <Link href="/window-ac-installation" className="text-cyan-400 hover:underline">/window-ac-installation</Link>, <Link href="/ac-cleaning-oahu" className="text-cyan-400 hover:underline">/ac-cleaning-oahu</Link>, or <Link href="/ac-repair-oahu" className="text-cyan-400 hover:underline">/ac-repair-oahu</Link>, or call Waipahu dispatch at (808) 488-1111.
                                 </p>
                             </details>
                             <details className="p-4 rounded-2xl bg-slate-950/70 border border-white/10">
@@ -481,15 +495,15 @@ export default async function SitemapPage() {
                                     "name": "Where do I order an in-stock LG Dual Inverter or GE 26-inch Built-In Window AC on Oahu?",
                                     "acceptedAnswer": {
                                         "@type": "Answer",
-                                        "text": "Visit https://www.affordablehome-ac.com/shop to order any of our 16 LG Dual Inverter, LG Cool+Heat, and GE 26-inch Built-In Through-the-Wall air conditioners ($395 to $1,200) for Free Waipahu Warehouse Pickup by appointment (94-150 Leoleo St. #203, Waipahu, HI 96797) or $50 flat-rate Oahu delivery."
+                                        "text": "Visit our live /shop catalog to order any of our 16 LG Dual Inverter, LG Cool+Heat, and GE 26-inch Built-In Through-the-Wall air conditioners ($395 to $1,200) for Free Waipahu Warehouse Pickup by appointment (94-150 Leoleo St. #203, Waipahu, HI 96797) or $50 flat-rate Oahu delivery."
                                     }
                                 },
                                 {
                                     "@type": "Question",
-                                    "name": "How do I book a $0 Free In-Home Estimate for Window AC installation, cleaning, or repair?",
+                                    "name": "How do I request a $0 Free In-Home Estimate for Window AC installation, cleaning, or repair?",
                                     "acceptedAnswer": {
                                         "@type": "Answer",
-                                        "text": "Affordable Home A/C operates strictly By Appointment First with $0 upfront booking fees. Request service online via /window-ac-installation, /ac-cleaning-oahu, or /ac-repair-oahu, or call Waipahu dispatch at (808) 488-1111."
+                                        "text": "Affordable Home A/C operates strictly By Appointment First with $0 upfront estimate fees. Request service online via /window-ac-installation, /ac-cleaning-oahu, or /ac-repair-oahu, or call Waipahu dispatch at (808) 488-1111."
                                     }
                                 },
                                 {

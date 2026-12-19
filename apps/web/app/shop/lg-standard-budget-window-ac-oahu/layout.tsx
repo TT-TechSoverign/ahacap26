@@ -4,13 +4,13 @@ export const metadata: Metadata = {
     title: {
         absolute: 'Budget LG Window ACs Oahu ($395 & $625 In-Stock) | Affordable Home A/C',
     },
-    description: "Factory-new LG Window ACs starting at $395 (8,000 BTU LW8024RD) & $625 (12,000 BTU LW1217ERSM1) in Waipahu, Oahu. Free pickup or $50 delivery • (808) 488-1111.",
+    description: "In-Stock LG Window ACs from $395 (8,000 BTU LW8024RD) & $625 (12,000 BTU LW1217ERSM1) in Waipahu, Oahu. Free pickup or $50 delivery • Call (808) 488-1111.",
     alternates: {
         canonical: "https://www.affordablehome-ac.com/shop/lg-standard-budget-window-ac-oahu",
     },
     openGraph: {
         title: 'Budget LG Window ACs Oahu ($395 & $625 In-Stock) | Affordable Home A/C',
-        description: "Factory-new LG Window ACs starting at $395 (8,000 BTU LW8024RD) & $625 (12,000 BTU LW1217ERSM1) in Waipahu, Oahu. Free pickup or $50 delivery • (808) 488-1111.",
+        description: "In-Stock LG Window ACs from $395 (8,000 BTU LW8024RD) & $625 (12,000 BTU LW1217ERSM1) in Waipahu, Oahu. Free pickup or $50 delivery • Call (808) 488-1111.",
         url: "https://www.affordablehome-ac.com/shop/lg-standard-budget-window-ac-oahu",
         siteName: 'Affordable Home A/C',
         type: 'website',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     twitter: {
         card: 'summary_large_image',
         title: 'Budget LG Window ACs Oahu ($395 & $625 In-Stock) | Affordable Home A/C',
-        description: "Factory-new LG Window ACs starting at $395 (8,000 BTU LW8024RD) & $625 (12,000 BTU LW1217ERSM1) in Waipahu, Oahu. Free pickup or $50 delivery • (808) 488-1111.",
+        description: "In-Stock LG Window ACs from $395 (8,000 BTU LW8024RD) & $625 (12,000 BTU LW1217ERSM1) in Waipahu, Oahu. Free pickup or $50 delivery • Call (808) 488-1111.",
         images: ["https://www.affordablehome-ac.com/assets/window-unit-images/lg-base-standard-units/lg-base-standard-lw8024rd-front-1600x1000.webp"],
     },
 };
@@ -103,7 +103,7 @@ const richEntitySchema = {
             "@id": "https://www.affordablehome-ac.com/shop/lg-standard-budget-window-ac-oahu#collection",
             "url": "https://www.affordablehome-ac.com/shop/lg-standard-budget-window-ac-oahu",
             "name": "Affordable LG Window ACs Oahu ($395 & $625) | Waipahu Stock",
-            "description": "Factory-new LG Window ACs starting at $395 (8,000 BTU LW8024RD) & $625 (12,000 BTU LW1217ERSM1) in Waipahu, Oahu. Free pickup or $50 delivery • (808) 488-1111.",
+            "description": "In-Stock LG Window ACs from $395 (8,000 BTU LW8024RD) & $625 (12,000 BTU LW1217ERSM1) in Waipahu, Oahu. Free pickup or $50 delivery • Call (808) 488-1111.",
             "mainEntity": {
                 "@type": "ItemList",
                 "name": "Affordable LG Window ACs Oahu ($395 & $625) | Waipahu Stock — Waipahu Models",

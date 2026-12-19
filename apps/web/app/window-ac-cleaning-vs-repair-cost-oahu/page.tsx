@@ -22,7 +22,7 @@ const PAGE_DATA: OahuPillarPageProps = {
     "h1Highlight": "Oahu Window AC Lifespan & ROI Guide",
     "leadParagraph": "When an Oahu window air conditioner starts smelling musty, dripping condensate onto the sill, or blowing lukewarm air, homeowners face a practical question: is it worth paying to deep-clean or repair this machine, or does buying a brand-new Waipahu unit ($395–$1,200) save more money? Because we perform BOTH on-site antimicrobial coil cleaning AND factory-direct LG & GE warehouse sales, our specialists give you unvarnished math with a $0 Free In-Home Estimate.",
     "primaryCta": {
-        "label": "Book $0 Clean-vs-Replace Estimate",
+        "label": "Request $0 Clean-vs-Replace Estimate",
         "href": "/clean-vs-replace-window-ac"
     },
     "phoneEventLabel": "Clean Repair Replace Call",
@@ -85,7 +85,7 @@ const PAGE_DATA: OahuPillarPageProps = {
                 "highlight": false
             }
         ],
-        "footnote": "Every cleaning, diagnostic, and replacement appointment includes clean protective floor drop cloths and zero upfront booking payment barriers."
+        "footnote": "Every cleaning, diagnostic, and replacement appointment includes clean protective floor drop cloths and zero upfront payment barriers."
     },
     "deepDiveEyebrow": "INSIDE OUR ANTIMICROBIAL CLEANING & HONEST TRIAGE",
     "deepDiveHeading": "Why 7 out of 10 'Broken' 3-Year-Old Units Just Need Deep Sanitization",
@@ -145,14 +145,14 @@ const PAGE_DATA: OahuPillarPageProps = {
         "heading": "4 Clues Your Unit Needs Cleaning vs. Replacement",
         "description": "Shine a phone flashlight through your front air discharge vents with the unit turned OFF:",
         "items": [
-            "See fuzzy gray/black buildup on the internal fan blades or smell sour mildew on startup? Book Window AC Deep Cleaning.",
-            "See ice frost forming on the front copper/aluminum fins after 45 minutes? Turn unit OFF immediately and book coil & airflow service.",
+            "See fuzzy gray/black buildup on the internal fan blades or smell sour mildew on startup? Request Window AC Deep Cleaning.",
+            "See ice frost forming on the front copper/aluminum fins after 45 minutes? Turn unit OFF immediately and request coil & airflow service.",
             "Hear the fan blowing strong clean air for 20 minutes, yet the air feels room-temperature (80°F+) on an 8-year-old unit? Plan on a Waipahu replacement ($395+).",
             "See flaky orange rust perforating the bottom metal tray or staining your exterior wall/sill? Replace before water damages interior framing."
         ],
         "relatedLinks": [
             {
-                "label": "Book Oahu Window AC Deep Cleaning",
+                "label": "Request Oahu Window AC Deep Cleaning",
                 "href": "/ac-cleaning-oahu"
             },
             {

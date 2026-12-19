@@ -8,10 +8,11 @@ interface PreorderPriorityCardProps {
     productId: number;
     productName: string;
     unitPrice: number;
+    defaultExpanded?: boolean;
 }
 
-export function PreorderPriorityCard({ productId, productName, unitPrice }: PreorderPriorityCardProps) {
-    const [expanded, setExpanded] = useState(false);
+export function PreorderPriorityCard({ productId, productName, unitPrice, defaultExpanded = true }: PreorderPriorityCardProps) {
+    const [expanded, setExpanded] = useState(defaultExpanded);
     const [preferredTier, setPreferredTier] = useState<'deposit_priority' | 'free_waitlist'>('deposit_priority');
     const [fulfillmentMode, setFulfillmentMode] = useState<'pickup' | 'delivery'>('pickup');
     const [quantity, setQuantity] = useState(1);
@@ -25,6 +26,13 @@ export function PreorderPriorityCard({ productId, productName, unitPrice }: Preo
     const [errorMsg, setErrorMsg] = useState('');
     const [result, setResult] = useState<{ publicCode: string; queuePosition: number } | null>(null);
     const [summary, setSummary] = useState<{ total_queued_requests: number; next_eta_note: string } | null>(null);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const onExpand = () => setExpanded(true);
+        window.addEventListener('ahac:expand-preorder', onExpand);
+        return () => window.removeEventListener('ahac:expand-preorder', onExpand);
+    }, []);
 
     useEffect(() => {
         let active = true;

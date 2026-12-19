@@ -768,15 +768,20 @@ async def get_checkout_return_summary(
                     break
 
         unit_dollars = round((amt_total / qty) / 100.0, 2)
-        ga_items.append({
+        from services.stripe_telemetry import resolve_ga4_item_dimensions
+        brand, category, variant = resolve_ga4_item_dimensions(resolved_id, desc)
+        ga_item_entry = {
             "item_id": resolved_id or desc[:40],
             "item_name": desc or "Window AC Unit",
-            "item_brand": "GE" if "GE " in desc.upper() else "LG",
-            "item_category": "Window AC",
+            "item_brand": brand,
+            "item_category": category,
             "price": unit_dollars,
             "quantity": qty,
             "index": idx,
-        })
+        }
+        if variant:
+            ga_item_entry["item_variant"] = variant
+        ga_items.append(ga_item_entry)
         rebate_probe_items.append({
             "product_id": int(resolved_id) if resolved_id.isdigit() else None,
             "description": desc,

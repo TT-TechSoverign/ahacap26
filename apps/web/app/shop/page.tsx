@@ -104,6 +104,7 @@ function ShopPageContent() {
     const [isCheckoutCanceled, setIsCheckoutCanceled] = useState<boolean>(false);
     const [canceledSku, setCanceledSku] = useState<number | null>(null);
     const [canceledQty, setCanceledQty] = useState<number>(1);
+    const [canceledItemsCount, setCanceledItemsCount] = useState<number>(1);
     const [canceledFulfillment, setCanceledFulfillment] = useState<'pickup' | 'delivery'>('pickup');
     const [isTopCallbackOpen, setIsTopCallbackOpen] = useState<boolean>(false);
     const [topCallbackService, setTopCallbackService] = useState<string>('Waipahu Warehouse Pickup Inquiry');
@@ -214,7 +215,9 @@ function ShopPageContent() {
             setIsCheckoutCanceled(true);
             const itemsParam = (params.get('items') || '').trim();
             if (itemsParam) {
-                const firstPair = itemsParam.split(',')[0] || '';
+                const allPairs = itemsParam.split(',').filter(Boolean);
+                setCanceledItemsCount(Math.max(1, allPairs.length));
+                const firstPair = allPairs[0] || '';
                 const [firstId, firstQty] = firstPair.split(':');
                 const parsedFirstId = Number(firstId);
                 const parsedFirstQty = Number(firstQty);
@@ -237,16 +240,33 @@ function ShopPageContent() {
             if (fMode === 'delivery' || fMode === 'pickup') {
                 setCanceledFulfillment(fMode);
             }
+            let pendingHoldFromStorage = '';
+            try {
+                const rawPending = window.localStorage.getItem('ahac_pending_order');
+                if (rawPending) {
+                    const parsedPending = JSON.parse(rawPending);
+                    if (typeof parsedPending?.reservationId === 'string' && /^RSV-[A-Z0-9]{4,32}$/i.test(parsedPending.reservationId)) {
+                        pendingHoldFromStorage = parsedPending.reservationId.trim();
+                        delete parsedPending.reservationId;
+                        window.localStorage.setItem('ahac_pending_order', JSON.stringify(parsedPending));
+                    }
+                }
+            } catch {
+                // Non-blocking storage cleanup
+            }
             const releaseHold = params.get('release_hold');
-            if (releaseHold && /^RSV-[A-Z0-9]{4,32}$/i.test(releaseHold)) {
-                params.delete('release_hold');
-                const nextQs = params.toString();
-                const nextUrl = `${window.location.pathname}${nextQs ? `?${nextQs}` : ''}${window.location.hash}`;
-                window.history.replaceState({}, '', nextUrl);
+            const effectiveHold = releaseHold && /^RSV-[A-Z0-9]{4,32}$/i.test(releaseHold) ? releaseHold : pendingHoldFromStorage;
+            if (effectiveHold) {
+                if (releaseHold) {
+                    params.delete('release_hold');
+                    const nextQs = params.toString();
+                    const nextUrl = `${window.location.pathname}${nextQs ? `?${nextQs}` : ''}${window.location.hash}`;
+                    window.history.replaceState({}, '', nextUrl);
+                }
                 fetch('/api/v1/products/release-reservation', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ reservation_id: releaseHold }),
+                    body: JSON.stringify({ reservation_id: effectiveHold }),
                 })
                     .catch(() => {})
                     .finally(() => {
@@ -258,6 +278,7 @@ function ShopPageContent() {
                                 });
                             })
                             .catch(() => {});
+                        syncInventory();
                     });
             }
         }
@@ -1016,10 +1037,11 @@ function ShopPageContent() {
                             : null) ||
                         (items[0] ? products.find((p) => p.id === items[0].id) || items[0] : null);
                     const canceledActivePrice =
-                        canceledModel && isCampaignActiveChecker() && canceledModel.promo_price && canceledModel.promo_price > 0
+                        canceledModel && isCampaignActiveChecker() && canceledModel.promo_price && canceledModel.promo_price > 0 && canceledModel.promo_price < canceledModel.price
                             ? canceledModel.promo_price
                             : canceledModel?.price ?? 0;
                     const canceledSellable = canceledModel ? resolveSellableStock(canceledModel) : 0;
+                    const isMultiItemCanceled = canceledItemsCount > 1 || items.length > 1;
                     const canResumeExpress = Boolean(canceledModel && canceledSellable > 0);
                     const effectiveCanceledQty = Math.min(Math.max(1, canceledQty), Math.max(1, canceledSellable));
                     return (
@@ -1030,9 +1052,11 @@ function ShopPageContent() {
                                     <div className="space-y-1">
                                         <span>
                                             <strong className="text-white uppercase font-header tracking-wide">Checkout Paused — Zero Charge Made:</strong>{' '}
-                                            {canceledModel
-                                                ? `Your ${effectiveCanceledQty > 1 ? `${effectiveCanceledQty}x ` : ''}${canceledModel.name} ($${canceledActivePrice.toLocaleString()}) is still in stock at Waipahu. Resume Free Pickup ($0) or Oahu Delivery ($50), or request a $0 window-fit / hold callback.`
-                                                : 'Your selected Window AC units remain saved in your cart.'}
+                                            {isMultiItemCanceled
+                                                ? 'All selected Window AC units remain saved in your cart. Resume Free Pickup ($0) or Oahu Delivery ($50), or request a $0 window-fit / hold callback.'
+                                                : canceledModel
+                                                    ? `Your ${effectiveCanceledQty > 1 ? `${effectiveCanceledQty}x ` : ''}${canceledModel.name} ($${canceledActivePrice.toLocaleString()}) is still in stock at Waipahu. Resume Free Pickup ($0) or Oahu Delivery ($50), or request a $0 window-fit / hold callback.`
+                                                    : 'Your selected Window AC units remain saved in your cart.'}
                                         </span>
                                         {resumeCheckoutError && (
                                             <div role="alert" className="text-red-300 font-bold">
@@ -1049,6 +1073,10 @@ function ShopPageContent() {
                                                 disabled={resumePickupLoading !== null}
                                                 onClick={async () => {
                                                     setResumeCheckoutError('');
+                                                    if (isMultiItemCanceled) {
+                                                        window.location.href = '/checkout?canceled=true&fulfillment=pickup';
+                                                        return;
+                                                    }
                                                     setResumePickupLoading('pickup');
                                                     try {
                                                         await startExpressPickupCheckout({
@@ -1082,6 +1110,10 @@ function ShopPageContent() {
                                                 disabled={resumePickupLoading !== null}
                                                 onClick={async () => {
                                                     setResumeCheckoutError('');
+                                                    if (isMultiItemCanceled) {
+                                                        window.location.href = '/checkout?canceled=true&fulfillment=delivery';
+                                                        return;
+                                                    }
                                                     setResumePickupLoading('delivery');
                                                     try {
                                                         await startExpressPickupCheckout({
@@ -1754,7 +1786,7 @@ function ShopPageContent() {
                                     return (
                                         <div key={c.id} className="size-9 rounded-lg bg-slate-900 border border-primary/50 overflow-hidden relative shadow-md">
                                             {img ? (
-                                                <Image src={img} alt={c.name} fill sizes="36px" quality={70} className="object-contain p-1" unoptimized={img.endsWith('.svg')} />
+                                                <Image src={img} alt={c.name} width={36} height={36} quality={70} className="object-contain p-1 w-9 h-9" unoptimized={img.endsWith('.svg')} />
                                             ) : (
                                                 <Snowflake className="size-4 m-auto text-primary" />
                                             )}
@@ -2176,6 +2208,20 @@ function BacklinkedText({ narrativeKey, narrativeColor = 'primary', contentKey }
 
     const cKey = contentKey || `shop.backlinking.${narrativeKey}`;
 
+    const contextualTargets: Record<string, [string, string, string]> = {
+        dual_inverter: ['/salt-corrosion-coil-rinse-hawaii', '/shop/lg-dual-inverter-guide', '#rebate'],
+        universal_fit: ['/shop/26-inch-wall-sleeve-ac-dimensions-rab26a-oahu', '/window-ac-installation', '/shop/lg-cool-and-heat-window-ac-hawaii'],
+        base: ['/shop/lg-standard-budget-window-ac-oahu', '/shop/in-stock-lg-window-ac-oahu', '/salt-corrosion-coil-rinse-hawaii'],
+        ge: ['/shop/ge-built-in-wall-ac-oahu', '/shop/10000-12000-btu-window-ac-oahu', '/shop/26-inch-wall-sleeve-ac-dimensions-rab26a-oahu'],
+        casement: ['/shop/26-inch-wall-sleeve-ac-dimensions-rab26a-oahu', '/shop/ge-built-in-wall-ac-oahu', '/shop/lg-cool-and-heat-window-ac-hawaii'],
+        logistics: ['/window-ac-warehouse-pickup-waipahu', '/window-ac-delivery-service-oahu', '/shop/oahu-window-ac-warehouse'],
+        bento: ['/shop/lg-vs-ge-window-ac-hawaii', '/shop/lg-dual-inverter-guide', '/service-areas'],
+        sizing_guide: ['/single-wall-construction-ac-cooling-hawaii', '/sizing', '/ac-cleaning-oahu'],
+        educational_benefits: ['/shop/lg-dual-inverter-guide', '/window-ac-electricity-cost-heco-calculator-hawaii', '#rebate'],
+        rebate: ['/hawaii-energy-rebate', '/shop/lg-dual-inverter-guide', '/hawaii-energy-rebate'],
+    };
+    const [href1, href2, href3] = contextualTargets[narrativeKey] || ['/shop', '/sizing', '#rebate'];
+
     return (
         <div className="uppercase [word-spacing:0.2em] relative">
             <div className={cn(
@@ -2183,21 +2229,21 @@ function BacklinkedText({ narrativeKey, narrativeColor = 'primary', contentKey }
                 narrativeColor === 'primary' ? "from-primary/50" : "from-accent/50"
             )}></div>
             <EditableText contentKey={`${cKey}.part1`} defaultValue={s.part1} />
-            <Link href="/contact" className={cn(
+            <Link href={href1} className={cn(
                 "hover:text-white transition-colors underline underline-offset-4",
                 colorA === 'primary' ? "text-primary decoration-primary/30" : "text-accent decoration-accent/30"
             )}>
                 <EditableText contentKey={`${cKey}.link1`} defaultValue={s.link1} />
             </Link>
             <EditableText contentKey={`${cKey}.part2`} defaultValue={s.part2} />
-            <Link href="/contact" className={cn(
+            <Link href={href2} className={cn(
                 "hover:text-white transition-colors underline underline-offset-4",
                 colorB === 'primary' ? "text-primary decoration-primary/30" : "text-accent decoration-accent/30"
             )}>
                 <EditableText contentKey={`${cKey}.link2`} defaultValue={s.link2} />
             </Link>
             <EditableText contentKey={`${cKey}.part3`} defaultValue={s.part3} />
-            <Link href="/contact" className={cn(
+            <Link href={href3} className={cn(
                 "hover:text-white transition-colors underline underline-offset-4",
                 colorA === 'primary' ? "text-primary decoration-primary/30" : "text-accent decoration-accent/30"
             )}>
@@ -3048,7 +3094,7 @@ function ProductCard({
                             alt={viewMode === 'cutaway' ? `${product.name} 3D Window Fit Cutaway` : product.name}
                             fill
                             priority={priority}
-                            sizes="(max-width: 640px) 320px, (max-width: 1024px) 360px, 300px"
+                            sizes="(max-width: 640px) 85vw, (max-width: 1024px) 45vw, 300px"
                             quality={70}
                             className={cn(
                                 "object-contain transition-transform duration-700 drop-shadow-[0_20px_40px_rgba(0,0,0,0.6)] relative z-10",

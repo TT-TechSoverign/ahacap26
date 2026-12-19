@@ -497,11 +497,10 @@ export default function LgDualInverterGuidePage() {
                                 <div className="space-y-4">
                                     <div className="aspect-[4/3] flex items-center justify-center relative p-4 rounded-2xl bg-black/30 border border-white/5 mt-2">
                                         <Image
-                                            src={product.image_url!}
+                                            src={product.image_url || '/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp'}
                                             alt={product.name}
                                             width={320}
                                             height={220}
-                                            sizes="(max-width: 768px) 280px, 320px"
                                             quality={72}
                                             className="object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.6)] group-hover:scale-105 transition-transform duration-300"
                                             unoptimized={(product.image_url || '').endsWith('.svg')}

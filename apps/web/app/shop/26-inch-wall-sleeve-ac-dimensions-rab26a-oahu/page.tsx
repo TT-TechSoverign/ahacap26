@@ -170,7 +170,7 @@ const PAGE_DATA: OahuPillarPageProps = {
                 "href": "/ac-condensation-drain-routing-condos"
             },
             {
-                "label": "Book $0 Free Wall-Sleeve Estimate",
+                "label": "Request $0 Free Wall-Sleeve Estimate",
                 "href": "/window-ac-installation"
             }
         ]

@@ -10,14 +10,14 @@ import { ShieldCheck, Star, MapPin, ChevronRight, Home } from 'lucide-react';
 
 export const metadata: Metadata = {
     title: {
-        absolute: '142+ Oahu 5-Star Reviews (4.9★) | Affordable Home A/C'
+        absolute: '142+ Oahu 5-Star Reviews (4.9★) • ACs $395+ & $0 Est. | Affordable Home A/C'
     },
     description: 'Read 142+ verified 5-star Oahu reviews (4.9★) for Affordable Home A/C: LG & GE Window ACs ($395–$1,200), jalousie install & cleaning • (808) 488-1111.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/reviews',
     },
     openGraph: {
-        title: '142+ Oahu 5-Star Reviews (4.9★) | Affordable Home A/C',
+        title: '142+ Oahu 5-Star Reviews (4.9★) • ACs $395+ & $0 Est. | Affordable Home A/C',
         description: 'Read 142+ verified 5-star Oahu reviews (4.9★) for Affordable Home A/C: LG & GE Window ACs ($395–$1,200), jalousie install & cleaning • (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/reviews',
         siteName: 'Affordable Home A/C',
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: '142+ Oahu 5-Star Reviews (4.9★) | Affordable Home A/C',
+        title: '142+ Oahu 5-Star Reviews (4.9★) • ACs $395+ & $0 Est. | Affordable Home A/C',
         description: 'Read 142+ verified 5-star Oahu reviews (4.9★) for Affordable Home A/C: LG & GE Window ACs ($395–$1,200), jalousie install & cleaning • (808) 488-1111.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp'],
     },
@@ -75,7 +75,7 @@ export default function ReviewsPage() {
             "longitude": -158.0084
         },
         "url": "https://www.affordablehome-ac.com",
-        "priceRange": "$$",
+        "priceRange": "$395 - $1,200",
         "areaServed": [
             { "@type": "AdministrativeArea", "name": "Oahu" },
             { "@type": "City", "name": "Waipahu" },
@@ -149,7 +149,7 @@ export default function ReviewsPage() {
             },
         {
             "@type": "Question",
-            "name": "How do I book a $0 Free In-Home Window AC Estimate or buy an in-stock unit?",
+            "name": "How do I request a $0 Free In-Home Window AC Estimate or buy an in-stock unit?",
             "acceptedAnswer": {
                 "@type": "Answer",
                 "text": "You can purchase any of our in-stock LG Dual Inverter, LG Standard, or GE 26-inch Built-In Window ACs ($395–$1,200) directly online at affordablehome-ac.com/shop, or request a By-Appointment-First $0 Free In-Home Estimate for jalousie installation, 26-inch wall sleeve replacement, or deep coil cleaning by calling (808) 488-1111."
@@ -215,7 +215,7 @@ export default function ReviewsPage() {
                 <section id="reviews-faqs" className="scroll-mt-28 md:scroll-mt-48 mt-14 max-w-4xl mx-auto">
                     <div className="text-center mb-8">
                         <span className="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-cyan-400">
-                            Verified Oahu Feedback • Warranty &amp; Booking Answers
+                            Verified Oahu Feedback • Warranty &amp; Estimate Answers
                         </span>
                         <h2 className="text-2xl sm:text-3xl font-header font-black uppercase tracking-tight text-white mt-2">
                             Oahu Customer Review &amp; Warranty FAQs
@@ -242,7 +242,7 @@ export default function ReviewsPage() {
                         </details>
                         <details className="group rounded-2xl bg-slate-900/75 border border-slate-800 p-5">
                             <summary className="cursor-pointer list-none font-header font-bold text-sm sm:text-base text-white flex items-center justify-between gap-4">
-                                <span>How do I book a $0 Free In-Home Window AC Estimate or buy an in-stock unit?</span>
+                                <span>How do I request a $0 Free In-Home Window AC Estimate or buy an in-stock unit?</span>
                                 <span className="text-cyan-400 text-xs font-mono group-open:rotate-180 transition-transform">▼</span>
                             </summary>
                             <p className="mt-3 pt-3 border-t border-slate-800/80 text-xs sm:text-sm text-slate-300 leading-relaxed">

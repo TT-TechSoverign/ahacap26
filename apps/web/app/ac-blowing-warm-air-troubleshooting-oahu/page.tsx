@@ -183,7 +183,7 @@ export default function AcBlowingWarmAirPage() {
                     </h1>
 
                     <p className="max-w-3xl mx-auto text-slate-300 text-sm sm:text-base leading-relaxed mb-8">
-                        Is your window air conditioner running but blowing lukewarm, room-temperature air? Learn the 4 most common Oahu failure modes, or book an on-site troubleshooting &amp; clean-vs-replace assessment with our insured Oahu specialists.
+                        Is your window air conditioner running but blowing lukewarm, room-temperature air? Learn the 4 most common Oahu failure modes, or request an on-site troubleshooting &amp; clean-vs-replace assessment with our insured Oahu specialists.
                     </p>
 
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -192,7 +192,7 @@ export default function AcBlowingWarmAirPage() {
                             className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
                         >
                             <Calendar className="size-4" />
-                            Book Troubleshooting Appointment
+                            Request Troubleshooting Estimate
                         </a>
                         <a href="#in-stock-waipahu-models" className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all">
                             <span>In-Stock $395+ New AC Swaps &darr;</span>
@@ -287,7 +287,7 @@ export default function AcBlowingWarmAirPage() {
                 <section id="diagnostic-form" className="mb-16 p-8 sm:p-10 rounded-3xl bg-surface-dark border border-primary/30 shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
                     <div className="max-w-2xl mx-auto text-center mb-8">
                         <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] font-bold block mb-2">
-                            SCHEDULE SERVICE DISPATCH &bull; $0 DEPOSIT TO BOOK
+                            SCHEDULE SERVICE DISPATCH &bull; $0 UPFRONT ESTIMATE
                         </span>
                         <h2 className="text-2xl sm:text-4xl font-header font-black uppercase text-white tracking-tight mb-3">
                             Request Window AC Troubleshooting
@@ -407,7 +407,7 @@ export default function AcBlowingWarmAirPage() {
                             </button>
 
                             <p className="text-[10px] font-mono text-slate-400 text-center">
-                                Upfront Estimates &bull; Insured Oahu Specialists &bull; No Upfront Payment Required to Book
+                                Upfront Estimates &bull; Insured Oahu Specialists &bull; No Upfront Payment Required
                             </p>
                         </form>
                     )}

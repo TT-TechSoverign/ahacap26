@@ -197,7 +197,7 @@ export default function WindowAcDeliveryServicePage() {
                         <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/10 space-y-3">
                             <div className="flex items-center gap-2 text-emerald-400 font-header font-bold text-sm uppercase">
                                 <Home className="size-4" />
-                                <span>Need Installation Too? Book by Appointment ($0 Estimate)</span>
+                                <span>Need Installation Too? Request by Appointment ($0 Estimate)</span>
                             </div>
                             <p className="text-xs text-slate-300 leading-relaxed">
                                 We never force installation add-ons during online unit checkout. If you want custom Hawaiian jalousie glass retrofitting, exterior cantilever brackets, or a 26&quot; condo wall-sleeve swap, request a <strong className="text-white">$0 Free In-Home Estimate</strong> — our technicians lay clean floor drop cloths and quote your exact opening upfront.

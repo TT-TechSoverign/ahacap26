@@ -23,6 +23,51 @@ _GA4_MPN_TO_ID: Dict[str, str] = {
     "RAB26A": "16",
 }
 
+_GA4_ID_TO_CANONICAL_MPN: Dict[str, str] = {
+    "1": "LW6023IVSM",
+    "2": "LW8022IVSM",
+    "3": "LW1022IVSM",
+    "4": "LW1222IVSM",
+    "5": "LW1522FVSM",
+    "6": "LW1822IVSM",
+    "7": "LW2422IVSM",
+    "8": "LW8023HRSM",
+    "9": "LW1823HRSM",
+    "10": "LW2423HRSM",
+    "11": "LW8024RD",
+    "12": "LW1217ERSM1",
+    "13": "AJCQ08AWJ",
+    "14": "AJCQ10AWJ",
+    "15": "AJCQ12AXXWA",
+    "16": "RAB26A",
+}
+
+
+def resolve_ga4_item_dimensions(item_id: Any, desc: str = "") -> Tuple[str, str, Optional[str]]:
+    """
+    Returns canonical (item_brand, item_category, item_variant) matching client-side
+    apps/web/lib/tracking.ts:buildGa4EcommerceItem 1:1 so GA4 MP and browser DataLayer align.
+    """
+    sid = str(item_id or "").strip()
+    num_id = int(sid) if sid.isdigit() else 0
+    upper_desc = (desc or "").upper()
+    if 13 <= num_id <= 16 or upper_desc.startswith("GE ") or " AJCQ" in f" {upper_desc}" or "RAB26A" in upper_desc:
+        brand = "GE Appliances"
+    else:
+        brand = "LG"
+    category = (
+        "Air Conditioner Wall Sleeves"
+        if (num_id == 16 or "RAB26A" in upper_desc or "WALL SLEEVE" in upper_desc and "BTU" not in upper_desc)
+        else "Window Air Conditioners"
+    )
+    variant = _GA4_ID_TO_CANONICAL_MPN.get(sid)
+    if not variant:
+        for mpn in _GA4_MPN_TO_ID:
+            if mpn in upper_desc:
+                variant = _GA4_ID_TO_CANONICAL_MPN.get(_GA4_MPN_TO_ID[mpn], mpn)
+                break
+    return brand, category, variant
+
 
 def _normalize_nested_value(val: Any) -> Any:
     if val is None or type(val) in (str, int, float, bool):
@@ -138,14 +183,18 @@ def compute_ga4_purchase_breakdown(
 
         qty = int(item.get("quantity") or 1) or 1
         resolved_item_id = _resolve_ga4_item_id(raw_pid, desc)
-        ga_items.append(
-            {
-                "item_id": resolved_item_id,
-                "item_name": desc,
-                "price": round((line_cents / 100.0) / qty, 2),
-                "quantity": qty,
-            }
-        )
+        brand, category, variant = resolve_ga4_item_dimensions(resolved_item_id, desc)
+        ga_entry: Dict[str, Any] = {
+            "item_id": resolved_item_id,
+            "item_name": desc,
+            "item_brand": brand,
+            "item_category": category,
+            "price": round((line_cents / 100.0) / qty, 2),
+            "quantity": qty,
+        }
+        if variant:
+            ga_entry["item_variant"] = variant
+        ga_items.append(ga_entry)
 
     effective_tax = amount_tax if amount_tax and amount_tax > 0 else inferred_tax
     effective_shipping = amount_shipping if amount_shipping and amount_shipping > 0 else inferred_shipping

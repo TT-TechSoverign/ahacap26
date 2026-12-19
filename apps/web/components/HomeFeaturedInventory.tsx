@@ -4,14 +4,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useCart } from '../context/CartContext';
-import { Warehouse, ShieldCheck, Leaf, ArrowRight, ShoppingCart, Check, Zap, Sparkles, SlidersHorizontal, Lock, Loader2 } from 'lucide-react';
+import { Warehouse, ShieldCheck, Leaf, ArrowRight, ShoppingCart, Check, Zap, Sparkles, SlidersHorizontal, Lock, Loader2, Calendar, Phone, X } from 'lucide-react';
 import { generateProductSlug, isCampaignActive } from '@/lib/utils';
 import { Product } from '../types/inventory';
 import { startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { getProductImages } from '@/lib/product-images';
 import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
-import { buildGa4EcommerceItem, trackEcommerceEvent } from '@/lib/tracking';
+import { buildGa4EcommerceItem, trackEcommerceEvent, trackFunnelEvent, appendLeadAttribution } from '@/lib/tracking';
 
 type FeaturedTabId = 'bestsellers' | 'dual_inverter' | 'bedroom_115v' | 'large_wall';
 
@@ -103,6 +103,14 @@ export function HomeFeaturedInventory() {
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
     const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
     const [activeTab, setActiveTab] = useState<FeaturedTabId>('bestsellers');
+    const [holdTargetUnit, setHoldTargetUnit] = useState<Product | null>(null);
+    const [holdMode, setHoldMode] = useState<'pickup' | 'install'>('pickup');
+    const [holdName, setHoldName] = useState('');
+    const [holdPhone, setHoldPhone] = useState('');
+    const [holdHoneypot, setHoldHoneypot] = useState('');
+    const [holdSubmitting, setHoldSubmitting] = useState(false);
+    const [holdError, setHoldError] = useState('');
+    const [holdSubmittedId, setHoldSubmittedId] = useState<number | null>(null);
     const isPromo = isCampaignActive();
 
     const {
@@ -356,7 +364,7 @@ export function HomeFeaturedInventory() {
                                         src={primaryPhoto}
                                         alt={product.name}
                                         fill
-                                        sizes="(max-width: 640px) 320px, (max-width: 1024px) 360px, 280px"
+                                        sizes="(max-width: 640px) 85vw, (max-width: 1024px) 45vw, 280px"
                                         quality={70}
                                         className="object-contain p-3 group-hover:scale-105 transition-transform duration-500"
                                         unoptimized={primaryPhoto.endsWith('.svg')}
@@ -476,32 +484,183 @@ export function HomeFeaturedInventory() {
                                         <a
                                             href="#quick-estimate"
                                             onClick={(e) => {
-                                                const target = document.getElementById('quick-estimate');
-                                                if (target) {
-                                                    e.preventDefault();
-                                                    window.dispatchEvent(
-                                                        new CustomEvent('ahac:prefill-estimate', {
-                                                            detail: {
-                                                                service: isGeBuiltIn ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
-                                                                notes: `Quote request for ${product.name} ($${product.price.toLocaleString()})`,
-                                                            },
-                                                        })
-                                                    );
-                                                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                                                    window.setTimeout(() => {
-                                                        target.querySelector<HTMLInputElement>('input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
-                                                    }, 420);
+                                                e.preventDefault();
+                                                setHoldError('');
+                                                if (holdTargetUnit?.id === product.id) {
+                                                    setHoldTargetUnit(null);
+                                                    return;
                                                 }
+                                                setHoldSubmittedId(null);
+                                                setHoldMode('pickup');
+                                                setHoldTargetUnit(product);
+                                                window.dispatchEvent(
+                                                    new CustomEvent('ahac:prefill-estimate', {
+                                                        detail: {
+                                                            service: isGeBuiltIn ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                            btu: product.btu,
+                                                            notes: `Quote request for ${product.name} ($${product.price.toLocaleString()})`,
+                                                        },
+                                                    })
+                                                );
                                             }}
-                                            className="mt-1.5 block text-center text-[10px] font-mono text-cyan-300/90 hover:text-cyan-200 transition-colors py-1"
+                                            className="mt-1.5 w-full min-h-[38px] py-2 px-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
                                         >
-                                            + Need Oahu Install? $0 Free Estimate &darr;
+                                            <Calendar className="size-3 text-cyan-400 shrink-0" />
+                                            <span>{holdTargetUnit?.id === product.id ? 'Close Hold / Quote Form' : 'Hold Unit / $0 Install Est.'}</span>
                                         </a>
                                     </div>
                                 </div>
                             );
                         })}
                     </div>
+
+                    {/* Inline Zero-Scroll 2-Field Hold / $0 Install Callback Bar on Homepage */}
+                    {holdTargetUnit && (
+                        <div className="mt-4 p-4 rounded-2xl bg-slate-900/95 border border-cyan-500/40 shadow-xl space-y-3 text-left">
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="text-xs font-header font-black uppercase tracking-wider text-white">
+                                    {holdMode === 'pickup'
+                                        ? `Hold ${holdTargetUnit.name} ($${holdTargetUnit.price.toLocaleString()}) • $0 Upfront`
+                                        : `Request $0 Install Estimate for ${holdTargetUnit.name} ($${holdTargetUnit.price.toLocaleString()})`}
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setHoldTargetUnit(null)}
+                                    className="p-1 rounded-lg text-slate-400 hover:text-white"
+                                    aria-label="Close homepage hold callback bar"
+                                >
+                                    <X className="size-4" />
+                                </button>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setHoldMode('pickup')}
+                                    className={`py-2 px-2.5 rounded-xl text-[10px] font-header font-bold uppercase border transition-all ${
+                                        holdMode === 'pickup'
+                                            ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                                            : 'bg-slate-950 border-white/10 text-slate-400 hover:text-white'
+                                    }`}
+                                >
+                                    Hold for Waipahu Pickup ($0)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setHoldMode('install')}
+                                    className={`py-2 px-2.5 rounded-xl text-[10px] font-header font-bold uppercase border transition-all ${
+                                        holdMode === 'install'
+                                            ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                                            : 'bg-slate-950 border-white/10 text-slate-400 hover:text-white'
+                                    }`}
+                                >
+                                    Unit + Oahu Install ($0 Est.)
+                                </button>
+                            </div>
+                            {holdSubmittedId === holdTargetUnit.id ? (
+                                <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-xs text-emerald-200 flex items-center justify-between gap-2">
+                                    <span>
+                                        <strong className="text-white">Request Received!</strong> Waipahu dispatch will call you shortly to confirm your {holdMode === 'pickup' ? 'pickup hold' : '$0 in-home estimate'}.
+                                    </span>
+                                    <a href="tel:8084881111" className="font-mono font-bold text-cyan-300 underline shrink-0">(808) 488-1111</a>
+                                </div>
+                            ) : (
+                                <form
+                                    onSubmit={async (e) => {
+                                        e.preventDefault();
+                                        setHoldError('');
+                                        if (holdPhone.replace(/\D/g, '').length < 7) {
+                                            setHoldError('Please enter a valid 7- to 10-digit phone number or call (808) 488-1111.');
+                                            return;
+                                        }
+                                        setHoldSubmitting(true);
+                                        try {
+                                            const svc = holdMode === 'pickup'
+                                                ? 'Waipahu Warehouse Pickup Inquiry'
+                                                : holdTargetUnit.subcategory === 'ge'
+                                                ? '26" Thru-The-Wall AC Replacement'
+                                                : 'Window AC Installation';
+                                            const rawNotes = holdMode === 'pickup'
+                                                ? `Homepage Pickup Hold ($0 Upfront) for ${holdTargetUnit.name} ($${holdTargetUnit.price.toLocaleString()})`
+                                                : `Homepage Unit + Oahu Installation $0 Estimate for ${holdTargetUnit.name} ($${holdTargetUnit.price.toLocaleString()})`;
+                                            const res = await fetch('/api/v1/leads/', {
+                                                method: 'POST',
+                                                headers: { 'Content-Type': 'application/json' },
+                                                body: JSON.stringify({
+                                                    full_name: holdName.trim() || 'Oahu Homeowner',
+                                                    phone: holdPhone.trim(),
+                                                    city: holdMode === 'pickup' ? 'Waipahu' : 'Oahu',
+                                                    service_type: svc,
+                                                    notes: appendLeadAttribution(rawNotes),
+                                                    ahac_fax_ext_confirm: holdHoneypot,
+                                                }),
+                                            });
+                                            if (!res.ok) {
+                                                const errJson = await res.json().catch(() => null);
+                                                throw new Error(typeof errJson?.detail === 'string' ? errJson.detail : 'Unable to send request right now.');
+                                            }
+                                            trackFunnelEvent('generate_lead', {
+                                                source: 'home_featured_inline_hold',
+                                                mode: holdMode,
+                                                product_id: holdTargetUnit.id,
+                                            });
+                                            setHoldSubmittedId(holdTargetUnit.id);
+                                        } catch (err: any) {
+                                            setHoldError(err?.message || 'Connection error — please call Waipahu dispatch at (808) 488-1111.');
+                                        } finally {
+                                            setHoldSubmitting(false);
+                                        }
+                                    }}
+                                    className="space-y-2"
+                                >
+                                    <input
+                                        type="text"
+                                        name="ahac_fax_ext_confirm"
+                                        value={holdHoneypot}
+                                        onChange={(e) => setHoldHoneypot(e.target.value)}
+                                        tabIndex={-1}
+                                        autoComplete="new-password"
+                                        aria-hidden="true"
+                                        className="hidden"
+                                    />
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                        <input
+                                            type="text"
+                                            name="full_name"
+                                            required
+                                            placeholder="Your Name *"
+                                            value={holdName}
+                                            onChange={(e) => setHoldName(e.target.value)}
+                                            className="px-3 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-white text-base sm:text-xs focus:border-cyan-400 focus:outline-none"
+                                        />
+                                        <input
+                                            type="tel"
+                                            name="phone"
+                                            inputMode="tel"
+                                            required
+                                            placeholder="(808) Phone Number *"
+                                            value={holdPhone}
+                                            onChange={(e) => setHoldPhone(e.target.value)}
+                                            className="px-3 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-white text-base sm:text-xs focus:border-cyan-400 focus:outline-none"
+                                        />
+                                        <button
+                                            type="submit"
+                                            disabled={holdSubmitting}
+                                            className="py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black uppercase text-xs tracking-wider flex items-center justify-center gap-1.5 disabled:opacity-60"
+                                        >
+                                            {holdSubmitting ? <Loader2 className="size-3.5 animate-spin" /> : <Phone className="size-3.5" />}
+                                            <span>{holdSubmitting ? 'Sending...' : holdMode === 'pickup' ? 'Request $0 Hold' : 'Request $0 Est.'}</span>
+                                        </button>
+                                    </div>
+                                    {holdError && (
+                                        <div role="alert" className="p-2 rounded-xl bg-red-500/15 border border-red-500/35 text-red-200 text-[11px]">
+                                            {holdError}{' '}
+                                            <a href="tel:8084881111" className="underline font-bold text-white">(808) 488-1111</a>
+                                        </div>
+                                    )}
+                                </form>
+                            )}
+                        </div>
+                    )}
 
                     {/* Crawlable Complete 16-SKU Model Catalog Links (Click Depth = 1 from Homepage to All 16 Official PDPs) */}
                     <div className="mt-8 pt-6 border-t border-white/10 space-y-2.5">

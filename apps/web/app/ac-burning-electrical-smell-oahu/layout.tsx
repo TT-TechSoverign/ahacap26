@@ -4,13 +4,13 @@ export const metadata: Metadata = {
     title: {
         absolute: 'Window AC Burning Smell Oahu ($0 Est. / $395+ AC) | Affordable Home A/C'
     },
-    description: '$0 Free Estimate • (808) 488-1111. Smell burning plastic or electrical odor from your Oahu Window AC? Shut off breaker now & book a safe repair or $395+ swap.',
+    description: '$0 Free Estimate • (808) 488-1111. Burning plastic or electrical smell from your Oahu Window AC? Shut off breaker now & request a safe check or $395+ swap.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/ac-burning-electrical-smell-oahu',
     },
     openGraph: {
         title: 'Window AC Burning Smell Oahu ($0 Est. / $395+ AC) | Affordable Home A/C',
-        description: '$0 Free Estimate • (808) 488-1111. Smell burning plastic or electrical odor from your Oahu Window AC? Shut off breaker now & book a safe repair or $395+ swap.',
+        description: '$0 Free Estimate • (808) 488-1111. Burning plastic or electrical smell from your Oahu Window AC? Shut off breaker now & request a safe check or $395+ swap.',
         url: 'https://www.affordablehome-ac.com/ac-burning-electrical-smell-oahu',
         siteName: 'Affordable Home A/C',
         type: 'website',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     twitter: {
         card: 'summary_large_image',
         title: 'Window AC Burning Smell Oahu ($0 Est. / $395+ AC) | Affordable Home A/C',
-        description: '$0 Free Estimate • (808) 488-1111. Smell burning plastic or electrical odor from your Oahu Window AC? Shut off breaker now & book a safe repair or $395+ swap.',
+        description: '$0 Free Estimate • (808) 488-1111. Burning plastic or electrical smell from your Oahu Window AC? Shut off breaker now & request a safe check or $395+ swap.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }
 };
@@ -108,7 +108,7 @@ const pass5RichSchema = {
         "https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp",
         "https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp"
     ],
-    "description": "$0 Free Estimate • (808) 488-1111. Smell burning plastic or electrical odor from your Oahu Window AC? Shut off breaker now & book a safe repair or $395+ swap.",
+    "description": "$0 Free Estimate • (808) 488-1111. Burning plastic or electrical smell from your Oahu Window AC? Shut off breaker now & request a safe check or $395+ swap.",
     "provider": {
         "@type": "HVACBusiness",
         "@id": "https://www.affordablehome-ac.com/ac-burning-electrical-smell-oahu#localbusiness",

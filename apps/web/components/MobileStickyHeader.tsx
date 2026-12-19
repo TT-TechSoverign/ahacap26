@@ -74,7 +74,7 @@ export default function MobileStickyHeader() {
                                     src="/assets/logo-header.webp"
                                     alt="AHAC Logo"
                                     fill
-                                    sizes="68px"
+                                    sizes="30vw"
                                     quality={78}
                                     className="object-contain"
                                 />

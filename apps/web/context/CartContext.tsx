@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import { CartItem, Product } from '../types/inventory';
 import { isCampaignActive } from '../lib/utils';
@@ -21,15 +21,39 @@ interface CartContextType {
     clearCart: () => void;
     cartTotal: number;
     cartCount: number;
+    isCartHydrated: boolean;
     syncInventory: () => Promise<void>;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
+function hasValidItemPromo(item: { price: number; promo_price?: number | null }, campaignActive: boolean): boolean {
+    return (
+        campaignActive &&
+        typeof item.promo_price === 'number' &&
+        item.promo_price > 0 &&
+        item.promo_price < item.price
+    );
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
     const [items, setItems] = useState<CartItem[]>([]);
+    const [isCartHydrated, setIsCartHydrated] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
     const [fulfillmentMode, setFulfillmentModeState] = useState<'pickup' | 'delivery'>('pickup');
+    const itemsRef = useRef<CartItem[]>([]);
+    const isHydratedRef = useRef(false);
+    const syncSeqRef = useRef(0);
+
+    const commitItems = (updater: CartItem[] | ((prev: CartItem[]) => CartItem[])) => {
+        const syncNext = typeof updater === 'function' ? updater(itemsRef.current) : updater;
+        itemsRef.current = syncNext;
+        setItems((prev) => {
+            const next = typeof updater === 'function' ? updater(prev) : updater;
+            itemsRef.current = next;
+            return next;
+        });
+    };
 
     // Capture and persist multi-session UTM, ad-click (gclid/fbclid), and AI/search referrer attribution (30-day TTL)
     useEffect(() => {
@@ -170,7 +194,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         }
     }, []);
 
-    // Load from LocalStorage (Exception-Proof) and strip stale promo prices when no campaign is active
+    // Load from LocalStorage (Exception-Proof) and strip stale/self-equal promo prices
     useEffect(() => {
         try {
             const savedMode = safeStorage.getItem('ahac_fulfillment_mode', 'local');
@@ -182,17 +206,25 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                 const parsed: CartItem[] = JSON.parse(saved);
                 const campaignActive = isCampaignActive();
                 const sanitized = Array.isArray(parsed)
-                    ? parsed.map(item => campaignActive ? item : { ...item, promo_price: null, discount_percent: null })
+                    ? parsed.map(item =>
+                        hasValidItemPromo(item, campaignActive)
+                            ? item
+                            : { ...item, promo_price: null, discount_percent: null }
+                    )
                     : [];
-                setItems(sanitized);
+                commitItems(sanitized);
             }
         } catch (e) {
             console.warn("Storage restricted or failed to parse cart:", e);
+        } finally {
+            isHydratedRef.current = true;
+            setIsCartHydrated(true);
         }
     }, []);
 
-    // Save to LocalStorage (Exception-Proof)
+    // Save to LocalStorage (Exception-Proof; strictly gated on post-hydration so Commit #1 never clobbers ahac_cart with [])
     useEffect(() => {
+        if (!isHydratedRef.current) return;
         try {
             safeStorage.setItem('ahac_cart', JSON.stringify(items), 'local');
         } catch (e) {
@@ -227,23 +259,39 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             setFulfillmentMode(options.fulfillmentMode);
         }
 
-        setItems(current => {
-            const existing = current.find(item => item.id === product.id);
+        const campaignActive = isCampaignActive();
+        const validPromo = hasValidItemPromo(product, campaignActive);
+        const normalizedProduct: Product = validPromo
+            ? product
+            : { ...product, promo_price: null, discount_percent: null };
+
+        commitItems(current => {
+            const existing = current.find(item => item.id === normalizedProduct.id);
             if (existing) {
                 const nextQty = Math.min(existing.quantity + addQty, sellable);
                 return current.map(item =>
-                    item.id === product.id ? { ...item, stock: sellable, sellable_stock: sellable, quantity: nextQty } : item
+                    item.id === normalizedProduct.id
+                        ? {
+                            ...item,
+                            price: normalizedProduct.price,
+                            promo_price: normalizedProduct.promo_price,
+                            discount_percent: normalizedProduct.discount_percent,
+                            stock: sellable,
+                            sellable_stock: sellable,
+                            quantity: nextQty,
+                        }
+                        : item
                 );
             }
-            return [...current, { ...product, stock: sellable, sellable_stock: sellable, quantity: addQty }];
+            return [...current, { ...normalizedProduct, stock: sellable, sellable_stock: sellable, quantity: addQty }];
         });
 
         // GA4 + GTM E-Commerce add_to_cart dispatch
-        const activePrice = (isCampaignActive() && product.promo_price !== undefined && product.promo_price !== null && product.promo_price > 0) ? product.promo_price : product.price;
+        const activePrice = validPromo && normalizedProduct.promo_price ? normalizedProduct.promo_price : normalizedProduct.price;
         trackEcommerceEvent('add_to_cart', {
             currency: 'USD',
             value: activePrice * addQty,
-            items: [buildGa4EcommerceItem(product, addQty, 0, activePrice)],
+            items: [buildGa4EcommerceItem(normalizedProduct, addQty, 0, activePrice)],
         });
 
         if (options?.openDrawer !== false) {
@@ -252,12 +300,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     };
 
     const removeFromCart = (id: number) => {
-        const itemToRemove = items.find(item => item.id === id);
-        setItems(current => current.filter(item => item.id !== id));
+        const itemToRemove = itemsRef.current.find(item => item.id === id);
+        commitItems(current => current.filter(item => item.id !== id));
 
         // GA4 + GTM E-Commerce remove_from_cart dispatch
         if (itemToRemove) {
-            const activePrice = (isCampaignActive() && itemToRemove.promo_price !== undefined && itemToRemove.promo_price !== null && itemToRemove.promo_price > 0) ? itemToRemove.promo_price : itemToRemove.price;
+            const activePrice = hasValidItemPromo(itemToRemove, isCampaignActive()) && itemToRemove.promo_price
+                ? itemToRemove.promo_price
+                : itemToRemove.price;
             trackEcommerceEvent('remove_from_cart', {
                 currency: 'USD',
                 value: activePrice * itemToRemove.quantity,
@@ -271,7 +321,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             removeFromCart(id);
             return;
         }
-        setItems(current =>
+        commitItems(current =>
             current.map(item => {
                 if (item.id !== id) return item;
                 const sellableCap =
@@ -288,11 +338,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         if (!Array.isArray(ids) || ids.length === 0) return;
         const idSet = new Set(ids.map((n) => Number(n)).filter((n) => Number.isFinite(n)));
         if (idSet.size === 0) return;
-        setItems((current) => current.filter((item) => !idSet.has(Number(item.id))));
+        commitItems((current) => current.filter((item) => !idSet.has(Number(item.id))));
     };
 
     const clearCart = () => {
-        setItems([]);
+        commitItems([]);
     };
 
     const cartTotal = items.reduce((total, item) => {
@@ -301,16 +351,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                 ? item.sellable_stock
                 : item.stock;
         if (sellableCap !== undefined && sellableCap <= 0) return total;
-        const activePrice = (isCampaignActive() && item.promo_price !== undefined && item.promo_price !== null && item.promo_price > 0) ? item.promo_price : item.price;
+        const activePrice = hasValidItemPromo(item, isCampaignActive()) && item.promo_price
+            ? item.promo_price
+            : item.price;
         return total + (activePrice * item.quantity);
     }, 0);
     const cartCount = items.reduce((count, item) => count + item.quantity, 0);
 
     const syncInventory = async () => {
-        if (items.length === 0) return;
+        const snapshot = itemsRef.current;
+        if (snapshot.length === 0) return;
+        const seq = ++syncSeqRef.current;
         try {
             const payload = {
-                items: items.map(item => ({
+                items: snapshot.map(item => ({
                     product_id: item.id,
                     requested_quantity: item.quantity
                 }))
@@ -318,13 +372,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             const res = await fetch('/api/v1/products/validate', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                cache: 'no-store',
                 body: JSON.stringify(payload)
             });
+            if (seq !== syncSeqRef.current) return;
             if (res.ok) {
                 const data = await res.json();
+                if (seq !== syncSeqRef.current) return;
                 const campaignActive = isCampaignActive();
-                setItems(current => current.map(item => {
-                    const validation = data.results.find((r: any) => r.product_id === item.id);
+                commitItems(current => current.map(item => {
+                    const validation = data.results?.find((r: any) => r.product_id === item.id);
                     if (validation) {
                         const availStock = typeof validation.available_stock === 'number' ? validation.available_stock : item.stock;
                         const basePrice = typeof validation.original_price === 'number' && validation.original_price > 0
@@ -345,7 +402,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                             quantity: availStock > 0 ? Math.min(item.quantity, availStock) : item.quantity,
                         };
                     }
-                    return campaignActive ? item : { ...item, promo_price: null, discount_percent: null };
+                    return hasValidItemPromo(item, campaignActive) ? item : { ...item, promo_price: null, discount_percent: null };
                 }));
             }
         } catch (error) {
@@ -355,7 +412,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
     return (
         <CartContext.Provider value={{
-            items, isOpen, fulfillmentMode, setFulfillmentMode, openCart, closeCart, addToCart, removeFromCart, removePurchasedItems, updateQuantity, clearCart, cartTotal, cartCount, syncInventory
+            items, isOpen, fulfillmentMode, setFulfillmentMode, openCart, closeCart, addToCart, removeFromCart, removePurchasedItems, updateQuantity, clearCart, cartTotal, cartCount, isCartHydrated, syncInventory
         }}>
             {children}
         </CartContext.Provider>

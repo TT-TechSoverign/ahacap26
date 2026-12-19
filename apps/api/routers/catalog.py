@@ -309,8 +309,16 @@ async def release_reservation(
     if not await check_rate_limit(ip, "inventory_release", limit=60, period=300):
         raise HTTPException(status_code=429, detail="Too many reservation release attempts. Please wait a moment.")
     is_internal = _has_valid_internal_reserve_key(request)
+    import re
+    clean_rsv = (payload.reservation_id or "").strip().upper()
+    if not is_internal and not re.match(r"^RSV-[A-Z0-9]{4,32}$", clean_rsv):
+        raise HTTPException(status_code=400, detail="Valid reservation_id is required.")
+    effective_rsv = clean_rsv or None
+    effective_cs = payload.stripe_session_id if is_internal else None
     bound_session_id = await catalog.get_active_reservation_stripe_session_service(
-        db, reservation_id=payload.reservation_id
+        db,
+        reservation_id=effective_rsv,
+        stripe_session_id=effective_cs,
     )
     # Always verify Stripe session unpaid before releasing any bound session so bfcache pageshow / cross-tab returns
     # can NEVER release an already-paid 1-unit SKU while its detached webhook is still fetching line items.
@@ -322,17 +330,19 @@ async def release_reservation(
             if getattr(sess_obj, "payment_status", None) == "paid" or getattr(sess_obj, "status", None) == "complete":
                 await catalog.release_reservation_service(
                     db,
-                    reservation_id=payload.reservation_id,
+                    reservation_id=effective_rsv,
                     stripe_session_id=bound_session_id,
                     new_status="CONSUMED",
                 )
                 return {"released": 0, "already_paid": True, "stripe_session_id": None}
-        except Exception:
-            pass
+        except Exception as stripe_err:
+            err_cls = type(stripe_err).__name__
+            if not is_internal and err_cls != "InvalidRequestError":
+                return {"released": 0, "stripe_session_id": None}
     released = await catalog.release_reservation_service(
         db,
-        reservation_id=payload.reservation_id,
-        stripe_session_id=payload.stripe_session_id,
+        reservation_id=effective_rsv,
+        stripe_session_id=effective_cs,
     )
     if released and int(released) > 0:
         _trigger_frontend_revalidation_async()

@@ -4,13 +4,13 @@ export const metadata: Metadata = {
     title: {
         absolute: "Window AC Won't Turn On Oahu ($0 Free Estimate) | Affordable Home A/C"
     },
-    description: '$0 Free Estimate • (808) 488-1111. Oahu Window AC dead with no power or lights? Check your LCDI reset plug & breaker, or book a $0 Clean-vs-Replace assessment.',
+    description: '$0 Free Estimate • (808) 488-1111. Oahu Window AC dead with no power? Check your LCDI reset plug & breaker, or request a $0 Clean-vs-Replace assessment.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/no-power-to-ac-unit-hawaii',
     },
     openGraph: {
         title: "Window AC Won't Turn On Oahu ($0 Free Estimate) | Affordable Home A/C",
-        description: '$0 Free Estimate • (808) 488-1111. Oahu Window AC dead with no power or lights? Check your LCDI reset plug & breaker, or book a $0 Clean-vs-Replace assessment.',
+        description: '$0 Free Estimate • (808) 488-1111. Oahu Window AC dead with no power? Check your LCDI reset plug & breaker, or request a $0 Clean-vs-Replace assessment.',
         url: 'https://www.affordablehome-ac.com/no-power-to-ac-unit-hawaii',
         siteName: 'Affordable Home A/C',
         type: 'website',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     twitter: {
         card: 'summary_large_image',
         title: "Window AC Won't Turn On Oahu ($0 Free Estimate) | Affordable Home A/C",
-        description: '$0 Free Estimate • (808) 488-1111. Oahu Window AC dead with no power or lights? Check your LCDI reset plug & breaker, or book a $0 Clean-vs-Replace assessment.',
+        description: '$0 Free Estimate • (808) 488-1111. Oahu Window AC dead with no power? Check your LCDI reset plug & breaker, or request a $0 Clean-vs-Replace assessment.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }
 };
@@ -108,7 +108,7 @@ const pass5RichSchema = {
         "https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp",
         "https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp"
     ],
-    "description": "$0 Free Estimate • (808) 488-1111. Oahu Window AC dead with no power or lights? Check your LCDI reset plug & breaker, or book a $0 Clean-vs-Replace assessment.",
+    "description": "$0 Free Estimate • (808) 488-1111. Oahu Window AC dead with no power? Check your LCDI reset plug & breaker, or request a $0 Clean-vs-Replace assessment.",
     "provider": {
         "@type": "HVACBusiness",
         "@id": "https://www.affordablehome-ac.com/no-power-to-ac-unit-hawaii#localbusiness",

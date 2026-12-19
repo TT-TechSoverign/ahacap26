@@ -66,12 +66,12 @@ function extractHoldCookie(cookieHeader: string | null): string | undefined {
 }
 
 function sanitizeCancelOrigin(val: unknown): string {
-    if (typeof val !== 'string') return '/shop';
+    if (typeof val !== 'string') return '/checkout';
     const trimmed = val.trim();
-    if (/^\/(?:checkout|shop(?:\/[a-z0-9-]+)?)$/.test(trimmed)) {
+    if (trimmed === '/checkout' || trimmed === '/shop') {
         return trimmed;
     }
-    return '/shop';
+    return '/checkout';
 }
 
 function extractClientIp(req: Request): string {
@@ -105,13 +105,13 @@ function checkCheckoutRateLimit(ip: string): boolean {
 
 function resolveTrustedOrigin(headerOrigin: string | null): string {
     const defaultOrigin = 'https://www.affordablehome-ac.com';
-    const envUrl = (process.env.NEXT_PUBLIC_URL || '').trim().replace(/\/+$/, '');
-    if (envUrl && ALLOWED_CHECKOUT_ORIGINS.has(envUrl)) {
-        return envUrl;
-    }
     const cleanHeader = (headerOrigin || '').trim().replace(/\/+$/, '');
     if (cleanHeader && ALLOWED_CHECKOUT_ORIGINS.has(cleanHeader)) {
         return cleanHeader;
+    }
+    const envUrl = (process.env.NEXT_PUBLIC_URL || '').trim().replace(/\/+$/, '');
+    if (envUrl && ALLOWED_CHECKOUT_ORIGINS.has(envUrl)) {
+        return envUrl;
     }
     return defaultOrigin;
 }

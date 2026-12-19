@@ -153,10 +153,10 @@ export default function Footer() {
                             <Image
                                 src="/assets/logo-header.webp"
                                 alt="Affordable Home A/C"
-                                fill
-                                sizes="128px"
+                                width={128}
+                                height={128}
                                 quality={78}
-                                className="object-contain"
+                                className="object-contain w-32 h-32"
                             />
                         </div>
                         <p className="text-slate-400 text-sm leading-relaxed max-w-xs">

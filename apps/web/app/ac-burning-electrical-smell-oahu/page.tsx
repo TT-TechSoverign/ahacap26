@@ -94,7 +94,7 @@ export default function AcBurningSmellPage() {
 
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                         <a href="#quick-estimate" className="w-full sm:w-auto px-8 py-4 rounded-xl bg-rose-500 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-rose-400 transition-all shadow-lg shadow-rose-500/20 hover:scale-[1.02]">
-                            Book Urgent Window AC Evaluation
+                            Request Urgent Window AC Evaluation
                             <ArrowRight className="size-4" />
                         </a>
                         <a href="#in-stock-waipahu-models" className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all">

@@ -181,7 +181,24 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
                             <Link 
                                 href="/contact" 
                                 prefetch={false}
-                                onClick={() => setIsOpen(false)}
+                                onClick={(e) => {
+                                    setIsOpen(false);
+                                    if (typeof window === 'undefined' || window.location.pathname === '/contact') return;
+                                    const inlineIds = ['pdp-top-callback', 'pdp-buybox-callback', 'quick-estimate', 'shop-top-callback', 'install-contact-fields', 'install-form', 'cleaning-form', 'repair-contact-fields', 'repair-triage-form', 'diagnostic-form'];
+                                    for (const fid of inlineIds) {
+                                        const el = document.getElementById(fid);
+                                        if (el) {
+                                            e.preventDefault();
+                                            window.setTimeout(() => {
+                                                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                                window.setTimeout(() => {
+                                                    el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[name="first_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+                                                }, 350);
+                                            }, 60);
+                                            return;
+                                        }
+                                    }
+                                }}
                                 className="p-2.5 bg-slate-800 hover:bg-slate-700 border border-white/15 text-white font-header font-bold text-[11px] uppercase tracking-wider rounded-xl text-center flex items-center justify-center gap-1.5 active:scale-95"
                             >
                                 <Calendar className="size-3.5 text-cyan-400 shrink-0" />
@@ -298,7 +315,24 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
                         <Link 
                             href="/contact" 
                             prefetch={false} 
-                            onClick={() => setIsOpen(false)} 
+                            onClick={(e) => {
+                                setIsOpen(false);
+                                if (typeof window === 'undefined' || window.location.pathname === '/contact') return;
+                                const inlineIds = ['pdp-top-callback', 'pdp-buybox-callback', 'quick-estimate', 'shop-top-callback', 'install-contact-fields', 'install-form', 'cleaning-form', 'repair-contact-fields', 'repair-triage-form', 'diagnostic-form'];
+                                for (const fid of inlineIds) {
+                                    const el = document.getElementById(fid);
+                                    if (el) {
+                                        e.preventDefault();
+                                        window.setTimeout(() => {
+                                            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                            window.setTimeout(() => {
+                                                el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[name="first_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+                                            }, 350);
+                                        }, 60);
+                                        return;
+                                    }
+                                }
+                            }} 
                             className="bg-primary/10 border border-primary/30 hover:bg-primary/20 p-2.5 rounded-xl flex items-center justify-center gap-2 group transition-all"
                         >
                             <Calendar className="text-primary size-4 group-hover:scale-110 transition-transform shrink-0" />

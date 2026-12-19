@@ -71,44 +71,64 @@ export function SpatialCaliperHUD({ specs, compact = false, onExpand }: SpatialC
         const h = unitSystem === 'cm' ? rawH / 2.54 : rawH;
         const w = unitSystem === 'cm' ? rawW / 2.54 : rawW;
         const unitLabel = unitSystem === 'cm' ? ' cm' : '"';
+        // Match displayed 1-decimal rounding (e.g. 15.625" displayed as 15.6") so entering 15.6 never fires a false warning
+        const effectiveMinH = Math.floor(minH_num * 10) / 10 - 0.01;
+        const effectiveMinW = Math.floor(minW_num * 10) / 10 - 0.01;
+        const effectiveMaxW = Math.ceil(maxW_num * 10) / 10 + 0.01;
 
-        if (h > 0 && h < minH_num) {
+        if (h > 0 && h < effectiveMinH) {
+            if (specs.isWallSleeve) {
+                return {
+                    status: 'warning',
+                    title: '26" Wall Sleeve Height Check Recommended',
+                    message: `Your wall sleeve height (${rawH}${unitLabel}) is tighter than the standard ${formatDim(minH_num)} GE RAB26A opening. Never install a side-vented window AC inside a deep condo sleeve — send your exact cutout height for a $0 caliper check.`,
+                    actionLink: '#quick-estimate',
+                    actionText: 'Request $0 Sleeve Fit Check ↓',
+                    inlineEstimate: true,
+                };
+            }
             return {
                 status: 'warning',
                 title: 'Below Recommended Sash Height',
                 message: `Your window height (${rawH}${unitLabel}) is below the ${formatDim(minH_num)} manufacturer recommendation. A compact chassis (${unitSystem === 'cm' ? '33.0 cm' : '13.0"'} min) is recommended.`,
                 actionLink: '/shop#base',
-                actionText: 'View Compact Series (13" Min)'
+                actionText: 'View Compact Series (13" Min)',
+                inlineEstimate: false,
             };
         }
 
-        if (w > 0 && (w < minW_num || (maxW_num > minW_num && w > maxW_num))) {
+        if (w > 0 && (w < effectiveMinW || (maxW_num > minW_num && w > effectiveMaxW))) {
             return {
                 status: 'warning',
-                title: 'Outside Recommended Width Span',
-                message: `Your window width (${rawW}${unitLabel}) is outside the recommended ${formatDim(minW_num)}–${formatDim(maxW_num)} curtain span. Custom seal fillers may be required.`,
-                actionLink: `/contact?service=Window+AC+Installation&model=${encodeURIComponent(specs.modelName)}&notes=${encodeURIComponent(`Window measurement check: ${rawH || '?'}${unitLabel} H x ${rawW || '?'}${unitLabel} W`)}`,
-                actionText: 'Consult Waipahu Dispatch'
+                title: specs.isWallSleeve ? 'Non-Standard Wall Sleeve Width' : 'Outside Recommended Width Span',
+                message: specs.isWallSleeve
+                    ? `Your wall opening width (${rawW}${unitLabel}) differs from the standard ${formatDim(minW_num)} 26" condo sleeve. Our Oahu technicians can verify custom trim or sleeve framing at $0 upfront.`
+                    : `Your window width (${rawW}${unitLabel}) is outside the standard ${formatDim(minW_num)}–${formatDim(maxW_num)} curtain span. Custom rigid infill panels may be recommended.`,
+                actionLink: '#quick-estimate',
+                actionText: 'Request $0 Fit Check ↓',
+                inlineEstimate: true,
             };
         }
 
-        if (h >= minH_num && (w >= minW_num && (maxW_num === minW_num || w <= maxW_num))) {
+        if (h >= effectiveMinH && (w >= effectiveMinW && (maxW_num === minW_num || w <= effectiveMaxW))) {
             return {
                 status: 'success',
                 title: 'Optimal Fit Recommendation',
                 message: `Your dimensions (${rawH}${unitLabel} H × ${rawW}${unitLabel} W) match recommended manufacturer specifications with recommended clearance.`,
                 actionLink: null,
-                actionText: null
+                actionText: null,
+                inlineEstimate: false,
             };
         }
 
-        if (h >= minH_num) {
+        if (h >= effectiveMinH) {
             return {
                 status: 'info',
-                title: 'Sash Clearance Recommended',
-                message: `Vertical lift (${rawH}${unitLabel}) clears the ${formatDim(minH_num)} minimum requirement. Enter width to verify accordion curtains.`,
+                title: specs.isWallSleeve ? 'Sleeve Height Confirmed' : 'Sash Clearance Recommended',
+                message: `Vertical opening (${rawH}${unitLabel}) clears the ${formatDim(minH_num)} minimum requirement. Enter width to verify full fit.`,
                 actionLink: null,
-                actionText: null
+                actionText: null,
+                inlineEstimate: false,
             };
         }
 
@@ -238,13 +258,43 @@ export function SpatialCaliperHUD({ specs, compact = false, onExpand }: SpatialC
                                     {fitEvaluation.message}
                                 </p>
                                 {fitEvaluation.actionLink && fitEvaluation.actionText && (
-                                    <Link
-                                        href={fitEvaluation.actionLink}
-                                        className="inline-flex items-center gap-1 text-[10px] font-bold text-white underline hover:text-amber-300 pt-1"
-                                    >
-                                        <span>{fitEvaluation.actionText}</span>
-                                        <ArrowRight className="size-3" />
-                                    </Link>
+                                    fitEvaluation.inlineEstimate ? (
+                                        <a
+                                            href="#quick-estimate"
+                                            onClick={(e) => {
+                                                const target =
+                                                    document.getElementById('pdp-top-callback') ||
+                                                    document.getElementById('pdp-buybox-callback') ||
+                                                    document.getElementById('quick-estimate');
+                                                if (target) {
+                                                    e.preventDefault();
+                                                    window.dispatchEvent(
+                                                        new CustomEvent('ahac:prefill-estimate', {
+                                                            detail: {
+                                                                service: specs.isWallSleeve ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                                notes: `Caliper fit check for ${specs.modelName}: ${userHeight || '___'} ${unitSystem} H x ${userWidth || '___'} ${unitSystem} W`,
+                                                            },
+                                                        })
+                                                    );
+                                                    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                                    window.setTimeout(() => {
+                                                        target.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+                                                    }, 350);
+                                                }
+                                            }}
+                                            className="inline-flex items-center gap-1 text-[10px] font-bold text-white underline hover:text-amber-300 pt-1"
+                                        >
+                                            <span>{fitEvaluation.actionText}</span>
+                                        </a>
+                                    ) : (
+                                        <Link
+                                            href={fitEvaluation.actionLink}
+                                            className="inline-flex items-center gap-1 text-[10px] font-bold text-white underline hover:text-amber-300 pt-1"
+                                        >
+                                            <span>{fitEvaluation.actionText}</span>
+                                            <ArrowRight className="size-3" />
+                                        </Link>
+                                    )
                                 )}
                             </div>
                         </div>

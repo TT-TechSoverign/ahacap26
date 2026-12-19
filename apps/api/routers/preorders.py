@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import html
 import json
 import logging
@@ -16,6 +17,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import models
+import cache as cache_module
 from cache import check_rate_limit
 from database import AsyncSessionLocal
 from dependencies import get_client_ip, get_db, verify_dev_os_session
@@ -237,6 +239,21 @@ async def create_preorder_request(
         raise HTTPException(status_code=404, detail="Selected Window AC model not found.")
 
     # 5-minute rapid double-click deduplication for identical customer + product + tier + qty + fulfillment
+    dedup_sig = hashlib.sha256(
+        f"{product.id}|{clean_email}|{payload.preferred_tier}|{payload.quantity}|{payload.fulfillment_mode}".encode("utf-8")
+    ).hexdigest()[:24]
+    preorder_lock_key = f"preorder_submit_lock:{dedup_sig}"
+    claimed_preorder_lock = False
+    if cache_module.redis_client:
+        try:
+            claimed_preorder_lock = bool(
+                await cache_module.redis_client.set(preorder_lock_key, "1", nx=True, ex=15)
+            )
+            if not claimed_preorder_lock:
+                await asyncio.sleep(0.25)
+        except Exception:
+            pass
+
     cutoff = models.utcnow_naive() - timedelta(minutes=5)
     dup_res = await db.execute(
         select(models.PreorderEntry).where(
@@ -292,9 +309,17 @@ async def create_preorder_request(
         created_at=now,
         updated_at=now,
     )
-    db.add(entry)
-    await db.commit()
-    await db.refresh(entry)
+    try:
+        db.add(entry)
+        await db.commit()
+        await db.refresh(entry)
+    except Exception:
+        if claimed_preorder_lock and cache_module.redis_client:
+            try:
+                await cache_module.redis_client.delete(preorder_lock_key)
+            except Exception:
+                pass
+        raise
 
     active_list = await _ordered_active_for_product(db, product.id)
     pos = next((i + 1 for i, e in enumerate(active_list) if e.id == entry.id), len(active_list))
@@ -454,6 +479,13 @@ async def confirm_and_send_preorder_deposit_link(
     if not stripe.api_key:
         raise HTTPException(status_code=500, detail="STRIPE_SECRET_KEY is not configured.")
 
+    old_dep_cs = (entry.stripe_deposit_session_id or "").strip()
+    if old_dep_cs.startswith("cs_"):
+        try:
+            await asyncio.to_thread(stripe.checkout.Session.expire, old_dep_cs)
+        except Exception:
+            pass
+
     session_obj = await asyncio.to_thread(
         stripe.checkout.Session.create,
         payment_method_types=["card"],
@@ -607,6 +639,12 @@ async def allocate_incoming_stock_to_preorder(
         stripe.api_key = os.getenv("STRIPE_SECRET_KEY", "")
         if not stripe.api_key:
             raise HTTPException(status_code=500, detail="STRIPE_SECRET_KEY is not configured.")
+        old_bal_cs = (entry.stripe_balance_session_id or "").strip()
+        if old_bal_cs.startswith("cs_"):
+            try:
+                await asyncio.to_thread(stripe.checkout.Session.expire, old_bal_cs)
+            except Exception:
+                pass
         website_url = os.getenv("WEBSITE_URL", "https://www.affordablehome-ac.com").rstrip("/")
         bal_session = await asyncio.to_thread(
             stripe.checkout.Session.create,
@@ -697,13 +735,32 @@ async def allocate_incoming_stock_to_preorder(
 async def patch_preorder_entry(
     preorder_id: int,
     payload: PreorderStatusPatchRequest,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ):
     res = await db.execute(select(models.PreorderEntry).where(models.PreorderEntry.id == preorder_id).with_for_update())
     entry = res.scalar_one_or_none()
     if not entry:
         raise HTTPException(status_code=404, detail="Pre-order entry not found")
+
+    restored_product_dict = None
+    sessions_to_expire: list[str] = []
     if payload.status is not None:
+        if payload.status == "CANCELLED" and entry.status != "CANCELLED":
+            if entry.stock_allocated and int(entry.quantity or 0) > 0:
+                p_res = await db.execute(
+                    select(models.Product).where(models.Product.id == entry.product_id).with_for_update()
+                )
+                p_obj = p_res.scalar_one_or_none()
+                if p_obj:
+                    p_obj.stock = max(0, int(p_obj.stock or 0)) + int(entry.quantity)
+                    from routers.catalog import serialize_product_seed_dict
+                    restored_product_dict = serialize_product_seed_dict(p_obj)
+                entry.stock_allocated = False
+            for cs_id in (entry.stripe_deposit_session_id, entry.stripe_balance_session_id):
+                clean_cs = (cs_id or "").strip()
+                if clean_cs.startswith("cs_"):
+                    sessions_to_expire.append(clean_cs)
         entry.status = payload.status
     if payload.eta_note is not None:
         entry.eta_note = payload.eta_note.strip()[:240]
@@ -712,6 +769,17 @@ async def patch_preorder_entry(
     entry.updated_at = models.utcnow_naive()
     await db.commit()
     await db.refresh(entry)
+
+    if restored_product_dict:
+        from routers.catalog import persist_product_changes
+        background_tasks.add_task(asyncio.to_thread, persist_product_changes, restored_product_dict)
+    if sessions_to_expire and os.getenv("STRIPE_SECRET_KEY", "").strip():
+        stripe.api_key = os.getenv("STRIPE_SECRET_KEY", "").strip()
+        for cs_id in sessions_to_expire:
+            try:
+                await asyncio.to_thread(stripe.checkout.Session.expire, cs_id)
+            except Exception:
+                pass
     return {"status": "success", "entry": _serialize_entry(entry)}
 
 
@@ -736,6 +804,16 @@ async def handle_preorder_stripe_webhook(event_type: str, obj: dict) -> None:
         if not entry:
             return
 
+        is_test_sub = email_service.is_explicit_test_submission(
+            email=entry.customer_email,
+            name=entry.customer_name,
+            notes=entry.notes,
+            phone=entry.customer_phone,
+        )
+        route_to_ceo = is_preorder_ceo_live() and not email_service.IS_STAGING and not is_test_sub
+        alert_target = email_service.CEO_PRIMARY_EMAIL if route_to_ceo else email_service.DEV_TEST_EMAIL
+        alert_bcc_dev = route_to_ceo
+
         if source == "preorder_deposit":
             if entry.status == "DEPOSIT_PAID" and entry.stripe_deposit_pi == stripe_pid:
                 return
@@ -757,10 +835,10 @@ async def handle_preorder_stripe_webhook(event_type: str, obj: dict) -> None:
             </body></html>"""
             await asyncio.to_thread(
                 _dispatch_staged_preorder_email,
-                email_service.DEV_TEST_EMAIL,
+                alert_target,
                 f"[TIER-1 LOCKED #{pos}] ${amount_paid / 100:,.2f} Pre-Order Deposit Paid — {entry.public_code}",
                 alert_html,
-                False,
+                alert_bcc_dev,
             )
 
         elif source == "preorder_balance":
@@ -777,8 +855,8 @@ async def handle_preorder_stripe_webhook(event_type: str, obj: dict) -> None:
             </body></html>"""
             await asyncio.to_thread(
                 _dispatch_staged_preorder_email,
-                email_service.DEV_TEST_EMAIL,
+                alert_target,
                 f"[PRE-ORDER SETTLED] ${amount_paid / 100:,.2f} Balance Paid — {entry.public_code}",
                 alert_html,
-                False,
+                alert_bcc_dev,
             )

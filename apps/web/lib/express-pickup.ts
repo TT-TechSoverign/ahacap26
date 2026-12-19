@@ -43,6 +43,13 @@ interface StartExpressPickupParams {
     cancelOrigin?: string;
 }
 
+let expressCheckoutInFlight = false;
+if (typeof window !== 'undefined') {
+    window.addEventListener('pageshow', () => {
+        expressCheckoutInFlight = false;
+    });
+}
+
 export async function startExpressPickupCheckout({
     product,
     activePrice,
@@ -51,10 +58,14 @@ export async function startExpressPickupCheckout({
     quantity = 1,
     cancelOrigin,
 }: StartExpressPickupParams): Promise<void> {
+    if (expressCheckoutInFlight) {
+        return;
+    }
     const sellable = resolveSellableStock(product);
     if (sellable <= 0) {
         throw new Error('This model is currently out of stock at our Waipahu warehouse.');
     }
+    expressCheckoutInFlight = true;
 
     const resolvedImage = getProductImages(product.id)[0] || product.image_url;
     const resolvedProduct: Product = {
@@ -88,12 +99,11 @@ export async function startExpressPickupCheckout({
     const aiSource = getActiveAiSearchSource();
     const previousReservationId = readPendingReservationId();
     const resolvedCancelOrigin =
-        cancelOrigin ||
-        (typeof window !== 'undefined' && /^\/(?:checkout|shop(?:\/[a-z0-9-]+)?)$/.test(window.location.pathname)
-            ? window.location.pathname.startsWith('/shop/')
-                ? '/checkout'
-                : window.location.pathname
-            : '/checkout');
+        cancelOrigin === '/shop' || cancelOrigin === '/checkout'
+            ? cancelOrigin
+            : typeof window !== 'undefined' && window.location.pathname === '/shop'
+                ? '/shop'
+                : '/checkout';
 
     try {
         const response = await fetch('/create-checkout-session', {
@@ -156,6 +166,7 @@ export async function startExpressPickupCheckout({
         await new Promise((resolve) => setTimeout(resolve, 90));
         window.location.href = url;
     } catch (err: any) {
+        expressCheckoutInFlight = false;
         if (err?.message === 'out_of_stock') {
             if (syncInventory) {
                 syncInventory();

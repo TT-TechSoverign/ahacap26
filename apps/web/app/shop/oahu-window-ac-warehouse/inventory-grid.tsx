@@ -755,7 +755,7 @@ export function WarehouseInventoryGrid() {
                                         alt={product.name}
                                         fill
                                         className="object-contain"
-                                        sizes="(max-width: 768px) 220px, 240px"
+                                        sizes="(max-width: 768px) 60vw, 240px"
                                         quality={72}
                                         unoptimized={(product.image_url || '').endsWith('.svg')}
                                     />

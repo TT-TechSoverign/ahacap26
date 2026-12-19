@@ -154,7 +154,7 @@ export default function NavbarV2() {
                                         src="/assets/logo-header.webp"
                                         alt="AHAC Logo"
                                         fill
-                                        sizes="(max-width: 768px) 68px, 114px"
+                                        sizes="(max-width: 768px) 30vw, 192px"
                                         quality={80}
                                         className="object-contain relative z-10 drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
                                     />
@@ -266,10 +266,38 @@ export default function NavbarV2() {
                                 );
                             })}
 
-                            {/* Contact / Free Estimate CTA Nav Pill (Evenly Spaced) */}
+                            {/* Contact / Free Estimate CTA Nav Pill (Smooth-scrolls to inline estimate form on current page when mounted so PDP/City/Service context is preserved) */}
                             <Link
                                 prefetch={false}
                                 href="/contact"
+                                onClick={(e) => {
+                                    if (typeof window === 'undefined' || pathname === '/contact') return;
+                                    const inlineIds = [
+                                        'pdp-top-callback',
+                                        'pdp-buybox-callback',
+                                        'quick-estimate',
+                                        'shop-top-callback',
+                                        'install-contact-fields',
+                                        'install-form',
+                                        'cleaning-form',
+                                        'repair-contact-fields',
+                                        'repair-triage-form',
+                                        'diagnostic-form',
+                                    ];
+                                    for (const fid of inlineIds) {
+                                        const el = document.getElementById(fid);
+                                        if (el) {
+                                            e.preventDefault();
+                                            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                            window.setTimeout(() => {
+                                                el.querySelector<HTMLInputElement>(
+                                                    'input[name="name"], input[name="full_name"], input[name="first_name"], input[type="text"]:not([tabindex="-1"])'
+                                                )?.focus({ preventScroll: true });
+                                            }, 350);
+                                            return;
+                                        }
+                                    }
+                                }}
                                 className={cn(
                                     "inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-lg text-[11px] xl:text-xs font-bold uppercase tracking-wider transition-all whitespace-nowrap shadow-sm active:scale-95 ml-0.5 shrink-0",
                                     pathname === '/contact'

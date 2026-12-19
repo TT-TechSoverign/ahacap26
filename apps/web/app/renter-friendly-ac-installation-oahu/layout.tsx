@@ -4,13 +4,13 @@ export const metadata: Metadata = {
     title: {
         absolute: 'Renter-Friendly Window AC Install Oahu ($0 Est.) | Affordable Home A/C'
     },
-    description: '$0 Free Estimate • (808) 488-1111. Zero-drill, renter-friendly LG & GE Window AC installation across Oahu. Protect your security deposit with removable panels.',
+    description: '$0 Free Estimate • (808) 488-1111. Zero-drill, renter-friendly LG & GE Window AC installation on Oahu. Protect your security deposit with clean panels.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/renter-friendly-ac-installation-oahu',
     },
     openGraph: {
         title: 'Renter-Friendly Window AC Install Oahu ($0 Est.) | Affordable Home A/C',
-        description: '$0 Free Estimate • (808) 488-1111. Zero-drill, renter-friendly LG & GE Window AC installation across Oahu. Protect your security deposit with removable panels.',
+        description: '$0 Free Estimate • (808) 488-1111. Zero-drill, renter-friendly LG & GE Window AC installation on Oahu. Protect your security deposit with clean panels.',
         url: 'https://www.affordablehome-ac.com/renter-friendly-ac-installation-oahu',
         siteName: 'Affordable Home A/C',
         type: 'website',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     twitter: {
         card: 'summary_large_image',
         title: 'Renter-Friendly Window AC Install Oahu ($0 Est.) | Affordable Home A/C',
-        description: '$0 Free Estimate • (808) 488-1111. Zero-drill, renter-friendly LG & GE Window AC installation across Oahu. Protect your security deposit with removable panels.',
+        description: '$0 Free Estimate • (808) 488-1111. Zero-drill, renter-friendly LG & GE Window AC installation on Oahu. Protect your security deposit with clean panels.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp'],
     }
 };
@@ -108,7 +108,7 @@ const pass5RichSchema = {
         "https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp",
         "https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp"
     ],
-    "description": "$0 Free Estimate • (808) 488-1111. Zero-drill, renter-friendly LG & GE Window AC installation across Oahu. Protect your security deposit with removable panels.",
+    "description": "$0 Free Estimate • (808) 488-1111. Zero-drill, renter-friendly LG & GE Window AC installation on Oahu. Protect your security deposit with clean panels.",
     "provider": {
         "@type": "HVACBusiness",
         "@id": "https://www.affordablehome-ac.com/renter-friendly-ac-installation-oahu#localbusiness",

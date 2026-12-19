@@ -82,10 +82,10 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
         else if (area <= 1000) ahamBaseBtu = 18000;
         else ahamBaseBtu = 23500;
 
-        // 2. Island Microclimate Calibration™ Base (Oahu Field Standard)
+        // 2. Island Microclimate Calibration™ Base (Oahu Field Standard — reflects +20% single-wall heat load even at 12x15 = 180 sq ft)
         let islandBaseBtu = 6000;
-        if (area <= 180) islandBaseBtu = 6000;
-        else if (area <= 250) islandBaseBtu = 8000;
+        if (area <= 150) islandBaseBtu = 6000;
+        else if (area <= 240) islandBaseBtu = 8000;
         else if (area <= 320) islandBaseBtu = 10000;
         else if (area <= 380) islandBaseBtu = 12000;
         else if (area <= 500) islandBaseBtu = 14000;
@@ -503,9 +503,15 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                                                     },
                                                 })
                                             );
-                                            const inlineForm = document.getElementById('quick-estimate');
+                                            const inlineForm =
+                                                document.getElementById('pdp-top-callback') ||
+                                                document.getElementById('pdp-buybox-callback') ||
+                                                document.getElementById('quick-estimate');
                                             if (inlineForm) {
                                                 inlineForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                                window.setTimeout(() => {
+                                                    inlineForm.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
+                                                }, 380);
                                             } else {
                                                 window.location.href = `/contact?service=installation&model=${encodeURIComponent(matchedProduct.name)}`;
                                             }
@@ -577,7 +583,10 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                                                 },
                                             })
                                         );
-                                        const inlineForm = document.getElementById('quick-estimate');
+                                        const inlineForm =
+                                            document.getElementById('pdp-top-callback') ||
+                                            document.getElementById('pdp-buybox-callback') ||
+                                            document.getElementById('quick-estimate');
                                         if (inlineForm) {
                                             inlineForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
                                             window.setTimeout(() => {

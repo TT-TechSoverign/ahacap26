@@ -4,13 +4,13 @@ export const metadata: Metadata = {
     title: {
         absolute: 'Sliding Window AC Installation Oahu ($0 Estimate) | Affordable Home A/C'
     },
-    description: '$0 Free Estimate • (808) 488-1111. Custom horizontal sliding Window AC installation on Oahu with vertical weather-seal filler panels, security locks & brackets.',
+    description: '$0 Free Estimate • (808) 488-1111. Custom horizontal sliding Window AC installation on Oahu with vertical weather-seal infill panels, locks & brackets.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/horizontal-sliding-window-ac-oahu',
     },
     openGraph: {
         title: 'Sliding Window AC Installation Oahu ($0 Estimate) | Affordable Home A/C',
-        description: '$0 Free Estimate • (808) 488-1111. Custom horizontal sliding Window AC installation on Oahu with vertical weather-seal filler panels, security locks & brackets.',
+        description: '$0 Free Estimate • (808) 488-1111. Custom horizontal sliding Window AC installation on Oahu with vertical weather-seal infill panels, locks & brackets.',
         url: 'https://www.affordablehome-ac.com/horizontal-sliding-window-ac-oahu',
         siteName: 'Affordable Home A/C',
         type: 'website',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     twitter: {
         card: 'summary_large_image',
         title: 'Sliding Window AC Installation Oahu ($0 Estimate) | Affordable Home A/C',
-        description: '$0 Free Estimate • (808) 488-1111. Custom horizontal sliding Window AC installation on Oahu with vertical weather-seal filler panels, security locks & brackets.',
+        description: '$0 Free Estimate • (808) 488-1111. Custom horizontal sliding Window AC installation on Oahu with vertical weather-seal infill panels, locks & brackets.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp'],
     }
 };
@@ -108,7 +108,7 @@ const pass5RichSchema = {
         "https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp",
         "https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp"
     ],
-    "description": "$0 Free Estimate • (808) 488-1111. Custom horizontal sliding Window AC installation on Oahu with vertical weather-seal filler panels, security locks & brackets.",
+    "description": "$0 Free Estimate • (808) 488-1111. Custom horizontal sliding Window AC installation on Oahu with vertical weather-seal infill panels, locks & brackets.",
     "provider": {
         "@type": "HVACBusiness",
         "@id": "https://www.affordablehome-ac.com/horizontal-sliding-window-ac-oahu#localbusiness",

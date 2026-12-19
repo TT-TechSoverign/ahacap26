@@ -4,13 +4,13 @@ export const metadata: Metadata = {
     title: {
         absolute: 'Window AC Not Cooling Oahu ($0 Est. / $395+ Swap) | Affordable Home A/C'
     },
-    description: '$0 Free Estimate • (808) 488-1111. Sealed refrigerant loss in your Oahu Window AC? Get a $0 Clean-vs-Replace assessment or swap with an in-stock LG/GE ($395+).',
+    description: '$0 Free Estimate • (808) 488-1111. Sealed refrigerant loss in your Oahu Window AC? Request a $0 Clean-vs-Replace check or in-stock LG/GE swap ($395+).',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/ac-refrigerant-leak-detection-hawaii',
     },
     openGraph: {
         title: 'Window AC Not Cooling Oahu ($0 Est. / $395+ Swap) | Affordable Home A/C',
-        description: '$0 Free Estimate • (808) 488-1111. Sealed refrigerant loss in your Oahu Window AC? Get a $0 Clean-vs-Replace assessment or swap with an in-stock LG/GE ($395+).',
+        description: '$0 Free Estimate • (808) 488-1111. Sealed refrigerant loss in your Oahu Window AC? Request a $0 Clean-vs-Replace check or in-stock LG/GE swap ($395+).',
         url: 'https://www.affordablehome-ac.com/ac-refrigerant-leak-detection-hawaii',
         siteName: 'Affordable Home A/C',
         type: 'website',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     twitter: {
         card: 'summary_large_image',
         title: 'Window AC Not Cooling Oahu ($0 Est. / $395+ Swap) | Affordable Home A/C',
-        description: '$0 Free Estimate • (808) 488-1111. Sealed refrigerant loss in your Oahu Window AC? Get a $0 Clean-vs-Replace assessment or swap with an in-stock LG/GE ($395+).',
+        description: '$0 Free Estimate • (808) 488-1111. Sealed refrigerant loss in your Oahu Window AC? Request a $0 Clean-vs-Replace check or in-stock LG/GE swap ($395+).',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }
 };
@@ -108,7 +108,7 @@ const pass5RichSchema = {
         "https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp",
         "https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp"
     ],
-    "description": "$0 Free Estimate • (808) 488-1111. Sealed refrigerant loss in your Oahu Window AC? Get a $0 Clean-vs-Replace assessment or swap with an in-stock LG/GE ($395+).",
+    "description": "$0 Free Estimate • (808) 488-1111. Sealed refrigerant loss in your Oahu Window AC? Request a $0 Clean-vs-Replace check or in-stock LG/GE swap ($395+).",
     "provider": {
         "@type": "HVACBusiness",
         "@id": "https://www.affordablehome-ac.com/ac-refrigerant-leak-detection-hawaii#localbusiness",

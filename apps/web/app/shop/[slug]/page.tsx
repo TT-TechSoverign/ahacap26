@@ -69,11 +69,11 @@ function ProductPageSkeleton() {
         <div className="bg-background-dark min-h-screen pt-[92px] md:pt-[180px] pb-36 md:pb-16 px-4 md:px-8 max-w-6xl mx-auto">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
                 {/* Image Placeholder */}
-                <div className="space-y-6 animate-pulse">
-                    <div className="aspect-square bg-slate-900 rounded-[2rem] w-full" />
-                    <div className="flex gap-3 justify-center md:justify-start">
+                <div className="space-y-4 md:space-y-6 animate-pulse">
+                    <div className="aspect-[16/10] sm:aspect-[4/3] lg:aspect-square bg-slate-900 rounded-[2rem] w-full" />
+                    <div className="flex gap-2.5 md:gap-3 justify-center md:justify-start">
                         {[1, 2, 3].map((n) => (
-                            <div key={n} className="w-16 h-16 bg-slate-900 rounded-lg shrink-0" />
+                            <div key={n} className="w-12 h-12 md:w-16 md:h-16 bg-slate-900 rounded-lg shrink-0" />
                         ))}
                     </div>
                 </div>
@@ -163,7 +163,7 @@ function TiltCard({ children, isPromo, isTouchDevice }: { children: React.ReactN
                 transformStyle: 'preserve-3d',
                 perspective: '1000px'
             }}
-            className="aspect-square bg-surface-dark rounded-[2rem] relative overflow-hidden group shadow-[0_0_50px_rgba(0,0,0,0.6)] flex items-center justify-center p-6 lg:p-8 card-hover-trigger transition-all duration-700 border border-border-dark ring-1 ring-white/5"
+            className="aspect-[16/10] sm:aspect-[4/3] lg:aspect-square bg-surface-dark rounded-[2rem] relative overflow-hidden group shadow-[0_0_50px_rgba(0,0,0,0.6)] flex items-center justify-center p-3 sm:p-6 lg:p-8 card-hover-trigger transition-all duration-700 border border-border-dark ring-1 ring-white/5"
         >
             {/* 3D Reflective Glare Overlay */}
             <motion.div
@@ -222,7 +222,9 @@ export default function ProductDetailPage() {
     const [pdpFulfillmentMode, setPdpFulfillmentModeState] = useState<'pickup' | 'delivery'>(cartFulfillmentMode || 'pickup');
     const [pdpQty, setPdpQty] = useState<number>(1);
     const [expressLoading, setExpressLoading] = useState(false);
+    const [altExpressLoadingId, setAltExpressLoadingId] = useState<number | null>(null);
     const [expressError, setExpressError] = useState('');
+    const [showTopHoldDrawer, setShowTopHoldDrawer] = useState(false);
     const [showPdpHoldDrawer, setShowPdpHoldDrawer] = useState(false);
     const [pdpHoldMode, setPdpHoldMode] = useState<'pickup' | 'install'>('pickup');
 
@@ -240,7 +242,10 @@ export default function ProductDetailPage() {
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
-        const onPageShow = () => setExpressLoading(false);
+        const onPageShow = () => {
+            setExpressLoading(false);
+            setAltExpressLoadingId(null);
+        };
         window.addEventListener('pageshow', onPageShow);
         return () => window.removeEventListener('pageshow', onPageShow);
     }, []);
@@ -259,16 +264,27 @@ export default function ProductDetailPage() {
 
     useEffect(() => {
         if (typeof window === 'undefined' || loading) return;
-        const targetEl = document.getElementById('product-purchase-section');
-        if (!targetEl) return;
+        const topEl = document.getElementById('pdp-top-buybox');
+        const bottomEl = document.getElementById('product-purchase-section');
+        if (!topEl && !bottomEl) return;
 
+        let topVisible = Boolean(topEl);
+        let bottomVisible = false;
         const observer = new IntersectionObserver(
-            ([entry]) => {
-                setIsPurchaseBarSticky(!entry.isIntersecting);
+            (entries) => {
+                for (const entry of entries) {
+                    if (entry.target.id === 'pdp-top-buybox') {
+                        topVisible = entry.isIntersecting;
+                    } else if (entry.target.id === 'product-purchase-section') {
+                        bottomVisible = entry.isIntersecting;
+                    }
+                }
+                setIsPurchaseBarSticky(!topVisible && !bottomVisible);
             },
-            { threshold: 0.1 }
+            { threshold: 0.08 }
         );
-        observer.observe(targetEl);
+        if (topEl) observer.observe(topEl);
+        if (bottomEl) observer.observe(bottomEl);
         return () => observer.disconnect();
     }, [loading, product?.id]);
 
@@ -519,10 +535,10 @@ export default function ProductDetailPage() {
 
     return (
         <div className="bg-background-dark min-h-screen selection:bg-primary/30 text-slate-100">
-            <main className="pt-[92px] md:pt-[180px] pb-36 md:pb-16 px-4 md:px-8 max-w-6xl mx-auto text-center md:text-left">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
+            <main className="pt-[88px] md:pt-[180px] pb-36 md:pb-16 px-4 md:px-8 max-w-6xl mx-auto text-center md:text-left">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-12 items-start">
                     {/* Visual Anchor & 3D Spatial Center */}
-                    <div className="space-y-4 md:sticky md:top-[184px]">
+                    <div className="space-y-2.5 md:space-y-4 md:sticky md:top-[184px]">
                         {/* Media View Tab Switcher */}
                         <div className="flex items-center gap-1.5 p-1 bg-surface-dark/90 border border-border-dark rounded-xl text-xs font-header font-bold uppercase tracking-wider shadow-md">
                             <button
@@ -655,17 +671,17 @@ export default function ProductDetailPage() {
                                         key={idx}
                                         onClick={() => setSelectedImage(img)}
                                         className={cn(
-                                            "relative w-16 h-16 rounded-lg overflow-hidden border transition-all shrink-0",
+                                            "relative w-12 h-12 md:w-16 md:h-16 rounded-lg overflow-hidden border transition-all shrink-0",
                                             selectedImage === img ? "border-primary ring-2 ring-primary/20 shadow-lg shadow-primary/20" : "border-white/10 hover:border-white/30 grayscale hover:grayscale-0"
                                         )}
                                     >
                                         <Image
                                             src={img}
                                             alt={`${product.name}${PRODUCT_IDENTIFIERS[product.id]?.mpn && !product.name.toUpperCase().includes(PRODUCT_IDENTIFIERS[product.id].mpn.toUpperCase()) ? ` (${PRODUCT_IDENTIFIERS[product.id].mpn})` : ''} — View ${idx + 1} (Waipahu Oahu Warehouse)`}
-                                            fill
-                                            sizes="64px"
+                                            width={64}
+                                            height={64}
                                             quality={70}
-                                            className="object-cover"
+                                            className="object-cover w-full h-full"
                                             unoptimized={img.endsWith('.svg')}
                                         />
                                     </button>
@@ -683,16 +699,25 @@ export default function ProductDetailPage() {
                                 </span>
                             </div>
 
-                            {/* Stock Badge - Dynamic status */}
-                            <StockBadge stock={product.stock} />
+                            {/* Stock Badge + Above-the-Fold 4.9★ Social Proof Anchor */}
+                            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                                <StockBadge stock={product.stock} />
+                                <a
+                                    href="#pdp-verified-reviews"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/30 text-[11px] font-mono font-bold text-amber-300 transition-colors"
+                                >
+                                    <span>★★★★★ 4.9</span>
+                                    <span className="text-slate-300 font-normal">(142 Oahu Reviews)</span>
+                                </a>
+                            </div>
 
-                            <h1 className="text-2xl md:text-3xl lg:text-4xl font-header font-black uppercase leading-[0.95] tracking-tighter text-white drop-shadow-[0_0_30px_rgba(255,255,255,0.1)]">
+                            <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-header font-black uppercase leading-[0.98] tracking-tighter text-white drop-shadow-[0_0_30px_rgba(255,255,255,0.1)]">
                                 {PRODUCT_IDENTIFIERS[product.id]?.mpn && !product.name.toUpperCase().includes(PRODUCT_IDENTIFIERS[product.id].mpn.toUpperCase())
                                     ? `${product.name} (${PRODUCT_IDENTIFIERS[product.id].mpn})`
                                     : product.name}
                             </h1>
 
-                            <div className="flex items-baseline gap-3 pt-1 justify-center md:justify-start">
+                            <div className="flex flex-wrap items-baseline gap-2.5 pt-0.5 justify-center md:justify-start">
                                 {isPromo ? (
                                     <div className="flex flex-col items-center md:items-start gap-1.5 font-header">
                                         <div className="flex items-baseline gap-2.5 justify-center md:justify-start">
@@ -712,6 +737,11 @@ export default function ProductDetailPage() {
                                         ${product.price.toLocaleString()}
                                     </span>
                                 )}
+                                {isRebateEligible && (
+                                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-mono font-bold text-emerald-300">
+                                        ${Math.max(0, activeUnitPrice - 45).toLocaleString()} Net after $45 HI Energy Rebate
+                                    </span>
+                                )}
                             </div>
 
                             {/* HECO Island Electricity Savings / Structural Callout */}
@@ -727,7 +757,7 @@ export default function ProductDetailPage() {
                             </div>
 
                             {/* Above-the-Fold Quick-Buy CTA Card (Mobile, Tablet & Desktop Frame-1 Waipahu Pickup & Express Pay) */}
-                            <div className="pt-2 max-w-xl mx-auto md:mx-0 w-full">
+                            <div id="pdp-top-buybox" className="pt-1.5 max-w-xl mx-auto md:mx-0 w-full">
                                 {product.stock > 0 ? (
                                     <div className="rounded-2xl bg-slate-900/95 border border-emerald-500/30 p-3 sm:p-3.5 space-y-2.5 shadow-lg text-left">
                                         <div className="grid grid-cols-2 gap-1.5">
@@ -848,37 +878,94 @@ export default function ProductDetailPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => {
-                                                    setPdpHoldMode('install');
-                                                    setShowPdpHoldDrawer(true);
-                                                    if (typeof window !== 'undefined') {
-                                                        window.dispatchEvent(
-                                                            new CustomEvent('ahac:prefill-estimate', {
-                                                                detail: {
-                                                                    service: product.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
-                                                                    notes: `Quote request for ${product.name} ($${activeUnitPrice.toLocaleString()})`,
-                                                                },
-                                                            })
-                                                        );
+                                                    setPdpHoldMode((prev) => (showTopHoldDrawer ? prev : 'install'));
+                                                    setShowTopHoldDrawer((prev) => !prev);
+                                                    if (typeof window !== 'undefined' && !showTopHoldDrawer) {
                                                         window.setTimeout(() => {
-                                                            const el = document.getElementById('pdp-buybox-callback') || document.getElementById('quick-estimate');
-                                                            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                                            const el = document.getElementById('pdp-top-callback');
+                                                            el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                                                             window.setTimeout(() => {
                                                                 el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
-                                                            }, 300);
-                                                        }, 70);
+                                                            }, 220);
+                                                        }, 60);
                                                     }
                                                 }}
                                                 className="py-2.5 px-3 bg-slate-950 hover:bg-slate-900 border border-cyan-500/35 text-cyan-300 font-header font-bold uppercase tracking-wider text-[11px] rounded-xl flex items-center justify-center gap-1 transition-colors"
                                             >
-                                                <span>$0 Install Est. &darr;</span>
+                                                <span>{showTopHoldDrawer ? 'Hide Quote Form' : 'Hold / $0 Install Est.'}</span>
                                             </button>
                                         </div>
+                                        {showTopHoldDrawer && (
+                                            <div className="pt-2 border-t border-white/10 space-y-2">
+                                                <div className="grid grid-cols-2 gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setPdpHoldMode('pickup')}
+                                                        className={cn(
+                                                            "py-1.5 px-2 rounded-lg text-[10px] font-header font-bold uppercase border transition-all",
+                                                            pdpHoldMode === 'pickup'
+                                                                ? "bg-emerald-500/20 border-emerald-400 text-emerald-300"
+                                                                : "bg-slate-950 border-white/10 text-slate-400 hover:text-white"
+                                                        )}
+                                                    >
+                                                        Hold for Waipahu Pickup ($0)
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setPdpHoldMode('install')}
+                                                        className={cn(
+                                                            "py-1.5 px-2 rounded-lg text-[10px] font-header font-bold uppercase border transition-all",
+                                                            pdpHoldMode === 'install'
+                                                                ? "bg-cyan-500/20 border-cyan-400 text-cyan-200"
+                                                                : "bg-slate-950 border-white/10 text-slate-400 hover:text-white"
+                                                        )}
+                                                    >
+                                                        Unit + Oahu Install ($0 Est.)
+                                                    </button>
+                                                </div>
+                                                <div className="[&>section]:my-0 [&>section]:p-3.5">
+                                                    <QuickEstimateCapture
+                                                        id="pdp-top-callback"
+                                                        defaultCity={pdpHoldMode === 'pickup' ? 'Waipahu' : ''}
+                                                        defaultService={
+                                                            pdpHoldMode === 'pickup'
+                                                                ? 'Waipahu Warehouse Pickup Inquiry'
+                                                                : isWallSleeve
+                                                                ? '26" Thru-The-Wall AC Replacement'
+                                                                : 'Window AC Installation'
+                                                        }
+                                                        defaultNotes={
+                                                            pdpHoldMode === 'pickup'
+                                                                ? `Waipahu Pickup Hold (${effectivePdpQty}x) for ${product.name} ($${activeUnitPrice.toLocaleString()})`
+                                                                : `Unit + Oahu Installation Quote (${effectivePdpQty}x) for ${product.name} ($${activeUnitPrice.toLocaleString()})`
+                                                        }
+                                                        heading={
+                                                            pdpHoldMode === 'pickup'
+                                                                ? `Hold ${product.name} ($0 Upfront)`
+                                                                : `Request $0 Install Quote for ${product.name}`
+                                                        }
+                                                        subheading="By Appointment First • Leave your phone number and our Waipahu coordinator will call you back before any charge."
+                                                        contextLabel={`PDP Top Buy-Box ${pdpHoldMode === 'pickup' ? 'Pickup Hold' : 'Install Quote'}: ${product.name}`}
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
                                 ) : (
                                     <div className="rounded-2xl bg-emerald-950/35 border border-emerald-500/40 p-3 space-y-2 text-left">
                                         <div className="text-[10px] font-header font-black uppercase tracking-wider text-emerald-300 flex items-center justify-between">
                                             <span>⚡ Sold Out — In-Stock Oahu Options Ready Now:</span>
-                                            <a href="#product-purchase-section" className="text-cyan-300 underline font-mono text-[9px]">Waitlist ↓</a>
+                                            <a
+                                                href="#product-purchase-section"
+                                                onClick={() => {
+                                                    if (typeof window !== 'undefined') {
+                                                        window.dispatchEvent(new CustomEvent('ahac:expand-preorder'));
+                                                    }
+                                                }}
+                                                className="text-cyan-300 underline font-mono text-[9px]"
+                                            >
+                                                Waitlist ↓
+                                            </a>
                                         </div>
                                         {expressError && (
                                             <div role="alert" className="p-2 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-[11px] font-sans">
@@ -914,14 +1001,18 @@ export default function ProductDetailPage() {
                                                             </Link>
                                                             <button
                                                                 type="button"
+                                                                disabled={expressLoading || altExpressLoadingId !== null}
                                                                 onClick={() => {
                                                                     setExpressError('');
+                                                                    setAltExpressLoadingId(alt.id);
                                                                     startExpressPickupCheckout({
                                                                         product: alt,
                                                                         activePrice: altPrice,
                                                                         cartItems,
+                                                                        fulfillmentMode: pdpFulfillmentMode,
                                                                         syncInventory,
                                                                     }).catch((err: any) => {
+                                                                        setAltExpressLoadingId(null);
                                                                         setExpressError(
                                                                             err?.message ||
                                                                                 'Unable to open Express Pickup right now — please try again or call Waipahu dispatch at (808) 488-1111.'
@@ -929,9 +1020,10 @@ export default function ProductDetailPage() {
                                                                         syncInventory();
                                                                     });
                                                                 }}
-                                                                className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider shrink-0"
+                                                                className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider shrink-0 disabled:opacity-60 flex items-center gap-1"
                                                             >
-                                                                Pickup ${altPrice}
+                                                                {altExpressLoadingId === alt.id && <Loader2 className="size-3 animate-spin" />}
+                                                                <span>{altExpressLoadingId === alt.id ? 'Opening...' : `Pickup $${altPrice}`}</span>
                                                             </button>
                                                         </div>
                                                     );
@@ -1537,14 +1629,18 @@ export default function ProductDetailPage() {
                                                                 <div className="grid grid-cols-2 gap-1.5">
                                                                     <button
                                                                         type="button"
+                                                                        disabled={expressLoading || altExpressLoadingId !== null}
                                                                         onClick={() => {
                                                                             setExpressError('');
+                                                                            setAltExpressLoadingId(alt.id);
                                                                             startExpressPickupCheckout({
                                                                                 product: alt,
                                                                                 activePrice: altPrice,
                                                                                 cartItems,
+                                                                                fulfillmentMode: pdpFulfillmentMode,
                                                                                 syncInventory,
                                                                             }).catch((err: any) => {
+                                                                                setAltExpressLoadingId(null);
                                                                                 setExpressError(
                                                                                     err?.message ||
                                                                                         'Unable to open Express Pickup right now — please try again or call Waipahu dispatch at (808) 488-1111.'
@@ -1552,10 +1648,10 @@ export default function ProductDetailPage() {
                                                                                 syncInventory();
                                                                             });
                                                                         }}
-                                                                        className="py-2 px-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 shadow-md transition-all"
+                                                                        className="py-2 px-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 shadow-md transition-all disabled:opacity-60"
                                                                     >
-                                                                        <Lock className="size-3" />
-                                                                        <span>Pickup (${altPrice})</span>
+                                                                        {altExpressLoadingId === alt.id ? <Loader2 className="size-3 animate-spin" /> : <Lock className="size-3" />}
+                                                                        <span>{altExpressLoadingId === alt.id ? 'Opening...' : `Pickup ($${altPrice})`}</span>
                                                                     </button>
                                                                     <button
                                                                         type="button"
@@ -1819,7 +1915,9 @@ export default function ProductDetailPage() {
                                 productName={product.name}
                             />
                         )}
-                        <YelpReviews productId={product.id} />
+                        <div id="pdp-verified-reviews" className="scroll-mt-28 md:scroll-mt-48">
+                            <YelpReviews productId={product.id} />
+                        </div>
                     </div>
                     {/* Right Column (33% Width / Span 1) */}
                     <div id="product-faqs" className="scroll-mt-28 md:scroll-mt-48 lg:col-span-1">
@@ -2059,10 +2157,15 @@ export default function ProductDetailPage() {
             {/* Mobile & Desktop Sticky Product Purchase Bar */}
             {product && (
                 <>
-                    {/* Mobile Dock (Pinned Bottom on Mobile Viewports with iOS Home-Indicator Safe-Area Clearance) */}
+                    {/* Mobile Dock (Slides in when both top & lower buy-boxes scroll off-screen; iOS Home-Indicator Safe-Area Clearance) */}
                     <div
                         style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 10px)' }}
-                        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur-lg border-t border-cyan-500/20 px-3.5 pt-2.5 shadow-2xl flex items-center justify-between gap-2.5"
+                        className={cn(
+                            "md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur-lg border-t border-cyan-500/20 px-3.5 pt-2.5 shadow-2xl flex items-center justify-between gap-2.5 transition-all duration-300",
+                            isPurchaseBarSticky
+                                ? "translate-y-0 opacity-100"
+                                : "translate-y-full opacity-0 pointer-events-none"
+                        )}
                     >
                         <div className="flex flex-col min-w-0 pr-1">
                             <span className="text-[10px] font-mono text-slate-400 truncate max-w-[110px]">
@@ -2078,10 +2181,16 @@ export default function ProductDetailPage() {
                                     type="button"
                                     disabled={expressLoading}
                                     onClick={handlePdpExpressCheckout}
-                                    className="h-11 px-3.5 bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-header font-black text-xs uppercase tracking-wider rounded-xl shadow-lg active:scale-95 flex items-center justify-center gap-1.5 grow max-w-[155px] disabled:opacity-60"
+                                    className="h-11 px-3 bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider rounded-xl shadow-lg active:scale-95 flex items-center justify-center gap-1 grow max-w-[165px] disabled:opacity-60"
                                 >
                                     {expressLoading ? <Loader2 className="size-4 animate-spin shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
-                                    <span>{expressLoading ? 'Opening...' : 'Buy Now'}</span>
+                                    <span>
+                                        {expressLoading
+                                            ? 'Opening...'
+                                            : pdpFulfillmentMode === 'delivery'
+                                                ? `Delivery ($${pdpEstimatedTotal.toFixed(0)})`
+                                                : `Pickup ($${pdpEstimatedTotal.toFixed(0)})`}
+                                    </span>
                                 </button>
                             ) : (
                                 (() => {
@@ -2161,10 +2270,10 @@ export default function ProductDetailPage() {
                                         <Image
                                             src={productImages[0]}
                                             alt={product.name}
-                                            fill
-                                            sizes="48px"
+                                            width={48}
+                                            height={48}
                                             quality={70}
-                                            className="object-contain p-1"
+                                            className="object-contain p-1 w-12 h-12"
                                             unoptimized={productImages[0].endsWith('.svg')}
                                         />
                                     </div>

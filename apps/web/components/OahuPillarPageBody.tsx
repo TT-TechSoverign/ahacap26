@@ -180,30 +180,29 @@ export function OahuPillarPageBody({
                         : 'Request $0 Free Estimate ↓';
                     return (
                         <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
-                            {hasExplicitRouteHref ? (
-                                <Link
-                                    href={primaryCta.href}
-                                    prefetch={false}
-                                    className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
-                                >
-                                    <span>{primaryCta.label}</span>
-                                    <ArrowRight className="size-4" />
-                                </Link>
-                            ) : (
-                                <a
-                                    href={primaryInPageHref}
-                                    className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
-                                >
-                                    <span>{primaryCta.label}</span>
-                                    <ArrowRight className="size-4" />
-                                </a>
-                            )}
+                            <a
+                                href={primaryInPageHref}
+                                className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
+                            >
+                                <span>{primaryCta.label}</span>
+                                <ArrowRight className="size-4" />
+                            </a>
                             <a
                                 href={secondaryInPageHref}
                                 className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                             >
                                 <span>{secondaryLabel}</span>
                             </a>
+                            {hasExplicitRouteHref && (
+                                <Link
+                                    href={primaryCta.href}
+                                    prefetch={false}
+                                    className="w-full sm:w-auto px-5 py-4 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/30 text-cyan-300 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all"
+                                >
+                                    <span>{isEstimatePrimary ? 'Full Service Hub' : 'Full 16-Model Shop'}</span>
+                                    <ArrowRight className="size-3.5" />
+                                </Link>
+                            )}
                             <TrackedPhoneLink
                                 phone="8084881111"
                                 display="(808) 488-1111"

@@ -70,7 +70,7 @@ function checkItemsQualifyForRebate(gaItems: Ga4EcommerceItem[], cartItems: { id
 }
 
 function CheckoutContent() {
-    const { items, fulfillmentMode, setFulfillmentMode, addToCart, clearCart, removePurchasedItems, cartTotal, syncInventory, updateQuantity, removeFromCart } = useCart();
+    const { items, isCartHydrated, fulfillmentMode, setFulfillmentMode, addToCart, clearCart, removePurchasedItems, cartTotal, syncInventory, updateQuantity, removeFromCart } = useCart();
     const [step, setStep] = useState<'shipping' | 'payment' | 'success'>('shipping');
     const [email, setEmail] = useState('');
     const [fulfillment, setFulfillmentState] = useState<'pickup' | 'delivery'>(fulfillmentMode || 'pickup');
@@ -85,6 +85,7 @@ function CheckoutContent() {
     const [rescueError, setRescueError] = useState<string>('');
     const [showRescueCallbackForm, setShowRescueCallbackForm] = useState<boolean>(false);
     const hasTrackedBeginCheckoutRef = useRef(false);
+    const hasInitialSyncedRef = useRef(false);
 
     const searchParams = useSearchParams();
     const router = useRouter();
@@ -104,14 +105,19 @@ function CheckoutContent() {
     }, []);
 
     useEffect(() => {
+        if (!isCartHydrated || hasInitialSyncedRef.current) return;
+        hasInitialSyncedRef.current = true;
         if (searchParams.get('success') !== 'true') {
-            syncInventory();
-            fetchLiveCatalogProducts()
-                .then((fresh) => setLiveCatalog(fresh))
-                .catch(() => {});
+            const hasPendingReleaseHold = Boolean(searchParams.get('release_hold'));
+            if (!hasPendingReleaseHold) {
+                syncInventory();
+                fetchLiveCatalogProducts()
+                    .then((fresh) => setLiveCatalog(fresh))
+                    .catch(() => {});
+            }
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [isCartHydrated]);
 
     useEffect(() => {
         const urlFulfillment = searchParams.get('fulfillment');
@@ -222,7 +228,7 @@ function CheckoutContent() {
             quantity: Math.min(it.quantity, Math.max(1, resolveSellableStock(it, it.quantity))),
         }));
     const payableSubtotal = payableItems.reduce((acc, it) => {
-        const unitPrice = isCampaignActive() && it.promo_price && it.promo_price > 0 ? it.promo_price : it.price;
+        const unitPrice = isCampaignActive() && it.promo_price && it.promo_price > 0 && it.promo_price < it.price ? it.promo_price : it.price;
         return acc + unitPrice * it.quantity;
     }, 0);
     const deliveryFee = payableItems.length > 0 && fulfillment === 'delivery' ? 50 : 0;
@@ -580,7 +586,7 @@ function CheckoutContent() {
                 if (!match) return null;
                 const avail = resolveSellableStock(match);
                 const unitPrice =
-                    isCampaignActive() && match.promo_price && match.promo_price > 0 ? match.promo_price : match.price;
+                    isCampaignActive() && match.promo_price && match.promo_price > 0 && match.promo_price < match.price ? match.promo_price : match.price;
                 const qty = avail > 0 ? Math.min(entry.quantity, avail) : entry.quantity;
                 return { product: match, avail, unitPrice, quantity: qty };
             })
@@ -887,7 +893,7 @@ function CheckoutContent() {
                         {items.map((item) => {
                             const thumb = item.image_url || getProductImages(item.id)?.[0];
                             const unitPrice =
-                                isCampaignActive() && item.promo_price && item.promo_price > 0
+                                isCampaignActive() && item.promo_price && item.promo_price > 0 && item.promo_price < item.price
                                     ? item.promo_price
                                     : item.price;
                             return (
@@ -1184,7 +1190,7 @@ function CheckoutContent() {
                                                             +
                                                         </button>
                                                     </div>
-                                                    {(isCampaignActive() && item.promo_price && item.promo_price > 0) ? (
+                                                    {(isCampaignActive() && item.promo_price && item.promo_price > 0 && item.promo_price < item.price) ? (
                                                         <div className="flex items-center gap-1.5">
                                                             <span className="text-[10px] text-red-500 line-through font-bold opacity-60">
                                                                 ${(item.price * item.quantity).toLocaleString()}

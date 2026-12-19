@@ -4,13 +4,13 @@ export const metadata: Metadata = {
     title: {
         absolute: 'Window AC Blower Wheel Cleaning Oahu ($0 Estimate) | Affordable Home A/C'
     },
-    description: '$0 Free Estimate • (808) 488-1111. Remove heavy mold cake & dust from your Oahu Window AC blower fan wheel. Restores ice-cold CFM airflow with zero water mess.',
+    description: '$0 Free Estimate • (808) 488-1111. Remove heavy mold & dust from your Oahu Window AC blower fan wheel. Restores ice-cold airflow with zero water mess.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/air-conditioner-blower-wheel-cleaning-hawaii',
     },
     openGraph: {
         title: 'Window AC Blower Wheel Cleaning Oahu ($0 Estimate) | Affordable Home A/C',
-        description: '$0 Free Estimate • (808) 488-1111. Remove heavy mold cake & dust from your Oahu Window AC blower fan wheel. Restores ice-cold CFM airflow with zero water mess.',
+        description: '$0 Free Estimate • (808) 488-1111. Remove heavy mold & dust from your Oahu Window AC blower fan wheel. Restores ice-cold airflow with zero water mess.',
         url: 'https://www.affordablehome-ac.com/air-conditioner-blower-wheel-cleaning-hawaii',
         siteName: 'Affordable Home A/C',
         type: 'website',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     twitter: {
         card: 'summary_large_image',
         title: 'Window AC Blower Wheel Cleaning Oahu ($0 Estimate) | Affordable Home A/C',
-        description: '$0 Free Estimate • (808) 488-1111. Remove heavy mold cake & dust from your Oahu Window AC blower fan wheel. Restores ice-cold CFM airflow with zero water mess.',
+        description: '$0 Free Estimate • (808) 488-1111. Remove heavy mold & dust from your Oahu Window AC blower fan wheel. Restores ice-cold airflow with zero water mess.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }
 };
@@ -108,7 +108,7 @@ const pass5RichSchema = {
         "https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp",
         "https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp"
     ],
-    "description": "$0 Free Estimate • (808) 488-1111. Remove heavy mold cake & dust from your Oahu Window AC blower fan wheel. Restores ice-cold CFM airflow with zero water mess.",
+    "description": "$0 Free Estimate • (808) 488-1111. Remove heavy mold & dust from your Oahu Window AC blower fan wheel. Restores ice-cold airflow with zero water mess.",
     "provider": {
         "@type": "HVACBusiness",
         "@id": "https://www.affordablehome-ac.com/air-conditioner-blower-wheel-cleaning-hawaii#localbusiness",

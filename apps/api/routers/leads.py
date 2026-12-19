@@ -412,7 +412,9 @@ async def create_lead(
         ).hexdigest()[:24]
         dedup_key = f"{clean_phone}:{dedup_digest}"
         redis_dedup_key = f"lead_dedup:{dedup_key}"
+        redis_lock_key = f"lead_submit_lock:{dedup_key}"
         now_ts = time.time()
+        claimed_submit_lock = False
 
         if clean_phone and cache_module.redis_client:
             try:
@@ -420,6 +422,15 @@ async def create_lead(
                 if existing_redis_lead_id:
                     logger.warning(f"🛡️ [DEDUPLICATION SHIELD] Redis cross-worker duplicate lead within 60s from {ip}. Returning Lead ID {existing_redis_lead_id}.")
                     return {"status": "success", "lead_id": int(existing_redis_lead_id), "message": "Inquiry already received (deduplicated)."}
+                claimed_submit_lock = bool(
+                    await cache_module.redis_client.set(redis_lock_key, "1", nx=True, ex=15)
+                )
+                if not claimed_submit_lock:
+                    await asyncio.sleep(0.25)
+                    existing_after_wait = await cache_module.redis_client.get(redis_dedup_key)
+                    if existing_after_wait:
+                        logger.warning(f"🛡️ [DEDUPLICATION SHIELD] Concurrent cross-worker double-tap lead coalesced from {ip}. Returning Lead ID {existing_after_wait}.")
+                        return {"status": "success", "lead_id": int(existing_after_wait), "message": "Inquiry already received (deduplicated)."}
             except Exception:
                 pass
         
@@ -464,9 +475,17 @@ async def create_lead(
         )
         
         # 2. Save to DB
-        db.add(new_lead)
-        await db.commit()
-        await db.refresh(new_lead)
+        try:
+            db.add(new_lead)
+            await db.commit()
+            await db.refresh(new_lead)
+        except Exception:
+            if claimed_submit_lock and cache_module.redis_client:
+                try:
+                    await cache_module.redis_client.delete(redis_lock_key)
+                except Exception:
+                    pass
+            raise
         
         if clean_phone:
             RECENT_LEAD_SUBMISSIONS[dedup_key] = (new_lead.id, now_ts)

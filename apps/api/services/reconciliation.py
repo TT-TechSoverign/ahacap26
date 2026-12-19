@@ -293,11 +293,6 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: i
                 persisted_seed_payloads = []
                 did_deduct_inventory = False
                 if not recovered_order.inventory_deducted:
-                    if items_data:
-                        recovered_order.inventory_deducted = True
-                        did_deduct_inventory = True
-                        if not str(recovered_order.idempotency_key or "").startswith("EMAIL_CONFIRMED:"):
-                            recovered_order.idempotency_key = f"EMAIL_PENDING:{recovered_order.id}"
                     res_group_id = metadata.get('reservation_id')
                     if res_group_id:
                         from domain.catalog import release_reservation_service
@@ -306,6 +301,7 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: i
                             reservation_id=res_group_id,
                             stripe_session_id=getattr(s, 'id', None),
                             new_status="CONSUMED",
+                            commit=False,
                         )
                     qty_by_pid: dict[int, int] = {}
                     for item in items_data:
@@ -324,6 +320,11 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: i
                             p_obj.stock = max(0, p_obj.stock - qty)
                             persisted_seed_payloads.append(serialize_product_seed_dict(p_obj))
                             logger.info(f"✅ [Auto-Reconciliation] Deducted {qty} from Product {p_id}. New stock: {p_obj.stock}")
+                    if items_data:
+                        recovered_order.inventory_deducted = True
+                        did_deduct_inventory = True
+                        if not str(recovered_order.idempotency_key or "").startswith("EMAIL_CONFIRMED:"):
+                            recovered_order.idempotency_key = f"EMAIL_PENDING:{recovered_order.id}"
                 await db_session.commit()
 
                 if persisted_seed_payloads:
@@ -350,21 +351,22 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: i
                     except Exception as ga_err:
                         logger.warning(f"GA4 sync skipped during reconciliation for {order_id}: {ga_err}")
 
-                try:
-                    from services import crm_bridge
-                    asyncio.create_task(
-                        crm_bridge.sync_paid_order_to_crm(
-                            order_id=order_id,
-                            customer_name=customer_name or "",
-                            customer_email=receipt_email or "",
-                            customer_phone=customer_phone or "",
-                            customer_address=customer_address,
-                            fulfillment_mode=fulfillment_mode,
-                            items_data=items_data,
+                if did_deduct_inventory and not is_email_only_recovery:
+                    try:
+                        from services import crm_bridge
+                        asyncio.create_task(
+                            crm_bridge.sync_paid_order_to_crm(
+                                order_id=order_id,
+                                customer_name=customer_name or "",
+                                customer_email=receipt_email or "",
+                                customer_phone=customer_phone or "",
+                                customer_address=customer_address,
+                                fulfillment_mode=fulfillment_mode,
+                                items_data=items_data,
+                            )
                         )
-                    )
-                except Exception as crm_err:
-                    logger.warning(f"CRM sync skipped during reconciliation for {order_id}: {crm_err}")
+                    except Exception as crm_err:
+                        logger.warning(f"CRM sync skipped during reconciliation for {order_id}: {crm_err}")
 
                 # 3. Dispatch emails (guarded by Redis order_id lock; released on transient SMTP failure)
                 if receipt_email:

@@ -4,13 +4,13 @@ export const metadata: Metadata = {
     title: {
         absolute: 'Salt-Air Window AC Coil Cleaning Oahu ($0 Est.) | Affordable Home A/C'
     },
-    description: '$0 Free Estimate • (808) 488-1111. Protect coastal Oahu Window ACs from salt-air corrosion with professional coil washes or Gold Fin LG Dual Inverters ($560+).',
+    description: '$0 Free Estimate • (808) 488-1111. Protect coastal Oahu Window ACs from salt corrosion with on-site coil washes or Gold Fin LG Dual Inverters ($560+).',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/salt-corrosion-coil-rinse-hawaii',
     },
     openGraph: {
         title: 'Salt-Air Window AC Coil Cleaning Oahu ($0 Est.) | Affordable Home A/C',
-        description: '$0 Free Estimate • (808) 488-1111. Protect coastal Oahu Window ACs from salt-air corrosion with professional coil washes or Gold Fin LG Dual Inverters ($560+).',
+        description: '$0 Free Estimate • (808) 488-1111. Protect coastal Oahu Window ACs from salt corrosion with on-site coil washes or Gold Fin LG Dual Inverters ($560+).',
         url: 'https://www.affordablehome-ac.com/salt-corrosion-coil-rinse-hawaii',
         siteName: 'Affordable Home A/C',
         type: 'website',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     twitter: {
         card: 'summary_large_image',
         title: 'Salt-Air Window AC Coil Cleaning Oahu ($0 Est.) | Affordable Home A/C',
-        description: '$0 Free Estimate • (808) 488-1111. Protect coastal Oahu Window ACs from salt-air corrosion with professional coil washes or Gold Fin LG Dual Inverters ($560+).',
+        description: '$0 Free Estimate • (808) 488-1111. Protect coastal Oahu Window ACs from salt corrosion with on-site coil washes or Gold Fin LG Dual Inverters ($560+).',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }
 };
@@ -108,7 +108,7 @@ const pass5RichSchema = {
         "https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp",
         "https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp"
     ],
-    "description": "$0 Free Estimate • (808) 488-1111. Protect coastal Oahu Window ACs from salt-air corrosion with professional coil washes or Gold Fin LG Dual Inverters ($560+).",
+    "description": "$0 Free Estimate • (808) 488-1111. Protect coastal Oahu Window ACs from salt corrosion with on-site coil washes or Gold Fin LG Dual Inverters ($560+).",
     "provider": {
         "@type": "HVACBusiness",
         "@id": "https://www.affordablehome-ac.com/salt-corrosion-coil-rinse-hawaii#localbusiness",

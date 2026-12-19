@@ -110,7 +110,7 @@ export default function CartDrawer() {
             const avail = getCartItemSellable(item);
             const clampedQty = Math.min(item.quantity || 1, Math.max(1, avail));
             const activePrice =
-                campaignActive && item.promo_price && item.promo_price > 0
+                campaignActive && item.promo_price && item.promo_price > 0 && item.promo_price < item.price
                     ? item.promo_price
                     : item.price;
             return { ...item, stock: avail, price: activePrice, quantity: clampedQty };
@@ -288,7 +288,9 @@ export default function CartDrawer() {
             const aiSource = getActiveAiSearchSource();
             const previousReservationId = readPendingReservationId();
             const cancelOrigin =
-                typeof window !== 'undefined' && window.location.pathname === '/shop' ? '/shop' : '/checkout';
+                typeof window !== 'undefined' && window.location.pathname === '/shop' && payableItems.length === 1
+                    ? '/shop'
+                    : '/checkout';
 
             const ga4Items = payableItems.map((it, idx) => buildGa4EcommerceItem(it, it.quantity || 1, idx, it.price));
             trackEcommerceEvent('begin_checkout', {
@@ -471,7 +473,7 @@ export default function CartDrawer() {
                                             <div className="flex-1 relative z-10 pr-6">
                                                 <h4 className="text-slate-200 font-bold leading-tight mb-1 line-clamp-2 text-xs sm:text-sm">{item.name}</h4>
                                                 <div className="flex items-baseline gap-2">
-                                                    {(isCampaignActive() && item.promo_price && item.promo_price > 0) ? (
+                                                    {(isCampaignActive() && item.promo_price && item.promo_price > 0 && item.promo_price < item.price) ? (
                                                         <div className="flex items-center gap-1.5">
                                                             <span className="text-xs text-red-500 line-through font-bold opacity-60">
                                                                 ${item.price.toLocaleString()}

@@ -4,13 +4,13 @@ export const metadata: Metadata = {
     title: {
         absolute: 'Black Mold in Window AC Oahu ($0 Free Estimate) | Affordable Home A/C'
     },
-    description: '$0 Free Estimate • (808) 488-1111. Stop black mold spores & musty odors blowing from your Oahu Window AC. Deep coil & blower sanitization or new LG/GE ($395+).',
+    description: '$0 Free Estimate • (808) 488-1111. Stop mold spores & musty odors blowing from your Oahu Window AC. Deep coil & blower sanitization or new LG/GE ($395+).',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/black-mold-in-ac-health-risks-hawaii',
     },
     openGraph: {
         title: 'Black Mold in Window AC Oahu ($0 Free Estimate) | Affordable Home A/C',
-        description: '$0 Free Estimate • (808) 488-1111. Stop black mold spores & musty odors blowing from your Oahu Window AC. Deep coil & blower sanitization or new LG/GE ($395+).',
+        description: '$0 Free Estimate • (808) 488-1111. Stop mold spores & musty odors blowing from your Oahu Window AC. Deep coil & blower sanitization or new LG/GE ($395+).',
         url: 'https://www.affordablehome-ac.com/black-mold-in-ac-health-risks-hawaii',
         siteName: 'Affordable Home A/C',
         type: 'website',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     twitter: {
         card: 'summary_large_image',
         title: 'Black Mold in Window AC Oahu ($0 Free Estimate) | Affordable Home A/C',
-        description: '$0 Free Estimate • (808) 488-1111. Stop black mold spores & musty odors blowing from your Oahu Window AC. Deep coil & blower sanitization or new LG/GE ($395+).',
+        description: '$0 Free Estimate • (808) 488-1111. Stop mold spores & musty odors blowing from your Oahu Window AC. Deep coil & blower sanitization or new LG/GE ($395+).',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }
 };
@@ -108,7 +108,7 @@ const pass5RichSchema = {
         "https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp",
         "https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp"
     ],
-    "description": "$0 Free Estimate • (808) 488-1111. Stop black mold spores & musty odors blowing from your Oahu Window AC. Deep coil & blower sanitization or new LG/GE ($395+).",
+    "description": "$0 Free Estimate • (808) 488-1111. Stop mold spores & musty odors blowing from your Oahu Window AC. Deep coil & blower sanitization or new LG/GE ($395+).",
     "provider": {
         "@type": "HVACBusiness",
         "@id": "https://www.affordablehome-ac.com/black-mold-in-ac-health-risks-hawaii#localbusiness",

@@ -107,6 +107,27 @@ const nextConfig = {
         return {
             beforeFiles: [
                 {
+                    source: '/_next/image',
+                    missing: [
+                        {
+                            type: 'query',
+                            key: 'url',
+                        },
+                    ],
+                    destination: '/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp',
+                },
+                {
+                    source: '/_next/image',
+                    has: [
+                        {
+                            type: 'query',
+                            key: 'url',
+                            value: '^$',
+                        },
+                    ],
+                    destination: '/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp',
+                },
+                {
                     source: '/sitemap.xml',
                     destination: '/api/sitemap-xml',
                 },

@@ -162,7 +162,7 @@ MASTER_BRAIN_STATE: Dict[str, Any] = {
         {"id": "syn_agent_report_ingestor", "name": "Raw Analytics Ingestion Sentinel", "endpoint": "agent_report_ingestor", "protocol": "IN_PROCESS", "mode": "On-Demand", "status": "ARMED"},
         {"id": "syn_agent_narrative_crafter", "name": "Executive 3rd-Grade Synthesis Engine", "endpoint": "agent_narrative_crafter", "protocol": "IN_PROCESS", "mode": "On-Demand", "status": "ARMED"},
         {"id": "syn_agent_document_forge", "name": "Multi-Format Document Compiler", "endpoint": "agent_document_forge", "protocol": "IN_PROCESS", "mode": "On-Demand", "status": "ARMED"},
-        # --- Email Fortress, Live SEO Crawler & Sovereign Skills Synapses (5) ---
+        # --- Email Fortress, Live SEO Crawler & Sovereign Skills Synapses (7) ---
         {"id": "syn_email_fortress_shield", "name": "Email HTML/CRLF Sanitizer & Anti-Harvester Shield", "endpoint": "services/email.py + ProtectedEmailLink.tsx", "protocol": "ZERO_TRUST_MIME", "mode": "Always-On", "status": "ACTIVE"},
         {"id": "syn_security_email_auditor", "name": "Every-File Security & Email Sweep Engine", "endpoint": "scripts/security-email-audit.py", "protocol": "LOCAL_FORENSIC_CLI", "mode": "On-Demand", "status": "ARMED"},
         {"id": "syn_nginx_real_ip_armor", "name": "Nginx X-Real-IP & OpenAPI Lockdown Armor", "endpoint": "/etc/nginx/sites-enabled/ahac", "protocol": "EDGE_PROXY_SHIELD", "mode": "Always-On", "status": "ACTIVE"},
@@ -343,7 +343,7 @@ MASTER_BRAIN_STATE: Dict[str, Any] = {
             "timeframe": "October 20 - November 12, 2026",
             "commit_start": "3d812e9",
             "commit_end": "CURRENT",
-            "milestone": "Executed a comprehensive 84-route viewport clearance overhaul for the 3-row fixed NavbarV2 (~162px tall: pt-[88px] md:pt-[176px] on /, md:pt-[180px] across 84 content/shop/city routes, md:pt-[192px] on /admin), expanded Google-compliant canonical sitemap indexing to 120 routes (104 static/city + 16 product PDPs; 0 non-PDP Product schema clones; 100% visible FAQPage DOM parity; /product-reviews-feed.xml), deployed the 6-Layer Email Fortress & <ProtectedEmailLink /> anti-harvester armor, isolated the /admin Command Center, restored the $45 Hawaii Energy Rebate (#rebate) section on /shop across content.json & PostgreSQL content_pages, mounted 5 Antigravity Workspace Skills + live 120-URL crawler CLI, and upgraded all 10 Category Sub-Masters and 40 Specialized Agents (50 SOP dossiers and 60 Neural Synapses) to Brain v2.8.0-SOVEREIGN.",
+            "milestone": "Executed a comprehensive 84-route viewport clearance overhaul for the 3-row fixed NavbarV2 (~162px tall: pt-[88px] md:pt-[176px] on /, md:pt-[180px] across 84 content/shop/city routes, md:pt-[192px] on /admin), expanded Google-compliant canonical sitemap indexing to 120 routes (104 static/city + 16 product PDPs; 0 non-PDP Product schema clones; 100% visible FAQPage DOM parity; /product-reviews-feed.xml), deployed the 6-Layer Email Fortress & <ProtectedEmailLink /> anti-harvester armor, isolated the /admin Command Center, restored the $45 Hawaii Energy Rebate (#rebate) section on /shop across content.json & PostgreSQL content_pages, mounted 5 Antigravity Workspace Skills + live 120-URL crawler CLI, and upgraded all 10 Category Sub-Masters and 40 Specialized Agents (50 SOP dossiers and 62 Neural Synapses) to Brain v2.8.0-SOVEREIGN.",
             "impact": "Zero clipped headers or transparent dropdowns across all 120 canonical routes, restored $45 rebate conversion anchor on /shop, strict storefront/admin security isolation, 100% 1:1 SOP parity, and live HTTP-verified 40-agent swarm intelligence."
         }
     ],
@@ -565,7 +565,7 @@ MASTER_BRAIN_STATE: Dict[str, Any] = {
             "id": "th_init",
             "timestamp": "2026-09-06T20:00:00Z",
             "source": "MASTER_ORCHESTRATOR",
-            "thought": "Master Projects Brain initialized and evolved to v2.8.0-SOVEREIGN with 10 Category Sub-Masters, 40 Specialized Agents, 5 Workspace Skills, and 60 active neural synapses.",
+            "thought": "Master Projects Brain initialized and evolved to v2.8.0-SOVEREIGN with 10 Category Sub-Masters, 40 Specialized Agents, 5 Workspace Skills, and 62 active neural synapses.",
             "type": "COGNITION"
         },
         {
@@ -579,7 +579,7 @@ MASTER_BRAIN_STATE: Dict[str, Any] = {
             "id": "th_epoch21_ui_armor",
             "timestamp": "2026-11-12T12:00:00Z",
             "source": "submaster_deployment_quality",
-            "thought": "Completed Pass 19 Omniscient Self-Maintenance: 60 synapses, 100% 1:1 50-SOP parity, live aiohttp 120-URL crawler verification, Python 3.12 UTC purity, and zero-truncation GEMINI.md governance.",
+            "thought": "Completed Pass 19 Omniscient Self-Maintenance: 62 synapses, 100% 1:1 50-SOP parity, live aiohttp 120-URL crawler verification, Python 3.12 UTC purity, and zero-truncation GEMINI.md governance.",
             "type": "SELF_IMPROVEMENT"
         }
     ]
@@ -847,6 +847,11 @@ async def get_analytics_overview(db: AsyncSession = Depends(get_db)):
         "begin_checkout": 0,
         "add_to_cart": 0,
         "add_to_cart_warehouse": 0,
+        "view_cart": 0,
+        "remove_from_cart": 0,
+        "add_shipping_info": 0,
+        "purchase": 0,
+        "decision_matrix_quick_buy": 0,
         "view_item": 0,
         "view_item_list": 0,
         "select_item": 0,
@@ -3057,7 +3062,7 @@ async def get_gsc_ga4_analytics(db: AsyncSession = Depends(get_db)):
     return {
         "status": "success",
         "reporting_period": "June 2026 - October 2026 (Latest: October 2026)",
-        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S HST"),
+        "timestamp": (datetime.now(timezone.utc) - timedelta(hours=10)).strftime("%Y-%m-%d %H:%M:%S HST"),
         "gsc_clusters": gsc_clusters_formatted,
         "ga4_funnel": {
             "total_sessions": ga4_stats.get("product_service_views", 4820),
