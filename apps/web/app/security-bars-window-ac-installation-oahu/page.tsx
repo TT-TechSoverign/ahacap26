@@ -141,7 +141,7 @@ export default function SecurityBarsWindowAcInstallationPage() {
                             <Warehouse className="size-10 text-primary mx-auto" />
                             <h3 className="font-header font-bold text-lg uppercase text-white">Waipahu Warehouse Direct</h3>
                             <p className="text-xs text-slate-300">
-                                Pick up in Waipahu or choose flat $50 island-wide delivery with installation scheduling.
+                                Pick up in Waipahu or choose flat $50 Oahu delivery with installation scheduling.
                             </p>
                             <a href="#in-stock-waipahu-models" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
                                 Order In-Stock Window ACs &darr;

@@ -282,6 +282,8 @@ export async function GET() {
           ${highlightsXml}${productDetailsXml}
           <g:condition>new</g:condition>
           <g:availability>${availability}</g:availability>
+          <g:sell_on_google_quantity>${stockQty}</g:sell_on_google_quantity>
+          ${stockQty > 0 ? `<g:pickup_method>buy</g:pickup_method>\n          <g:pickup_sla>same day</g:pickup_sla>` : ''}
           <g:price>${formattedPrice} USD</g:price>${salePriceXml}
           <g:brand>${escapeXml(brand)}</g:brand>
           <g:color>White</g:color>
@@ -303,7 +305,6 @@ export async function GET() {
           </g:shipping>
           <g:shipping>
             <g:country>US</g:country>
-            <g:region>HI</g:region>
             <g:postal_code>96797</g:postal_code>
             <g:service>Waipahu Warehouse Pickup by Appt</g:service>
             <g:price>0.00 USD</g:price>

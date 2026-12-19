@@ -79,7 +79,7 @@ const GLOBAL_HVAC_BUSINESS_JSON = JSON.stringify({
         },
         {
             "@type": "ReserveAction",
-            "name": "Schedule Oahu Window AC Deep Cleaning & Coil Sanitization",
+            "name": "Request Oahu Window AC Deep Cleaning & Coil Sanitization",
             "target": {
                 "@type": "EntryPoint",
                 "urlTemplate": "https://www.affordablehome-ac.com/ac-cleaning-oahu",

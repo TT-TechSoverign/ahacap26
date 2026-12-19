@@ -293,7 +293,7 @@ export default function LivingRoomWindowAcPage() {
                                                 disabled={!isInStock}
                                                 onClick={() => {
                                                     if (liveProd && isInStock) {
-                                                        addToCart({ ...liveProd, stock: sellableStock });
+                                                        addToCart({ ...liveProd, stock: sellableStock }, { fulfillmentMode: 'delivery' });
                                                         openCart();
                                                     }
                                                 }}

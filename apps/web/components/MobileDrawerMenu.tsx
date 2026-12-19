@@ -1,17 +1,21 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ProtectedEmailLink } from './ProtectedEmailLink';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useContent } from '../lib/context/ContentContext';
-import { X, Phone, Store, Calendar, Sparkles, Wrench, Compass, ShieldCheck, MapPin, Mail, Star } from 'lucide-react';
+import { X, Phone, Store, Calendar, Sparkles, Wrench, Compass, ShieldCheck, MapPin, Mail, Star, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { sendGAEvent } from '@next/third-parties/google';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 
 export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolean, setIsOpen: (val: boolean) => void }) {
+    const router = useRouter();
     const { content } = useContent();
-    const { inStockAcCount, minPrice, maxPrice } = useLiveInventorySummary();
+    const { products: liveProducts, inStockAcCount, minPrice, maxPrice } = useLiveInventorySummary();
+    const inStockLgCount = liveProducts.filter((p) => p.id <= 12 && p.stock > 0).length;
+    const [drawerSearch, setDrawerSearch] = useState('');
 
     // Lock body scroll and prevent pull-to-refresh ONLY when drawer is open (zero body style mutation on initial mount)
     useEffect(() => {
@@ -53,13 +57,15 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
             title: 'In-Stock Window ACs (Waipahu)',
             links: [
                 { text: `Shop All ${inStockAcCount} In-Stock Window ACs`, href: '/shop', icon: Store, badge: `$${minPrice}–$${maxPrice.toLocaleString()}`, highlight: true },
-                { text: 'In-Stock LG Window ACs (10 of 12)', href: '/shop/in-stock-lg-window-ac-oahu', icon: Sparkles, badge: '$395–$1,025' },
+                { text: `In-Stock LG Window ACs (${inStockLgCount} of 12)`, href: '/shop/in-stock-lg-window-ac-oahu', icon: Sparkles, badge: '$395–$1,025' },
+                { text: 'Budget LG Standard ($395–$625)', href: '/shop/lg-standard-budget-window-ac-oahu', icon: Store, badge: 'From $395' },
                 { text: 'Bedroom 115V (6k–8k BTU)', href: '/small-room-window-ac-6000-8000-btu', icon: Sparkles, badge: 'From $395' },
                 { text: 'Master & Condo (10k–12k BTU)', href: '/shop/10000-12000-btu-window-ac-oahu', icon: Compass, badge: '115V Plug' },
-                { text: 'Large Room (14k–23.5k BTU)', href: '/shop/large-room-window-ac-oahu', icon: Compass, badge: '$785–$1,025' },
+                { text: 'Large Room (14k 115V–23.5k)', href: '/shop/large-room-window-ac-oahu', icon: Compass, badge: '14k 115V $785' },
                 { text: '26" Thru-the-Wall Units (GE)', href: '/shop/ge-built-in-wall-ac-oahu', icon: Store, badge: '$1,000–$1,200' },
                 { text: 'LG vs. GE Oahu Buyer Guide', href: '/shop/lg-vs-ge-window-ac-hawaii', icon: Compass, badge: 'Compare' },
                 { text: 'LG Cool + Heat (7.6k–23k)', href: '/shop/lg-cool-and-heat-window-ac-hawaii', icon: Sparkles, badge: 'Cool+Heat' },
+                { text: '$45 Hawaii Energy Rebate', href: '/hawaii-energy-rebate', icon: Sparkles, badge: '$45 Cash' },
                 { text: 'Window AC Installation', href: '/window-ac-installation', icon: Wrench, badge: '$0 Estimate' },
             ]
         },
@@ -92,7 +98,7 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
             <div
                 onClick={() => setIsOpen(false)}
                 className={cn(
-                    "fixed inset-0 bg-black/70 backdrop-blur-sm z-[55] md:hidden h-[100dvh] transition-opacity duration-300 ease-in-out",
+                    "fixed inset-0 bg-black/70 backdrop-blur-sm z-[110] md:hidden h-[100dvh] transition-opacity duration-300 ease-in-out",
                     isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
                 )}
                 aria-hidden="true"
@@ -101,7 +107,7 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
             {/* Drawer */}
             <div
                 className={cn(
-                    "fixed top-0 right-0 w-[88vw] max-w-sm bg-slate-950 border-l border-slate-800/80 z-[60] h-[100dvh] md:hidden overflow-y-auto flex flex-col shadow-2xl transition-transform duration-300 ease-out transform touch-scroll",
+                    "fixed top-0 right-0 w-[88vw] max-w-sm bg-slate-950 border-l border-slate-800/80 z-[120] h-[100dvh] md:hidden overflow-y-auto flex flex-col shadow-2xl transition-transform duration-300 ease-out transform touch-scroll",
                     isOpen ? "translate-x-0 pointer-events-auto" : "translate-x-full pointer-events-none"
                 )}
             >
@@ -119,6 +125,35 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
 
                 {/* Body Links */}
                 <div className="flex-1 flex flex-col p-6 gap-6 overflow-y-auto">
+                    {/* Instant BTU / Model Search (client router push — zero faceted SSR links) */}
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            const q = drawerSearch.trim();
+                            setIsOpen(false);
+                            router.push(q ? `/shop?q=${encodeURIComponent(q)}` : '/shop');
+                        }}
+                        className="flex items-center gap-2"
+                    >
+                        <div className="relative flex-1">
+                            <Search className="size-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                                type="search"
+                                value={drawerSearch}
+                                onChange={(e) => setDrawerSearch(e.target.value)}
+                                placeholder="Search BTU, LG/GE model, 115V..."
+                                aria-label="Search Waipahu Window AC inventory"
+                                className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-base text-white placeholder:text-slate-500 focus:border-primary focus:outline-none"
+                            />
+                        </div>
+                        <button
+                            type="submit"
+                            className="px-3.5 py-2.5 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs uppercase tracking-wider shrink-0"
+                        >
+                            Find
+                        </button>
+                    </form>
+
                     {/* Free Estimates ($0) & In-Stock Warehouse Hook Card */}
                     <div className="p-4 rounded-2xl bg-gradient-to-br from-primary/15 via-slate-900/90 to-slate-900 border border-primary/30 space-y-3 text-left shadow-lg">
                         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/30 rounded-full text-emerald-400 font-mono text-[9px] font-black uppercase tracking-wider">
@@ -127,10 +162,10 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
                         </div>
                         <div className="space-y-1">
                             <p className="text-white font-header font-bold text-xs uppercase tracking-wide">
-                                Order Online or Book $0 In-Home Estimate
+                                Order Online or Request $0 In-Home Estimate
                             </p>
                             <p className="text-slate-300 text-[11px] font-sans leading-relaxed">
-                                Order brand-new LG &amp; GE Window ACs online (${minPrice}–${maxPrice.toLocaleString()}) for free Waipahu pickup or $50 Oahu delivery. Zero upfront cost to book window AC installation or deep cleaning estimates.
+                                Order brand-new LG &amp; GE Window ACs online (${minPrice}–${maxPrice.toLocaleString()}) for free Waipahu pickup or $50 Oahu delivery. Zero upfront cost to request window AC installation or deep cleaning estimates.
                             </p>
                         </div>
                         <div className="grid grid-cols-2 gap-2 pt-1">
@@ -150,7 +185,7 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
                                 className="p-2.5 bg-slate-800 hover:bg-slate-700 border border-white/15 text-white font-header font-bold text-[11px] uppercase tracking-wider rounded-xl text-center flex items-center justify-center gap-1.5 active:scale-95"
                             >
                                 <Calendar className="size-3.5 text-cyan-400 shrink-0" />
-                                <span>Book Form</span>
+                                <span>$0 Estimate</span>
                             </Link>
                         </div>
                         <div className="text-center pt-0.5">
@@ -269,7 +304,7 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
                             <Calendar className="text-primary size-4 group-hover:scale-110 transition-transform shrink-0" />
                             <div className="text-left">
                                 <div className="text-[8px] font-mono uppercase tracking-wider text-primary">Free Estimates</div>
-                                <div className="text-xs font-black text-white font-header tracking-wider">Book Appt Form</div>
+                                <div className="text-xs font-black text-white font-header tracking-wider">Request $0 Est.</div>
                             </div>
                         </Link>
                     </div>

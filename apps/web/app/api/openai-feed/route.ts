@@ -118,6 +118,48 @@ export async function GET(request: NextRequest) {
             ? `${product.btu.toLocaleString()} BTU cooling capacity, ${product.voltage || '115V'}, ${product.ceer_rating ? `${product.ceer_rating} CEER, ` : ''}${product.noise_level ? `${product.noise_level} sound level, ` : ''}AHAM coverage ${product.coverage_aham || product.coverage || ''}, Oahu Island Microclimate calibrated for ${product.coverage_oahu || 'Hawaii single-wall & jalousie homes'}, window opening fit ${product.min_window_width || '22"'}-${product.max_window_width || '36"'} W x min ${product.min_window_height || '13"'} H.`
             : `Universal 26" W x 15.6" H x 16.9" D heavy-gauge galvanized steel structural wall sleeve with exterior grille for Honolulu condos and through-the-wall AC installations.`;
 
+        const oosAlternativesMap: Record<number, Array<{ mpn: string; catalog_id: string; price: string; url: string; note: string }>> = {
+            2: [
+                {
+                    mpn: 'LW6023IVSM',
+                    catalog_id: '1',
+                    price: '560.00 USD',
+                    url: `${domain}/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm`,
+                    note: 'In-Stock 6,000 BTU LG Dual Inverter ($515 net after $45 Hawaii Energy Rebate)',
+                },
+                {
+                    mpn: 'LW1022IVSM',
+                    catalog_id: '3',
+                    price: '650.00 USD',
+                    url: `${domain}/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm`,
+                    note: 'In-Stock 10,000 BTU LG Dual Inverter ($605 net after $45 Hawaii Energy Rebate)',
+                },
+                {
+                    mpn: 'LW8024RD',
+                    catalog_id: '11',
+                    price: '395.00 USD',
+                    url: `${domain}/shop/11-lg-8-000-btu-lw8024rd`,
+                    note: 'In-Stock 8,000 BTU LG Standard Budget Bedroom Unit ($395 Waipahu Direct)',
+                },
+            ],
+            10: [
+                {
+                    mpn: 'LW2422IVSM',
+                    catalog_id: '7',
+                    price: '1025.00 USD',
+                    url: `${domain}/shop/7-lg-dual-inverter-23-500-btu-lw2422ivsm`,
+                    note: 'In-Stock 23,500 BTU LG Dual Inverter ($980 net after $45 Hawaii Energy Rebate)',
+                },
+                {
+                    mpn: 'LW1823HRSM',
+                    catalog_id: '9',
+                    price: '990.00 USD',
+                    url: `${domain}/shop/9-lg-18-000-btu-lw1823hrsm`,
+                    note: 'In-Stock 18,000 BTU LG Cool + Heat Universal Fit Unit',
+                },
+            ],
+        };
+
         return {
             // Core 9 OpenAI ChatGPT Shopping & Agentic Commerce Required Fields
             item_id: mpn,
@@ -132,7 +174,7 @@ export async function GET(request: NextRequest) {
             price: `${basePrice.toFixed(2)} USD`,
             ...(hasPromo ? { sale_price: `${activePrice.toFixed(2)} USD` } : {}),
 
-            // Identifiers, Condition & Eligibility Controls
+            // Identifiers, Condition & Eligibility Controls (OpenAI canonical + legacy aliases)
             mpn,
             ...(gtin ? { gtin } : {}),
             condition: 'new',
@@ -140,8 +182,13 @@ export async function GET(request: NextRequest) {
             store_country: 'US',
             store_region: 'US-HI',
             target_countries: ['US'],
+            enable_search: true,
+            enable_checkout: stockQty > 0,
             is_eligible_search: true,
             is_eligible_checkout: stockQty > 0,
+            ...(stockQty === 0 && oosAlternativesMap[product.id]
+                ? { in_stock_alternatives: oosAlternativesMap[product.id] }
+                : {}),
 
             // Local Oahu Warehouse & Rebate Ground Truth
             seller_url: domain,
@@ -222,6 +269,8 @@ export async function GET(request: NextRequest) {
 
     const inStockLg = items.filter((i) => i.brand === 'LG' && i.availability === 'in_stock');
     const inStockGe = items.filter((i) => i.brand === 'GE Appliances' && i.availability === 'in_stock');
+    const inStockGeAc = inStockGe.filter((i) => i.mpn !== 'RAB26A');
+    const geWallSleeveItem = items.find((i) => i.mpn === 'RAB26A');
 
     const payload = {
         feed_standard: 'OpenAI-ChatGPT-Shopping-and-Agentic-Commerce-v1',
@@ -249,10 +298,14 @@ export async function GET(request: NextRequest) {
         inventory_summary: {
             total_catalog_models: items.length,
             in_stock_models_count: items.filter((i) => i.availability === 'in_stock').length,
+            in_stock_ac_models_count: items.filter((i) => i.availability === 'in_stock' && i.mpn !== 'RAB26A').length,
             in_stock_lg_models_count: inStockLg.length,
             in_stock_lg_physical_units: inStockLg.reduce((sum, i) => sum + i.inventory_quantity, 0),
             in_stock_lg_mpns: inStockLg.map((i) => i.mpn),
             in_stock_ge_models_count: inStockGe.length,
+            in_stock_ge_ac_models_count: inStockGeAc.length,
+            in_stock_ge_ac_mpns: inStockGeAc.map((i) => i.mpn),
+            in_stock_ge_wall_sleeve_rab26a_units: geWallSleeveItem?.inventory_quantity ?? 0,
             in_stock_ge_mpns: inStockGe.map((i) => i.mpn),
             price_range_ac_units_usd: '$395.00 - $1,200.00 USD',
             qualifying_45_dollar_hawaii_energy_rebate_mpns: items

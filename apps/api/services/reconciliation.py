@@ -4,12 +4,14 @@ import json
 import logging
 from datetime import datetime, timezone
 import stripe
+from sqlalchemy import update
 from sqlalchemy.future import select
 
 from database import AsyncSessionLocal
 import models
 from services import email as email_service
-from routers.catalog import persist_product_changes
+from services.stripe_telemetry import _as_plain_dict, extract_stripe_customer_info
+from routers.catalog import persist_product_changes, _trigger_frontend_revalidation_async
 
 logger = logging.getLogger("reconciliation")
 
@@ -45,7 +47,7 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                     continue
 
                 # Filter out CRM invoice & Pass 26 Pre-Order deposit/balance transactions
-                metadata = s.metadata.to_dict() if hasattr(s.metadata, 'to_dict') else dict(s.metadata or {})
+                metadata = _as_plain_dict(getattr(s, 'metadata', None))
                 if (
                     metadata.get('source') in ('crm', 'preorder_deposit', 'preorder_balance')
                     or metadata.get('invoice_id')
@@ -80,8 +82,7 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                 logger.warning(f"🚨 [Auto-Reconciliation] Unrecorded/skeleton order found: {order_id} (PI: {stripe_pid}, skeleton={is_skeleton_hydration}). Recovering...")
 
                 # Extract customer & delivery shipping details
-                from services.stripe_telemetry import extract_stripe_customer_info
-                s_dict = s.to_dict() if hasattr(s, 'to_dict') else dict(s or {})
+                s_dict = _as_plain_dict(s)
                 fulfillment_mode = metadata.get('fulfillment_mode', 'pickup')
                 extracted_info = extract_stripe_customer_info(s_dict, fallback_email='', fulfillment_mode=fulfillment_mode)
                 receipt_email = extracted_info['email'] or ''
@@ -99,20 +100,30 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                 )
                 items_data = []
                 for it_obj in line_items.data:
-                    it = it_obj.to_dict() if hasattr(it_obj, 'to_dict') else dict(it_obj)
-                    desc = it.get('description', '')
+                    it = _as_plain_dict(it_obj)
+                    desc = str(it.get('description') or '')
+                    lower_desc = desc.lower()
                     # Resolve product ID from explicit metadata first (expanded price.product or mock product_data), then MPN map across all 16 catalog models
                     p_id = None
-                    price_dict = it.get('price') or {}
-                    expanded_product = price_dict.get('product') if isinstance(price_dict.get('product'), dict) else {}
-                    meta_pid = (
-                        (expanded_product.get('metadata') or {}).get('product_id')
-                        or (price_dict.get('metadata') or {}).get('product_id')
-                        or (price_dict.get('product_data') or {}).get('metadata', {}).get('product_id')
-                        or (it.get('metadata') or {}).get('product_id')
-                    )
-                    if meta_pid and str(meta_pid).isdigit():
-                        p_id = int(meta_pid)
+                    if not (
+                        "general excise tax" in lower_desc
+                        or "hawaii state tax" in lower_desc
+                        or "island-wide delivery" in lower_desc
+                        or "oahu delivery" in lower_desc
+                        or "flat-rate delivery" in lower_desc
+                        or "flat-rate residential delivery" in lower_desc
+                        or "standard-zone delivery" in lower_desc
+                    ):
+                        price_dict = _as_plain_dict(it.get('price'))
+                        expanded_product = _as_plain_dict(price_dict.get('product'))
+                        meta_pid = (
+                            (expanded_product.get('metadata') or {}).get('product_id')
+                            or (price_dict.get('metadata') or {}).get('product_id')
+                            or (_as_plain_dict(price_dict.get('product_data')).get('metadata') or {}).get('product_id')
+                            or (it.get('metadata') or {}).get('product_id')
+                        )
+                        if meta_pid and str(meta_pid).isdigit():
+                            p_id = int(meta_pid)
                     mpn_map = {
                         'LW6023IVSM': 1,
                         'LW8022IVSM': 2,
@@ -184,8 +195,8 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25) -> dict:
                 payment_info = {"brand": "Card", "last4": "****"}
                 try:
                     pi_obj = await asyncio.to_thread(stripe.PaymentIntent.retrieve, stripe_pid, expand=['payment_method'])
-                    pi = pi_obj.to_dict() if hasattr(pi_obj, 'to_dict') else dict(pi_obj)
-                    pi_meta = pi.get('metadata') or {}
+                    pi = _as_plain_dict(pi_obj)
+                    pi_meta = _as_plain_dict(pi.get('metadata'))
                     if (
                         pi_meta.get('source') in ('crm', 'preorder_deposit', 'preorder_balance')
                         or pi_meta.get('invoice_id')
@@ -410,6 +421,22 @@ async def periodic_reconciliation_runner(interval_seconds: int = 600):
                 lock_acquired = True
 
             if lock_acquired:
+                try:
+                    now_utc = models.utcnow_naive()
+                    async with AsyncSessionLocal() as hold_sess:
+                        stale_holds = await hold_sess.execute(
+                            update(models.StockReservation)
+                            .where(models.StockReservation.status == "ACTIVE", models.StockReservation.expires_at <= now_utc)
+                            .values(status="EXPIRED")
+                        )
+                        expired_rows = int(getattr(stale_holds, "rowcount", 0) or 0)
+                        if expired_rows > 0:
+                            await hold_sess.commit()
+                            _trigger_frontend_revalidation_async()
+                            logger.info(f"[Auto-Reconciliation] Proactively expired {expired_rows} stale checkout stock hold(s).")
+                except Exception as hold_err:
+                    logger.warning(f"[Auto-Reconciliation] Stale hold sweep skipped: {hold_err}")
+
                 result = await reconcile_unrecorded_stripe_orders(limit=20)
                 if result.get("recovered_count", 0) > 0:
                     logger.warning(f"🎉 [Auto-Reconciliation] Recovered {result['recovered_count']} unrecorded order(s)!")

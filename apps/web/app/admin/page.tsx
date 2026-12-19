@@ -229,7 +229,9 @@ function parseOrderManifest(order: Order) {
             label.includes('island-wide delivery') ||
             label.includes('oahu delivery') ||
             label.includes('waipahu warehouse pickup') ||
-            label.includes('flat-rate delivery')
+            label.includes('flat-rate delivery') ||
+            label.includes('flat-rate residential delivery') ||
+            label.includes('standard-zone delivery')
         );
     };
     const items = rawItems.filter((it) => !isTaxLine(it));
@@ -2012,7 +2014,7 @@ function OrderDetailModal({ order, adminFetch, onClose, onSave }: { order: Order
                             {isPickup ? <Package className="size-5" /> : <Truck className="size-5" />}
                             <div>
                                 <p className="font-black text-xs uppercase tracking-wider">
-                                    {isPickup ? "Waipahu Warehouse Pickup ($0.00)" : "Oahu Island-Wide Delivery ($50.00)"}
+                                    {isPickup ? "Waipahu Warehouse Pickup ($0.00)" : "Oahu Residential Delivery ($50.00)"}
                                 </p>
                                 <p className="text-[11px] opacity-80 mt-0.5">
                                     {isPickup ? "94-150 Leoleo St. #203, Waipahu, HI 96797" : "Direct delivery to customer residence across Oahu"}

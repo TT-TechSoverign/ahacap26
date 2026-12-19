@@ -48,24 +48,48 @@ export default function MobileStickyBottomBar() {
         }
 
         // 2. Window AC Cleaning & Maintenance
-        if (pathname.includes('cleaning') || pathname.includes('maintenance')) {
+        if (
+            pathname.includes('cleaning') ||
+            pathname.includes('maintenance') ||
+            pathname.includes('mold') ||
+            pathname.includes('musty') ||
+            pathname.includes('coil') ||
+            pathname.includes('drain-line') ||
+            pathname.includes('filter') ||
+            pathname.includes('salt-corrosion')
+        ) {
             return {
-                text: 'Book AC Cleaning',
+                text: '$0 Cleaning Est.',
                 icon: Sparkles,
                 href: '/contact?service=cleaning',
                 gaEvent: 'click_to_book_cleaning',
-                gaLabel: 'Sticky Bottom Book Cleaning'
+                gaLabel: 'Sticky Bottom Request Cleaning'
             };
         }
 
         // 3. Window AC Troubleshooting & Service
-        if (pathname.includes('repair') || pathname.includes('diagnostic') || pathname.includes('blowing-warm') || pathname.includes('freezing') || pathname.includes('dripping') || pathname.includes('tripping') || pathname.includes('blinking')) {
+        if (
+            pathname.includes('repair') ||
+            pathname.includes('diagnostic') ||
+            pathname.includes('blowing-warm') ||
+            pathname.includes('freezing') ||
+            pathname.includes('dripping') ||
+            pathname.includes('tripping') ||
+            pathname.includes('blinking') ||
+            pathname.includes('compressor') ||
+            pathname.includes('buzzing') ||
+            pathname.includes('refrigerant') ||
+            pathname.includes('short-cycling') ||
+            pathname.includes('no-power') ||
+            pathname.includes('burning') ||
+            pathname.includes('fan-not-spinning')
+        ) {
             return {
-                text: 'Book Window AC Service',
+                text: '$0 AC Repair Est.',
                 icon: Wrench,
                 href: '/contact?service=repair',
                 gaEvent: 'click_to_book_repair',
-                gaLabel: 'Sticky Bottom Book Repair'
+                gaLabel: 'Sticky Bottom Request Repair'
             };
         }
 

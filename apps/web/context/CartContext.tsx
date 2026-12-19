@@ -248,7 +248,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setItems(current =>
             current.map(item => {
                 if (item.id !== id) return item;
-                const maxStock = item.stock && item.stock > 0 ? item.stock : quantity;
+                const sellableCap =
+                    typeof item.sellable_stock === 'number' && !Number.isNaN(item.sellable_stock)
+                        ? item.sellable_stock
+                        : item.stock;
+                const maxStock = sellableCap && sellableCap > 0 ? sellableCap : quantity;
                 return { ...item, quantity: Math.min(quantity, maxStock) };
             })
         );
@@ -266,7 +270,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     };
 
     const cartTotal = items.reduce((total, item) => {
-        if (item.stock !== undefined && item.stock <= 0) return total;
+        const sellableCap =
+            typeof item.sellable_stock === 'number' && !Number.isNaN(item.sellable_stock)
+                ? item.sellable_stock
+                : item.stock;
+        if (sellableCap !== undefined && sellableCap <= 0) return total;
         const activePrice = (isCampaignActive() && item.promo_price !== undefined && item.promo_price !== null && item.promo_price > 0) ? item.promo_price : item.price;
         return total + (activePrice * item.quantity);
     }, 0);
@@ -303,6 +311,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                             ...item, 
                             name: validation.name || item.name,
                             stock: availStock,
+                            sellable_stock: availStock,
+                            reserved_stock: typeof validation.reserved_stock === 'number' ? validation.reserved_stock : item.reserved_stock,
                             price: basePrice,
                             promo_price: activePromo,
                             discount_percent: activePromo ? item.discount_percent : null,

@@ -336,7 +336,7 @@
             "title_italic": "Warehouse Stock",
             "title_gradient": "Ready for You.",
             "subtitle": "Waipahu Inventory Hub",
-            "description": "Skip the wait for mainland shipping. Affordable Home A/C stocks brand-new, factory-sealed units right here in Waipahu for fast local pickup and island-wide delivery.",
+            "description": "Skip the wait for mainland shipping. Affordable Home A/C stocks brand-new, factory-sealed units right here in Waipahu for fast local pickup and $50 flat-rate Oahu residential delivery.",
             "badge": "Waipahu Distribution Center",
             "location": "Waipahu, HI"
         },
@@ -404,7 +404,7 @@
             "warning": "Note: As our facility is an active distribution hub, unscheduled arrivals cannot be accommodated."
         },
         "delivery": {
-            "title": "ISLAND-WIDE DELIVERY",
+            "title": "OAHU RESIDENTIAL DELIVERY",
             "price_label": "Standard Delivery",
             "price_value": "$50.00",
             "coverage": "Professional delivery is available for $50.00 to most Oahu residential zones.",

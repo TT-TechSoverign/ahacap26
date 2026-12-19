@@ -409,7 +409,7 @@ export default function HawaiiEnergyRebatePage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        addToCart(liveItem);
+                                                        addToCart(liveItem, { fulfillmentMode: 'delivery' });
                                                         openCart();
                                                     }}
                                                     className="w-full py-2 px-2 rounded-lg bg-primary/15 hover:bg-primary hover:text-slate-950 border border-primary/40 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"

@@ -152,10 +152,13 @@ export function HomeFeaturedInventory() {
         e.preventDefault();
         if (product.stock <= 0) return;
         const activePrice = isPromo && product.promo_price ? product.promo_price : product.price;
-        addToCart({
-            ...product,
-            price: activePrice,
-        });
+        addToCart(
+            {
+                ...product,
+                price: activePrice,
+            },
+            { fulfillmentMode: 'delivery' }
+        );
         setAddedId(product.id);
         setTimeout(() => setAddedId(null), 2500);
     };

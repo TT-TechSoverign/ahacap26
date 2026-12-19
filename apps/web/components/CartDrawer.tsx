@@ -302,9 +302,14 @@ export default function CartDrawer() {
                 }),
             });
 
-            const { url, reservationId, error: apiError } = await response.json();
+            const data = await response.json().catch(() => null);
+            const apiError = data?.error;
+            const url = data?.url;
+            const reservationId = data?.reservationId;
             if (apiError) throw new Error(apiError);
-            if (!url) throw new Error('Checkout URL missing');
+            if (!response.ok || !url) {
+                throw new Error('Unable to initialize checkout right now. Please try again or call (808) 488-1111.');
+            }
 
             try {
                 const shippingFee = fulfillmentMode === 'delivery' ? 50 : 0;

@@ -76,8 +76,9 @@ function CheckoutContent() {
     const [fulfillment, setFulfillmentState] = useState<'pickup' | 'delivery'>(fulfillmentMode || 'pickup');
     const [confirmedSessionId, setConfirmedSessionId] = useState<string>('');
     const [confirmedOrderRef, setConfirmedOrderRef] = useState<string>('');
+    const [confirmedPurchasedItemsLabel, setConfirmedPurchasedItemsLabel] = useState<string>('');
     const [hasRebateEligibleOrder, setHasRebateEligibleOrder] = useState<boolean>(false);
-    const [showPostOrderInstallForm, setShowPostOrderInstallForm] = useState<boolean>(false);
+    const [showPostOrderInstallForm, setShowPostOrderInstallForm] = useState<boolean>(true);
     const [liveCatalog, setLiveCatalog] = useState<Product[]>(INITIAL_CATALOG_PRODUCTS);
     const [rescuedEntries, setRescuedEntries] = useState<Array<{ id: number; quantity: number }>>([]);
     const [rescueLoading, setRescueLoading] = useState<boolean>(false);
@@ -147,14 +148,14 @@ function CheckoutContent() {
                     if (Array.isArray(parsed?.rescueItems) && parsed.rescueItems.length > 0) {
                         const validRescue = parsed.rescueItems
                             .map((ri: any) => ({ id: Number(ri?.id), quantity: Math.max(1, Number(ri?.quantity || 1)) }))
-                            .filter((ri: { id: number }) => Number.isInteger(ri.id) && ri.id >= 1 && ri.id <= 16);
+                            .filter((ri: { id: number }) => Number.isInteger(ri.id) && ri.id >= 1);
                         if (validRescue.length > 0) {
                             setRescuedEntries(validRescue);
                         }
                     } else if (Array.isArray(parsed?.purchasedIds) && parsed.purchasedIds.length > 0) {
                         const fallbackRescue = parsed.purchasedIds
                             .map((pid: any) => ({ id: Number(pid), quantity: 1 }))
-                            .filter((ri: { id: number }) => Number.isInteger(ri.id) && ri.id >= 1 && ri.id <= 16);
+                            .filter((ri: { id: number }) => Number.isInteger(ri.id) && ri.id >= 1);
                         if (fallbackRescue.length > 0) {
                             setRescuedEntries(fallbackRescue);
                         }
@@ -167,7 +168,7 @@ function CheckoutContent() {
 
         const skuParam = Number(params.get('sku') || params.get('pid'));
         const qtyParam = Math.min(20, Math.max(1, Number(params.get('qty') || 1) || 1));
-        if (Number.isInteger(skuParam) && skuParam >= 1 && skuParam <= 16) {
+        if (Number.isInteger(skuParam) && skuParam >= 1) {
             setRescuedEntries((prev) => (prev.length > 0 ? prev : [{ id: skuParam, quantity: qtyParam }]));
         }
 
@@ -244,6 +245,12 @@ function CheckoutContent() {
                     pendingIsExpressSingle = Boolean(parsed?.expressSingleItem);
                     if (Array.isArray(parsed?.items) && parsed.items.length > 0) {
                         localPurchaseItems = parsed.items;
+                        const localLabel = parsed.items
+                            .map((gi: Ga4EcommerceItem) => `${gi.quantity || 1}x ${gi.item_name || 'Window AC'}`)
+                            .join(', ');
+                        if (localLabel) {
+                            setConfirmedPurchasedItemsLabel(localLabel);
+                        }
                         if (typeof parsed.shippingFee === 'number') {
                             localShipping = parsed.shippingFee;
                         }
@@ -296,6 +303,14 @@ function CheckoutContent() {
                         Array.isArray(summary.items) && summary.items.length > 0
                             ? summary.items
                             : localPurchaseItems;
+                    if (serverItems.length > 0) {
+                        const srvLabel = serverItems
+                            .map((gi) => `${gi.quantity || 1}x ${gi.item_name || 'Window AC'}`)
+                            .join(', ');
+                        if (srvLabel) {
+                            setConfirmedPurchasedItemsLabel(srvLabel);
+                        }
+                    }
                     const serverIds = serverItems
                         .map((gi) => Number(gi.item_id))
                         .filter((n) => Number.isFinite(n) && n > 0);
@@ -412,7 +427,7 @@ function CheckoutContent() {
                             <Info className="size-4 animate-pulse shrink-0" />
                             <span>
                                 {fulfillment === 'delivery'
-                                    ? 'Oahu Island-Wide Delivery ($50 Flat Rate)'
+                                    ? 'Oahu Standard-Zone Delivery ($50 Flat Rate)'
                                     : <EditableText contentKey="logistics.pickup.label" />
                                 }
                             </span>
@@ -479,15 +494,16 @@ function CheckoutContent() {
                     {showPostOrderInstallForm && (
                         <div className="text-left">
                             <QuickEstimateCapture
+                                id="post-order-install-estimate"
                                 defaultService="Window AC Installation"
-                                defaultNotes={`Paid Online Order (${displayRef}) — Requesting $0 Free In-Home Installation Estimate`}
+                                defaultNotes={`[Post-Order Install Request] Paid Online Order (${displayRef}${confirmedPurchasedItemsLabel ? ` — Units: ${confirmedPurchasedItemsLabel}` : ''}) — Requesting $0 Free In-Home Installation Estimate`}
                                 heading="Request $0 Free Installation Estimate for Your New Unit"
                                 subheading="By Appointment First • Enter your phone number and Oahu neighborhood—our coordinator will match your paid unit order and call with installation availability."
                                 contextLabel="Post-Purchase Order Confirmed Receipt"
                             />
                             <div className="text-center mt-1">
                                 <Link
-                                    href="/window-ac-installation?unit=already_own"
+                                    href="/window-ac-installation?unit=purchased"
                                     className="text-[11px] font-mono text-cyan-400 hover:underline"
                                 >
                                     View Jalousie, Slider &amp; 26&quot; Condo Wall Installation Guide &rarr;
@@ -780,18 +796,44 @@ function CheckoutContent() {
                     </div>
                 </motion.div>
 
-                {/* Paused Checkout Reassurance Banner (when persistent cart items exist) */}
-                {isCanceledReturn && (
-                    <div className="p-4 rounded-2xl bg-amber-950/60 border border-amber-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-                        <div className="flex items-start gap-2.5 text-amber-100">
-                            <AlertTriangle className="size-4 text-amber-400 shrink-0 mt-0.5" />
-                            <span>
-                                <strong className="text-white uppercase font-header tracking-wide">Checkout Paused — Zero Charge Made:</strong>{' '}
-                                Your cart items remain reserved below. Switch between Free Waipahu Pickup ($0) and Oahu Delivery ($50), tap Pay Now when ready, or call <a href="tel:8084881111" className="text-cyan-300 font-bold underline">(808) 488-1111</a> for window-fit or installation questions.
-                            </span>
+                {/* Paused Checkout Reassurance Banner (when persistent cart items exist, including Express single-SKU rescue) */}
+                {isCanceledReturn && (() => {
+                    const missingExpressRescue = rescuedEntries
+                        .filter((re) => !items.some((ci) => ci.id === re.id))
+                        .map((re) => {
+                            const prod =
+                                liveCatalog.find((p) => p.id === re.id) ||
+                                INITIAL_CATALOG_PRODUCTS.find((p) => p.id === re.id);
+                            return prod && resolveSellableStock(prod) > 0
+                                ? { product: prod, quantity: Math.min(re.quantity, resolveSellableStock(prod)) }
+                                : null;
+                        })
+                        .filter(Boolean) as Array<{ product: Product; quantity: number }>;
+                    return (
+                        <div className="p-4 rounded-2xl bg-amber-950/60 border border-amber-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+                            <div className="flex items-start gap-2.5 text-amber-100">
+                                <AlertTriangle className="size-4 text-amber-400 shrink-0 mt-0.5" />
+                                <span>
+                                    <strong className="text-white uppercase font-header tracking-wide">Checkout Paused — Zero Charge Made:</strong>{' '}
+                                    Your cart items remain reserved below. Switch between Free Waipahu Pickup ($0) and Oahu Delivery ($50), tap Pay Now when ready, or call <a href="tel:8084881111" className="text-cyan-300 font-bold underline">(808) 488-1111</a> for window-fit or installation questions.
+                                </span>
+                            </div>
+                            {missingExpressRescue.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        missingExpressRescue.forEach((mr) =>
+                                            addToCart(mr.product, { openDrawer: false, quantity: mr.quantity, fulfillmentMode: fulfillment })
+                                        );
+                                    }}
+                                    className="px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider shrink-0 transition-all"
+                                >
+                                    + Add Paused {missingExpressRescue[0].product.name.split('(')[0].trim()} to Cart
+                                </button>
+                            )}
                         </div>
-                    </div>
-                )}
+                    );
+                })()}
 
                 {/* Mobile Above-Fold Visible Itemized Cart & Direct 1-Tap Pay Now Bar */}
                 <div className="lg:hidden space-y-2.5 p-3.5 rounded-2xl bg-slate-900/95 border border-emerald-500/30 shadow-lg">

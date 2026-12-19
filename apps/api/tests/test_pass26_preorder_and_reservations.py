@@ -97,7 +97,7 @@ def test_atomic_checkout_reservation_blocks_last_unit_oversell_and_releases():
 def test_two_tier_fifo_preorder_ordering_and_configurable_deposit_math():
     subtotal_c, tax_c, deliv_c, total_c = _compute_preorder_totals(695, 1, "delivery")
     assert subtotal_c == 69500
-    assert tax_c == int(round(69500 * 0.04712))
+    assert tax_c == int(round((69500 + 5000) * 0.04712))
     assert deliv_c == 5000
     assert total_c == subtotal_c + tax_c + deliv_c
 

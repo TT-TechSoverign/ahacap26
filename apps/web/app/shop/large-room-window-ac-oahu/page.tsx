@@ -149,10 +149,13 @@ export default function LargeRoomWindowAcPage() {
             price: pPrice,
             btu: product.btu
         });
-        addToCart({
-            ...product,
-            price: pPrice,
-        });
+        addToCart(
+            {
+                ...product,
+                price: pPrice,
+            },
+            { fulfillmentMode: 'delivery' }
+        );
         openCart();
     };
 

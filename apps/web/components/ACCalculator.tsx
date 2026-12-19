@@ -6,7 +6,6 @@ import { useCart } from '../context/CartContext';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
-import { buildGa4EcommerceItem, trackEcommerceEvent } from '@/lib/tracking';
 
 interface ACCalculatorProps {
     productId?: number;
@@ -475,12 +474,7 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            addToCart({ ...matchedProduct, price: matchedActivePrice });
-                                            trackEcommerceEvent('add_to_cart', {
-                                                currency: 'USD',
-                                                value: matchedActivePrice,
-                                                items: [buildGa4EcommerceItem(matchedProduct, 1, 0, matchedActivePrice)],
-                                            });
+                                            addToCart({ ...matchedProduct, price: matchedActivePrice }, { fulfillmentMode: 'delivery' });
                                             openCart();
                                         }}
                                         className="w-full text-center bg-white/5 hover:bg-white/10 border border-white/15 text-white text-[10px] font-header font-bold uppercase tracking-wider py-2.5 px-2 rounded-xl transition-all flex items-center justify-center gap-1 min-h-[40px]"
@@ -562,11 +556,6 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                                     onClick={() => {
                                         setFulfillmentMode('delivery');
                                         addToCart({ ...matchedProduct, price: matchedActivePrice }, { fulfillmentMode: 'delivery' });
-                                        trackEcommerceEvent('add_to_cart', {
-                                            currency: 'USD',
-                                            value: matchedActivePrice,
-                                            items: [buildGa4EcommerceItem(matchedProduct, 1, 0, matchedActivePrice)],
-                                        });
                                         openCart();
                                     }}
                                     className="w-full text-center bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 text-[11px] font-header font-bold uppercase tracking-wider py-2.5 px-4 rounded-xl transition-all flex items-center justify-center gap-1.5"

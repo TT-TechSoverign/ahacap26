@@ -104,7 +104,7 @@ function ProductPageSkeleton() {
                         </div>
                         <div className="flex items-center gap-2 text-slate-300 bg-white/[0.04] border border-white/10 rounded-xl p-2.5 shadow-inner">
                             <Check className="size-4 text-emerald-400 shrink-0" />
-                            <span className="font-medium text-[11px] leading-tight">$50 Flat Island-Wide Delivery</span>
+                            <span className="font-medium text-[11px] leading-tight">$50 Flat Oahu Delivery</span>
                         </div>
                         <div className="flex items-center gap-2 text-slate-300 bg-white/[0.04] border border-white/10 rounded-xl p-2.5 shadow-inner">
                             <Check className="size-4 text-emerald-400 shrink-0" />
@@ -408,18 +408,18 @@ export default function ProductDetailPage() {
         }
     }, [productImages, selectedImage]);
 
-    // Spec Sheet Mapping (All 16 Catalog Products)
+    // Spec Sheet Mapping (All 16 Catalog Products — %2B encoded for Meta AI & plain-text link safety)
     const specSheetMap: { [key: number]: string } = {
-        1: '/assets/specsheets/lg-dual-inverter+wifi/LW6023IVSM_spec_sheet-1.pdf',
-        2: '/assets/specsheets/lg-dual-inverter+wifi/LW8022IVSM-Spec-Sheet.pdf',
-        3: '/assets/specsheets/lg-dual-inverter+wifi/LW1022IVSM-Spec-Sheet.pdf',
-        4: '/assets/specsheets/lg-dual-inverter+wifi/LW1222IVSM-Spec-Sheet.pdf',
-        5: '/assets/specsheets/lg-dual-inverter+wifi/LW1522FVSM-Spec-Sheet.pdf',
-        6: '/assets/specsheets/lg-dual-inverter+wifi/LW1822IVSM-Spec-Sheet-1.pdf',
-        7: '/assets/specsheets/lg-dual-inverter+wifi/LW2422IVSM-Spec-Sheet-1.pdf',
-        8: '/assets/specsheets/lg-universal-fit+wifi/LW8023HRSM_spec_sheet.pdf',
-        9: '/assets/specsheets/lg-universal-fit+wifi/LW1823HRSM_spec_sheet.pdf',
-        10: '/assets/specsheets/lg-universal-fit+wifi/LW2423HRSM_spec_sheet.pdf',
+        1: '/assets/specsheets/lg-dual-inverter%2Bwifi/LW6023IVSM_spec_sheet-1.pdf',
+        2: '/assets/specsheets/lg-dual-inverter%2Bwifi/LW8022IVSM-Spec-Sheet.pdf',
+        3: '/assets/specsheets/lg-dual-inverter%2Bwifi/LW1022IVSM-Spec-Sheet.pdf',
+        4: '/assets/specsheets/lg-dual-inverter%2Bwifi/LW1222IVSM-Spec-Sheet.pdf',
+        5: '/assets/specsheets/lg-dual-inverter%2Bwifi/LW1522FVSM-Spec-Sheet.pdf',
+        6: '/assets/specsheets/lg-dual-inverter%2Bwifi/LW1822IVSM-Spec-Sheet-1.pdf',
+        7: '/assets/specsheets/lg-dual-inverter%2Bwifi/LW2422IVSM-Spec-Sheet-1.pdf',
+        8: '/assets/specsheets/lg-universal-fit%2Bwifi/LW8023HRSM_spec_sheet.pdf',
+        9: '/assets/specsheets/lg-universal-fit%2Bwifi/LW1823HRSM_spec_sheet.pdf',
+        10: '/assets/specsheets/lg-universal-fit%2Bwifi/LW2423HRSM_spec_sheet.pdf',
         11: '/assets/specsheets/lg-base/LW8024RD-Spec-Sheet.pdf',
         12: '/assets/specsheets/lg-base/LW1217ERSM1-Spec-Sheet.pdf',
         13: '/assets/specsheets/ge/GE-AJCQ08AWJ-spec-sheet.pdf',
@@ -801,6 +801,14 @@ export default function ProductDetailPage() {
                                                 </button>
                                             </div>
                                         </div>
+                                        {expressError && (
+                                            <div role="alert" className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-[11px] font-sans text-center">
+                                                {expressError}{' '}
+                                                <a href="tel:8084881111" className="underline font-bold text-white">
+                                                    Call (808) 488-1111
+                                                </a>
+                                            </div>
+                                        )}
                                         <button
                                             type="button"
                                             onClick={handlePdpExpressCheckout}
@@ -837,12 +845,12 @@ export default function ProductDetailPage() {
                                                 <ShoppingCart className="size-3.5 text-cyan-300 shrink-0" />
                                                 <span>Add {effectivePdpQty > 1 ? `${effectivePdpQty} ` : ''}to Cart</span>
                                             </button>
-                                            <a
-                                                href="#quick-estimate"
-                                                onClick={(e) => {
-                                                    const el = document.getElementById('quick-estimate');
-                                                    if (el) {
-                                                        e.preventDefault();
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setPdpHoldMode('install');
+                                                    setShowPdpHoldDrawer(true);
+                                                    if (typeof window !== 'undefined') {
                                                         window.dispatchEvent(
                                                             new CustomEvent('ahac:prefill-estimate', {
                                                                 detail: {
@@ -851,16 +859,19 @@ export default function ProductDetailPage() {
                                                                 },
                                                             })
                                                         );
-                                                        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                                                         window.setTimeout(() => {
-                                                            el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
-                                                        }, 420);
+                                                            const el = document.getElementById('pdp-buybox-callback') || document.getElementById('quick-estimate');
+                                                            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                                            window.setTimeout(() => {
+                                                                el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
+                                                            }, 300);
+                                                        }, 70);
                                                     }
                                                 }}
                                                 className="py-2.5 px-3 bg-slate-950 hover:bg-slate-900 border border-cyan-500/35 text-cyan-300 font-header font-bold uppercase tracking-wider text-[11px] rounded-xl flex items-center justify-center gap-1 transition-colors"
                                             >
                                                 <span>$0 Install Est. &darr;</span>
-                                            </a>
+                                            </button>
                                         </div>
                                     </div>
                                 ) : (
@@ -889,7 +900,7 @@ export default function ProductDetailPage() {
                                                 .filter((aid) => aid !== product.id)
                                                 .map((aid) => liveCatalog.find((p) => p.id === aid) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === aid))
                                                 .filter((p): p is Product => Boolean(p && p.stock > 0))
-                                                .slice(0, 2)
+                                                .slice(0, product.id === 2 ? 3 : 2)
                                                 .map((alt) => {
                                                     const altPrice =
                                                         isCampaignActiveChecker() && alt.promo_price && alt.promo_price > 0
@@ -1290,13 +1301,34 @@ export default function ProductDetailPage() {
                                             <Warehouse className="size-3.5 text-emerald-400 shrink-0" />
                                             <span>{showPdpHoldDrawer ? 'Hide $0 Hold Form ↑' : 'Hold Unit / $0 Callback'}</span>
                                         </button>
-                                        <a
-                                            href="#quick-estimate"
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setPdpHoldMode('install');
+                                                setShowPdpHoldDrawer(true);
+                                                if (typeof window !== 'undefined') {
+                                                    window.dispatchEvent(
+                                                        new CustomEvent('ahac:prefill-estimate', {
+                                                            detail: {
+                                                                service: product.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                                notes: `Quote request for ${product.name} ($${activeUnitPrice.toLocaleString()})`,
+                                                            },
+                                                        })
+                                                    );
+                                                    window.setTimeout(() => {
+                                                        const el = document.getElementById('pdp-buybox-callback') || document.getElementById('quick-estimate');
+                                                        el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                                        window.setTimeout(() => {
+                                                            el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
+                                                        }, 280);
+                                                    }, 70);
+                                                }
+                                            }}
                                             className="w-full min-h-[46px] py-2.5 px-3 bg-slate-900/90 hover:bg-slate-800 border border-cyan-500/40 hover:border-cyan-400 text-cyan-300 hover:text-white font-header font-bold text-[11px] uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-lg active:scale-[0.99] text-center"
                                         >
                                             <Calendar className="size-3.5 text-cyan-400 shrink-0" />
                                             <span>$0 In-Home Install Est. &darr;</span>
-                                        </a>
+                                        </button>
                                     </div>
                                     <div className="text-center text-[10px] font-mono text-emerald-400">
                                         Zero Upfront Deposit • Hold for Waipahu Pickup or Request Oahu Installation
@@ -1445,7 +1477,7 @@ export default function ProductDetailPage() {
                                             .filter((aid) => aid !== product.id)
                                             .map(aid => liveCatalog.find(p => p.id === aid) || INITIAL_CATALOG_PRODUCTS.find(p => p.id === aid))
                                             .filter((p): p is Product => Boolean(p && p.stock > 0))
-                                            .slice(0, 2);
+                                            .slice(0, product.id === 2 ? 3 : 2);
 
                                         return alternatives.length > 0 ? (
                                             <div className="bg-emerald-950/30 border border-emerald-500/40 rounded-2xl p-4 space-y-3 text-left shadow-[0_0_25px_rgba(16,185,129,0.12)]">
@@ -1528,11 +1560,14 @@ export default function ProductDetailPage() {
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => {
-                                                                            addToCart({
-                                                                                ...alt,
-                                                                                price: altPrice,
-                                                                                image_url: altImg,
-                                                                            });
+                                                                            addToCart(
+                                                                                {
+                                                                                    ...alt,
+                                                                                    price: altPrice,
+                                                                                    image_url: altImg,
+                                                                                },
+                                                                                { fulfillmentMode: 'delivery' }
+                                                                            );
                                                                             openCart();
                                                                         }}
                                                                         className="py-2 px-2 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-white font-header font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
@@ -1614,7 +1649,7 @@ export default function ProductDetailPage() {
                                 </div>
                                 <div className="flex items-center gap-2 text-slate-300 bg-white/[0.04] border border-white/10 rounded-xl p-2.5 shadow-inner">
                                     <Check className="size-4 text-emerald-400 shrink-0" />
-                                    <span className="font-medium text-[11px] leading-tight">$50 Flat Island-Wide Delivery</span>
+                                    <span className="font-medium text-[11px] leading-tight">$50 Flat Oahu Delivery</span>
                                 </div>
                                 {isRebateEligible ? (
                                     <a 
@@ -2040,20 +2075,13 @@ export default function ProductDetailPage() {
                         <div className="flex items-center gap-2 grow justify-end">
                             {product.stock > 0 ? (
                                 <button
-                                    onClick={() => {
-                                        addToCart(
-                                            {
-                                                ...product,
-                                                price: activeUnitPrice,
-                                                image_url: productImages[0] || product.image_url,
-                                            },
-                                            { quantity: effectivePdpQty, fulfillmentMode: pdpFulfillmentMode }
-                                        );
-                                    }}
-                                    className="h-11 px-3.5 bg-gradient-to-r from-primary to-cyan-500 text-white font-header font-black text-xs uppercase tracking-wider rounded-xl shadow-lg active:scale-95 flex items-center justify-center gap-1.5 grow max-w-[150px]"
+                                    type="button"
+                                    disabled={expressLoading}
+                                    onClick={handlePdpExpressCheckout}
+                                    className="h-11 px-3.5 bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-header font-black text-xs uppercase tracking-wider rounded-xl shadow-lg active:scale-95 flex items-center justify-center gap-1.5 grow max-w-[155px] disabled:opacity-60"
                                 >
-                                    <ShoppingCart className="size-4 shrink-0" />
-                                    <span>Buy Now</span>
+                                    {expressLoading ? <Loader2 className="size-4 animate-spin shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
+                                    <span>{expressLoading ? 'Opening...' : 'Buy Now'}</span>
                                 </button>
                             ) : (
                                 (() => {
@@ -2080,12 +2108,12 @@ export default function ProductDetailPage() {
                                     ) : null;
                                 })()
                             )}
-                            <a
-                                href="#quick-estimate"
-                                onClick={(e) => {
-                                    const el = document.getElementById('quick-estimate');
-                                    if (el) {
-                                        e.preventDefault();
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setPdpHoldMode('install');
+                                    setShowPdpHoldDrawer(true);
+                                    if (typeof window !== 'undefined') {
                                         window.dispatchEvent(
                                             new CustomEvent('ahac:prefill-estimate', {
                                                 detail: {
@@ -2094,16 +2122,19 @@ export default function ProductDetailPage() {
                                                 },
                                             })
                                         );
-                                        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
                                         window.setTimeout(() => {
-                                            el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
-                                        }, 420);
+                                            const el = document.getElementById('pdp-buybox-callback') || document.getElementById('quick-estimate');
+                                            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                            window.setTimeout(() => {
+                                                el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
+                                            }, 300);
+                                        }, 70);
                                     }
                                 }}
                                 className="h-11 px-3 bg-slate-900 border border-cyan-500/40 text-cyan-300 font-header font-bold text-xs uppercase tracking-wider rounded-xl active:scale-95 flex items-center justify-center gap-1 shrink-0"
                             >
                                 <span>$0 Estimate</span>
-                            </a>
+                            </button>
                             <a
                                 href="tel:808-488-1111"
                                 className="h-11 w-11 shrink-0 bg-slate-800 border border-white/10 text-white rounded-xl flex items-center justify-center active:scale-95"
@@ -2164,20 +2195,13 @@ export default function ProductDetailPage() {
                                 </div>
                                 {product.stock > 0 ? (
                                     <button
-                                        onClick={() => {
-                                            addToCart(
-                                                {
-                                                    ...product,
-                                                    price: activeUnitPrice,
-                                                    image_url: productImages[0] || product.image_url,
-                                                },
-                                                { quantity: effectivePdpQty, fulfillmentMode: pdpFulfillmentMode }
-                                            );
-                                        }}
-                                        className="h-11 px-6 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider rounded-xl shadow-[0_0_25px_rgba(16,185,129,0.35)] active:scale-95 transition-all flex items-center gap-2"
+                                        type="button"
+                                        disabled={expressLoading}
+                                        onClick={handlePdpExpressCheckout}
+                                        className="h-11 px-6 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider rounded-xl shadow-[0_0_25px_rgba(16,185,129,0.35)] active:scale-95 transition-all flex items-center gap-2 disabled:opacity-60"
                                     >
-                                        <ShoppingCart className="size-4 shrink-0" />
-                                        <span>Buy Now • Pickup / Delivery</span>
+                                        {expressLoading ? <Loader2 className="size-4 animate-spin shrink-0" /> : <Lock className="size-4 shrink-0" />}
+                                        <span>{expressLoading ? 'Opening Checkout...' : 'Buy Now • Apple Pay / Card'}</span>
                                     </button>
                                 ) : (
                                     (() => {

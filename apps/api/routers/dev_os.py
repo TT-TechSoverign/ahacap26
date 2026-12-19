@@ -2514,14 +2514,18 @@ async def run_agent_catalog_auditor(db: AsyncSession) -> Dict[str, Any]:
                     text(
                         "SELECT product_id, COALESCE(SUM(quantity), 0) "
                         "FROM stock_reservations "
-                        "WHERE status = 'ACTIVE' AND expires_at > (NOW() AT TIME ZONE 'UTC') "
+                        "WHERE status = 'ACTIVE' AND expires_at > :now_utc "
                         "GROUP BY product_id"
-                    )
+                    ),
+                    {"now_utc": models.utcnow_naive()},
                 )
                 for hp_id, h_qty in h_res.fetchall():
                     held_by_pid[int(hp_id)] = int(h_qty or 0)
             except Exception:
-                pass
+                try:
+                    await db.rollback()
+                except Exception:
+                    pass
             res = await db.execute(text("SELECT id, price, stock, promo_price, discount_percent FROM products ORDER BY id"))
             rows = res.fetchall()
             db_count = len(rows)

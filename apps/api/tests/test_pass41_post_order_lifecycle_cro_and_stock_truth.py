@@ -162,8 +162,10 @@ def test_pass41_211_unit_seed_parity_zero_promo_and_well_known_traffic_advice():
     assert all(row.get("promo_price") is None for row in api_seed)
 
     cat_seed_src = (WEB_ROOT / "lib" / "catalog-seed.ts").read_text(encoding="utf-8")
-    assert "key_spec: 'LW1022IVSM',\n        price: 650,\n        stock: 14," in cat_seed_src
-    assert "key_spec: 'LW8024RD',\n        price: 395,\n        stock: 17," in cat_seed_src
+    id3_stock = next(int(r["stock"]) for r in api_seed if int(r["id"]) == 3)
+    id11_stock = next(int(r["stock"]) for r in api_seed if int(r["id"]) == 11)
+    assert f"key_spec: 'LW1022IVSM',\n        price: 650,\n        stock: {id3_stock}," in cat_seed_src
+    assert f"key_spec: 'LW8024RD',\n        price: 395,\n        stock: {id11_stock}," in cat_seed_src
 
     traffic_advice_path = WEB_ROOT / "public" / ".well-known" / "traffic-advice"
     assert traffic_advice_path.exists()

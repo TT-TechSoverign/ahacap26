@@ -11,6 +11,7 @@ from database import get_db
 from dependencies import get_client_ip
 from services import email as email_service
 import asyncio
+import hashlib
 import hmac
 import logging
 import os
@@ -133,6 +134,20 @@ _ALLOWED_NOTE_URL_DOMAINS = (
     "yelp.com",
     "sharepoint.com",
     "onedrive.live.com",
+    "hawaiiana.net",
+    "associaonline.com",
+    "fsresidential.com",
+    "touchstoneproperties-hawaii.com",
+    "locationshawaii.com",
+    "certifiedhawaii.com",
+)
+_AC_PROPERTY_INTENT_RE = re.compile(
+    r"\b(?:window|ac|a/c|jalousie|condo|aoao|hoa|sleeve|btu|install|installation|clean|cleaning|lg|ge|lw\d{4}|ajcq\d{2}|rab26a)\b",
+    re.IGNORECASE,
+)
+_STRUCTURED_STOREFRONT_NOTE_RE = re.compile(
+    r"(?:\[(?:Quick Estimate|PDP|Shop|Cart|Post-Order|Clean-vs-Replace|Sizing|Pre-Order)|Window Type:|Mounting:|Symptom:|Selected Model:|Preferred Timing:|LW\d{4}|AJCQ\d{2}|RAB26A)",
+    re.IGNORECASE,
 )
 _BLOCKED_SPAM_URL_DOMAINS = (
     "bit.ly",
@@ -172,7 +187,12 @@ def _is_dast_or_scanner_probe(
 
     raw_phone = (phone or "").strip()
     digits_only = re.sub(r"\D", "", raw_phone)
-    if _RFC2606_FAKE_PHONE_RE.search(raw_phone) or (len(digits_only) >= 7 and digits_only[-7:-2] == "55501"):
+    core10 = (
+        digits_only[1:11]
+        if (len(digits_only) >= 11 and digits_only.startswith("1"))
+        else digits_only[:10]
+    )
+    if _RFC2606_FAKE_PHONE_RE.search(raw_phone) or (len(core10) == 10 and core10[3:8] == "55501"):
         return True
 
     return False
@@ -202,14 +222,15 @@ def _is_automated_spam_lead(
     clean_city = (city or "").strip().lower()
     clean_addr = (address or "").strip().lower()
     non_default_addr = "" if clean_addr in ("oahu, hi", "oahu", "callback / pickup inquiry") else clean_addr
-    combined_geo = f"{non_default_addr} {notes or ''}".lower()
+    non_bot_city = "" if clean_city in _NON_HAWAII_BOT_CITIES else clean_city
+    combined_geo = f"{non_bot_city} {non_default_addr} {notes or ''}".lower()
     clean_email_lower = (email or "").strip().lower()
     is_hawaii_or_mil_email = clean_email_lower.endswith((".mil", "@hawaii.edu", ".hawaii.edu", "@hawaii.gov", "@honolulu.gov"))
     has_hawaii_zip = bool(re.search(r"\b96[78]\d{2}\b", combined_geo))
     has_relocation_anchor = any(tok in combined_geo for tok in ("pcs", "pcsing", "relocat", "moving to"))
     is_hawaii_phone = (
-        (len(clean_phone_digits) == 10 and clean_phone_digits.startswith("808"))
-        or (len(clean_phone_digits) == 11 and clean_phone_digits.startswith("1808"))
+        (len(clean_phone_digits) >= 10 and clean_phone_digits.startswith("808"))
+        or (len(clean_phone_digits) >= 11 and clean_phone_digits.startswith("1808"))
     )
     has_hawaii_anchor = (
         any(tok in combined_geo for tok in _HAWAII_RESIDENCE_TOKENS)
@@ -220,16 +241,19 @@ def _is_automated_spam_lead(
     )
     has_hawaii_city = any(tok in clean_city for tok in _HAWAII_RESIDENCE_TOKENS)
     has_valid_phone = len(clean_phone_digits) >= 10
-    has_ac_property_intent = any(
-        kw in (notes or "").lower()
-        for kw in ("window", "ac ", "a/c", "jalousie", "condo", "aoao", "hoa", "sleeve", "btu", "install", "clean", "lg", "ge ")
+    has_ac_property_intent = bool(_AC_PROPERTY_INTENT_RE.search(notes or ""))
+    has_structured_storefront_context = bool(
+        has_valid_phone
+        and _STRUCTURED_STOREFRONT_NOTE_RE.search(notes or "")
+        and not any(phrase in (notes or "").lower() for phrase in _B2B_SPAM_PHRASES)
     )
     is_verified_local_resident = (
         (is_hawaii_phone and (has_hawaii_anchor or has_hawaii_city))
         or (has_valid_phone and (has_hawaii_anchor or (has_hawaii_city and has_ac_property_intent)))
+        or has_structured_storefront_context
     )
 
-    if clean_city in _NON_HAWAII_BOT_CITIES and not has_hawaii_anchor:
+    if clean_city in _NON_HAWAII_BOT_CITIES and not has_hawaii_anchor and not has_structured_storefront_context:
         return True
 
     clean_notes = (notes or "").strip().lower()
@@ -359,11 +383,16 @@ async def create_lead(
         addr = (lead_data.address or "").strip() or "Oahu, HI"
 
         # 0. Rapid Submission Deduplication Guard (60s window across all Uvicorn workers via Redis + local fallback)
+        # Uses full-payload SHA-256 fingerprint so multi-unit / typo-corrected follow-ups never collide on static 40-char note prefixes.
         clean_phone = re.sub(r'\D', '', lead_data.phone or "")
         if len(clean_phone) < 7:
             raise HTTPException(status_code=400, detail="Please enter a valid 7- to 10-digit phone number.")
-        notes_sig = re.sub(r"\s+", " ", (lead_data.notes or "").strip().lower())[:40]
-        dedup_key = f"{clean_phone}:{svc.lower()}:{notes_sig}"
+        norm_notes_full = re.sub(r"\s+", " ", (lead_data.notes or "").strip().lower())
+        norm_city_full = (lead_data.city or "").strip().lower()
+        dedup_digest = hashlib.sha256(
+            f"{clean_phone}|{svc.lower()}|{norm_city_full}|{addr.lower()}|{norm_notes_full}".encode("utf-8")
+        ).hexdigest()[:24]
+        dedup_key = f"{clean_phone}:{dedup_digest}"
         redis_dedup_key = f"lead_dedup:{dedup_key}"
         now_ts = time.time()
 

@@ -524,7 +524,17 @@ export default function CleanVsReplacePage() {
                                             </button>
                                             <a
                                                 href="#quick-estimate"
-                                                onClick={() => trackFunnelEvent('decision_matrix_cta_estimate', { choice: 'replace', age, condition })}
+                                                onClick={() => {
+                                                    trackFunnelEvent('decision_matrix_cta_estimate', { choice: 'replace', age, condition });
+                                                    window.dispatchEvent(
+                                                        new CustomEvent('ahac:prefill-estimate', {
+                                                            detail: {
+                                                                service: 'Window AC Installation',
+                                                                notes: `[Clean-vs-Replace Diagnostic: UPGRADE RECOMMENDED] Unit Age: ${age} yrs | Condition: ${condition} | Tech: ${techType} — Requesting $0 Replacement & Install Estimate`,
+                                                            },
+                                                        })
+                                                    );
+                                                }}
                                                 className="w-full py-3.5 px-6 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(0,174,239,0.35)] transition-all"
                                             >
                                                 <span>Request $0 Replacement &amp; Install Estimate &darr;</span>
@@ -568,14 +578,24 @@ export default function CleanVsReplacePage() {
                                             </div>
                                             <div className="flex justify-between items-center text-xs">
                                                 <span className="text-slate-400">Delivery:</span>
-                                                <span className="text-white font-mono font-bold">$50 Flat Island-Wide</span>
+                                                <span className="text-white font-mono font-bold">$50 Flat Oahu Residential</span>
                                             </div>
                                         </div>
 
                                         <div className="space-y-2 pt-2">
                                             <a
                                                 href="#quick-estimate"
-                                                onClick={() => trackFunnelEvent('decision_matrix_cta_estimate', { choice: 'clean', age, condition })}
+                                                onClick={() => {
+                                                    trackFunnelEvent('decision_matrix_cta_estimate', { choice: 'clean', age, condition });
+                                                    window.dispatchEvent(
+                                                        new CustomEvent('ahac:prefill-estimate', {
+                                                            detail: {
+                                                                service: 'Window AC Deep Cleaning',
+                                                                notes: `[Clean-vs-Replace Diagnostic: CLEAN & MAINTAIN] Unit Age: ${age} yrs | Condition: ${condition} | Tech: ${techType} — Requesting $0 On-Site Cleaning / Inspection Estimate`,
+                                                            },
+                                                        })
+                                                    );
+                                                }}
                                                 className="w-full py-3.5 px-6 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(0,174,239,0.35)] transition-all"
                                             >
                                                 <span>Request $0 On-Site Cleaning / Inspection &darr;</span>

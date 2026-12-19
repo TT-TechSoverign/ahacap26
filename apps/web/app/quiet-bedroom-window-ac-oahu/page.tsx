@@ -350,7 +350,7 @@ export default function QuietBedroomWindowAcPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        addToCart(liveProd);
+                                                        addToCart(liveProd, { fulfillmentMode: 'delivery' });
                                                         openCart();
                                                     }}
                                                     className="w-full py-2.5 px-2 rounded-xl bg-primary/15 hover:bg-primary hover:text-slate-950 border border-primary/40 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
@@ -421,7 +421,7 @@ export default function QuietBedroomWindowAcPage() {
                     </div>
                     <div className="flex items-center gap-2">
                         <Truck className="size-4 text-primary shrink-0" />
-                        <span>Flat $50 Island-Wide Delivery</span>
+                        <span>Flat $50 Oahu Delivery</span>
                     </div>
                     <div className="flex items-center gap-2">
                         <ShieldCheck className="size-4 text-emerald-400 shrink-0" />

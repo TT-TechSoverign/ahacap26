@@ -147,7 +147,7 @@ export default function CondoTownhouseWindowAcHoaRulesPage() {
                             <FileCheck className="size-10 text-emerald-400 mx-auto" />
                             <h3 className="font-header font-bold text-lg uppercase text-white">HOA ARC Spec-Sheet Ready</h3>
                             <p className="text-xs text-slate-300">
-                                In-stock units in Waipahu ready for immediate pickup or flat $50 island-wide delivery and installation.
+                                In-stock units in Waipahu ready for immediate pickup or flat $50 Oahu delivery and installation.
                             </p>
                             <a href="#in-stock-waipahu-models" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
                                 Order In-Stock Window ACs &uarr;

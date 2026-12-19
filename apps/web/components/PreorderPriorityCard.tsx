@@ -279,7 +279,7 @@ export function PreorderPriorityCard({ productId, productName, unitPrice }: Preo
                         />
                         <input
                             type="text"
-                            autoComplete="address-level2"
+                            autoComplete="off"
                             placeholder="Oahu City / Neighborhood"
                             value={city}
                             onChange={(e) => setCity(e.target.value)}

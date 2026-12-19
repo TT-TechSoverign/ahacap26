@@ -127,6 +127,11 @@ async def _get_active_holds_map(db: AsyncSession, product_ids: list[int]) -> dic
         )
         if getattr(stale_res, "rowcount", 0):
             await db.commit()
+            try:
+                from routers.catalog import _trigger_frontend_revalidation_async
+                _trigger_frontend_revalidation_async()
+            except Exception:
+                pass
         res = await db.execute(
             select(
                 models.StockReservation.product_id,
@@ -141,6 +146,10 @@ async def _get_active_holds_map(db: AsyncSession, product_ids: list[int]) -> dic
         )
         return {int(pid): int(qty or 0) for pid, qty in res.all()}
     except Exception:
+        try:
+            await db.rollback()
+        except Exception:
+            pass
         return {}
 
 

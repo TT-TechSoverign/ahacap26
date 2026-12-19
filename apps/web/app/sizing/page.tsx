@@ -270,7 +270,7 @@ export default function SizingPage() {
                 <div className="mt-12">
                     <WindowAcQuickShop
                         title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
-                        subheading="Already know your room size? Order online for Free Waipahu Pickup by appointment or $50 flat Island-Wide Delivery."
+                        subheading="Already know your room size? Order online for Free Waipahu Pickup by appointment or $50 flat Oahu Delivery."
                     />
                 </div>
 

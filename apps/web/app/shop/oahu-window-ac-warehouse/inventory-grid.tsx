@@ -592,23 +592,26 @@ export function WarehouseInventoryGrid() {
             location: 'oahu-window-ac-warehouse'
         });
 
-        addToCart({
-            id: product.id,
-            name: product.name,
-            price: activePrice,
-            promo_price: product.promo_price ?? null,
-            stock: product.stock,
-            category: product.category,
-            subcategory: product.subcategory,
-            image_url: product.image_url,
-            btu: product.btu,
-            voltage: product.voltage,
-            coverage: product.coverage,
-            coverage_aham: product.coverageAham,
-            coverage_oahu: product.coverageOahu,
-            key_spec: product.modelNumber,
-            noise_level: product.noise_level,
-        });
+        addToCart(
+            {
+                id: product.id,
+                name: product.name,
+                price: activePrice,
+                promo_price: product.promo_price ?? null,
+                stock: product.stock,
+                category: product.category,
+                subcategory: product.subcategory,
+                image_url: product.image_url,
+                btu: product.btu,
+                voltage: product.voltage,
+                coverage: product.coverage,
+                coverage_aham: product.coverageAham,
+                coverage_oahu: product.coverageOahu,
+                key_spec: product.modelNumber,
+                noise_level: product.noise_level,
+            },
+            { fulfillmentMode: 'delivery' }
+        );
 
         setAddedId(product.id);
         setTimeout(() => setAddedId(null), 2500);
@@ -861,23 +864,40 @@ export function WarehouseInventoryGrid() {
                                     )}
                                     {isOutOfStock ? (
                                         product.id === 2 ? (
-                                            <div className="grid grid-cols-2 gap-1.5">
-                                                {[1, 3].map((altId) => {
-                                                    const alt = inventory.find((item) => item.id === altId && item.stock > 0);
-                                                    if (!alt) return null;
-                                                    const altPrice = (isPromo && alt.promo_price) ? alt.promo_price : alt.price;
+                                            <div className="space-y-1.5">
+                                                <div className="grid grid-cols-2 gap-1.5">
+                                                    {[1, 3].map((altId) => {
+                                                        const alt = inventory.find((item) => item.id === altId && item.stock > 0);
+                                                        if (!alt) return null;
+                                                        const altPrice = (isPromo && alt.promo_price) ? alt.promo_price : alt.price;
+                                                        return (
+                                                            <button
+                                                                key={alt.id}
+                                                                type="button"
+                                                                onClick={() => handleAddToCart(alt)}
+                                                                className="py-2.5 px-2 rounded-xl font-black text-[11px] uppercase tracking-wide transition-all bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/35 flex items-center justify-center gap-1"
+                                                            >
+                                                                <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
+                                                                <span>{alt.id === 1 ? '6k' : '10k'} (${altPrice})</span>
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                                {(() => {
+                                                    const altStd = inventory.find((item) => item.id === 11 && item.stock > 0);
+                                                    if (!altStd) return null;
+                                                    const stdPrice = (isPromo && altStd.promo_price) ? altStd.promo_price : altStd.price;
                                                     return (
                                                         <button
-                                                            key={alt.id}
                                                             type="button"
-                                                            onClick={() => handleAddToCart(alt)}
-                                                            className="py-2.5 px-2 rounded-xl font-black text-[11px] uppercase tracking-wide transition-all bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/35 flex items-center justify-center gap-1"
+                                                            onClick={() => handleAddToCart(altStd)}
+                                                            className="w-full py-2 px-2.5 rounded-xl font-bold text-[10px] uppercase tracking-wide transition-all bg-cyan-500/10 hover:bg-cyan-400 hover:text-slate-950 text-cyan-200 border border-cyan-500/35 flex items-center justify-center gap-1"
                                                         >
-                                                            <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
-                                                            <span>{alt.id === 1 ? '6k' : '10k'} (${altPrice})</span>
+                                                            <ShoppingCart className="w-3 h-3 shrink-0" />
+                                                            <span>Or 8k LG Standard (${stdPrice})</span>
                                                         </button>
                                                     );
-                                                })}
+                                                })()}
                                             </div>
                                         ) : (
                                             (() => {

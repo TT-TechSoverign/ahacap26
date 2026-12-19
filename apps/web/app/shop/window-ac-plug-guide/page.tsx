@@ -711,15 +711,18 @@ export default function WindowAcPlugGuidePage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        addToCart({
-                                                            id: unit.id,
-                                                            name: unit.name,
-                                                            price: activePrice,
-                                                            promo_price: isPromo && unit.promoPrice ? unit.promoPrice : undefined,
-                                                            stock: unit.stock,
-                                                            category: 'WINDOW_AC',
-                                                            subcategory: unit.subcategory || (unit.id === 9 ? 'universal_fit' : unit.id === 15 ? 'ge' : 'dual_inverter'),
-                                                        });
+                                                        addToCart(
+                                                            {
+                                                                id: unit.id,
+                                                                name: unit.name,
+                                                                price: activePrice,
+                                                                promo_price: isPromo && unit.promoPrice ? unit.promoPrice : undefined,
+                                                                stock: unit.stock,
+                                                                category: 'WINDOW_AC',
+                                                                subcategory: unit.subcategory || (unit.id === 9 ? 'universal_fit' : unit.id === 15 ? 'ge' : 'dual_inverter'),
+                                                            },
+                                                            { fulfillmentMode: 'delivery' }
+                                                        );
                                                         trackFunnelEvent('plug_guide_add_to_cart', { unit_id: unit.id, name: unit.name, voltage: unit.voltage });
                                                         openCart();
                                                     }}

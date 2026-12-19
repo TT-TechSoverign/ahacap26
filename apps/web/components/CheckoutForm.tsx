@@ -93,10 +93,15 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
                 }),
             });
 
-            const { url, reservationId, error: apiError } = await response.json();
+            const data = await response.json().catch(() => null);
+            const apiError = data?.error;
+            const url = data?.url;
+            const reservationId = data?.reservationId;
 
             if (apiError) throw new Error(apiError);
-            if (!url) throw new Error('Checkout URL missing');
+            if (!response.ok || !url) {
+                throw new Error('Unable to initialize checkout right now. Please try again or call (808) 488-1111.');
+            }
 
             // Persist pending order snapshot so post-Stripe redirect purchase telemetry has 100% accurate items & totals
             try {

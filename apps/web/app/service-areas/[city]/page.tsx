@@ -205,7 +205,7 @@ export default function LocalServiceAreaPage({ params }: Props) {
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
                             <Calendar className="size-4 text-emerald-400 shrink-0" />
-                            <span>Book $0 Install / Clean / Repair</span>
+                            <span>Request $0 Install / Clean / Repair</span>
                         </a>
                         <TrackedPhoneLink
                             phone="8084881111"
@@ -360,8 +360,8 @@ export default function LocalServiceAreaPage({ params }: Props) {
                         },
                         "geo": {
                             "@type": "GeoCoordinates",
-                            "latitude": "21.3855",
-                            "longitude": "-158.0076"
+                            "latitude": 21.3868,
+                            "longitude": -158.0092
                         },
                         "aggregateRating": {
                             "@type": "AggregateRating",
@@ -391,12 +391,6 @@ export default function LocalServiceAreaPage({ params }: Props) {
                                 "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
                                 "opens": "08:00",
                                 "closes": "17:00"
-                            },
-                            {
-                                "@type": "OpeningHoursSpecification",
-                                "dayOfWeek": ["Saturday"],
-                                "opens": "09:00",
-                                "closes": "14:00"
                             }
                         ],
                         "paymentAccepted": "Cash, Credit Card, Debit Card, Visa, Mastercard, American Express, Discover, Apple Pay, Google Pay",
@@ -418,7 +412,7 @@ export default function LocalServiceAreaPage({ params }: Props) {
                             },
                             {
                                 "@type": "ReserveAction",
-                                "name": `Schedule Window AC Deep Cleaning in ${cityData.name}`,
+                                "name": `Request Window AC Deep Cleaning in ${cityData.name}`,
                                 "target": "https://www.affordablehome-ac.com/ac-cleaning-oahu"
                             }
                         ],

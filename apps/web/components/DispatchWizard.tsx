@@ -468,7 +468,7 @@ export function DispatchWizard() {
                                 onChange={handleChange}
                                 className="w-full bg-slate-950/80 border border-white/20 rounded-xl focus:ring-1 focus:ring-primary focus:border-primary text-base sm:text-sm p-3 text-white placeholder-slate-500 transition-all hover:border-white/30"
                                 type="text"
-                                autoComplete="address-level2"
+                                autoComplete="off"
                                 placeholder="Honolulu, Waipahu, Kailua..."
                             />
                         </div>
@@ -660,7 +660,7 @@ export function DispatchWizard() {
                             By Appointment First • Upfront Quotes
                         </div>
                         <p className="text-slate-400 text-[11px] leading-relaxed max-w-lg mx-auto">
-                            $0 to book window assessments, custom jalousie/slider installations, or Window AC cleaning appointments. In-stock Waipahu LG &amp; GE Window ACs ($395–$1,200) ready for same-day pickup or $50 flat-rate Oahu delivery.
+                            $0 to request window assessments, custom jalousie/slider installations, or Window AC cleaning appointments. In-stock Waipahu LG &amp; GE Window ACs ($395–$1,200) ready for same-day pickup or $50 flat-rate Oahu delivery.
                         </p>
                     </div>
                 </div>

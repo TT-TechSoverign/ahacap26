@@ -159,6 +159,8 @@ async def export_orders_csv(request: Request, db: AsyncSession = Depends(get_db)
                             "island-wide delivery" in lower_lbl
                             or "oahu delivery" in lower_lbl
                             or "flat-rate delivery" in lower_lbl
+                            or "flat-rate residential delivery" in lower_lbl
+                            or "standard-zone delivery" in lower_lbl
                             or "warehouse pickup" in lower_lbl
                         ):
                             shipping_rows.append(line_val)
@@ -350,15 +352,15 @@ async def backfill_historical_orders(
                  continue
                  
              session = sessions.data[0]
-             s_meta = session.metadata.to_dict() if hasattr(session.metadata, 'to_dict') else dict(session.metadata or {})
+             from services.stripe_telemetry import _as_plain_dict, extract_stripe_customer_info
+             s_meta = _as_plain_dict(getattr(session, 'metadata', None))
              if (
                  s_meta.get('source') in ('crm', 'preorder_deposit', 'preorder_balance')
                  or s_meta.get('invoice_id')
                  or s_meta.get('preorder_id')
              ):
                  continue
-             from services.stripe_telemetry import extract_stripe_customer_info
-             s_dict = session.to_dict() if hasattr(session, 'to_dict') else dict(session or {})
+             s_dict = _as_plain_dict(session)
              f_mode = s_meta.get('fulfillment_mode') or order.fulfillment_mode or 'pickup'
              extracted = extract_stripe_customer_info(s_dict, fallback_email=order.customer_email or '', fulfillment_mode=f_mode)
              order.customer_name = extracted.get('name') or order.customer_name or 'Valued Customer'
@@ -383,7 +385,7 @@ async def backfill_historical_orders(
              from main import _resolve_stripe_line_item_product_id
              items_data = []
              for item in line_items_res.data:
-                 item_dict = item.to_dict() if hasattr(item, 'to_dict') else dict(item)
+                 item_dict = _as_plain_dict(item)
                  items_data.append({
                      'product_id': _resolve_stripe_line_item_product_id(item_dict),
                      'description': item.description,

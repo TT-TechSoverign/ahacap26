@@ -245,10 +245,13 @@ export function RelatedProducts({ currentProduct }: RelatedProductsProps) {
                   <button
                     type="button"
                     onClick={() => {
-                      addToCart({
-                        ...prod,
-                        price: activePrice,
-                      });
+                      addToCart(
+                        {
+                          ...prod,
+                          price: activePrice,
+                        },
+                        { fulfillmentMode: 'delivery' }
+                      );
                       setAddedId(prod.id);
                       openCart();
                       setTimeout(() => setAddedId(null), 2000);

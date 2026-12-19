@@ -27,6 +27,19 @@ router = APIRouter()
 ACTIVE_QUEUE_STATUSES = ("REQUESTED", "AWAITING_DEPOSIT", "DEPOSIT_PAID", "READY_FOR_PICKUP")
 HI_GET_RATE = 0.04712
 OAHU_DELIVERY_CENTS = 5000
+_ACTIVE_PREORDER_BG_TASKS: set[asyncio.Task] = set()
+
+
+def _spawn_detached_preorder_task(coro, label: str) -> None:
+    async def _runner():
+        try:
+            await coro
+        except Exception as exc:
+            logger.error(f"[Preorder Detached Task Warning — {label}]: {exc}")
+
+    task = asyncio.create_task(_runner())
+    _ACTIVE_PREORDER_BG_TASKS.add(task)
+    task.add_done_callback(_ACTIVE_PREORDER_BG_TASKS.discard)
 
 
 def is_preorder_ceo_live() -> bool:
@@ -69,9 +82,9 @@ class PreorderStatusPatchRequest(BaseModel):
 
 def _compute_preorder_totals(unit_price_dollars: int, quantity: int, fulfillment_mode: str) -> tuple[int, int, int, int]:
     subtotal_cents = int(unit_price_dollars) * 100 * int(quantity)
-    tax_cents = int(round(subtotal_cents * HI_GET_RATE))
     delivery_cents = OAHU_DELIVERY_CENTS if fulfillment_mode == "delivery" else 0
-    total_cents = subtotal_cents + tax_cents + delivery_cents
+    tax_cents = int(round((subtotal_cents + delivery_cents) * HI_GET_RATE))
+    total_cents = subtotal_cents + delivery_cents + tax_cents
     return subtotal_cents, tax_cents, delivery_cents, total_cents
 
 
@@ -200,11 +213,12 @@ async def create_preorder_request(
         payload.notes,
         first_name=payload.customer_name,
         phone=payload.customer_phone,
+        email=payload.customer_email,
     ):
         return {"status": "success", "public_code": "PO-RECEIVED", "queue_position": 1}
 
     ip = get_client_ip(request)
-    if not await check_rate_limit(ip, "preorder_create", limit=8, period=3600):
+    if not await check_rate_limit(ip, "preorder_create", limit=15, period=3600):
         raise HTTPException(status_code=429, detail="Too many pre-order requests. Please call (808) 488-1111.")
 
     clean_email = email_service.sanitize_email_addr(payload.customer_email).lower()
@@ -214,18 +228,23 @@ async def create_preorder_request(
     clean_phone_digits = re.sub(r"\D", "", payload.customer_phone or "")
     if len(clean_phone_digits) < 7:
         raise HTTPException(status_code=400, detail="Please enter a valid 7- to 10-digit phone number.")
+    if not await check_rate_limit(clean_phone_digits, "preorder_phone", limit=5, period=3600):
+        raise HTTPException(status_code=429, detail="We recently received multiple pre-order requests for this phone number. Please call (808) 488-1111.")
 
     prod_res = await db.execute(select(models.Product).where(models.Product.id == payload.product_id))
     product = prod_res.scalar_one_or_none()
     if not product:
         raise HTTPException(status_code=404, detail="Selected Window AC model not found.")
 
-    # 5-minute rapid double-click deduplication for same customer + product
+    # 5-minute rapid double-click deduplication for identical customer + product + tier + qty + fulfillment
     cutoff = models.utcnow_naive() - timedelta(minutes=5)
     dup_res = await db.execute(
         select(models.PreorderEntry).where(
             models.PreorderEntry.product_id == product.id,
             func.lower(models.PreorderEntry.customer_email) == clean_email,
+            models.PreorderEntry.preferred_tier == payload.preferred_tier,
+            models.PreorderEntry.quantity == payload.quantity,
+            models.PreorderEntry.fulfillment_mode == payload.fulfillment_mode,
             models.PreorderEntry.status.in_(ACTIVE_QUEUE_STATUSES),
             models.PreorderEntry.created_at >= cutoff,
         )
@@ -280,13 +299,16 @@ async def create_preorder_request(
     active_list = await _ordered_active_for_product(db, product.id)
     pos = next((i + 1 for i, e in enumerate(active_list) if e.id == entry.id), len(active_list))
 
-    # Stage internal alert strictly to developer inbox until CEO live mode is explicitly enabled
-    admin_target = (
-        [email_service.CEO_PRIMARY_EMAIL]
-        if (is_preorder_ceo_live() and not email_service.IS_STAGING)
-        else [email_service.DEV_TEST_EMAIL]
+    # Stage internal alert strictly to developer inbox until CEO live mode is explicitly enabled (and ALWAYS isolate explicit test submissions)
+    is_test_sub = email_service.is_explicit_test_submission(
+        email=clean_email,
+        name=entry.customer_name,
+        notes=entry.notes,
+        phone=entry.customer_phone,
     )
-    bcc_dev = is_preorder_ceo_live() and not email_service.IS_STAGING
+    route_to_ceo = is_preorder_ceo_live() and not email_service.IS_STAGING and not is_test_sub
+    admin_target = [email_service.CEO_PRIMARY_EMAIL] if route_to_ceo else [email_service.DEV_TEST_EMAIL]
+    bcc_dev = route_to_ceo
     tier_label = (
         "Priority Deposit Hold Requested ($0 Charged Today)"
         if entry.preferred_tier == "deposit_priority"
@@ -309,13 +331,15 @@ async def create_preorder_request(
     <p style="font-size:13px;color:#334155;margin-top:14px;">Open <strong>Dev OS &rarr; Pre-Orders [P]</strong> to confirm incoming container ETA and generate a $50, $100, 25%, or Full Stripe deposit link.</p>
     </body></html>"""
 
-    background_tasks.add_task(
-        asyncio.to_thread,
-        _dispatch_staged_preorder_email,
-        admin_target,
-        f"[PRE-ORDER QUEUE #{pos}] {entry.product_name} — {entry.customer_name} ({entry.public_code})",
-        admin_html,
-        bcc_dev,
+    _spawn_detached_preorder_task(
+        asyncio.to_thread(
+            _dispatch_staged_preorder_email,
+            admin_target,
+            f"[PRE-ORDER QUEUE #{pos}] {entry.product_name} — {entry.customer_name} ({entry.public_code})",
+            admin_html,
+            bcc_dev,
+        ),
+        f"preorder_create:{entry.public_code}",
     )
 
     return {
@@ -510,13 +534,15 @@ async def confirm_and_send_preorder_deposit_link(
         <p style="font-size:12px;color:#64748b;">Questions before placing your deposit? Call Waipahu Dispatch at (808) 488-1111.</p>
         </body></html>"""
         subj_prefix = "[DEV PREVIEW] " if is_preview else ""
-        background_tasks.add_task(
-            asyncio.to_thread,
-            _dispatch_staged_preorder_email,
-            target_to,
-            f"{subj_prefix}Affordable Home A/C — Priority Pre-Order Confirmation ({entry.public_code})",
-            cust_html,
-            not is_preview,
+        _spawn_detached_preorder_task(
+            asyncio.to_thread(
+                _dispatch_staged_preorder_email,
+                target_to,
+                f"{subj_prefix}Affordable Home A/C — Priority Pre-Order Confirmation ({entry.public_code})",
+                cust_html,
+                not is_preview,
+            ),
+            f"preorder_deposit_link:{entry.public_code}",
         )
 
     return {
@@ -631,13 +657,15 @@ async def allocate_incoming_stock_to_preorder(
         <p style="font-size:13px;color:#334155;">Call (808) 488-1111 to confirm your Waipahu pickup appointment or Oahu delivery window.</p>
         </body></html>"""
         subj_prefix = "[DEV PREVIEW] " if is_preview else ""
-        background_tasks.add_task(
-            asyncio.to_thread,
-            _dispatch_staged_preorder_email,
-            target_to,
-            f"{subj_prefix}Affordable Home A/C — Unit Ready at Waipahu ({entry.public_code})",
-            ready_html,
-            not is_preview,
+        _spawn_detached_preorder_task(
+            asyncio.to_thread(
+                _dispatch_staged_preorder_email,
+                target_to,
+                f"{subj_prefix}Affordable Home A/C — Unit Ready at Waipahu ({entry.public_code})",
+                ready_html,
+                not is_preview,
+            ),
+            f"preorder_allocate:{entry.public_code}",
         )
 
     return {

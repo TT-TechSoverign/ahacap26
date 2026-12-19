@@ -296,7 +296,7 @@ export default function ACRepairFunnel() {
                                         type="text"
                                         value={city}
                                         onChange={(e) => setCity(e.target.value)}
-                                        autoComplete="address-level2"
+                                        autoComplete="off"
                                         placeholder="Oahu Neighborhood (e.g. Honolulu)"
                                         aria-label="Oahu Neighborhood"
                                         className="w-full bg-slate-950 border border-white/15 rounded-xl px-3.5 py-3 text-base text-white placeholder:text-slate-500 focus:border-primary outline-none"

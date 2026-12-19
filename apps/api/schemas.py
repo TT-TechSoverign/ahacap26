@@ -116,3 +116,4 @@ class ReservationBindRequest(BaseModel):
 class ReservationReleaseRequest(BaseModel):
     reservation_id: Optional[str] = Field(default=None, max_length=64)
     stripe_session_id: Optional[str] = Field(default=None, max_length=128)
+    check_stripe_unpaid: bool = False

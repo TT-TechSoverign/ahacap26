@@ -29,7 +29,15 @@ const INJECT_SHOP = critShopCss
 
 const origEmit = http.Server.prototype.emit;
 http.Server.prototype.emit = function (event, req, res) {
-    if (event === 'request' && req && req.headers && req.url && !req.url.startsWith('/_next/')) {
+    if (
+        event === 'request' &&
+        req &&
+        req.headers &&
+        req.url &&
+        !req.url.startsWith('/_next/') &&
+        !req.url.startsWith('/api/') &&
+        !req.url.startsWith('/assets/')
+    ) {
         delete req.headers['accept-encoding'];
         if (res) {
             res._ahacUrl = req.url;
@@ -88,10 +96,11 @@ function transformFirstHtmlChunk(res, chunk, encoding) {
         return chunk;
     }
     res._ahacCritChecked = true;
-    const isShop = typeof res._ahacUrl === 'string' && res._ahacUrl.startsWith('/shop');
+    const rawReqPath = typeof res._ahacUrl === 'string' ? res._ahacUrl.split('?')[0] : '/';
+    const isInteriorPage = rawReqPath !== '/' && rawReqPath !== '';
     return Buffer.concat([
         buf.subarray(0, idx),
-        isShop ? INJECT_SHOP : INJECT,
+        isInteriorPage ? INJECT_SHOP : INJECT,
         buf.subarray(idx + NEEDLE.length),
     ]);
 }

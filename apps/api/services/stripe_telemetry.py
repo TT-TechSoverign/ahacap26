@@ -24,28 +24,39 @@ _GA4_MPN_TO_ID: Dict[str, str] = {
 }
 
 
+def _normalize_nested_value(val: Any) -> Any:
+    if val is None or type(val) in (str, int, float, bool):
+        return val
+    if isinstance(val, list):
+        return [_normalize_nested_value(x) for x in val]
+    if hasattr(val, "to_dict_recursive") or (hasattr(val, "to_dict") and type(val) is not dict) or isinstance(val, dict):
+        return _as_plain_dict(val)
+    return val
+
+
 def _as_plain_dict(val: Any) -> Dict[str, Any]:
-    """Safely converts StripeObject / mapping wrappers into plain Python dicts."""
+    """Recursively converts StripeObject / mapping wrappers into plain Python dicts."""
     if val is None:
         return {}
-    if isinstance(val, dict):
-        return val
     if hasattr(val, "to_dict_recursive"):
         try:
             res = val.to_dict_recursive()
             if isinstance(res, dict):
-                return res
+                return {k: _normalize_nested_value(v) for k, v in res.items()}
         except Exception:
             pass
-    if hasattr(val, "to_dict"):
+    if hasattr(val, "to_dict") and type(val) is not dict:
         try:
             res = val.to_dict()
             if isinstance(res, dict):
-                return res
+                return {k: _normalize_nested_value(v) for k, v in res.items()}
         except Exception:
             pass
+    if isinstance(val, dict):
+        return {k: _normalize_nested_value(v) for k, v in val.items()}
     try:
-        return dict(val)
+        converted = dict(val)
+        return {k: _normalize_nested_value(v) for k, v in converted.items()}
     except Exception:
         return {}
 

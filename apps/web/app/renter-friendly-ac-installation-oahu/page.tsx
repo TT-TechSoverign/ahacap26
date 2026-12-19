@@ -147,7 +147,7 @@ export default function RenterFriendlyWindowAcPage() {
                             <Warehouse className="size-10 text-primary mx-auto" />
                             <h3 className="font-header font-bold text-lg uppercase text-white">Waipahu Warehouse Direct</h3>
                             <p className="text-xs text-slate-300">
-                                Pick up same-day at 94-150 Leoleo St #203 by appointment, or choose flat $50 island-wide delivery.
+                                Pick up same-day at 94-150 Leoleo St #203 by appointment, or choose flat $50 Oahu delivery.
                             </p>
                             <a href="#in-stock-waipahu-models" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
                                 Order In-Stock Window ACs &uarr;

@@ -109,11 +109,14 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
             city: cityName || 'oahu',
             category_tab: activeCategory,
         });
-        addToCart({
-            ...product,
-            price: activePrice,
-            image_url: getProductImages(product.id)[0] || product.image_url,
-        });
+        addToCart(
+            {
+                ...product,
+                price: activePrice,
+                image_url: getProductImages(product.id)[0] || product.image_url,
+            },
+            { fulfillmentMode: 'delivery' }
+        );
         setAddedId(product.id);
         openCart();
         setTimeout(() => setAddedId(null), 2200);

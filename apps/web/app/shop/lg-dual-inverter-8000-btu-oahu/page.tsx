@@ -110,10 +110,13 @@ export default function Lg8000BtuOahuPage() {
             price: unitPrice,
             btu: targetProduct.btu
         });
-        addToCart({
-            ...targetProduct,
-            price: unitPrice,
-        });
+        addToCart(
+            {
+                ...targetProduct,
+                price: unitPrice,
+            },
+            { fulfillmentMode: 'delivery' }
+        );
         openCart();
     };
 

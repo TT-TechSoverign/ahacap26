@@ -175,7 +175,7 @@ export const PRODUCT_SPEC_PDF_PATHS: Record<number, string> = {
 };
 
 export function getProductSpecPdfPath(id: number): string {
-    return PRODUCT_SPEC_PDF_PATHS[id] || PRODUCT_SPEC_PDF_PATHS[4];
+    return (PRODUCT_SPEC_PDF_PATHS[id] || PRODUCT_SPEC_PDF_PATHS[4]).replace(/\+/g, '%2B');
 }
 
 export function getSellableStock(product?: { stock?: number | null; sellable_stock?: number | null } | null): number {

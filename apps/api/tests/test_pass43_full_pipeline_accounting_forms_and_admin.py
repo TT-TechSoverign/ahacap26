@@ -195,7 +195,7 @@ def test_pass43_every_form_city_prefill_express_pageshow_and_sizing_live_match_b
     wizard_src = (WEB_DIR / "components" / "ACSelectorWizard.tsx").read_text(encoding="utf-8")
     assert "Live Oahu Load:" in wizard_src
     assert 'id="sizing-step5-estimate"' in wizard_src
-    assert "trackEcommerceEvent('add_to_cart'" in wizard_src
+    assert "trackFunnelEvent('sizing_add_to_cart'" in wizard_src
 
 
 def test_pass43_admin_422_armor_z140_hst_attribution_and_chronological_pass_ledger():

@@ -303,8 +303,8 @@ export function QuickEstimateCapture({
                             <input
                                 id={`${id}-city`}
                                 type="text"
-                                name="address-level2"
-                                autoComplete="address-level2"
+                                name="oahu_neighborhood"
+                                autoComplete="off"
                                 value={city}
                                 onChange={(e) => setCity(e.target.value)}
                                 placeholder="e.g. Waipahu, Honolulu, Kailua"

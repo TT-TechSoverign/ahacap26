@@ -218,10 +218,13 @@ export default function GeBuiltInWallAcGuidePage() {
             price: activePrice,
             btu: product.btu,
         });
-        addToCart({
-            ...product,
-            price: activePrice,
-        });
+        addToCart(
+            {
+                ...product,
+                price: activePrice,
+            },
+            { fulfillmentMode: 'delivery' }
+        );
         openCart();
     };
 
@@ -685,14 +688,14 @@ export default function GeBuiltInWallAcGuidePage() {
                         Need 26&quot; Wall Sleeve Replacement or Through-the-Wall Installation?
                     </h4>
                     <p className="text-slate-400 text-xs sm:text-sm max-w-xl mx-auto">
-                        Schedule a $0 Free In-Home Estimate or reserve your GE Built-In unit for Waipahu warehouse pickup or $50 island-wide delivery.
+                        Request a $0 Free In-Home Estimate or reserve your GE Built-In unit for Waipahu warehouse pickup or $50 flat-rate Oahu delivery.
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
                         <Link
                             href="/window-ac-installation"
                             className="px-8 py-3.5 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20"
                         >
-                            Schedule Installation ($0 Upfront)
+                            Request Installation ($0 Upfront)
                         </Link>
                         <a
                             href="tel:808-488-1111"
@@ -707,7 +710,7 @@ export default function GeBuiltInWallAcGuidePage() {
                     sectionId="related-waipahu-models"
                     modelIds={[13, 15, 8, 9]}
                     title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
-                    subheading="Ready for Free Waipahu Warehouse Pickup by appointment or $50 flat-rate Oahu delivery with $45 Hawaii Energy Rebate."
+                    subheading="Ready for Free Waipahu Warehouse Pickup by appointment or $50 flat-rate Oahu delivery ($45 Hawaii Energy Rebate on qualifying GE AJCQ12AXXWA R-32 Inverter)."
                 />
 
                 <ReviewsPavilion variant="compact" />

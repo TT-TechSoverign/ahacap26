@@ -1083,19 +1083,15 @@ export function ACSelectorWizard() {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => {
-                                                                    addToCart({
-                                                                        ...product,
-                                                                        price: activePrice,
-                                                                        promo_price: isPromo ? product.promo_price! : undefined,
-                                                                        image_url: unitImage,
-                                                                    });
-                                                                    trackEcommerceEvent('add_to_cart', {
-                                                                        currency: 'USD',
-                                                                        value: activePrice,
-                                                                        item_list_id: 'sizing_wizard_matches',
-                                                                        item_list_name: 'Oahu BTU Sizing Wizard Matches',
-                                                                        items: [buildGa4EcommerceItem(product, 1, undefined, activePrice)],
-                                                                    });
+                                                                    addToCart(
+                                                                        {
+                                                                            ...product,
+                                                                            price: activePrice,
+                                                                            promo_price: isPromo ? product.promo_price! : undefined,
+                                                                            image_url: unitImage,
+                                                                        },
+                                                                        { fulfillmentMode: 'delivery' }
+                                                                    );
                                                                     trackFunnelEvent('sizing_add_to_cart', {
                                                                         product_id: product.id,
                                                                         name: product.name,

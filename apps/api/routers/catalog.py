@@ -6,11 +6,27 @@ from typing import Optional, List
 from dependencies import get_db, verify_admin_token, get_client_ip
 from domain import catalog
 from cache import check_rate_limit
+import asyncio
+import hmac
 import json
 import os
 import tempfile
 import threading
 import time
+
+
+def _has_valid_internal_reserve_key(request: Request) -> bool:
+    """
+    Verifies X-Internal-Reserve-Key (matching REVALIDATE_SECRET) for server-to-server
+    stock reservation & Stripe session binding from apps/web/create-checkout-session.
+    Prevents external unauthenticated curl/bot inventory DoS against /reserve & /bind-reservation
+    and blocks public cs_live_* disclosure on /release-reservation.
+    """
+    expected = (os.environ.get("REVALIDATE_SECRET") or "").strip()
+    if not expected:
+        return False
+    provided = (request.headers.get("X-Internal-Reserve-Key") or "").strip()
+    return bool(provided) and hmac.compare_digest(provided, expected)
 
 _SEED_WRITE_LOCK = threading.Lock()
 _REVALIDATE_DEBOUNCE_LOCK = threading.Lock()
@@ -209,6 +225,8 @@ async def reserve_inventory(
     db: AsyncSession = Depends(get_db),
 ):
     from fastapi import HTTPException
+    if os.environ.get("REVALIDATE_SECRET", "").strip() and not _has_valid_internal_reserve_key(request):
+        raise HTTPException(status_code=403, detail="Internal checkout gateway key required.")
     ip = get_client_ip(request)
     if not await check_rate_limit(ip, "inventory_reserve", limit=40, period=300):
         raise HTTPException(status_code=429, detail="Too many checkout reservation attempts. Please wait a moment or call (808) 488-1111.")
@@ -222,6 +240,7 @@ async def reserve_inventory(
     if not res["valid"]:
         from fastapi.responses import JSONResponse
         return JSONResponse(status_code=409, content=res)
+    _trigger_frontend_revalidation_async()
     return res
 
 
@@ -232,6 +251,8 @@ async def bind_reservation(
     db: AsyncSession = Depends(get_db),
 ):
     from fastapi import HTTPException
+    if os.environ.get("REVALIDATE_SECRET", "").strip() and not _has_valid_internal_reserve_key(request):
+        raise HTTPException(status_code=403, detail="Internal checkout gateway key required.")
     ip = get_client_ip(request)
     if not await check_rate_limit(ip, "inventory_bind", limit=60, period=300):
         raise HTTPException(status_code=429, detail="Too many reservation bind attempts. Please wait a moment.")
@@ -249,9 +270,27 @@ async def release_reservation(
     ip = get_client_ip(request)
     if not await check_rate_limit(ip, "inventory_release", limit=60, period=300):
         raise HTTPException(status_code=429, detail="Too many reservation release attempts. Please wait a moment.")
+    is_internal = _has_valid_internal_reserve_key(request)
     bound_session_id = await catalog.get_active_reservation_stripe_session_service(
         db, reservation_id=payload.reservation_id
     )
+    # Guard against superseded-cookie cleanup releasing a hold whose Stripe Checkout Session was ALREADY paid
+    # (e.g. buyer opened 2 tabs and just finished paying in Tab A while Tab B starts a new session before webhook lands)
+    if payload.check_stripe_unpaid and bound_session_id and os.environ.get("STRIPE_SECRET_KEY", "").strip():
+        try:
+            import stripe
+            stripe.api_key = os.environ.get("STRIPE_SECRET_KEY", "").strip()
+            sess_obj = await asyncio.to_thread(stripe.checkout.Session.retrieve, bound_session_id)
+            if getattr(sess_obj, "payment_status", None) == "paid" or getattr(sess_obj, "status", None) == "complete":
+                await catalog.release_reservation_service(
+                    db,
+                    reservation_id=payload.reservation_id,
+                    stripe_session_id=bound_session_id,
+                    new_status="CONSUMED",
+                )
+                return {"released": 0, "already_paid": True, "stripe_session_id": None}
+        except Exception:
+            pass
     released = await catalog.release_reservation_service(
         db,
         reservation_id=payload.reservation_id,
@@ -259,7 +298,10 @@ async def release_reservation(
     )
     if released and int(released) > 0:
         _trigger_frontend_revalidation_async()
-    return {"released": released, "stripe_session_id": bound_session_id if (released and int(released) > 0) else None}
+    return {
+        "released": released,
+        "stripe_session_id": bound_session_id if (is_internal and released and int(released) > 0) else None,
+    }
 
 @router.post("", dependencies=[Depends(verify_admin_token)])
 async def create_product(

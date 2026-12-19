@@ -220,12 +220,17 @@ export function middleware(request: NextRequest) {
         '/products-and-services': '/shop',
         '/about': '/reviews',
         '/about-us': '/reviews',
+        '/pages/about-us': '/reviews',
+        '/pages/our-story': '/reviews',
+        '/pages/team': '/reviews',
         '/our-team': '/reviews',
         '/leadership': '/reviews',
         '/staff': '/reviews',
         '/team': '/reviews',
         '/people': '/reviews',
         '/meet-the-team': '/reviews',
+        '/assets/specsheets/lg-dual-inverter': '/shop/lg-dual-inverter-guide',
+        '/assets/specsheets/lg-universal-fit': '/shop/lg-cool-and-heat-window-ac-hawaii',
         '/null': '/shop',
         '/shop/null': '/shop',
         '/my-account': '/shop',
@@ -490,10 +495,14 @@ export function middleware(request: NextRequest) {
         // Product Category URLs: /product-category/...
         if (pathLower.startsWith('/product-category/')) {
             const cat = pathLower.replace('/product-category/', '');
-            if (cat.includes('dual-inverter-wifi') || cat.includes('wifi-enabled')) {
+            if (cat.includes('dual-inverter-wifi') || cat.includes('wifi-enabled') || cat.includes('dual-inverter')) {
                 destination = '/shop/lg-dual-inverter-guide';
-            } else if (cat.includes('universal-fit')) {
-                destination = '/shop/oahu-window-ac-warehouse';
+            } else if (cat.includes('universal-fit') || cat.includes('cool-and-heat') || cat.includes('heat')) {
+                destination = '/shop/lg-cool-and-heat-window-ac-hawaii';
+            } else if (cat.includes('base') || cat.includes('standard')) {
+                destination = '/shop/lg-standard-budget-window-ac-oahu';
+            } else if (cat.includes('ge') || cat.includes('wall')) {
+                destination = '/shop/ge-built-in-wall-ac-oahu';
             } else {
                 destination = '/shop';
             }
@@ -560,12 +569,23 @@ export function middleware(request: NextRequest) {
         response.headers.set('X-Robots-Tag', 'noindex, follow');
     }
 
-    // 9. Conditional HTTP Caching Protocol (Zero-Cache for Admin/Checkout/Staging; Immutable 1yr for Static Assets; Short Revalidation for Live Inventory; Long SWR for Static Guides)
+    // 9. Conditional HTTP Caching Protocol (Zero-Cache for Admin/Checkout/Staging/Transactional Params; Immutable 1yr for Static Assets; Short Revalidation for Live Inventory; Long SWR for Static Guides)
+    const transactionalParams = [
+        'canceled',
+        'success',
+        'session_id',
+        'release_hold',
+        'preorder_confirmed',
+        'preorder_cancelled',
+        'preorder_settled',
+        'preorder_balance_pending',
+    ];
+    const hasTransactionalParam = transactionalParams.some(param => url.searchParams.has(param));
     const isLiveInventoryRoute =
         url.pathname === '/' || url.pathname === '/shop' || url.pathname.startsWith('/shop/');
     if (url.pathname.startsWith('/assets/')) {
         response.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
-    } else if (isPrivateRoute || isStagingHost) {
+    } else if (isPrivateRoute || isStagingHost || hasTransactionalParam) {
         response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
         response.headers.set('Pragma', 'no-cache');
         response.headers.set('Expires', '0');
@@ -581,6 +601,8 @@ export function middleware(request: NextRequest) {
 export const config = {
     matcher: [
         '/assets/specs/:path*',
+        '/assets/specsheets/lg-dual-inverter',
+        '/assets/specsheets/lg-universal-fit',
         '/assets/minisplitacphotos/:path*',
         '/assets/yelpphotos/:path*',
         /*

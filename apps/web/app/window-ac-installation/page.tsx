@@ -87,10 +87,27 @@ export default function WindowAcInstallationPage() {
         if (notesParam) setNotes(notesParam);
 
         const handlePrefill = (ev: Event) => {
-            const detail = (ev as CustomEvent<{ notes?: string; city?: string }>).detail;
+            const detail = (ev as CustomEvent<{ notes?: string; city?: string; btu?: string | number }>).detail;
             if (!detail) return;
             if (detail.city) setCity(detail.city);
-            if (detail.notes) setNotes(detail.notes);
+            if (detail.btu) {
+                const rawBtu = String(detail.btu).replace(/\D/g, '');
+                const mappedBtu = rawBtu === '23500' || rawBtu === '23000' ? '24000' : rawBtu;
+                if (['6000', '8000', '10000', '12000', '14000', '18000', '24000'].includes(mappedBtu)) {
+                    setSelectedBtu(mappedBtu);
+                    setUnitStatus('need_unit');
+                }
+            }
+            if (detail.notes) {
+                setNotes(detail.notes);
+                const m = detail.notes.match(/\b(6,000|8,000|10,000|12,000|14,000|18,000|23,500|24,000)\s*BTU/i);
+                if (m) {
+                    const parsedBtu = m[1].replace(/,/g, '');
+                    const mappedBtu = parsedBtu === '23500' ? '24000' : parsedBtu;
+                    setSelectedBtu(mappedBtu);
+                    setUnitStatus('need_unit');
+                }
+            }
         };
         const handlePageShow = () => setExpressLoadingId(null);
         window.addEventListener('ahac:prefill-estimate', handlePrefill);
@@ -189,7 +206,7 @@ export default function WindowAcInstallationPage() {
         },
         {
             q: "Can I bundle an in-stock LG Dual Inverter & GE Built-In with installation?",
-            a: "Yes! That is our most popular option. You can purchase any in-stock LG Dual Inverter & GE Built-In directly through our online Shop using Stripe. You can select Free Waipahu Warehouse Pickup (subject to scheduling & inventory availability by appointment) OR $50 Flat Island-Wide Delivery directly to your doorstep. Every qualifying Energy Star unit includes our pre-approved official Hawaii Energy $45 cash rebate application form PDF."
+            a: "Yes! That is our most popular option. You can purchase any in-stock LG Dual Inverter & GE Built-In directly through our online Shop using Stripe. You can select Free Waipahu Warehouse Pickup (subject to scheduling & inventory availability by appointment) OR $50 Flat Oahu Delivery directly to your doorstep. Every qualifying Energy Star unit includes our pre-approved official Hawaii Energy $45 cash rebate application form PDF."
         },
         {
             q: "Do I have to pay upfront when booking an installation appointment?",
@@ -711,8 +728,8 @@ export default function WindowAcInstallationPage() {
                             ) : (
                                 <form onSubmit={handleSubmit} className="space-y-4">
                                     <div className="border-b border-white/10 pb-3 mb-2">
-                                        <h3 className="text-lg font-header font-black uppercase text-white">Schedule Installation Service</h3>
-                                        <p className="text-slate-400 text-xs">Zero upfront deposit. Pay technician only after completion &amp; cold-air test.</p>
+                                        <h3 className="text-lg font-header font-black uppercase text-white">Request $0 Installation Estimate</h3>
+                                        <p className="text-slate-400 text-xs">By Appointment First • Zero upfront deposit. Pay technician only after completion &amp; cold-air test.</p>
                                     </div>
 
                                     {/* Summary Pill */}
@@ -972,7 +989,7 @@ export default function WindowAcInstallationPage() {
                                             disabled={!isInStock}
                                             onClick={() => {
                                                 if (liveProd && isInStock) {
-                                                    addToCart({ ...liveProd, stock: sellableStock });
+                                                    addToCart({ ...liveProd, stock: sellableStock }, { fulfillmentMode: 'delivery' });
                                                     openCart();
                                                 }
                                             }}

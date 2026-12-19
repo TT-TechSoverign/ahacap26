@@ -1612,7 +1612,7 @@ function ShopPageContent() {
 
             {/* Floating Side-by-Side Comparison Dock */}
             {compareList.length > 0 && (
-                <div className="fixed bottom-[108px] md:bottom-6 left-1/2 -translate-x-1/2 z-[65] w-[95%] max-w-2xl bg-slate-950/95 border border-primary/40 rounded-2xl p-3 md:p-4 shadow-[0_0_40px_rgba(0,174,239,0.3)] backdrop-blur-xl animate-in slide-in-from-bottom duration-300">
+                <div className="fixed bottom-[calc(108px+env(safe-area-inset-bottom,0px))] md:bottom-6 left-1/2 -translate-x-1/2 z-[65] w-[95%] max-w-2xl bg-slate-950/95 border border-primary/40 rounded-2xl p-3 md:p-4 shadow-[0_0_40px_rgba(0,174,239,0.3)] backdrop-blur-xl animate-in slide-in-from-bottom duration-300">
                     <div className="flex items-center justify-between gap-3">
                         <div className="flex items-center gap-3">
                             <div className="flex items-center -space-x-2">
@@ -1807,7 +1807,7 @@ export default function ShopPage() {
                         "@id": `${domain}/shop#collection`,
                         "url": `${domain}/shop`,
                         "name": "Oahu In-Stock LG & GE Window Air Conditioners ($395–$1,200)",
-                        "description": "In-stock LG Dual Inverter, LG Cool+Heat, and GE 26-inch Built-In window and wall air conditioners in Waipahu, Oahu ($395–$1,200). Free Waipahu warehouse pickup by appointment, $50 flat island-wide delivery, and $45 Hawaii Energy cash rebate.",
+                        "description": "In-stock LG Dual Inverter, LG Cool+Heat, and GE 26-inch Built-In window and wall air conditioners in Waipahu, Oahu ($395–$1,200). Free Waipahu warehouse pickup by appointment, $50 flat Oahu delivery, and $45 Hawaii Energy cash rebate.",
                         "provider": {
                             "@type": "HVACBusiness",
                             "name": "Affordable Home A/C",
@@ -3129,7 +3129,14 @@ function ProductCard({
                                     onClick={(e) => {
                                         e.preventDefault();
                                         e.stopPropagation();
-                                        onQuickAdd();
+                                        const activePrice = isPromo ? (product.promo_price || product.price) : product.price;
+                                        addToCart(
+                                            {
+                                                ...product,
+                                                price: activePrice,
+                                            },
+                                            { fulfillmentMode: 'delivery' }
+                                        );
                                     }}
                                     className="bg-primary/20 hover:bg-primary hover:text-slate-950 text-cyan-200 border border-primary/45 font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95 flex items-center justify-center gap-1"
                                 >
@@ -3139,28 +3146,41 @@ function ProductCard({
                             </div>
                         </div>
                     ) : product.id === 2 ? (
-                        <div className="grid grid-cols-2 gap-1.5 w-full">
+                        <div className="space-y-1.5 w-full">
+                            <div className="grid grid-cols-2 gap-1.5 w-full">
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        router.push('/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm');
+                                    }}
+                                    className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
+                                >
+                                    Buy 6k ($560)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        router.push('/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm');
+                                    }}
+                                    className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
+                                >
+                                    Buy 10k ($650)
+                                </button>
+                            </div>
                             <button
                                 type="button"
                                 onClick={(e) => {
                                     e.preventDefault();
                                     e.stopPropagation();
-                                    router.push('/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm');
+                                    router.push('/shop/11-lg-8-000-btu-lw8024rd');
                                 }}
-                                className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
+                                className="w-full bg-cyan-500/10 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-500/35 font-header font-bold text-[9px] md:text-[10px] py-2 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
                             >
-                                Buy 6k ($560)
-                            </button>
-                            <button
-                                type="button"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    router.push('/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm');
-                                }}
-                                className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
-                            >
-                                Buy 10k ($650)
+                                Or 8k LG Standard ($395)
                             </button>
                         </div>
                     ) : (

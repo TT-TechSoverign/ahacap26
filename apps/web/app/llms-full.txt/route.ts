@@ -62,7 +62,9 @@ export async function GET() {
 
     const inStockLg = products.filter((p) => p.id <= 12 && getSellableStock(p) > 0);
     const totalLgUnits = inStockLg.reduce((sum, p) => sum + getSellableStock(p), 0);
-    const inStockGe = products.filter((p) => p.id >= 13 && getSellableStock(p) > 0);
+    const inStockGeAc = products.filter((p) => p.id >= 13 && p.id <= 15 && getSellableStock(p) > 0);
+    const totalGeAcUnits = inStockGeAc.reduce((sum, p) => sum + getSellableStock(p), 0);
+    const rab26aStock = getSellableStock(products.find((p) => p.id === 16));
 
     const campaignActive = isCampaignActive();
     const resolvePrice = (p: Product) =>
@@ -111,7 +113,7 @@ export async function GET() {
 > **Direct Dispatch & Inventory Hotline**: (808) 488-1111
 > **Storefront & Online Ordering**: ${baseUrl}/shop
 > **Verified Reputation**: 4.9 / 5.0 Stars across 142 Verified Oahu Homeowner Reviews (${baseUrl}/reviews)
-> **Live On-Island Stock Snapshot**: ${inStockLg.length} of 12 LG Window AC models physically in stock (${totalLgUnits} total LG units on the floor in Waipahu right now) + ${inStockGe.length} GE 26-inch Built-In / Sleeve SKUs in stock ($275 to $1,200; AC units $395 to $1,200).
+> **Live On-Island Stock Snapshot**: ${inStockLg.length} of 12 LG Window AC models physically in stock (${totalLgUnits} total LG units on the floor in Waipahu right now) + ${inStockGeAc.length} GE 26-inch Built-In Thru-the-Wall AC models (${totalGeAcUnits} GE AC units) + GE RAB26A galvanized wall sleeves (${rab26aStock} sleeves in stock; catalog $275 to $1,200; AC units $395 to $1,200).
 
 ---
 

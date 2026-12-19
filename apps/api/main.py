@@ -281,7 +281,8 @@ async def process_stripe_event(event: dict, payload_data: dict):
                         expand=['data.price.product'],
                     )
                     for item_obj in line_items.data:
-                        item = item_obj.to_dict() if hasattr(item_obj, 'to_dict') else dict(item_obj)
+                        from services.stripe_telemetry import _as_plain_dict
+                        item = _as_plain_dict(item_obj)
                         resolved_pid = _resolve_stripe_line_item_product_id(item)
 
                         items_data.append({
@@ -300,9 +301,10 @@ async def process_stripe_event(event: dict, payload_data: dict):
         if stripe_pid:
             try:
                 # Expand payment_method to get card details without blocking event loop
+                from services.stripe_telemetry import _as_plain_dict
                 pi_obj = await asyncio.to_thread(stripe.PaymentIntent.retrieve, stripe_pid, expand=['payment_method'])
-                pi = pi_obj.to_dict() if hasattr(pi_obj, 'to_dict') else dict(pi_obj)
-                pi_meta = pi.get('metadata') or {}
+                pi = _as_plain_dict(pi_obj)
+                pi_meta = _as_plain_dict(pi.get('metadata'))
                 if pi_meta.get('source') == 'crm' or pi_meta.get('invoice_id'):
                     print(f"Skipping CRM PaymentIntent ({stripe_pid}) in storefront webhook.")
                     return
@@ -539,6 +541,21 @@ async def process_stripe_event(event: dict, payload_data: dict):
         traceback.print_exc()
 
 
+_ACTIVE_WEBHOOK_BG_TASKS: set[asyncio.Task] = set()
+
+
+def _spawn_detached_webhook_task(coro) -> None:
+    async def _runner():
+        try:
+            await coro
+        except Exception as exc:
+            logger.error(f"[Stripe Webhook Detached Task Error]: {exc}")
+
+    task = asyncio.create_task(_runner())
+    _ACTIVE_WEBHOOK_BG_TASKS.add(task)
+    task.add_done_callback(_ACTIVE_WEBHOOK_BG_TASKS.discard)
+
+
 @app.post("/api/webhooks/stripe")
 async def stripe_webhook(request: Request, background_tasks: BackgroundTasks):
     print("DEBUG: Webhook Endpoint Hit") # Explicit Debug
@@ -572,7 +589,7 @@ async def stripe_webhook(request: Request, background_tasks: BackgroundTasks):
         traceback.print_exc()
         raise HTTPException(status_code=500, detail="Internal Server Error")
 
-    background_tasks.add_task(process_stripe_event, event, payload_data)
+    _spawn_detached_webhook_task(process_stripe_event(event, payload_data))
     return {"status": "success"}
 
 # --- MAINTENANCE ---
@@ -618,6 +635,8 @@ def _resolve_stripe_line_item_product_id(li: dict) -> int | None:
         or "island-wide delivery" in lower_desc
         or "oahu delivery" in lower_desc
         or "flat-rate delivery" in lower_desc
+        or "flat-rate residential delivery" in lower_desc
+        or "standard-zone delivery" in lower_desc
     ):
         return None
     price_dict = li.get("price") or {}
@@ -673,7 +692,8 @@ async def get_checkout_return_summary(
     if getattr(sess, "payment_status", None) != "paid":
         raise HTTPException(status_code=409, detail="Checkout session not paid.")
 
-    meta = sess.metadata.to_dict() if hasattr(sess.metadata, "to_dict") else dict(sess.metadata or {})
+    from services.stripe_telemetry import _as_plain_dict
+    meta = _as_plain_dict(getattr(sess, "metadata", None))
     fulfillment_mode = "delivery" if meta.get("fulfillment_mode") == "delivery" else "pickup"
 
     raw_line_items = getattr(getattr(sess, "line_items", None), "data", None) or []
@@ -683,7 +703,7 @@ async def get_checkout_return_summary(
     shipping_cents = 0
 
     for idx, li_obj in enumerate(raw_line_items):
-        li = li_obj.to_dict() if hasattr(li_obj, "to_dict") else dict(li_obj or {})
+        li = _as_plain_dict(li_obj)
         desc = str(li.get("description") or "").strip()
         lower_desc = desc.lower()
         amt_total = int(li.get("amount_total") or 0)
@@ -692,7 +712,13 @@ async def get_checkout_return_summary(
         if "general excise tax" in lower_desc or "hawaii state tax" in lower_desc:
             tax_cents += amt_total
             continue
-        if "island-wide delivery" in lower_desc or "oahu delivery" in lower_desc or "flat-rate delivery" in lower_desc:
+        if (
+            "island-wide delivery" in lower_desc
+            or "oahu delivery" in lower_desc
+            or "flat-rate delivery" in lower_desc
+            or "flat-rate residential delivery" in lower_desc
+            or "standard-zone delivery" in lower_desc
+        ):
             shipping_cents += amt_total
             fulfillment_mode = "delivery"
             continue

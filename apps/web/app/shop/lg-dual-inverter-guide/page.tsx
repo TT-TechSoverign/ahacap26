@@ -246,10 +246,13 @@ export default function LgDualInverterGuidePage() {
             price: activePrice,
             btu: product.btu
         });
-        addToCart({
-            ...product,
-            price: activePrice,
-        });
+        addToCart(
+            {
+                ...product,
+                price: activePrice,
+            },
+            { fulfillmentMode: 'delivery' }
+        );
         openCart();
     };
 
@@ -272,7 +275,7 @@ export default function LgDualInverterGuidePage() {
         },
         {
             q: "Where is your warehouse located for local pickup?",
-            a: "Our central warehouse is located at 94-150 Leoleo St. #203 in Waipahu. Warehouse pickup is free and available by appointment (subject to scheduling & inventory availability). We also offer $50 Flat Island-Wide Delivery directly to your doorstep."
+            a: "Our central warehouse is located at 94-150 Leoleo St. #203 in Waipahu. Warehouse pickup is free and available by appointment (subject to scheduling & inventory availability). We also offer $50 Flat Oahu Delivery directly to your doorstep."
         }
     ];
 

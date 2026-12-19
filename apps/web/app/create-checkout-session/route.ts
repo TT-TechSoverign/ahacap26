@@ -14,6 +14,8 @@ const ALLOWED_CHECKOUT_ORIGINS = new Set([
     'https://staging.affordablehome-ac.com',
     'http://localhost:3000',
     'http://localhost:3001',
+    'http://127.0.0.1:3000',
+    'http://127.0.0.1:3001',
 ]);
 
 const ALLOWED_CHECKOUT_HOSTS = new Set([
@@ -22,6 +24,8 @@ const ALLOWED_CHECKOUT_HOSTS = new Set([
     'staging.affordablehome-ac.com',
     'localhost:3000',
     'localhost:3001',
+    '127.0.0.1:3000',
+    '127.0.0.1:3001',
 ]);
 
 const AUTOMATED_SCANNER_UA_RE =
@@ -30,7 +34,12 @@ const AUTOMATED_SCANNER_UA_RE =
 function extractOriginFromReferer(referer: string | null): string {
     if (!referer) return '';
     try {
-        return new URL(referer).origin.replace(/\/+$/, '');
+        const parsed = new URL(referer);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+            return '';
+        }
+        const orig = parsed.origin.replace(/\/+$/, '');
+        return orig.toLowerCase() === 'null' ? '' : orig;
     } catch {
         return '';
     }
@@ -142,12 +151,16 @@ export async function POST(req: Request) {
         )
             .split(',')[0]
             .trim()
-            .toLowerCase();
+            .toLowerCase()
+            .replace(/:(?:443|80)$/, '');
+        const contentType = (req.headers.get('content-type') || '').toLowerCase();
         const isTrustedSameOriginFetch =
             !effectiveBrowserOrigin &&
-            secFetchSite === 'same-origin' &&
             Boolean(reqHost) &&
-            ALLOWED_CHECKOUT_HOSTS.has(reqHost);
+            ALLOWED_CHECKOUT_HOSTS.has(reqHost) &&
+            (secFetchSite === 'same-origin' ||
+                secFetchSite === 'same-site' ||
+                (secFetchSite === '' && contentType.includes('application/json')));
 
         if (!effectiveBrowserOrigin || !ALLOWED_CHECKOUT_ORIGINS.has(effectiveBrowserOrigin)) {
             if (!isTrustedSameOriginFetch) {
@@ -239,13 +252,16 @@ export async function POST(req: Request) {
             hold_minutes: 30,
         };
 
+        const internalReserveKey = (process.env.REVALIDATE_SECRET || '').trim();
         const internalHeaders: Record<string, string> = {
             'Content-Type': 'application/json',
             ...(clientIp !== 'unknown' ? { 'X-Real-IP': clientIp } : {}),
+            ...(internalReserveKey ? { 'X-Internal-Reserve-Key': internalReserveKey } : {}),
         };
 
         // Release any superseded unpaid hold from the same browser (Safari bfcache swipe-back or Pickup <-> Delivery switch)
         // so a buyer on a 1-unit SKU (e.g. ID 14) never locks themselves out of their own 35-min hold.
+        // `check_stripe_unpaid: true` ensures an already-paid Stripe session is NEVER released if its webhook is still in flight.
         const priorHoldCandidates = new Set<string>();
         const cookieHold = extractHoldCookie(req.headers.get('cookie'));
         if (cookieHold) priorHoldCandidates.add(cookieHold);
@@ -257,7 +273,7 @@ export async function POST(req: Request) {
                 const relRes = await fetch(`${apiUrl}/api/v1/products/release-reservation`, {
                     method: 'POST',
                     headers: internalHeaders,
-                    body: JSON.stringify({ reservation_id: oldRsvId }),
+                    body: JSON.stringify({ reservation_id: oldRsvId, check_stripe_unpaid: true }),
                     cache: 'no-store',
                 });
                 if (relRes.ok) {
@@ -363,7 +379,7 @@ export async function POST(req: Request) {
                 price_data: {
                     currency: 'usd',
                     product_data: {
-                        name: 'Oahu Island-Wide Delivery',
+                        name: 'Oahu Flat-Rate Residential Delivery ($50)',
                         description:
                             'Flat rate delivery to residential zones (excluding North Shore/Waianae/Waikiki/Waimanalo)',
                     },
@@ -395,7 +411,11 @@ export async function POST(req: Request) {
         }
 
         // 5. Strict origin allowlist resolution (prevents open redirect / session_id leak)
-        const origin = resolveTrustedOrigin(req.headers.get('origin'));
+        const hostFallbackOrigin =
+            reqHost && ALLOWED_CHECKOUT_HOSTS.has(reqHost)
+                ? `${reqHost.startsWith('localhost') || reqHost.startsWith('127.0.0.1') ? 'http' : 'https'}://${reqHost}`
+                : null;
+        const origin = resolveTrustedOrigin(effectiveBrowserOrigin || hostFallbackOrigin);
         const expiresAt = Math.floor(Date.now() / 1000) + 31 * 60; // 31-min window matching atomic DB soft-hold (Stripe min is 30m)
 
         const itemsSummary = normalizedItems

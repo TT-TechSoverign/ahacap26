@@ -342,7 +342,7 @@ export default function OahuWindowAcWarehousePage() {
                                 </div>
                                 <div>
                                     <div className="text-xs uppercase font-bold tracking-wider text-cyan-400">Option 2: Doorstep Drop</div>
-                                    <h3 className="text-lg font-bold text-white mt-0.5">$50 Island-Wide Delivery</h3>
+                                    <h3 className="text-lg font-bold text-white mt-0.5">$50 Oahu Delivery</h3>
                                     <p className="text-xs text-slate-300 mt-1.5 leading-relaxed">
                                         Flat-rate delivery to standard Oahu residential zones—Honolulu, Pearl City, Kapolei, Ewa Beach, Mililani, Kailua, and Kaneohe (excluding North Shore, Waianae, Waikiki, and Waimanalo).
                                     </p>
