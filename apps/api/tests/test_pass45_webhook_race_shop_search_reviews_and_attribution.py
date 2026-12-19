@@ -161,6 +161,7 @@ def test_pass45_reviews_purity_and_showcase_trust():
         "39 solar panels",
         "808-798-3242",
         "previous review",
+        "website has been down",
     )
     for rev in data["all_reviews"]:
         low = f"{rev.get('text', '')} {rev.get('sanitized_text', '')}".lower()

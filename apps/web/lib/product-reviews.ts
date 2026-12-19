@@ -1,5 +1,6 @@
 import reviewsDb from './content/reviews_db.json';
 import { INITIAL_CATALOG_PRODUCTS } from './catalog-seed';
+import { getLiteProductReviews } from './reviews-lite';
 
 export interface Review {
     id: string;
@@ -105,6 +106,12 @@ export function getProductReviews(
     product: { id: number; name?: string; btu?: number; category?: string; subcategory?: string },
     limit: number = 3
 ): Review[] {
+    if (product?.id >= 1 && product.id <= 16) {
+        const curated = getLiteProductReviews(product.id, limit);
+        if (curated.length > 0) {
+            return curated;
+        }
+    }
     const pName = (product.name || '').toLowerCase();
     const btu = product.btu || 0;
     const isLg = pName.includes('lg') || pName.includes('dual inverter');
