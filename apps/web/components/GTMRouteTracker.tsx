@@ -73,9 +73,19 @@ function RouteTrackerContent() {
                 const rawHref = anchor.getAttribute('href') || '';
                 const phoneNumber = rawHref.replace(/^tel:/i, '').trim();
                 const linkText = (anchor.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 64);
+                const inCartDrawer = Boolean(anchor.closest('[data-cart-drawer], #cart-drawer-footer'));
+                const isCheckoutPage = window.location.pathname.startsWith('/checkout');
                 const inNav = Boolean(anchor.closest('header, nav'));
                 const inFooter = Boolean(anchor.closest('footer'));
-                const ctaLocation = inNav ? 'header_nav' : inFooter ? 'footer' : 'page_body';
+                const ctaLocation = inCartDrawer
+                    ? 'cart_drawer'
+                    : isCheckoutPage
+                      ? 'checkout'
+                      : inNav
+                        ? 'header_nav'
+                        : inFooter
+                          ? 'footer'
+                          : 'page_body';
 
                 trackFunnelEvent('click_to_call', {
                     category: 'Phone Conversion',

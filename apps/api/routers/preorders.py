@@ -785,7 +785,9 @@ async def patch_preorder_entry(
 
 async def handle_preorder_stripe_webhook(event_type: str, obj: dict) -> None:
     """Idempotently settles Pre-Order Deposit (promoting to Tier 1 FIFO) or Pre-Order Balance payments."""
-    if event_type != "checkout.session.completed":
+    if event_type not in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
+        return
+    if event_type == "checkout.session.completed" and str(obj.get("payment_status") or "").lower() != "paid":
         return
     metadata = obj.get("metadata") or {}
     source = metadata.get("source")

@@ -30,7 +30,10 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
     const getProd = (productId: number) => {
         const found = liveCatalog.find((item) => item.id === productId) || INITIAL_CATALOG_PRODUCTS.find((item) => item.id === productId);
         if (!found) return undefined;
-        const activePrice = campaignActive && found.promo_price && found.promo_price > 0 ? found.promo_price : found.price;
+        const activePrice =
+            campaignActive && found.promo_price && found.promo_price > 0 && found.promo_price < found.price
+                ? found.promo_price
+                : found.price;
         return {
             ...found,
             price: activePrice,
@@ -138,7 +141,7 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                         </h3>
                         <div className="font-sans text-sm md:text-base text-slate-300 leading-relaxed font-light relative z-10 space-y-4">
                             <p>
-                                When residents search for reliable, <Link href={`/contact?city=${encodeURIComponent(city)}`} prefetch={false} className="font-bold text-[#00E5FF] hover:underline">affordable air conditioning</Link> built for the islands, they quickly realize that standard off-the-shelf units won&apos;t survive. 
+                                When residents search for reliable, <a href="#quick-estimate" className="font-bold text-[#00E5FF] hover:underline">affordable air conditioning</a> built for the islands, they quickly realize that standard off-the-shelf units won&apos;t survive. 
                             </p>
                             <p>
                                 In {city}, your HVAC system is constantly battling <strong>{context.climateChallenge}</strong>. This unique micro-climate forces standard compressors to overwork, leading to high electricity bills and the inevitable need for <Link href={`/ac-repair-oahu?city=${encodeURIComponent(city)}`} prefetch={false} className="font-bold text-[#00E5FF] hover:underline">ac repair near me</Link>.

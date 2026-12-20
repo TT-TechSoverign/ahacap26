@@ -33,7 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Sort alphabetically
     cityRoutes.sort((a, b) => a.localeCompare(b));
 
-    // 1. Define Canonical Static Routes (Zero redirected/doorway routes — 118 total canonical routes)
+    // 1. Define Canonical Static Routes (Zero redirected/doorway routes — 120 total canonical routes)
     const coreServiceHubs = new Set([
         '/contact',
         '/sizing',

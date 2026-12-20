@@ -142,8 +142,8 @@ export default function AcCleaningOahuPage() {
             a: "Zero water mess. Our technicians always lay clean protective floor drop cloths directly beneath your window or wall unit during service. All dirty water and mold residue are safely contained."
         },
         {
-            q: "Do I have to pay upfront when booking a cleaning appointment?",
-            a: "No! Affordable Home AC requires zero upfront payment. You book your window AC cleaning appointment with $0 deposit, and our dispatch team confirms your service window first."
+            q: "Do I have to pay upfront when requesting a cleaning appointment?",
+            a: "No! Affordable Home AC requires zero upfront payment. You request your window AC cleaning estimate with $0 deposit, and our dispatch team confirms your service window first."
         },
         {
             q: "How often should window ACs be cleaned on Oahu?",
@@ -366,7 +366,7 @@ export default function AcCleaningOahuPage() {
                                         Standard Window AC Cleaning &amp; Filter Care
                                     </h2>
                                     <div className="flex items-baseline gap-3 mt-2">
-                                        <span className="text-xs font-mono text-emerald-400 font-bold">Upfront Itemized Quote &bull; Zero Booking Deposit</span>
+                                        <span className="text-xs font-mono text-emerald-400 font-bold">Upfront Itemized Quote &bull; Zero Upfront Deposit</span>
                                     </div>
                                 </div>
 
@@ -422,7 +422,7 @@ export default function AcCleaningOahuPage() {
                                         Deep Window AC Cleaning &amp; Blower Sanitization
                                     </h2>
                                     <div className="flex items-baseline gap-3 mt-2">
-                                        <span className="text-xs font-mono text-emerald-400 font-bold">Upfront Itemized Quote &bull; Zero Booking Deposit</span>
+                                        <span className="text-xs font-mono text-emerald-400 font-bold">Upfront Itemized Quote &bull; Zero Upfront Deposit</span>
                                     </div>
                                 </div>
 
@@ -598,7 +598,7 @@ export default function AcCleaningOahuPage() {
                                         <input
                                             type="text"
                                             name="address"
-                                            autoComplete="street-address"
+                                            autoComplete="off"
                                             value={address}
                                             onChange={e => setAddress(e.target.value)}
                                             placeholder="Street address (for on-site service)"

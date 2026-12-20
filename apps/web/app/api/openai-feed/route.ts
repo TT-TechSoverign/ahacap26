@@ -36,7 +36,14 @@ function mergeWithCanonicalSeed(liveData: Product[]): Product[] {
             coverage_oahu: live.coverage_oahu || seed.coverage_oahu,
             sizing_notes: live.sizing_notes || seed.sizing_notes,
             ceer_rating: live.ceer_rating || seed.ceer_rating,
+            noise_level: live.noise_level || seed.noise_level,
+            dehumidification: live.dehumidification || seed.dehumidification,
             dimensions: live.dimensions || seed.dimensions,
+            weight: live.weight || seed.weight,
+            shipping_weight: live.shipping_weight || seed.shipping_weight,
+            dry_air_flow_cfm: live.dry_air_flow_cfm || seed.dry_air_flow_cfm,
+            performance_specs: live.performance_specs || seed.performance_specs,
+            warranty: live.warranty || seed.warranty,
             min_window_width: live.min_window_width || seed.min_window_width,
             max_window_width: live.max_window_width || seed.max_window_width,
             min_window_height: live.min_window_height || seed.min_window_height,
@@ -176,6 +183,12 @@ export async function GET(request: NextRequest) {
             title: `${nameWithMpn} — ${categoryLabel}`,
             description: `${specSummary} ${stockSummary}${rebateSummary}`,
             url: productUrl,
+            ...(stockQty > 0
+                ? {
+                      checkout_url: `${domain}/checkout?sku=${product.id}&qty=1&fulfillment=pickup`,
+                      delivery_checkout_url: `${domain}/checkout?sku=${product.id}&qty=1&fulfillment=delivery`,
+                  }
+                : {}),
             brand,
             seller_name: 'Affordable Home A/C',
             image_url: primaryImage,
@@ -255,6 +268,9 @@ export async function GET(request: NextRequest) {
             coverage_aham_sqft: product.coverage_aham || product.coverage || 'N/A',
             coverage_oahu_calibrated_sqft: product.coverage_oahu || 'N/A',
             dimensions: product.dimensions || 'N/A',
+            weight: product.weight || 'N/A',
+            shipping_weight: product.shipping_weight || product.weight || 'N/A',
+            airflow_cfm: product.dry_air_flow_cfm || 'N/A',
             min_window_width: product.min_window_width || 'N/A',
             max_window_width: product.max_window_width || 'N/A',
             min_window_height: product.min_window_height || 'N/A',
@@ -270,7 +286,7 @@ export async function GET(request: NextRequest) {
         return new NextResponse(jsonlBody, {
             headers: {
                 'Content-Type': 'application/x-ndjson; charset=utf-8',
-                'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300',
+                'Cache-Control': 'public, max-age=0, s-maxage=0, must-revalidate',
                 'Access-Control-Allow-Origin': '*',
             },
         });
@@ -295,6 +311,9 @@ export async function GET(request: NextRequest) {
             service_areas_oahu: OAHU_SERVICE_CITIES,
             aggregate_rating: { rating_value: 4.9, review_count: 142, best_rating: 5 },
             machine_readable_endpoints: {
+                ucp_manifest: `${domain}/.well-known/ucp`,
+                well_known_ai_catalog: `${domain}/.well-known/ai-catalog.json`,
+                shopify_products_json: `${domain}/products.json`,
                 llms_index: `${domain}/llms.txt`,
                 llms_full_context: `${domain}/llms-full.txt`,
                 openai_product_feed_json: `${domain}/openai-product-feed.json`,
@@ -328,7 +347,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(payload, {
         headers: {
-            'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300',
+            'Cache-Control': 'public, max-age=0, s-maxage=0, must-revalidate',
             'Access-Control-Allow-Origin': '*',
         },
     });

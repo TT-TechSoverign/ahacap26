@@ -107,9 +107,19 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
         return selected;
     }, [allLiveProducts, inStockAcProducts, modelIds, activeCategory]);
 
+    const isPickupFirstOuterZone = Boolean(
+        cityName && [
+            'kahaluu', 'kaaawa', 'kaaaawa', 'hauula', 'laie', 'kahuku',
+            'waimanalo', 'waianae', 'nanakuli', 'makaha', 'haleiwa', 'waialua', 'north shore', 'north-shore', 'waikiki'
+        ].includes(cityName.toLowerCase())
+    );
+
     const handleAdd = (product: Product) => {
         if (product.stock <= 0) return;
-        const activePrice = isPromo && product.promo_price ? product.promo_price : product.price;
+        const activePrice =
+            isPromo && product.promo_price && product.promo_price > 0 && product.promo_price < product.price
+                ? product.promo_price
+                : product.price;
         trackFunnelEvent('add_to_cart_quick_shop', {
             product_id: product.id,
             product_name: product.name,
@@ -123,7 +133,7 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                 price: activePrice,
                 image_url: getProductImages(product.id)[0] || product.image_url,
             },
-            { fulfillmentMode: 'delivery' }
+            isPickupFirstOuterZone ? { fulfillmentMode: 'pickup' } : { fulfillmentMode: 'delivery' }
         );
         setAddedId(product.id);
         openCart();
@@ -135,7 +145,10 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
         setExpressLoadingId(product.id);
         setExpressError(null);
         try {
-            const activePrice = isPromo && product.promo_price ? product.promo_price : product.price;
+            const activePrice =
+                isPromo && product.promo_price && product.promo_price > 0 && product.promo_price < product.price
+                    ? product.promo_price
+                    : product.price;
             await startExpressPickupCheckout({
                 product,
                 activePrice,
@@ -150,13 +163,6 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
             setExpressLoadingId(null);
         }
     };
-
-    const isPickupFirstOuterZone = Boolean(
-        cityName && [
-            'kahaluu', 'kaaawa', 'kaaaawa', 'hauula', 'laie', 'kahuku',
-            'waimanalo', 'waianae', 'nanakuli', 'makaha', 'haleiwa', 'waialua', 'north shore', 'north-shore', 'waikiki'
-        ].includes(cityName.toLowerCase())
-    );
     const cityQuery = cityName ? `?city=${encodeURIComponent(cityName)}` : '';
 
     const rawHeading =
@@ -204,7 +210,7 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                         <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono text-[11px] font-bold uppercase tracking-wider">
                             <Warehouse className="size-3.5" />
                             <span>
-                                Live Waipahu Warehouse: {inStockAcCount} AC Models ({totalPhysicalAcUnits} Units) In Stock • $45 HECO Rebate
+                                Live Waipahu Warehouse: {inStockAcCount} AC Models ({totalPhysicalAcUnits} Units) In Stock • $45 Hawaii Energy Rebate
                             </span>
                         </div>
                         <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight">
@@ -250,7 +256,10 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                     {units.map((unit) => {
                         const slug = generateProductSlug(unit.id, unit.name);
-                        const activePrice = isPromo && unit.promo_price ? unit.promo_price : unit.price;
+                        const activePrice =
+                            isPromo && unit.promo_price && unit.promo_price > 0 && unit.promo_price < unit.price
+                                ? unit.promo_price
+                                : unit.price;
                         const isAdded = addedId === unit.id;
                         const imgSrc =
                             getProductImages(unit.id)[0] ||
@@ -367,7 +376,7 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                                             ) : (
                                                 <>
                                                     <ShoppingCart className="size-3 shrink-0" />
-                                                    <span>Cart / Delivery</span>
+                                                    <span>{isPickupFirstOuterZone ? 'Add to Cart' : 'Cart / Delivery'}</span>
                                                 </>
                                             )}
                                         </button>

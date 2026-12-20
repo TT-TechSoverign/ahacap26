@@ -320,7 +320,10 @@ export default function ProductDetailPage() {
                 // GA4 + Google Tag + GTM E-Commerce view_item push
                 if (typeof window !== 'undefined' && viewedProductIdRef.current !== Number(data.id)) {
                     viewedProductIdRef.current = Number(data.id);
-                    const activePrice = (isCampaignActiveChecker() && data.promo_price && data.promo_price > 0) ? data.promo_price : data.price;
+                    const activePrice =
+                        isCampaignActiveChecker() && data.promo_price && data.promo_price > 0 && data.promo_price < data.price
+                            ? data.promo_price
+                            : data.price;
                     trackEcommerceEvent('view_item', {
                         currency: 'USD',
                         value: activePrice,
@@ -333,9 +336,13 @@ export default function ProductDetailPage() {
                     setError('Unable to load product details.');
                 } else if (typeof window !== 'undefined' && viewedProductIdRef.current !== Number(initialSeedProduct.id)) {
                     viewedProductIdRef.current = Number(initialSeedProduct.id);
-                    const activePrice = (isCampaignActiveChecker() && initialSeedProduct.promo_price && initialSeedProduct.promo_price > 0)
-                        ? initialSeedProduct.promo_price
-                        : initialSeedProduct.price;
+                    const activePrice =
+                        isCampaignActiveChecker() &&
+                        initialSeedProduct.promo_price &&
+                        initialSeedProduct.promo_price > 0 &&
+                        initialSeedProduct.promo_price < initialSeedProduct.price
+                            ? initialSeedProduct.promo_price
+                            : initialSeedProduct.price;
                     trackEcommerceEvent('view_item', {
                         currency: 'USD',
                         value: activePrice,

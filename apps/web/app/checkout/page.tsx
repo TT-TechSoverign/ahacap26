@@ -604,11 +604,16 @@ function CheckoutContent() {
                 <main className="min-h-screen bg-[#0a0e14] pt-24 md:pt-28 pb-16 px-4 md:px-8 flex items-center justify-center">
                     <CheckoutTopHeader />
                     <div className="max-w-xl w-full space-y-5 p-5 sm:p-7 border border-cyan-500/30 rounded-3xl bg-slate-900/80 backdrop-blur shadow-2xl">
-                        <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/35 flex items-start gap-2.5 text-left">
-                            <AlertTriangle className="size-4 text-amber-400 shrink-0 mt-0.5" />
-                            <div className="text-xs text-amber-100 leading-relaxed">
-                                <strong className="text-white uppercase font-header tracking-wide">Checkout Paused — Zero Charge Made:</strong>{' '}
-                                Your selected Window AC unit is still saved below. Switch between <strong>Free Waipahu Pickup ($0)</strong> and <strong>Oahu Delivery ($50)</strong>, resume 1-tap Apple Pay / Card checkout, or request a <strong>$0 Window Fit / Hold Callback</strong>.
+                        <div className={`p-3.5 rounded-2xl flex items-start gap-2.5 text-left ${isCanceledReturn ? 'bg-amber-500/10 border border-amber-500/35' : 'bg-emerald-500/10 border border-emerald-500/35'}`}>
+                            <AlertTriangle className={`size-4 shrink-0 mt-0.5 ${isCanceledReturn ? 'text-amber-400' : 'text-emerald-400'}`} />
+                            <div className={`text-xs leading-relaxed ${isCanceledReturn ? 'text-amber-100' : 'text-emerald-100'}`}>
+                                <strong className="text-white uppercase font-header tracking-wide">
+                                    {isCanceledReturn ? 'Checkout Paused — Zero Charge Made:' : 'Express Waipahu Order Ready — Zero Charge Yet:'}
+                                </strong>{' '}
+                                {isCanceledReturn
+                                    ? 'Your selected Window AC unit is still saved below. Switch between '
+                                    : 'Your selected Window AC unit is staged below. Choose '}
+                                <strong>Free Waipahu Pickup ($0)</strong> or <strong>Oahu Delivery ($50)</strong>, continue to 1-tap Apple Pay / Google Pay / Card checkout, or request a <strong>$0 Window Fit / Hold Callback</strong>.
                             </div>
                         </div>
 
@@ -620,7 +625,7 @@ function CheckoutContent() {
                                         <div className="flex items-center gap-3 min-w-0">
                                             {thumb && (
                                                 <div className="size-14 rounded-xl bg-[#05070a] border border-white/10 relative overflow-hidden shrink-0">
-                                                    <Image src={thumb} alt={prod.name} fill sizes="56px" className="object-contain p-1.5" />
+                                                    <Image src={thumb} alt={prod.name} fill sizes="(max-width: 640px) 15vw, 56px" className="object-contain p-1.5" />
                                                 </div>
                                             )}
                                             <div className="min-w-0 text-left">
@@ -908,7 +913,7 @@ function CheckoutContent() {
                                                     src={thumb}
                                                     alt={item.name}
                                                     fill
-                                                    sizes="40px"
+                                                    sizes="(max-width: 640px) 12vw, 40px"
                                                     className="object-contain p-1"
                                                 />
                                             </div>
@@ -927,19 +932,19 @@ function CheckoutContent() {
                                             <button
                                                 type="button"
                                                 onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                                                className="size-5 flex items-center justify-center rounded text-slate-300 hover:text-white font-mono font-bold text-xs"
+                                                className="size-8 sm:size-6 flex items-center justify-center rounded text-slate-300 hover:text-white font-mono font-bold text-xs"
                                                 aria-label={`Decrease ${item.name} quantity`}
                                             >
                                                 -
                                             </button>
-                                            <span className="font-mono text-[11px] font-bold text-white min-w-[1.1rem] text-center">
+                                            <span className="font-mono text-[11px] font-bold text-white min-w-[1.25rem] text-center">
                                                 {item.quantity}
                                             </span>
                                             <button
                                                 type="button"
                                                 onClick={() => updateQuantity(item.id, item.quantity + 1)}
                                                 disabled={item.quantity >= resolveSellableStock(item, 1)}
-                                                className="size-5 flex items-center justify-center rounded text-slate-300 hover:text-white disabled:opacity-30 font-mono font-bold text-xs"
+                                                className="size-8 sm:size-6 flex items-center justify-center rounded text-slate-300 hover:text-white disabled:opacity-30 font-mono font-bold text-xs"
                                                 aria-label={`Increase ${item.name} quantity`}
                                             >
                                                 +
@@ -1144,10 +1149,10 @@ function CheckoutContent() {
                                             <div className="size-12 md:size-14 bg-[#05070a] rounded-xl flex items-center justify-center border border-white/5 group-hover/item:border-primary/30 transition-colors relative overflow-hidden shrink-0">
                                                 {item.image_url || getProductImages(item.id)?.[0] ? (
                                                     <Image
-                                                        src={item.image_url || getProductImages(item.id)[0]}
+                                                        src={getProductImages(item.id)?.[0] || item.image_url}
                                                         alt={item.name}
                                                         fill
-                                                        sizes="56px"
+                                                        sizes="(max-width: 640px) 15vw, 56px"
                                                         className="object-contain p-1"
                                                     />
                                                 ) : (
@@ -1172,7 +1177,7 @@ function CheckoutContent() {
                                                         <button
                                                             type="button"
                                                             onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                                                            className="size-5 flex items-center justify-center rounded text-slate-300 hover:text-white hover:bg-white/10 font-mono font-bold text-xs transition-colors"
+                                                            className="size-8 sm:size-6 flex items-center justify-center rounded text-slate-300 hover:text-white hover:bg-white/10 font-mono font-bold text-xs transition-colors"
                                                             aria-label="Decrease quantity"
                                                         >
                                                             -
@@ -1184,7 +1189,7 @@ function CheckoutContent() {
                                                             type="button"
                                                             onClick={() => updateQuantity(item.id, item.quantity + 1)}
                                                             disabled={item.quantity >= resolveSellableStock(item, 1)}
-                                                            className="size-5 flex items-center justify-center rounded text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-30 font-mono font-bold text-xs transition-colors"
+                                                            className="size-8 sm:size-6 flex items-center justify-center rounded text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-30 font-mono font-bold text-xs transition-colors"
                                                             aria-label="Increase quantity"
                                                         >
                                                             +

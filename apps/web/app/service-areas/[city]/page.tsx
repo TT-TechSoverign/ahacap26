@@ -159,7 +159,7 @@ export default function LocalServiceAreaPage({ params }: Props) {
         <main className="min-h-screen bg-slate-950 flex flex-col">
             
             {/* 1. LOCALIZED HERO SECTION */}
-            <section className="relative w-full min-h-[60vh] flex items-center justify-center overflow-hidden pt-[96px] md:pt-[180px] pb-16">
+            <section className="relative w-full md:min-h-[520px] flex items-center justify-center overflow-hidden pt-[92px] md:pt-[180px] pb-7 md:pb-14">
                 <div className="absolute inset-0 z-0">
                     <Image
                         src="/assets/hero-cards/ahac-hero-background-2.webp"
@@ -173,28 +173,28 @@ export default function LocalServiceAreaPage({ params }: Props) {
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent" />
                 </div>
                 
-                <div className="relative z-10 max-w-5xl mx-auto px-6 text-center flex flex-col items-center gap-6 mt-4 md:mt-8">
-                    <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-cyan-500/10 border border-cyan-500/30">
+                <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 text-center flex flex-col items-center gap-3.5 md:gap-6 mt-2 md:mt-8">
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-500/30">
                         <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-                        <span className="text-xs font-bold uppercase tracking-widest text-cyan-300">
+                        <span className="text-[11px] sm:text-xs font-bold uppercase tracking-widest text-cyan-300">
                             Now Servicing {cityData.regionTitle} • $0 Free In-Home Estimate • (808) 488-1111
                         </span>
                     </div>
                     
-                    <h1 className="font-header font-black text-4xl sm:text-5xl md:text-6xl text-white uppercase tracking-tighter drop-shadow-2xl leading-[1.1]">
+                    <h1 className="font-header font-black text-3xl sm:text-5xl md:text-6xl text-white uppercase tracking-tighter drop-shadow-2xl leading-[1.08]">
                         LG &amp; GE Window AC Sales, <br className="hidden md:block"/>
                         Installation, Cleaning &amp; Repair in <span className="text-cyan-400 drop-shadow-[0_0_20px_rgba(34,211,238,0.5)]">{cityData.name}</span>
                     </h1>
                     
-                    <p className="font-sans text-base sm:text-lg md:text-xl text-slate-300 font-medium max-w-2xl leading-relaxed">
+                    <p className="font-sans text-sm sm:text-lg md:text-xl text-slate-300 font-medium max-w-2xl leading-relaxed">
                         From whisper-quiet LG Dual Inverter window units ($395–$1,200) to GE 26&quot; Built-In wall ACs, custom jalousie installation, deep coil cleaning, and window AC repair/diagnostics, we serve homeowners across {cityData.name}{subAreaText ? ` (${subAreaText})` : ''}.
                     </p>
 
                     {/* Immediate Above-the-Fold Buyer & Service Actions */}
-                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 w-full pt-2">
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 sm:gap-3 w-full pt-1">
                         <a
                             href="#in-stock-waipahu-models"
-                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-[0_0_25px_rgba(0,174,239,0.35)] hover:scale-[1.02]"
+                            className="w-full sm:w-auto px-6 py-3 sm:py-4 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-[0_0_25px_rgba(0,174,239,0.35)] hover:scale-[1.02]"
                         >
                             <ShoppingCart className="size-4 shrink-0" />
                             <span>Shop In-Stock Window ACs ($395+)</span>
@@ -202,7 +202,7 @@ export default function LocalServiceAreaPage({ params }: Props) {
                         </a>
                         <a
                             href="#quick-estimate"
-                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-3 sm:py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         >
                             <Calendar className="size-4 text-emerald-400 shrink-0" />
                             <span>Request $0 Install / Clean / Repair</span>
@@ -211,7 +211,7 @@ export default function LocalServiceAreaPage({ params }: Props) {
                             phone="8084881111"
                             display="Call (808) 488-1111"
                             eventLabel={`${cityData.name} Hero Call`}
-                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 text-white font-header font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-6 py-3 sm:py-4 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 text-white font-header font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
                 </div>

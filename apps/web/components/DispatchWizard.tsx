@@ -73,9 +73,9 @@ export function DispatchWizard() {
                 mappedService = services.find(s => s.toLowerCase().includes('diagnosis')) || 'Window AC Diagnosis/Troubleshooting';
             } else if (rawLower.includes('sleeve') || rawLower.includes('26') || rawLower.includes('thru-the-wall') || rawLower.includes('wall')) {
                 mappedService = services.find(s => s.toLowerCase().includes('26') || s.toLowerCase().includes('wall')) || '26" Thru-The-Wall AC Replacement';
-            } else if (rawLower.includes('pickup') || rawLower.includes('warehouse')) {
+            } else if (rawLower.includes('pickup') || rawLower.includes('warehouse') || rawLower === 'window_ac_purchase') {
                 mappedService = services.find(s => s.toLowerCase().includes('pickup')) || 'Waipahu Warehouse Pickup Inquiry';
-            } else if (rawLower.includes('install') || rawLower === 'window_ac_purchase') {
+            } else if (rawLower.includes('install')) {
                 mappedService = services.find(s => s.toLowerCase().includes('window ac installation')) || 'Window AC Installation';
             } else {
                 const exactOrPartial = services.find(s => s.toLowerCase() === rawLower);
@@ -615,7 +615,7 @@ export function DispatchWizard() {
                                     onChange={handleChange}
                                     className="w-full bg-transparent border border-white/10 rounded-lg focus:ring-1 focus:ring-primary focus:border-primary text-base p-2.5 text-white placeholder-slate-500"
                                     type="text"
-                                    autoComplete="street-address"
+                                    autoComplete="off"
                                     placeholder="Street address (optional for pickup/quote)"
                                 />
                             </div>

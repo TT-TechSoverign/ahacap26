@@ -113,7 +113,7 @@ export default function QuietBedroomWindowAcPage() {
                 </div>
 
                 {/* Hero */}
-                <section className="text-center mb-12 sm:mb-16">
+                <section className="text-center mb-8 sm:mb-12">
                     <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/30 text-primary font-mono text-[11px] font-bold uppercase tracking-wider mb-6">
                         <Moon className="size-3.5" />
                         <span>44 dB Sleep Mode &bull; Dual Inverter Technology</span>
@@ -149,93 +149,7 @@ export default function QuietBedroomWindowAcPage() {
                     </div>
                 </section>
 
-                {/* Decibel Acoustic Comparison Visualizer */}
-                <section className="mb-16 p-8 rounded-3xl bg-surface-dark border border-white/10 shadow-2xl">
-                    <div className="text-center mb-8">
-                        <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] font-bold block mb-1">
-                            ACOUSTIC SPECTRUM COMPARISON
-                        </span>
-                        <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight">
-                            How Loud Is 44 Decibels Compared to Other Sounds?
-                        </h2>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2">
-                            <span className="text-2xl font-header font-black text-slate-400">30 dB</span>
-                            <div className="font-header font-bold text-sm uppercase text-white">Whisper / Quiet Library</div>
-                            <p className="text-xs text-slate-400 font-sans leading-relaxed">
-                                Barely audible background room acoustics.
-                            </p>
-                        </div>
-
-                        <div className="p-5 rounded-2xl bg-primary/10 border border-primary/40 space-y-2 relative overflow-hidden">
-                            <span className="text-2xl font-header font-black text-primary">44 dB</span>
-                            <div className="font-header font-bold text-sm uppercase text-white">LG Dual Inverter Sleep Mode</div>
-                            <p className="text-xs text-slate-200 font-sans leading-relaxed">
-                                Gentle, steady airflow whisper. Zero abrupt compressor start-up shudder.
-                            </p>
-                            <span className="absolute top-2 right-2 text-[9px] font-mono uppercase bg-primary text-slate-950 font-bold px-2 py-0.5 rounded-full">
-                                Our Units
-                            </span>
-                        </div>
-
-                        <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2">
-                            <span className="text-2xl font-header font-black text-slate-400">55 dB</span>
-                            <div className="font-header font-bold text-sm uppercase text-white">Kitchen Refrigerator</div>
-                            <p className="text-xs text-slate-400 font-sans leading-relaxed">
-                                Standard refrigerator motor humming in quiet room.
-                            </p>
-                        </div>
-
-                        <div className="p-5 rounded-2xl bg-red-500/5 border border-red-500/20 space-y-2">
-                            <span className="text-2xl font-header font-black text-red-400">62+ dB</span>
-                            <div className="font-header font-bold text-sm uppercase text-white">Old Window AC</div>
-                            <p className="text-xs text-slate-400 font-sans leading-relaxed">
-                                Abrupt loud compressor cycle that shudders window louvers.
-                            </p>
-                        </div>
-                    </div>
-                </section>
-
-                {/* Overnight HECO Economics (~44.2¢/kWh) */}
-                <section className="mb-16 p-8 rounded-3xl bg-slate-900/70 border border-white/10">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-                        <div className="space-y-4">
-                            <span className="font-mono text-[10px] text-emerald-400 uppercase tracking-[0.3em] font-bold block">
-                                SLEEP COOL &bull; SAVE MONEY
-                            </span>
-                            <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight">
-                                Run Overnight for Under $1.10 per Night
-                            </h2>
-                            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans">
-                                Hawaii has the highest electricity tariff in America (~44.2¢/kWh). Running an old, inefficient 9.8 CEER window AC all night burns through cash. The LG Dual Inverter throttles its motor down to low speed once the bedroom reaches setpoint, drawing just 250–320 Watts.
-                            </p>
-                            <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-mono">
-                                <strong>Average Household Savings:</strong> $62 to $78 monthly when replacing an old bedroom unit.
-                            </div>
-                        </div>
-
-                        <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
-                            <div className="text-xs font-mono uppercase text-slate-400">Overnight 8-Hour Run Cost (Oahu HECO Rates)</div>
-                            <div className="space-y-3 font-mono text-xs">
-                                <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 flex justify-between items-center">
-                                    <span className="text-slate-300">Older Single-Speed 8K BTU:</span>
-                                    <span className="text-red-400 font-bold">~$3.18 / Night</span>
-                                </div>
-                                <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex justify-between items-center">
-                                    <span className="text-slate-200">LG Dual Inverter 8K BTU:</span>
-                                    <span className="text-emerald-400 font-bold">~$0.98 / Night</span>
-                                </div>
-                            </div>
-                            <p className="text-[11px] text-slate-400 font-sans text-center">
-                                Qualifies for a <strong className="text-white">$45 Hawaii Energy cash rebate</strong> on qualifying models.
-                            </p>
-                        </div>
-                    </div>
-                </section>
-
-                {/* Curated Bedroom Models */}
+                {/* Curated Bedroom Models (Elevated directly below Hero for mobile 375x812 conversion velocity) */}
                 <section id="quiet-bedroom-models" className="scroll-mt-28 md:scroll-mt-48 mb-16">
                     <div className="text-center mb-10">
                         <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] font-bold block mb-1">
@@ -411,6 +325,92 @@ export default function QuietBedroomWindowAcPage() {
                         modelIds={[1, 3, 4, 15]}
                         title="Live Waipahu Quiet Bedroom Inverter Inventory"
                     />
+                </section>
+
+                {/* Decibel Acoustic Comparison Visualizer */}
+                <section className="mb-16 p-8 rounded-3xl bg-surface-dark border border-white/10 shadow-2xl">
+                    <div className="text-center mb-8">
+                        <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] font-bold block mb-1">
+                            ACOUSTIC SPECTRUM COMPARISON
+                        </span>
+                        <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight">
+                            How Loud Is 44 Decibels Compared to Other Sounds?
+                        </h2>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2">
+                            <span className="text-2xl font-header font-black text-slate-400">30 dB</span>
+                            <div className="font-header font-bold text-sm uppercase text-white">Whisper / Quiet Library</div>
+                            <p className="text-xs text-slate-400 font-sans leading-relaxed">
+                                Barely audible background room acoustics.
+                            </p>
+                        </div>
+
+                        <div className="p-5 rounded-2xl bg-primary/10 border border-primary/40 space-y-2 relative overflow-hidden">
+                            <span className="text-2xl font-header font-black text-primary">44 dB</span>
+                            <div className="font-header font-bold text-sm uppercase text-white">LG Dual Inverter Sleep Mode</div>
+                            <p className="text-xs text-slate-200 font-sans leading-relaxed">
+                                Gentle, steady airflow whisper. Zero abrupt compressor start-up shudder.
+                            </p>
+                            <span className="absolute top-2 right-2 text-[9px] font-mono uppercase bg-primary text-slate-950 font-bold px-2 py-0.5 rounded-full">
+                                Our Units
+                            </span>
+                        </div>
+
+                        <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 space-y-2">
+                            <span className="text-2xl font-header font-black text-slate-400">55 dB</span>
+                            <div className="font-header font-bold text-sm uppercase text-white">Kitchen Refrigerator</div>
+                            <p className="text-xs text-slate-400 font-sans leading-relaxed">
+                                Standard refrigerator motor humming in quiet room.
+                            </p>
+                        </div>
+
+                        <div className="p-5 rounded-2xl bg-red-500/5 border border-red-500/20 space-y-2">
+                            <span className="text-2xl font-header font-black text-red-400">62+ dB</span>
+                            <div className="font-header font-bold text-sm uppercase text-white">Old Window AC</div>
+                            <p className="text-xs text-slate-400 font-sans leading-relaxed">
+                                Abrupt loud compressor cycle that shudders window louvers.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                {/* Overnight HECO Economics (~44.2¢/kWh) */}
+                <section className="mb-16 p-8 rounded-3xl bg-slate-900/70 border border-white/10">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                        <div className="space-y-4">
+                            <span className="font-mono text-[10px] text-emerald-400 uppercase tracking-[0.3em] font-bold block">
+                                SLEEP COOL &bull; SAVE MONEY
+                            </span>
+                            <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight">
+                                Run Overnight for Under $1.10 per Night
+                            </h2>
+                            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans">
+                                Hawaii has the highest electricity tariff in America (~44.2¢/kWh). Running an old, inefficient 9.8 CEER window AC all night burns through cash. The LG Dual Inverter throttles its motor down to low speed once the bedroom reaches setpoint, drawing just 250–320 Watts.
+                            </p>
+                            <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-mono">
+                                <strong>Average Household Savings:</strong> $62 to $78 monthly when replacing an old bedroom unit.
+                            </div>
+                        </div>
+
+                        <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
+                            <div className="text-xs font-mono uppercase text-slate-400">Overnight 8-Hour Run Cost (Oahu HECO Rates)</div>
+                            <div className="space-y-3 font-mono text-xs">
+                                <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 flex justify-between items-center">
+                                    <span className="text-slate-300">Older Single-Speed 8K BTU:</span>
+                                    <span className="text-red-400 font-bold">~$3.18 / Night</span>
+                                </div>
+                                <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex justify-between items-center">
+                                    <span className="text-slate-200">LG Dual Inverter 8K BTU:</span>
+                                    <span className="text-emerald-400 font-bold">~$0.98 / Night</span>
+                                </div>
+                            </div>
+                            <p className="text-[11px] text-slate-400 font-sans text-center">
+                                Qualifies for a <strong className="text-white">$45 Hawaii Energy cash rebate</strong> on qualifying models.
+                            </p>
+                        </div>
+                    </div>
                 </section>
 
                 {/* Pickup & Delivery Reassurance */}

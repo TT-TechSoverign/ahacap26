@@ -24,21 +24,30 @@ const AI_ENGINE_PATTERNS: Array<{ engine: string; match: RegExp }> = [
 export function detectAndPersistAiSearchSource(): { engine: string; isNewSessionAttribution: boolean } | null {
     if (typeof window === 'undefined') return null;
     try {
-        const existing = safeStorage.getItem(AI_SOURCE_STORAGE_KEY, 'session');
+        const existingSession = safeStorage.getItem(AI_SOURCE_STORAGE_KEY, 'session');
+        const utmTs = Number(safeStorage.getItem('utm_ts', 'local') || '0');
+        const isLocalFresh = !utmTs || Date.now() - utmTs < 30 * 24 * 60 * 60 * 1000;
+        const existingLocal = isLocalFresh ? safeStorage.getItem(AI_SOURCE_STORAGE_KEY, 'local') : null;
+        const existing = existingSession || existingLocal;
         const params = new URLSearchParams(window.location.search || '');
         const utmSource = params.get('utm_source') || params.get('ref') || '';
         const referrer = typeof document !== 'undefined' ? document.referrer || '' : '';
-        const combined = `${utmSource} ${referrer}`.trim();
+        const persistedUtmSource = isLocalFresh ? safeStorage.getItem('utm_source', 'local') || '' : '';
+        const combined = `${utmSource} ${referrer} ${persistedUtmSource}`.trim();
 
         for (const { engine, match } of AI_ENGINE_PATTERNS) {
             if (match.test(combined)) {
-                const isNew = existing !== engine;
+                const isNew = existingSession !== engine;
                 safeStorage.setItem(AI_SOURCE_STORAGE_KEY, engine, 'session');
+                safeStorage.setItem(AI_SOURCE_STORAGE_KEY, engine, 'local');
                 return { engine, isNewSessionAttribution: isNew };
             }
         }
 
         if (existing) {
+            if (!existingSession) {
+                safeStorage.setItem(AI_SOURCE_STORAGE_KEY, existing, 'session');
+            }
             return { engine: existing, isNewSessionAttribution: false };
         }
     } catch {

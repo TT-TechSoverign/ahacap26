@@ -19,22 +19,41 @@ function escapeXml(unsafe: unknown): string {
 
 function selectTargetProductId(reviewText: string, index: number): number {
   const lower = reviewText.toLowerCase();
-  if (lower.includes('rab26')) {
-    return 16;
-  }
-  if (lower.includes('wall sleeve') || lower.includes('ge ') || lower.includes('ajcq') || lower.includes('through-the-wall') || lower.includes('built-in')) {
+  if (lower.includes('rab26')) return 16;
+  if (lower.includes('ajcq12') || lower.includes('r-32')) return 15;
+  if (lower.includes('ajcq10')) return 14;
+  if (lower.includes('ajcq08')) return 13;
+  if (lower.includes('lw6023') || lower.includes('6,000') || lower.includes('6000 btu')) return 1;
+  if (lower.includes('lw8022')) return 2;
+  if (lower.includes('lw1022') || lower.includes('10,000') || lower.includes('10000 btu')) return 3;
+  if (lower.includes('lw1222')) return 4;
+  if (lower.includes('lw1522') || lower.includes('14,000') || lower.includes('14000 btu')) return 5;
+  if (lower.includes('lw1822')) return 6;
+  if (lower.includes('lw2422') || lower.includes('23,500')) return 7;
+  if (lower.includes('lw8023') || lower.includes('7,600')) return 8;
+  if (lower.includes('lw1823')) return 9;
+  if (lower.includes('lw2423') || lower.includes('23,000')) return 10;
+  if (lower.includes('lw8024') || lower.includes('$395')) return 11;
+  if (lower.includes('lw1217')) return 12;
+
+  if (lower.includes('wall sleeve') || /\bge\b/.test(lower) || lower.includes('ajcq') || lower.includes('through-the-wall') || lower.includes('built-in')) {
     const geIds = [13, 14, 15];
     return geIds[index % geIds.length];
   }
-  if (lower.includes('18,000') || lower.includes('23,500') || lower.includes('24,000') || lower.includes('living room') || lower.includes('230v')) {
-    const largeIds = [5, 6, 7, 9, 10];
-    return largeIds[index % largeIds.length];
+  if (lower.includes('18,000') || lower.includes('24,000') || lower.includes('230v')) {
+    const heavy230Ids = [6, 7, 9];
+    return heavy230Ids[index % heavy230Ids.length];
+  }
+  if (lower.includes('living room') || lower.includes('open-concept') || lower.includes('12,000')) {
+    const livingIds = [4, 5, 6, 7, 12];
+    return livingIds[index % livingIds.length];
   }
   if (lower.includes('budget') || lower.includes('standard')) {
     const baseIds = [11, 12];
     return baseIds[index % baseIds.length];
   }
-  return (index % 15) + 1;
+  const lgInStockWindowPool = [1, 3, 4, 5, 6, 7, 8, 9, 11, 12];
+  return lgInStockWindowPool[index % lgInStockWindowPool.length];
 }
 
 export async function GET() {
@@ -61,7 +80,7 @@ export async function GET() {
     const allReviews: any[] = (reviewsDb as any)?.all_reviews || [];
 
     // Deterministic staggered timestamps across 2025-2026 for Google Product Ratings v2.3 schema validation
-    const baseEpochMs = Date.UTC(2026, 9, 20, 19, 0, 0); // 2026-10-20T19:00:00Z
+    const baseEpochMs = Date.UTC(2026, 11, 15, 19, 0, 0); // 2026-12-15T19:00:00Z
     const dayMs = 86400 * 1000;
 
     const reviewsXml = allReviews.map((rev, idx) => {

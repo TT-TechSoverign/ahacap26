@@ -408,8 +408,20 @@ async def release_reservation_service(
 ) -> int:
     if not reservation_id and not stripe_session_id:
         return 0
-    stmt = update(models.StockReservation).where(models.StockReservation.status == "ACTIVE")
-    if reservation_id:
+    allowed_statuses = ("ACTIVE", "EXPIRED") if new_status == "CONSUMED" else ("ACTIVE",)
+    stmt = update(models.StockReservation).where(
+        models.StockReservation.status.in_(allowed_statuses)
+        if len(allowed_statuses) > 1
+        else models.StockReservation.status == "ACTIVE"
+    )
+    if reservation_id and stripe_session_id:
+        stmt = stmt.where(
+            or_(
+                models.StockReservation.reservation_group_id == reservation_id,
+                models.StockReservation.stripe_session_id == stripe_session_id,
+            )
+        )
+    elif reservation_id:
         stmt = stmt.where(models.StockReservation.reservation_group_id == reservation_id)
     elif stripe_session_id:
         stmt = stmt.where(models.StockReservation.stripe_session_id == stripe_session_id)

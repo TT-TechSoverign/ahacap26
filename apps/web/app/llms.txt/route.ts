@@ -37,7 +37,17 @@ function mergeWithCanonicalSeed(liveData: Product[]): Product[] {
     const byId = new Map<number, Product>(liveData.map((p) => [Number(p.id), p]));
     return INITIAL_CATALOG_PRODUCTS.map((seed) => {
         const live = byId.get(seed.id);
-        return live ? { ...seed, ...live, coverage_aham: live.coverage_aham || seed.coverage_aham, coverage_oahu: live.coverage_oahu || seed.coverage_oahu } : seed;
+        return live
+            ? {
+                  ...seed,
+                  ...live,
+                  coverage_aham: live.coverage_aham || seed.coverage_aham,
+                  coverage_oahu: live.coverage_oahu || seed.coverage_oahu,
+                  noise_level: live.noise_level || seed.noise_level,
+                  ceer_rating: live.ceer_rating || seed.ceer_rating,
+                  voltage: live.voltage || seed.voltage,
+              }
+            : seed;
     });
 }
 
@@ -68,7 +78,8 @@ export async function GET() {
         const activePrice = isCampaignActive() && p.promo_price && p.promo_price > 0 && p.promo_price < p.price ? p.promo_price : p.price;
         const stockText = stockQty > 0 ? `IN STOCK (${stockQty} units available)` : 'Temporarily Out of Stock';
         const rebateText = (p.subcategory === 'dual_inverter' || p.id === 15) ? ' • Eligible for $45 Hawaii Energy Cash Rebate' : '';
-        return `- [${p.name}](${baseUrl}/shop/${slug}): MPN ${mpn}${gtin ? `, UPC/GTIN ${gtin}` : ''} — $${activePrice.toFixed(2)} | ${p.btu?.toLocaleString() || '26-Inch Sleeve'} BTU | ${p.voltage} | Coverage: ${p.coverage_aham || p.coverage} (${p.coverage_oahu || 'Oahu calibrated'}) | Noise: ${p.noise_level} | ${stockText}${rebateText}`;
+        const btuLabel = p.btu ? `${p.btu.toLocaleString()} BTU` : '26-Inch Galvanized Wall Sleeve';
+        return `- [${p.name}](${baseUrl}/shop/${slug}): MPN ${mpn}${gtin ? `, UPC/GTIN ${gtin}` : ''} — $${activePrice.toFixed(2)} | ${btuLabel} | ${p.voltage} | Coverage: ${p.coverage_aham || p.coverage} (${p.coverage_oahu || 'Oahu calibrated'}) | Noise: ${p.noise_level} | ${stockText}${rebateText}`;
     });
 
     const inStockLgCount = products.filter((p) => p.id <= 12 && getSellableStock(p) > 0).length;
@@ -90,8 +101,10 @@ Affordable Home A/C provides same-day/next-day free Waipahu warehouse pickup by 
 - [Window AC & Hawaiian Jalousie Installation](${baseUrl}/window-ac-installation): Request a $0 Free In-Home Estimate for standard windows, jalousie glass louver retrofits & 26" condo sleeves
 - [Clean vs Replace Window AC Assessment](${baseUrl}/clean-vs-replace-window-ac): Honest $0 on-site diagnostic comparing deep cleaning vs upgrading to an ENERGY STAR inverter unit
 - [Full-Context AI & LLM Knowledge Base (llms-full.txt)](${baseUrl}/llms-full.txt): Complete single-file specification matrix, live Waipahu LG/GE stock counts, sizing rules & Oahu Q&A
+- [Universal Commerce Protocol Discovery (/.well-known/ucp)](${baseUrl}/.well-known/ucp): Live Agentic Commerce & Google UCP capability manifest
 - [OpenAI ChatGPT Shopping & Agentic Feed (JSON)](${baseUrl}/openai-product-feed.json): Live 16-SKU OpenAI Agentic Commerce JSON catalog with Waipahu inventory quantities & geo-coordinates
 - [OpenAI ChatGPT Shopping Feed (NDJSON / JSONL)](${baseUrl}/openai-product-feed.jsonl): Line-delimited JSONL product stream for AI shopping ingestion
+- [Shopify-Compatible Live Product Catalog (/products.json)](${baseUrl}/products.json): Standard JSON product & variant availability feed
 - [Google Merchant Center Product XML Feed](${baseUrl}/merchant-feed.xml): Live 16-SKU price, stock, GTIN/MPN & $45 rebate feed
 - [Google Product Ratings XML Feed](${baseUrl}/product-reviews-feed.xml): 142 verified 5-star Oahu homeowner Window AC & cleaning reviews
 - [Canonical XML & Image Sitemap](${baseUrl}/sitemap.xml): All 120 canonical Oahu Window AC routes
@@ -195,7 +208,7 @@ ${getCanonicalCities().map((c) => `- [${c.name} Window ACs, Installation & Clean
     return new NextResponse(content, {
         headers: {
             'Content-Type': 'text/plain; charset=utf-8',
-            'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=3600',
+            'Cache-Control': 'public, max-age=0, s-maxage=0, must-revalidate',
             'Access-Control-Allow-Origin': '*',
         },
     });

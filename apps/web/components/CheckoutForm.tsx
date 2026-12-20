@@ -6,7 +6,8 @@ import { useCart } from '../context/CartContext';
 import { isCampaignActive } from '../lib/utils';
 import { safeStorage } from '../lib/safe-storage';
 import { readPendingReservationId, resolveSellableStock } from '../lib/express-pickup';
-import { buildGa4EcommerceItem, extractGa4SessionIdentifiers, getActiveAiSearchSource, trackEcommerceEvent } from '../lib/tracking';
+import { broadcastLiveInventoryRefresh, formatOutOfStockConflict } from '../lib/use-live-inventory';
+import { buildGa4EcommerceItem, extractGa4SessionIdentifiers, getActiveAiSearchSource, trackEcommerceEvent, trackFunnelEvent } from '../lib/tracking';
 import { Loader2, Lock } from 'lucide-react';
 
 interface CheckoutFormProps {
@@ -112,6 +113,11 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
             const url = data?.url;
             const reservationId = data?.reservationId;
 
+            if (response.status === 409 || apiError === 'out_of_stock') {
+                const oosErr: any = new Error('out_of_stock');
+                oosErr.conflictResults = data?.results;
+                throw oosErr;
+            }
             if (apiError) throw new Error(apiError);
             if (!response.ok || !url) {
                 throw new Error('Unable to initialize checkout right now. Please try again or call (808) 488-1111.');
@@ -158,7 +164,26 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
             window.location.href = url;
         } catch (err: any) {
             if (err.message === 'out_of_stock') {
-                setError('INVENTORY ALERT: An item in your cart was just sold. Click Auto-Fix Cart Availability below or adjust quantities in your Order Summary to continue.');
+                if (Array.isArray(err?.conflictResults)) {
+                    for (const cr of err.conflictResults) {
+                        const pid = Number(cr?.product_id);
+                        const avail = Math.max(0, Number(cr?.available_stock ?? 0));
+                        if (Number.isInteger(pid) && pid >= 1 && cr?.valid === false) {
+                            if (avail <= 0) {
+                                removeFromCart(pid);
+                            } else {
+                                updateQuantity(pid, avail);
+                            }
+                        }
+                    }
+                }
+                setError(
+                    formatOutOfStockConflict(
+                        err?.conflictResults,
+                        'INVENTORY ALERT: An item in your cart was just sold. Click Remove Sold-Out / Clamp Qty below or adjust quantities in your Order Summary to continue.'
+                    )
+                );
+                broadcastLiveInventoryRefresh();
                 syncInventory();
             } else {
                 setError(err.message || 'Checkout connection failed. Please try again.');
@@ -205,8 +230,15 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
             )}
 
             {error && (
-                <div className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs font-bold text-center">
-                    {error}
+                <div role="alert" className="p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-300 text-xs font-bold text-center">
+                    {error}{' '}
+                    <a
+                        href="tel:8084881111"
+                        onClick={() => trackFunnelEvent('click_to_call', { category: 'Phone Conversion', cta_location: 'checkout_error', label: 'Checkout Error Call', phone_number: '808-488-1111' })}
+                        className="underline text-white"
+                    >
+                        Call (808) 488-1111
+                    </a>
                 </div>
             )}
 

@@ -128,6 +128,39 @@ const nextConfig = {
                     destination: '/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp',
                 },
                 {
+                    source: '/_next/image',
+                    has: [
+                        {
+                            type: 'query',
+                            key: 'url',
+                            value: '/assets/(?:yelpphotos|minisplitacphotos)/.*',
+                        },
+                    ],
+                    destination: '/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp',
+                },
+                {
+                    source: '/_next/image',
+                    has: [
+                        {
+                            type: 'query',
+                            key: 'url',
+                            value: '.*logo\\.svg(?:\\?.*)?',
+                        },
+                    ],
+                    destination: '/assets/logo-header.webp',
+                },
+                {
+                    source: '/_next/image',
+                    has: [
+                        {
+                            type: 'query',
+                            key: 'url',
+                            value: '.*\\.svg(?:\\?.*)?',
+                        },
+                    ],
+                    destination: '/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp',
+                },
+                {
                     source: '/sitemap.xml',
                     destination: '/api/sitemap-xml',
                 },
@@ -165,6 +198,22 @@ const nextConfig = {
                     source: '/ai-catalog.json',
                     destination: '/api/openai-feed',
                 },
+                {
+                    source: '/.well-known/ai-catalog.json',
+                    destination: '/api/openai-feed',
+                },
+                {
+                    source: '/.well-known/ucp',
+                    destination: '/api/ucp',
+                },
+                {
+                    source: '/.well-known/ucp.json',
+                    destination: '/api/ucp',
+                },
+                {
+                    source: '/products.json',
+                    destination: '/api/products-json',
+                },
             ],
         };
     },
@@ -180,6 +229,9 @@ const nextConfig = {
             { source: '/mini-split-remote-control-not-working', destination: '/ac-repair-oahu', permanent: true },
             { source: '/window-ac-vs-mini-split-oahu', destination: '/shop/lg-dual-inverter-guide', permanent: true },
             { source: '/ac-diagnostic-service-175-flat-rate', destination: '/window-ac-diagnostic-assessment-oahu', permanent: true },
+            { source: '/sitemap_index.xml', destination: '/sitemap.xml', permanent: true },
+            { source: '/sitemap-index.xml', destination: '/sitemap.xml', permanent: true },
+            { source: '/sitemap_products_1.xml', destination: '/sitemap.xml', permanent: true },
         ];
     },
 };

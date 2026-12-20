@@ -14,6 +14,32 @@ export function invalidateLiveInventoryCache(): void {
     inflightPromise = null;
 }
 
+export function broadcastLiveInventoryRefresh(): void {
+    invalidateLiveInventoryCache();
+    if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('ahac:inventory-refresh'));
+    }
+}
+
+export function formatOutOfStockConflict(
+    results: unknown,
+    fallback = 'Stock just updated at our Waipahu warehouse — live availability has been refreshed.'
+): string {
+    if (!Array.isArray(results) || results.length === 0) {
+        return fallback;
+    }
+    const invalid = results.filter((r: any) => r && r.valid === false);
+    if (invalid.length === 0) {
+        return fallback;
+    }
+    const details = invalid.map((r: any) => {
+        const name = String(r.name || `Model #${r.product_id || ''}`).trim();
+        const avail = Math.max(0, Number(r.available_stock ?? 0));
+        return avail <= 0 ? `${name} (just sold out)` : `${name} (only ${avail} left)`;
+    });
+    return `Waipahu Inventory Update: ${details.join(', ')}. Live availability has been refreshed.`;
+}
+
 function mergeLiveCatalog(liveData: Product[]): Product[] {
     const liveById = new Map<number, Product>(liveData.map((p) => [p.id, p]));
     return INITIAL_CATALOG_PRODUCTS.map((fallback) => {
@@ -84,12 +110,19 @@ export function useLiveInventorySummary() {
                 if (active) setProducts(merged);
             });
         };
+        const onForceRefresh = () => {
+            fetchLiveCatalogProducts(true).then((merged) => {
+                if (active) setProducts(merged);
+            });
+        };
         const evts = ['pointerdown', 'touchstart', 'scroll', 'keydown'];
         evts.forEach((e) => window.addEventListener(e, runSync, { once: true, passive: true }));
+        window.addEventListener('ahac:inventory-refresh', onForceRefresh);
         const timer = window.setTimeout(runSync, 1200);
         return () => {
             active = false;
             evts.forEach((e) => window.removeEventListener(e, runSync));
+            window.removeEventListener('ahac:inventory-refresh', onForceRefresh);
             window.clearTimeout(timer);
         };
     }, []);

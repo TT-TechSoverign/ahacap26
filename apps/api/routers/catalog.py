@@ -38,6 +38,7 @@ _REVALIDATE_BATCH_PATHS = [
     {"path": "/", "type": "layout"},
     {"path": "/", "type": "page"},
     {"path": "/shop", "type": "page"},
+    {"path": "/shop/[slug]", "type": "layout"},
     {"path": "/shop/[slug]", "type": "page"},
     {"path": "/shop/in-stock-lg-window-ac-oahu", "type": "page"},
     {"path": "/shop/oahu-window-ac-warehouse", "type": "page"},
@@ -56,6 +57,8 @@ _REVALIDATE_BATCH_PATHS = [
     {"path": "/api/google-feed", "type": "page"},
     {"path": "/openai-product-feed.json", "type": "page"},
     {"path": "/api/openai-feed", "type": "page"},
+    {"path": "/.well-known/ucp", "type": "page"},
+    {"path": "/products.json", "type": "page"},
     {"path": "/sitemap", "type": "page"},
     {"path": "/sitemap.xml", "type": "page"},
 ]
@@ -326,6 +329,7 @@ async def release_reservation(
         try:
             import stripe
             stripe.api_key = os.environ.get("STRIPE_SECRET_KEY", "").strip()
+            stripe.max_network_retries = 2
             sess_obj = await asyncio.to_thread(stripe.checkout.Session.retrieve, bound_session_id)
             if getattr(sess_obj, "payment_status", None) == "paid" or getattr(sess_obj, "status", None) == "complete":
                 await catalog.release_reservation_service(
@@ -338,6 +342,8 @@ async def release_reservation(
         except Exception as stripe_err:
             err_cls = type(stripe_err).__name__
             if not is_internal and err_cls != "InvalidRequestError":
+                return {"released": 0, "stripe_session_id": None}
+            if payload.check_stripe_unpaid and err_cls != "InvalidRequestError":
                 return {"released": 0, "stripe_session_id": None}
     released = await catalog.release_reservation_service(
         db,

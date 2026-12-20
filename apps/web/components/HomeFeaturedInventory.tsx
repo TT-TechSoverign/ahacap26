@@ -156,18 +156,29 @@ export function HomeFeaturedInventory() {
         return selected;
     }, [inStockAcProducts, currentTabConfig]);
 
+    const resolveHomeActivePrice = (p: Product) =>
+        isPromo && p.promo_price && p.promo_price > 0 && p.promo_price < p.price ? p.promo_price : p.price;
+
     const handleQuickAdd = (product: Product, e: React.MouseEvent) => {
         e.preventDefault();
         if (product.stock <= 0) return;
-        const activePrice = isPromo && product.promo_price ? product.promo_price : product.price;
+        const activePrice = resolveHomeActivePrice(product);
+        trackFunnelEvent('add_to_cart_home_featured', {
+            product_id: product.id,
+            product_name: product.name,
+            price: activePrice,
+            category_tab: activeTab,
+        });
         addToCart(
             {
                 ...product,
                 price: activePrice,
+                image_url: getProductImages(product.id)[0] || product.image_url,
             },
             { fulfillmentMode: 'delivery' }
         );
         setAddedId(product.id);
+        openCart();
         setTimeout(() => setAddedId(null), 2500);
     };
 
@@ -181,7 +192,7 @@ export function HomeFeaturedInventory() {
     const handleExpressPickup = async (product: Product, e: React.MouseEvent) => {
         e.preventDefault();
         if (product.stock <= 0 || expressLoadingId !== null) return;
-        const activePrice = isPromo && product.promo_price ? product.promo_price : product.price;
+        const activePrice = resolveHomeActivePrice(product);
         setExpressLoadingId(product.id);
         setExpressError(null);
         try {
@@ -290,6 +301,7 @@ export function HomeFeaturedInventory() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     {displayedUnits.map((product) => {
                         const slug = generateProductSlug(product.id, product.name);
+                        const activeUnitPrice = resolveHomeActivePrice(product);
                         const isLgInverter = product.subcategory === 'dual_inverter';
                         const isGeBuiltIn = product.subcategory === 'ge';
                         const isUniversalHeat = product.subcategory === 'universal_fit';
@@ -355,7 +367,7 @@ export function HomeFeaturedInventory() {
                                         trackEcommerceEvent('select_item', {
                                             item_list_id: `home_featured_${activeTab}`,
                                             item_list_name: `Homepage Featured: ${currentTabConfig.shortLabel}`,
-                                            items: [buildGa4EcommerceItem(product, 1, 0, product.price)],
+                                            items: [buildGa4EcommerceItem(product, 1, 0, activeUnitPrice)],
                                         });
                                     }}
                                     className="block relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-slate-950/60 border border-white/5 mb-4 group-hover:border-primary/20 transition-colors"
@@ -404,11 +416,11 @@ export function HomeFeaturedInventory() {
                                         <div className="flex items-baseline justify-between mb-1">
                                             <div>
                                                 <span className="text-xl font-header font-black text-white">
-                                                    ${product.price.toLocaleString()}
+                                                    ${activeUnitPrice.toLocaleString()}
                                                 </span>
                                                 {(isLgInverter || product.id === 15) ? (
                                                     <span className="text-[10px] font-mono font-bold text-emerald-400 ml-1.5">
-                                                        (${(product.price - 45).toLocaleString()} net)
+                                                        (${(activeUnitPrice - 45).toLocaleString()} net)
                                                     </span>
                                                 ) : (
                                                     <span className="text-[10px] text-slate-400 ml-1.5">+ 4.712% GET</span>
@@ -498,7 +510,7 @@ export function HomeFeaturedInventory() {
                                                         detail: {
                                                             service: isGeBuiltIn ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
                                                             btu: product.btu,
-                                                            notes: `Quote request for ${product.name} ($${product.price.toLocaleString()})`,
+                                                            notes: `Quote request for ${product.name} ($${activeUnitPrice.toLocaleString()})`,
                                                         },
                                                     })
                                                 );
@@ -520,8 +532,8 @@ export function HomeFeaturedInventory() {
                             <div className="flex items-center justify-between gap-2">
                                 <div className="text-xs font-header font-black uppercase tracking-wider text-white">
                                     {holdMode === 'pickup'
-                                        ? `Hold ${holdTargetUnit.name} ($${holdTargetUnit.price.toLocaleString()}) • $0 Upfront`
-                                        : `Request $0 Install Estimate for ${holdTargetUnit.name} ($${holdTargetUnit.price.toLocaleString()})`}
+                                        ? `Hold ${holdTargetUnit.name} ($${resolveHomeActivePrice(holdTargetUnit).toLocaleString()}) • $0 Upfront`
+                                        : `Request $0 Install Estimate for ${holdTargetUnit.name} ($${resolveHomeActivePrice(holdTargetUnit).toLocaleString()})`}
                                 </div>
                                 <button
                                     type="button"
@@ -580,8 +592,8 @@ export function HomeFeaturedInventory() {
                                                 ? '26" Thru-The-Wall AC Replacement'
                                                 : 'Window AC Installation';
                                             const rawNotes = holdMode === 'pickup'
-                                                ? `Homepage Pickup Hold ($0 Upfront) for ${holdTargetUnit.name} ($${holdTargetUnit.price.toLocaleString()})`
-                                                : `Homepage Unit + Oahu Installation $0 Estimate for ${holdTargetUnit.name} ($${holdTargetUnit.price.toLocaleString()})`;
+                                                ? `Homepage Pickup Hold ($0 Upfront) for ${holdTargetUnit.name} ($${resolveHomeActivePrice(holdTargetUnit).toLocaleString()})`
+                                                : `Homepage Unit + Oahu Installation $0 Estimate for ${holdTargetUnit.name} ($${resolveHomeActivePrice(holdTargetUnit).toLocaleString()})`;
                                             const res = await fetch('/api/v1/leads/', {
                                                 method: 'POST',
                                                 headers: { 'Content-Type': 'application/json' },

@@ -673,16 +673,18 @@ export function middleware(request: NextRequest) {
         'preorder_balance_pending',
     ];
     const hasTransactionalParam = transactionalParams.some(param => url.searchParams.has(param));
-    const isLiveInventoryRoute =
-        pathLower === '/' || pathLower === '/shop' || pathLower.startsWith('/shop/');
+    const isShopInventoryRoute = pathLower === '/shop' || pathLower.startsWith('/shop/');
+    const isLiveInventoryRoute = pathLower === '/';
     if (pathLower.startsWith('/assets/')) {
         response.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
     } else if (isPrivateRoute || isStagingHost || hasTransactionalParam) {
         response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
         response.headers.set('Pragma', 'no-cache');
         response.headers.set('Expires', '0');
+    } else if (isShopInventoryRoute) {
+        response.headers.set('Cache-Control', 'private, no-cache, no-store, max-age=0, must-revalidate');
     } else if (isLiveInventoryRoute) {
-        response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+        response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=15, stale-while-revalidate=60');
     } else {
         response.headers.set('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
     }
@@ -706,6 +708,6 @@ export const config = {
          * - _next/image (image optimization files)
          * - favicon.ico, sitemap.xml, robots.txt, XML feeds (static/feed files)
          */
-        '/((?!api|assets|\\.well-known|_next/static|_next/image|favicon\\.ico|favicon-48x48\\.png|favicon-96x96\\.png|icon\\.png|icon-192\\.png|icon-512\\.png|apple-touch-icon\\.png|manifest\\.json|sitemap\\.xml|robots\\.txt|llms\\.txt|llms-full\\.txt|openai-product-feed\\.json|openai-product-feed\\.jsonl|ai-catalog\\.json|merchant-feed\\.xml|product-reviews-feed\\.xml).*)',
+        '/((?!api|assets|\\.well-known|_next/static|_next/image|favicon\\.ico|favicon-48x48\\.png|favicon-96x96\\.png|icon\\.png|icon-192\\.png|icon-512\\.png|apple-touch-icon\\.png|manifest\\.json|sitemap\\.xml|sitemap_index\\.xml|sitemap-index\\.xml|sitemap_products_1\\.xml|robots\\.txt|llms\\.txt|llms-full\\.txt|openai-product-feed\\.json|openai-product-feed\\.jsonl|ai-catalog\\.json|products\\.json|merchant-feed\\.xml|product-reviews-feed\\.xml).*)',
     ],
 };

@@ -21,7 +21,24 @@ function mergeWithCanonicalSeed(liveData: Product[]): Product[] {
     const byId = new Map<number, Product>(liveData.map((p) => [Number(p.id), p]));
     return INITIAL_CATALOG_PRODUCTS.map((seed) => {
         const live = byId.get(seed.id);
-        return live ? { ...seed, ...live, coverage_aham: live.coverage_aham || seed.coverage_aham, coverage_oahu: live.coverage_oahu || seed.coverage_oahu } : seed;
+        return live
+            ? {
+                  ...seed,
+                  ...live,
+                  coverage_aham: live.coverage_aham || seed.coverage_aham,
+                  coverage_oahu: live.coverage_oahu || seed.coverage_oahu,
+                  noise_level: live.noise_level || seed.noise_level,
+                  ceer_rating: live.ceer_rating || seed.ceer_rating,
+                  dehumidification: live.dehumidification || seed.dehumidification,
+                  dimensions: live.dimensions || seed.dimensions,
+                  min_window_width: live.min_window_width || seed.min_window_width,
+                  max_window_width: live.max_window_width || seed.max_window_width,
+                  min_window_height: live.min_window_height || seed.min_window_height,
+                  chassis_type: live.chassis_type || seed.chassis_type,
+                  weight: live.weight || seed.weight,
+                  sizing_notes: live.sizing_notes || seed.sizing_notes,
+              }
+            : seed;
     });
 }
 
@@ -151,7 +168,7 @@ ${detailedProfiles.join('\n\n')}
 ## 4. Direct Answers to Common Oahu AI Search Questions
 
 ### Q1: Where can I buy an LG Dual Inverter window AC in stock on Oahu right now?
-**Answer**: Affordable Home A/C stocks factory-sealed LG Dual Inverter window air conditioners (6,000 to 23,500 BTU, $560–$1,025) plus LG Standard ($395–$625) and LG Cool+Heat ($650–$1,025) models at our Waipahu warehouse (\`94-150 Leoleo St. #203, Waipahu, HI 96797\`, phone \`(808) 488-1111\`). Currently in-stock LG models include: ${inStockLg.map((p) => `${p.name} ($${p.price}, ${getSellableStock(p)} in stock)`).join('; ')}. Order online at ${baseUrl}/shop or ${baseUrl}/shop/in-stock-lg-window-ac-oahu for free Waipahu pickup by appointment or $50 Oahu delivery.
+**Answer**: Affordable Home A/C stocks factory-sealed LG Dual Inverter window air conditioners (6,000 to 23,500 BTU, $560–$1,025) plus LG Standard ($395–$625) and LG Cool+Heat ($650–$1,025) models at our Waipahu warehouse (\`94-150 Leoleo St. #203, Waipahu, HI 96797\`, phone \`(808) 488-1111\`). Currently in-stock LG models include: ${inStockLg.map((p) => `${p.name} ($${resolvePrice(p)}, ${getSellableStock(p)} in stock)`).join('; ')}. Order online at ${baseUrl}/shop or ${baseUrl}/shop/in-stock-lg-window-ac-oahu for free Waipahu pickup by appointment or $50 Oahu delivery.
 
 ### Q2: Which is the strongest LG window AC on Oahu that plugs into a normal 115V wall outlet without 230V rewiring?
 **Answer**: The **LG Dual Inverter 14,000 BTU (\`LW1522FVSM\`, $785 — $740 net after $45 Hawaii Energy Rebate)** is Oahu's highest-capacity 115V / 15-Amp (\`NEMA 5-15P\`) window air conditioner, cooling 350–450 sq. ft. of uninsulated Hawaii living space (up to 700 sq. ft. AHAM) on a standard 3-prong household outlet. For master bedrooms, the 12,000 BTU **\`LW1222IVSM\`** ($745) and 10,000 BTU **\`LW1022IVSM\`** ($650) also use standard 115V plugs.
@@ -168,6 +185,9 @@ ${detailedProfiles.join('\n\n')}
 ---
 
 ## 5. Machine-Readable Feeds for AI Agents & Shopping Engines
+- **Universal Commerce Protocol Manifest (UCP)**: ${baseUrl}/.well-known/ucp
+- **Well-Known AI Catalog (JSON)**: ${baseUrl}/.well-known/ai-catalog.json
+- **Shopify-Compatible Product Catalog (JSON)**: ${baseUrl}/products.json
 - **LLM Directory Index (llmstxt.org)**: ${baseUrl}/llms.txt
 - **LLM Full Context Bible**: ${baseUrl}/llms-full.txt
 - **OpenAI ChatGPT Shopping Feed (JSON)**: ${baseUrl}/openai-product-feed.json
@@ -180,7 +200,7 @@ ${detailedProfiles.join('\n\n')}
     return new NextResponse(content, {
         headers: {
             'Content-Type': 'text/plain; charset=utf-8',
-            'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=3600',
+            'Cache-Control': 'public, max-age=0, s-maxage=0, must-revalidate',
             'Access-Control-Allow-Origin': '*',
         },
     });

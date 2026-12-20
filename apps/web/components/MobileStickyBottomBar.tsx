@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import { sendGAEvent } from '@next/third-parties/google';
 import { Phone, Calendar, ShoppingCart, Sparkles, Wrench } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { trackFunnelEvent } from '../lib/tracking';
@@ -38,10 +37,14 @@ export default function MobileStickyBottomBar() {
     const getCtaConfig = () => {
         // 1. Main Shop Catalog & Shop Guides
         if (pathname === '/shop' || pathname.startsWith('/shop/')) {
+            const isWallSleeveGuide =
+                pathname.includes('ge-built-in') ||
+                pathname.includes('wall-sleeve') ||
+                pathname.includes('rab26a');
             return {
                 text: 'Free $0 Estimate',
                 icon: Calendar,
-                href: '/contact?service=window_ac_purchase',
+                href: isWallSleeveGuide ? '/contact?service=26-wall-sleeve' : '/contact?service=window_ac_purchase',
                 gaEvent: 'click_to_book_catalog',
                 gaLabel: 'Sticky Bottom Catalog Appt'
             };
@@ -119,10 +122,11 @@ export default function MobileStickyBottomBar() {
 
         // 4. Sizing, Comparisons & Guides
         if (pathname === '/sizing' || pathname.includes('guide') || pathname.includes('vs')) {
+            const isCleanVsReplace = pathname.includes('clean-vs-replace');
             return {
                 text: 'Free $0 Estimate',
                 icon: Calendar,
-                href: '/contact',
+                href: isCleanVsReplace ? '/contact?service=clean-vs-replace' : '/contact',
                 gaEvent: 'click_to_book_consult',
                 gaLabel: 'Sticky Bottom Guide Consult'
             };
@@ -141,7 +145,7 @@ export default function MobileStickyBottomBar() {
     const cta = getCtaConfig();
 
     const handleInlineShopJump = (e: React.MouseEvent<HTMLAnchorElement>) => {
-        sendGAEvent('event', 'click_to_shop_sticky', { event_category: 'Mobile Conversion', event_label: 'Sticky Bottom Shop ACs' });
+        trackFunnelEvent('click_to_shop_sticky', { category: 'Mobile Conversion', label: 'Sticky Bottom Shop ACs' });
         if (typeof document === 'undefined') return;
         const modelsEl =
             document.getElementById('warehouse-inventory') ||
@@ -156,7 +160,7 @@ export default function MobileStickyBottomBar() {
     };
 
     const handleInlineEstimateJump = (e: React.MouseEvent<HTMLAnchorElement>) => {
-        sendGAEvent('event', cta.gaEvent, { event_category: 'Mobile Conversion', event_label: cta.gaLabel });
+        trackFunnelEvent(cta.gaEvent, { category: 'Mobile Conversion', label: cta.gaLabel });
         if (typeof document === 'undefined') return;
 
         if (isOnShopPage && typeof window !== 'undefined') {
@@ -258,7 +262,7 @@ export default function MobileStickyBottomBar() {
                     <button
                         type="button"
                         onClick={() => {
-                            sendGAEvent('event', 'open_cart_sticky', { event_category: 'Mobile Conversion', event_label: 'Sticky Bottom Cart Accelerator' });
+                            trackFunnelEvent('open_cart_sticky', { category: 'Mobile Conversion', label: 'Sticky Bottom Cart Accelerator' });
                             openCart();
                         }}
                         className="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black uppercase tracking-wider text-xs py-3 min-h-[48px] rounded-lg flex items-center justify-center gap-2 transition-colors shadow-[0_0_15px_rgba(16,185,129,0.4)] active:scale-95"

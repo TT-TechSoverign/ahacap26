@@ -149,11 +149,17 @@ _AC_PROPERTY_INTENT_RE = re.compile(
     re.IGNORECASE,
 )
 _STRUCTURED_STOREFRONT_NOTE_RE = re.compile(
-    r"(?:\[(?:Quick Estimate|PDP|Shop|Cart|Post-Order|Clean-vs-Replace|Sizing|Pre-Order|Attribution:)"
+    r"(?:\[(?:Quick Estimate|PDP|Shop|Cart|Post-Order|Clean-vs-Replace|Sizing|Pre-Order|Checkout Paused Rescue)"
     r"|Source:\s*(?:Inline Quick Estimate|Cart Drawer|Checkout|Post-Purchase|Homepage|PDP|Shop)"
+    r"|Source:\s*[^|\n]{2,90}\|\s*Service:\s*(?:Window AC|26\"|Waipahu Warehouse|Deep Window|Standard Window)"
+    r"|QuickShop (?:Pickup Hold|Unit \+ Oahu)|Homepage (?:Pickup Hold|Unit \+ Oahu)|PDP Top Buy-Box"
     r"|Window (?:Type|Style):|Mounting:|Symptoms?:|Selected Model:|Preferred Timing:"
     r"|Jalousie Lead\s*\||Service Type:\s*Window AC|Service:\s*(?:Standard|Deep)\s+Window AC|Preferences:"
     r"|LW\d{4}|AJCQ\d{2}|RAB26A)",
+    re.IGNORECASE,
+)
+_CANONICAL_STOREFRONT_SERVICE_RE = re.compile(
+    r"(?:window\s+ac|26\"?\s*(?:thru|through|wall|built)|waipahu\s+warehouse\s+pickup|hawaiian\s+jalousie|clean-vs-replace)",
     re.IGNORECASE,
 )
 
@@ -222,6 +228,7 @@ def _is_automated_spam_lead(
     last_name: Optional[str] = None,
     phone: Optional[str] = None,
     email: Optional[str] = None,
+    service_type: Optional[str] = None,
 ) -> bool:
     """
     Detects automated mainland/international B2B cold-pitch bots while NEVER blocking
@@ -258,17 +265,27 @@ def _is_automated_spam_lead(
         or has_relocation_anchor
     )
     has_hawaii_city = any(tok in ascii_city for tok in _HAWAII_RESIDENCE_TOKENS)
-    has_valid_phone = len(clean_phone_digits) >= 10
+    has_valid_phone = len(clean_phone_digits) >= 10 or (
+        len(clean_phone_digits) == 7 and (has_hawaii_anchor or has_hawaii_city)
+    )
     has_ac_property_intent = bool(_AC_PROPERTY_INTENT_RE.search(notes or ""))
+    has_no_b2b_spam = not any(phrase in (notes or "").lower() for phrase in _B2B_SPAM_PHRASES)
+    has_no_external_urls = not bool(_URL_IN_NOTES_RE.search(notes or ""))
+    has_canonical_storefront_service = bool(
+        service_type and _CANONICAL_STOREFRONT_SERVICE_RE.search(service_type)
+    )
     has_structured_storefront_context = bool(
         has_valid_phone
-        and _STRUCTURED_STOREFRONT_NOTE_RE.search(notes or "")
-        and not any(phrase in (notes or "").lower() for phrase in _B2B_SPAM_PHRASES)
+        and has_no_b2b_spam
+        and (
+            _STRUCTURED_STOREFRONT_NOTE_RE.search(notes or "")
+            or (has_canonical_storefront_service and has_no_external_urls and "location: new york" not in (notes or "").lower())
+        )
     )
     is_verified_local_resident = (
         (is_hawaii_phone and (has_hawaii_anchor or has_hawaii_city))
         or (has_valid_phone and (has_hawaii_anchor or (has_hawaii_city and has_ac_property_intent)))
-        or has_structured_storefront_context
+        or (has_valid_phone and has_no_b2b_spam and bool(_STRUCTURED_STOREFRONT_NOTE_RE.search(notes or "")))
     )
 
     if clean_city in _NON_HAWAII_BOT_CITIES and not has_hawaii_anchor and not has_structured_storefront_context:
@@ -373,6 +390,7 @@ async def create_lead(
             last_name=lead_data.last_name,
             phone=lead_data.phone,
             email=lead_data.email,
+            service_type=lead_data.service_type or lead_data.service,
         ):
             logger.warning(f"🛡️ [SPAM SHIELD] Non-Hawaii / B2B cold-pitch spam discarded from {ip}")
             return {"status": "success", "lead_id": 0, "message": "Inquiry received."}

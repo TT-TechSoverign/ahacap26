@@ -21,7 +21,7 @@ export async function GET() {
       const loc = escapeXml(entry.url);
       const lastMod = entry.lastModified
         ? (entry.lastModified instanceof Date ? entry.lastModified.toISOString().split('T')[0] : String(entry.lastModified))
-        : '2026-12-11';
+        : '2026-12-19';
       const changeFreq = entry.changeFrequency ? `<changefreq>${escapeXml(entry.changeFrequency)}</changefreq>` : '';
       const priority = typeof entry.priority === 'number' ? `<priority>${entry.priority}</priority>` : '';
       const images: string[] = Array.isArray(entry.images) ? entry.images : [];

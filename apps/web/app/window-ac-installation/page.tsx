@@ -35,6 +35,7 @@ import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { useCart } from '@/context/CartContext';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
+import { isCampaignActive } from '@/lib/utils';
 import { ShoppingCart } from 'lucide-react';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 
@@ -211,8 +212,8 @@ export default function WindowAcInstallationPage() {
             a: "Yes! That is our most popular option. You can purchase any in-stock LG Dual Inverter & GE Built-In directly through our online Shop using Stripe. You can select Free Waipahu Warehouse Pickup (subject to scheduling & inventory availability by appointment) OR $50 Flat Oahu Delivery directly to your doorstep. Every qualifying Energy Star unit includes our pre-approved official Hawaii Energy $45 cash rebate application form PDF."
         },
         {
-            q: "Do I have to pay upfront when booking an installation appointment?",
-            a: "No! Affordable Home AC operates strictly By Appointment First with ZERO upfront payment required to book your installation. You pay the technician only after your window AC has been installed, sealed, laser-leveled, and field-tested cold."
+            q: "Do I have to pay upfront when requesting an installation appointment?",
+            a: "No! Affordable Home AC operates strictly By Appointment First with ZERO upfront payment required to request your installation estimate. You pay the technician only after your window AC has been installed, sealed, laser-leveled, and field-tested cold."
         }
     ];
 
@@ -347,7 +348,7 @@ export default function WindowAcInstallationPage() {
             <main className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-[96px] md:pt-[180px] pb-24">
                 
                 {/* Hero Header */}
-                <div className="text-center max-w-4xl mx-auto space-y-4 mb-12">
+                <div className="text-center max-w-4xl mx-auto space-y-4 mb-6 sm:mb-10">
                     <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-mono uppercase tracking-widest">
                         <Wrench className="size-3.5" />
                         Insured Oahu Window AC Specialists
@@ -385,113 +386,8 @@ export default function WindowAcInstallationPage() {
                     </div>
                 </div>
 
-                {/* 3 Core Installation Standards */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
-                    {[
-                        {
-                            icon: ShieldCheck,
-                            title: "Custom Jalousie Slat Retrofits",
-                            desc: "We safely remove delicate glass louvers, precision-cut marine-grade clear acrylic baffles, and seal all air gaps with anti-vibration gaskets so trade-wind rains, insects, and tropical humidity stay outside."
-                        },
-                        {
-                            icon: Layers,
-                            title: "Cantilever Support Bracket",
-                            desc: "Modern Dual Inverters weigh up to 99 lbs. Our heavy-duty exterior cantilever support bracket anchors directly into exterior building studs, preventing fragile jalousie tracks from bending or collapsing."
-                        },
-                        {
-                            icon: Droplets,
-                            title: "3/8\" Trade-Wind Condensate Pitch",
-                            desc: "Oahu units condense up to 2 gallons of humidity daily. We laser-calibrate a 3/8\" backward tilt so water drains cleanly outside into landscaping, preventing catastrophic interior drywall rot and mold."
-                        }
-                    ].map((item, idx) => {
-                        const Icon = item.icon;
-                        return (
-                            <div key={idx} className="bg-slate-900/50 border border-white/10 rounded-2xl p-6 relative overflow-hidden backdrop-blur-sm">
-                                <div className="size-12 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center mb-4">
-                                    <Icon className="size-6" />
-                                </div>
-                                <h3 className="text-lg font-header font-black uppercase text-white mb-2">{item.title}</h3>
-                                <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">{item.desc}</p>
-                            </div>
-                        );
-                    })}
-                </div>
-
-                {/* Dual Path Conversion Banner */}
-                <section className="mb-16 bg-gradient-to-r from-slate-900 via-cyan-950/30 to-slate-900 border border-cyan-500/20 rounded-3xl p-6 sm:p-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 divide-y md:divide-y-0 md:divide-x divide-white/10">
-                        {/* Option 1: Book Service */}
-                        <div className="space-y-4 pr-0 md:pr-4">
-                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 font-mono text-xs uppercase font-bold">
-                                Option A: Installation Service Only
-                            </div>
-                            <h3 className="text-xl sm:text-2xl font-header font-black uppercase text-white">
-                                Request $0 Install Estimate
-                            </h3>
-                            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                                Already own your AC? Have our certified technicians safely mount, level, and seal your unit. Zero upfront deposit required to schedule—pay upon completed testing.
-                            </p>
-                            <ul className="space-y-2 text-xs text-slate-400">
-                                <li className="flex items-center gap-2">
-                                    <Check className="size-3.5 text-emerald-400 shrink-0" />
-                                    <span>Custom jalousie, hung, or sliding window mount with acrylic baffle</span>
-                                </li>
-                                <li className="flex items-center gap-2">
-                                    <Check className="size-3.5 text-emerald-400 shrink-0" />
-                                    <span>Cantilever exterior support bracket (assessed on-site by technician)</span>
-                                </li>
-                                <li className="flex items-center gap-2">
-                                    <Check className="size-3.5 text-emerald-400 shrink-0" />
-                                    <span>Complimentary window sizing &amp; electrical circuit verification</span>
-                                </li>
-                                <li className="flex items-center gap-2">
-                                    <Check className="size-3.5 text-emerald-400 shrink-0" />
-                                    <span>Full electrical circuit &amp; ampere verification</span>
-                                </li>
-                            </ul>
-                            <a 
-                                href="#install-contact-fields"
-                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-all"
-                            >
-                                Request $0 Install Estimate &darr; <ArrowRight className="size-3.5" />
-                            </a>
-                        </div>
-
-                        {/* Option 2: Equipment Bundle */}
-                        <div className="space-y-4 pt-6 md:pt-0 pl-0 md:pl-8">
-                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono text-xs uppercase font-bold">
-                                Option B: Equipment + Installation Bundle
-                            </div>
-                            <h3 className="text-xl sm:text-2xl font-header font-black uppercase text-white">
-                                Bundle with In-Stock LG Dual Inverter
-                            </h3>
-                            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                                Purchase an Energy Star LG Dual Inverter directly through our Shop. Get whisper-quiet 44 dB cooling, Wi-Fi smart control, and our official $45 Hawaii Energy cash rebate PDF form.
-                            </p>
-                            <div className="grid grid-cols-2 gap-2 text-xs">
-                                <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
-                                    <span className="text-[10px] font-mono text-slate-500 block uppercase">Fulfillment 01</span>
-                                    <span className="text-white font-bold block mt-0.5">Waipahu Pickup (Free)</span>
-                                    <span className="text-[10px] text-slate-400 block mt-0.5">Subject to scheduling &amp; availability by appointment</span>
-                                </div>
-                                <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
-                                    <span className="text-[10px] font-mono text-slate-500 block uppercase">Fulfillment 02</span>
-                                    <span className="text-white font-bold block mt-0.5">$50 Flat Delivery</span>
-                                    <span className="text-[10px] text-slate-400 block mt-0.5">Standard Honolulu, Metro, Central, Windward &amp; Leeward zones</span>
-                                </div>
-                            </div>
-                            <a 
-                                href="#in-stock-waipahu-models"
-                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-all"
-                            >
-                                Shop In-Stock Dual Inverters &darr; <ArrowRight className="size-3.5" />
-                            </a>
-                        </div>
-                    </div>
-                </section>
-
-                {/* Interactive Booking & Configuration Section */}
-                <section id="booking_form" className="bg-slate-900/70 border border-white/10 rounded-3xl p-4 sm:p-8 lg:p-10 mb-20 backdrop-blur-xl shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
+                {/* Interactive Request & Configuration Section (Elevated directly below Hero for mobile 375x812 conversion velocity) */}
+                <section id="booking_form" className="bg-slate-900/70 border border-white/10 rounded-3xl p-4 sm:p-8 lg:p-10 mb-14 backdrop-blur-xl shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                         
                         {/* Selector & Specs (order-2 on mobile so #install-contact-fields appears first) */}
@@ -749,7 +645,7 @@ export default function WindowAcInstallationPage() {
                                             <span className="text-cyan-300 font-mono font-bold">Insured Oahu Specialists</span>
                                         </div>
                                         <div className="flex justify-between border-t border-white/10 pt-1">
-                                            <span className="text-slate-400">Upfront Booking Deposit:</span>
+                                            <span className="text-slate-400">Upfront Estimate Deposit:</span>
                                             <span className="text-emerald-400 font-mono font-bold">$0.00 (Pay After Test)</span>
                                         </div>
                                     </div>
@@ -817,7 +713,7 @@ export default function WindowAcInstallationPage() {
                                         <input
                                             type="text"
                                             name="address"
-                                            autoComplete="street-address"
+                                            autoComplete="off"
                                             value={address}
                                             onChange={(e) => setAddress(e.target.value)}
                                             placeholder="e.g. 45-123 Kamehameha Hwy"
@@ -861,6 +757,105 @@ export default function WindowAcInstallationPage() {
                             )}
                         </div>
 
+                    </div>
+                </section>
+
+                {/* 3 Core Installation Standards */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-14">
+                    {[
+                        {
+                            icon: ShieldCheck,
+                            title: "Custom Jalousie Slat Retrofits",
+                            desc: "We safely remove delicate glass louvers, precision-cut marine-grade clear acrylic baffles, and seal all air gaps with anti-vibration gaskets so trade-wind rains, insects, and tropical humidity stay outside."
+                        },
+                        {
+                            icon: Layers,
+                            title: "Cantilever Support Bracket",
+                            desc: "Modern Dual Inverters weigh up to 99 lbs. Our heavy-duty exterior cantilever support bracket anchors directly into exterior building studs, preventing fragile jalousie tracks from bending or collapsing."
+                        },
+                        {
+                            icon: Droplets,
+                            title: "3/8\" Trade-Wind Condensate Pitch",
+                            desc: "Oahu units condense up to 2 gallons of humidity daily. We laser-calibrate a 3/8\" backward tilt so water drains cleanly outside into landscaping, preventing catastrophic interior drywall rot and mold."
+                        }
+                    ].map((item, idx) => {
+                        const Icon = item.icon;
+                        return (
+                            <div key={idx} className="bg-slate-900/50 border border-white/10 rounded-2xl p-6 relative overflow-hidden backdrop-blur-sm">
+                                <div className="size-12 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center mb-4">
+                                    <Icon className="size-6" />
+                                </div>
+                                <h3 className="text-lg font-header font-black uppercase text-white mb-2">{item.title}</h3>
+                                <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">{item.desc}</p>
+                            </div>
+                        );
+                    })}
+                </div>
+
+                {/* Dual Path Conversion Banner */}
+                <section className="mb-16 bg-gradient-to-r from-slate-900 via-cyan-950/30 to-slate-900 border border-cyan-500/20 rounded-3xl p-6 sm:p-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 divide-y md:divide-y-0 md:divide-x divide-white/10">
+                        <div className="space-y-4 pr-0 md:pr-4">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 font-mono text-xs uppercase font-bold">
+                                Option A: Installation Service Only
+                            </div>
+                            <h3 className="text-xl sm:text-2xl font-header font-black uppercase text-white">
+                                Request $0 Install Estimate
+                            </h3>
+                            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                                Already own your AC? Have our certified technicians safely mount, level, and seal your unit. Zero upfront deposit required to schedule—pay upon completed testing.
+                            </p>
+                            <ul className="space-y-2 text-xs text-slate-400">
+                                <li className="flex items-center gap-2">
+                                    <Check className="size-3.5 text-emerald-400 shrink-0" />
+                                    <span>Custom jalousie, hung, or sliding window mount with acrylic baffle</span>
+                                </li>
+                                <li className="flex items-center gap-2">
+                                    <Check className="size-3.5 text-emerald-400 shrink-0" />
+                                    <span>Cantilever exterior support bracket (assessed on-site by technician)</span>
+                                </li>
+                                <li className="flex items-center gap-2">
+                                    <Check className="size-3.5 text-emerald-400 shrink-0" />
+                                    <span>Complimentary window sizing &amp; electrical circuit verification</span>
+                                </li>
+                            </ul>
+                            <a 
+                                href="#install-contact-fields"
+                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-all"
+                            >
+                                Request $0 Install Estimate &uarr; <ArrowRight className="size-3.5" />
+                            </a>
+                        </div>
+
+                        <div className="space-y-4 pt-6 md:pt-0 pl-0 md:pl-8">
+                            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 font-mono text-xs uppercase font-bold">
+                                Option B: Equipment + Installation Bundle
+                            </div>
+                            <h3 className="text-xl sm:text-2xl font-header font-black uppercase text-white">
+                                Bundle with In-Stock LG Dual Inverter
+                            </h3>
+                            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                                Purchase an Energy Star LG Dual Inverter directly through our Shop. Get whisper-quiet 44 dB cooling, Wi-Fi smart control, and our official $45 Hawaii Energy cash rebate PDF form.
+                            </p>
+                            <div className="grid grid-cols-2 gap-2 text-xs">
+                                <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
+                                    <span className="text-[10px] font-mono text-slate-500 block uppercase">Fulfillment 01</span>
+                                    <span className="text-white font-bold block mt-0.5">Waipahu Pickup (Free)</span>
+                                    <span className="text-[10px] text-slate-400 block mt-0.5">Subject to scheduling &amp; availability by appointment</span>
+                                </div>
+                                <div className="p-3 bg-white/[0.02] border border-white/5 rounded-xl">
+                                    <span className="text-[10px] font-mono text-slate-500 block uppercase">Fulfillment 02</span>
+                                    <span className="text-white font-bold block mt-0.5">$50 Flat Delivery</span>
+                                    <span className="text-[10px] text-slate-400 block mt-0.5">Standard Honolulu, Metro, Central, Windward &amp; Leeward zones</span>
+                                </div>
+                            </div>
+                            <a 
+                                href="#in-stock-waipahu-models"
+                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-all"
+                            >
+                                Shop In-Stock Dual Inverters &darr; <ArrowRight className="size-3.5" />
+                            </a>
+                        </div>
                     </div>
                 </section>
 
@@ -921,7 +916,7 @@ export default function WindowAcInstallationPage() {
                             const sellableStock = liveProd ? resolveSellableStock(liveProd as any, Number(liveProd.stock || 0)) : 1;
                             const isInStock = sellableStock > 0;
                             const activePrice = liveProd
-                                ? (liveProd.promo_price && liveProd.promo_price > 0 && liveProd.promo_price < liveProd.price ? liveProd.promo_price : liveProd.price)
+                                ? (isCampaignActive() && liveProd.promo_price && liveProd.promo_price > 0 && liveProd.promo_price < liveProd.price ? liveProd.promo_price : liveProd.price)
                                 : null;
                             const displayPrice = activePrice ? `$${activePrice.toLocaleString()}` : unit.price;
                             return (

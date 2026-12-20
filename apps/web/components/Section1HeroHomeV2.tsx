@@ -13,7 +13,7 @@ export default function Section1HeroHomeV2() {
     const [showHeroCallback, setShowHeroCallback] = useState(false);
 
     return (
-        <section className="relative w-full min-h-[500px] md:min-h-[580px] flex items-center justify-center bg-transparent py-10 md:py-14">
+        <section className="relative w-full md:min-h-[560px] flex items-center justify-center bg-transparent py-6 md:py-14">
             {/* Readability Overlay over global background */}
             <div className="absolute inset-0 z-0 bg-gradient-to-b from-slate-950/40 via-transparent to-slate-950/70 pointer-events-none" />
 

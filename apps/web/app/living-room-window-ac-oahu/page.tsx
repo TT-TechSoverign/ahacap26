@@ -92,7 +92,7 @@ const FAQS = [
     },
     {
         q: "When do I need a 230V outlet?",
-        a: "The 18,000 BTU and 23,500 BTU Dual Inverter models operate on a 208/230V 15A circuit (NEMA 6-15P plug). If your living room already has a horizontal-pin 230V AC outlet, these heavy-duty units plug directly in."
+        a: "The 18,000 BTU and 23,500 BTU Dual Inverter models operate on a 208/230V circuit (NEMA 6-15P / 6-20P plug). If your living room already has a horizontal-pin 230V AC outlet, these heavy-duty units plug directly in; if a new dedicated 208/230V circuit is needed, electrical circuit installation is performed by a licensed electrical subcontractor (or choose our 14,000 BTU LW1522FVSM for standard 115V household outlets)."
     },
     {
         q: "Do these high-capacity units qualify for the $45 Hawaii Energy rebate?",

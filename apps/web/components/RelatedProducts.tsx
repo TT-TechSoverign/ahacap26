@@ -104,9 +104,13 @@ export function RelatedProducts({ currentProduct }: RelatedProductsProps) {
       >
         {products.map((prod) => {
           const slug = generateProductSlug(prod.id, prod.name);
-          const activePrice = (isPromo && prod.promo_price) ? prod.promo_price : prod.price;
+          const activePrice =
+            isPromo && prod.promo_price && prod.promo_price > 0 && prod.promo_price < prod.price
+              ? prod.promo_price
+              : prod.price;
           const isOutOfStock = prod.stock <= 0;
           const isAdded = addedId === prod.id;
+          const resolvedImg = (getProductImages(prod.id)[0] || prod.image_url || '').replace(/\.svg$/i, '.webp');
           return (
             <div 
               key={prod.id}
@@ -141,12 +145,12 @@ export function RelatedProducts({ currentProduct }: RelatedProductsProps) {
                   }}
                   className="relative aspect-video w-full rounded-2xl bg-[#0b1120] overflow-hidden flex items-center justify-center p-3 mb-4 border border-border-dark/30 group-hover:border-primary/20 transition-colors block"
                 >
-                  {prod.image_url ? (
+                  {resolvedImg ? (
                     <Image 
-                      src={prod.image_url.endsWith('.svg') ? prod.image_url.replace('.svg', '.webp') : prod.image_url} 
+                      src={resolvedImg} 
                       alt={prod.name} 
                       fill 
-                      sizes="(max-width: 1024px) 280px, 25vw"
+                      sizes="(max-width: 640px) 75vw, (max-width: 1024px) 36vw, 25vw"
                       quality={75}
                       className="object-contain p-2 group-hover:scale-105 transition-transform duration-500" 
                     />

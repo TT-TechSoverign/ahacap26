@@ -27,6 +27,33 @@ function getApiUrl() {
     return apiUrl;
 }
 
+function mergeWithCanonicalSeed(liveData: Product[]): Product[] {
+    const byId = new Map<number, Product>(liveData.map((p) => [Number(p.id), p]));
+    return INITIAL_CATALOG_PRODUCTS.map((seed) => {
+        const live = byId.get(seed.id);
+        if (!live) return seed;
+        return {
+            ...seed,
+            ...live,
+            coverage_aham: live.coverage_aham || seed.coverage_aham,
+            coverage_oahu: live.coverage_oahu || seed.coverage_oahu,
+            sizing_notes: live.sizing_notes || seed.sizing_notes,
+            ceer_rating: live.ceer_rating || seed.ceer_rating,
+            noise_level: live.noise_level || seed.noise_level,
+            dehumidification: live.dehumidification || seed.dehumidification,
+            dimensions: live.dimensions || seed.dimensions,
+            weight: live.weight || seed.weight,
+            shipping_weight: live.shipping_weight || seed.shipping_weight,
+            min_window_width: live.min_window_width || seed.min_window_width,
+            max_window_width: live.max_window_width || seed.max_window_width,
+            min_window_height: live.min_window_height || seed.min_window_height,
+            chassis_type: live.chassis_type || seed.chassis_type,
+            warranty: live.warranty || seed.warranty,
+            image_url: live.image_url || seed.image_url,
+        };
+    });
+}
+
 async function fetchProducts(): Promise<Product[]> {
     try {
         const res = await fetch(`${getApiUrl()}/products`, {
@@ -34,7 +61,7 @@ async function fetchProducts(): Promise<Product[]> {
         });
         if (!res.ok) return INITIAL_CATALOG_PRODUCTS;
         const data = await res.json();
-        return Array.isArray(data) && data.length > 0 ? data : INITIAL_CATALOG_PRODUCTS;
+        return Array.isArray(data) && data.length > 0 ? mergeWithCanonicalSeed(data) : INITIAL_CATALOG_PRODUCTS;
     } catch (e) {
         console.error('[SEO Layout] Failed to fetch products, using seed fallback:', e);
         return INITIAL_CATALOG_PRODUCTS;
@@ -92,8 +119,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     }
 
     const canonicalSlug = generateProductSlug(product.id, product.name);
-    const isPromo = isCampaignActive() && product.promo_price && product.promo_price > 0;
-    const activePrice = isPromo ? product.promo_price : product.price;
+    const isPromo = Boolean(
+        isCampaignActive() && product.promo_price && product.promo_price > 0 && product.promo_price < product.price
+    );
+    const activePrice = isPromo ? product.promo_price! : product.price;
     const priceText = activePrice.toFixed(0);
     const specs = getProductSpecs(product.id);
     const identifier = PRODUCT_IDENTIFIERS[product.id];
@@ -250,8 +279,10 @@ export default async function ProductLayout({ params, children }: Props) {
         ? `${product.name} (${manufacturerMpn})`
         : product.name;
     const gtin12 = identifier?.gtin12 || '';
-    const isPromo = isCampaignActive() && product.promo_price && product.promo_price > 0;
-    const activePriceInDollars = isPromo ? product.promo_price.toFixed(2) : product.price.toFixed(2);
+    const isPromo = Boolean(
+        isCampaignActive() && product.promo_price && product.promo_price > 0 && product.promo_price < product.price
+    );
+    const activePriceInDollars = isPromo ? product.promo_price!.toFixed(2) : product.price.toFixed(2);
     const ratingValue = "4.9"; // Verified Oahu customer rating
     
     const selectedReviews = getSelectedReviews(product.id);
@@ -315,41 +346,51 @@ export default async function ProductLayout({ params, children }: Props) {
             }
         } : {}),
         "additionalProperty": [
+            ...(product.id !== 16 && (product.btu || 0) > 0
+                ? [
+                      {
+                          "@type": "PropertyValue",
+                          "name": "BTU Capacity",
+                          "value": specs.btu,
+                      },
+                      {
+                          "@type": "PropertyValue",
+                          "name": "AHAM Factory Certified Coverage",
+                          "value": product.coverage_aham || product.coverage || specs.coolingAreaAham || specs.coolingArea,
+                      },
+                      {
+                          "@type": "PropertyValue",
+                          "name": "Island Microclimate Calibration™ Coverage",
+                          "value": product.coverage_oahu || specs.coolingAreaOahu || '250–380 sq. ft.',
+                      },
+                  ]
+                : []),
             {
                 "@type": "PropertyValue",
-                "name": "BTU Capacity",
-                "value": specs.btu
+                "name": product.id === 16 ? "Rough Wall Opening Height" : "Min Window Opening Height",
+                "value": product.min_window_height || specs.windowFit?.minHeight || '15.6"'
             },
             {
                 "@type": "PropertyValue",
-                "name": "AHAM Factory Certified Coverage",
-                "value": product.coverage_aham || product.coverage || specs.coolingAreaAham || specs.coolingArea
-            },
-            {
-                "@type": "PropertyValue",
-                "name": "Island Microclimate Calibration™ Coverage",
-                "value": product.coverage_oahu || specs.coolingAreaOahu || '250–380 sq. ft.'
-            },
-            {
-                "@type": "PropertyValue",
-                "name": "Min Window Opening Height",
-                "value": product.min_window_height || specs.windowFit?.minHeight || '16.0"'
-            },
-            {
-                "@type": "PropertyValue",
-                "name": "Window Opening Width Span",
-                "value": `${product.min_window_width || specs.windowFit?.minWidth || '27"'} – ${product.max_window_width || specs.windowFit?.maxWidth || '39"'}`
+                "name": product.id === 16 ? "Rough Wall Opening Width" : "Window Opening Width Span",
+                "value": product.id === 16
+                    ? (product.min_window_width || '26.125"')
+                    : `${product.min_window_width || specs.windowFit?.minWidth || '27"'} – ${product.max_window_width || specs.windowFit?.maxWidth || '39"'}`
             },
             {
                 "@type": "PropertyValue",
                 "name": "Chassis Type",
                 "value": product.chassis_type || specs.chassisType || 'Slide In-Out'
             },
-            {
-                "@type": "PropertyValue",
-                "name": "CEER Efficiency Rating",
-                "value": product.ceer_rating || specs.ceerRating || '15.0'
-            },
+            ...(product.id !== 16 && product.ceer_rating && product.ceer_rating !== 'N/A'
+                ? [
+                      {
+                          "@type": "PropertyValue",
+                          "name": "CEER Efficiency Rating",
+                          "value": product.ceer_rating,
+                      },
+                  ]
+                : []),
             {
                 "@type": "PropertyValue",
                 "name": "Ideal Deployment",
@@ -360,27 +401,41 @@ export default async function ProductLayout({ params, children }: Props) {
                 "name": "Performance Benefits",
                 "value": specs.benefits
             },
-            {
-                "@type": "PropertyValue",
-                "name": "Voltage & Electrical Circuit",
-                "value": product.voltage || '115V / 15 Amp'
-            },
-            {
-                "@type": "PropertyValue",
-                "name": "Sound Level (Low / High)",
-                "value": product.noise_level || '44 / 58 dB'
-            },
-            {
-                "@type": "PropertyValue",
-                "name": "Dehumidification Moisture Removal",
-                "value": product.dehumidification || '3.8 Pts/Hr'
-            },
+            ...(product.id !== 16 && product.voltage && product.voltage !== 'N/A'
+                ? [
+                      {
+                          "@type": "PropertyValue",
+                          "name": "Voltage & Electrical Circuit",
+                          "value": product.voltage,
+                      },
+                  ]
+                : []),
+            ...(product.id !== 16 && product.noise_level && product.noise_level !== 'N/A'
+                ? [
+                      {
+                          "@type": "PropertyValue",
+                          "name": "Sound Level (Low / High)",
+                          "value": product.noise_level,
+                      },
+                  ]
+                : []),
+            ...(product.id !== 16 && product.dehumidification && product.dehumidification !== 'N/A'
+                ? [
+                      {
+                          "@type": "PropertyValue",
+                          "name": "Dehumidification Moisture Removal",
+                          "value": product.dehumidification,
+                      },
+                  ]
+                : []),
             {
                 "@type": "PropertyValue",
                 "name": "Hawaii Energy Rebate Eligibility",
                 "value": (product.subcategory === 'dual_inverter' || product.id === 15)
                     ? '$45 Hawaii Energy Cash Rebate Eligible (Form Included)'
-                    : 'Standard High-Efficiency Unit'
+                    : product.id === 16
+                      ? 'Genuine GE 26-Inch Galvanized Steel Wall Sleeve'
+                      : 'Standard High-Efficiency Unit'
             },
             {
                 "@type": "PropertyValue",

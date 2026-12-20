@@ -65,7 +65,7 @@ export default function CleanVsReplacePage() {
             return;
         }
         const activePrice =
-            campaignActive && rawProd.promo_price && rawProd.promo_price > 0
+            campaignActive && rawProd.promo_price && rawProd.promo_price > 0 && rawProd.promo_price < rawProd.price
                 ? rawProd.promo_price
                 : rawProd.price;
         setExpressLoadingId(productId);
@@ -493,21 +493,21 @@ export default function CleanVsReplacePage() {
                                             <div className="grid grid-cols-2 gap-2">
                                                 <button
                                                     type="button"
-                                                    disabled={expressLoadingId !== null}
+                                                    disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 1)?.stock ?? 1) <= 0}
                                                     onClick={() => handleQuickExpressPickup(1)}
                                                     className="py-3 px-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all disabled:opacity-60"
                                                 >
                                                     {expressLoadingId === 1 ? <Loader2 className="size-3.5 animate-spin shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
-                                                    <span>6k Pickup ($560)</span>
+                                                    <span>6k Pickup (${liveCatalogProducts.find((p) => p.id === 1)?.price ?? 560})</span>
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    disabled={expressLoadingId !== null}
+                                                    disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 3)?.stock ?? 1) <= 0}
                                                     onClick={() => handleQuickExpressPickup(3)}
                                                     className="py-3 px-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all disabled:opacity-60"
                                                 >
                                                     {expressLoadingId === 3 ? <Loader2 className="size-3.5 animate-spin shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
-                                                    <span>10k Pickup ($650)</span>
+                                                    <span>10k Pickup (${liveCatalogProducts.find((p) => p.id === 3)?.price ?? 650})</span>
                                                 </button>
                                             </div>
                                             <button
@@ -623,6 +623,16 @@ export default function CleanVsReplacePage() {
 
                     </div>
                 </section>
+
+                {/* Direct 1-Screen Inline $0 Clean-vs-Replace Callback Form (Elevated immediately below Diagnostic Verdict) */}
+                <div className="max-w-4xl mx-auto mb-12">
+                    <QuickEstimateCapture
+                        defaultService="Window AC Clean-vs-Replace Assessment"
+                        heading="Request a $0 Clean-vs-Replace Window AC Callback"
+                        subheading="Unsure whether to deep-clean your unit or upgrade to an in-stock Waipahu LG Dual Inverter ($560+, $45 rebate) or Standard ($395+)? Share your phone number and our team will review your unit's age and condition."
+                        contextLabel="Clean vs Replace Pillar Inline Estimate"
+                    />
+                </div>
 
                 {/* Live Waipahu Quick-Shop */}
                 <WindowAcQuickShop title="Upgrade Today — Live Waipahu Replacement Units" />
@@ -750,19 +760,9 @@ export default function CleanVsReplacePage() {
                 </section>
 
                 {/* Interactive 2-Step Symptom & Clean-vs-Replace Diagnostic Wizard */}
-                <section className="max-w-4xl mx-auto mb-12">
+                <section className="max-w-4xl mx-auto mb-16">
                     <ACRepairFunnel />
                 </section>
-
-                {/* Direct 1-Screen Inline $0 Clean-vs-Replace Callback Form */}
-                <div className="max-w-4xl mx-auto mb-20">
-                    <QuickEstimateCapture
-                        defaultService="Window AC Clean-vs-Replace Assessment"
-                        heading="Request a $0 Clean-vs-Replace Window AC Callback"
-                        subheading="Unsure whether to deep-clean your unit or upgrade to an in-stock Waipahu LG Dual Inverter ($560+, $45 rebate) or Standard ($395+)? Share your phone number and our team will review your unit's age and condition."
-                        contextLabel="Clean vs Replace Pillar Inline Estimate"
-                    />
-                </div>
 
                 {/* FAQ Accordion Section */}
                 <section className="max-w-4xl mx-auto mb-16">

@@ -82,6 +82,8 @@ async def sync_lead_to_crm(
         )
 
         async with AsyncSessionLocal() as db:
+            lock_seed = clean_email or digits or f"lead-{lead_id}"
+            await db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:lk))"), {"lk": lock_seed})
             existing_id = None
             existing_notes = ""
             if clean_email:
@@ -180,6 +182,8 @@ async def sync_paid_order_to_crm(
         async with AsyncSessionLocal() as db:
             cust_id = None
             phone_digits = re.sub(r"\D", "", clean_phone)
+            lock_seed = clean_email or phone_digits or f"order-{order_id}"
+            await db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:lk))"), {"lk": lock_seed})
             if clean_email:
                 row = (
                     await db.execute(

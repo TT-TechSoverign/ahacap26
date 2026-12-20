@@ -262,6 +262,36 @@ async def update_order_status(order_id: str, payload: OrderUpdate, request: Requ
                 order.inventory_deducted = False
         except Exception as restore_err:
             print(f"WARNING: Order cancellation stock restore notice for {order_id}: {restore_err}")
+    elif prev_status == "CANCELLED" and next_status in ("PAID", "SHIPPED", "DELIVERED") and not bool(order.inventory_deducted) and order.items_json:
+        parsed_items = json.loads(order.items_json)
+        qty_by_pid_rededuct: dict[int, int] = {}
+        if isinstance(parsed_items, list):
+            for it in parsed_items:
+                if not isinstance(it, dict):
+                    continue
+                pid = it.get("product_id")
+                qty = int(it.get("quantity") or 0)
+                if isinstance(pid, int) and not isinstance(pid, bool) and pid > 0 and qty > 0:
+                    qty_by_pid_rededuct[pid] = qty_by_pid_rededuct.get(pid, 0) + qty
+        if qty_by_pid_rededuct:
+            from routers.catalog import serialize_product_seed_dict
+            locked_products: list[tuple[models.Product, int]] = []
+            for pid in sorted(qty_by_pid_rededuct.keys()):
+                prod_res = await db.execute(
+                    select(models.Product).where(models.Product.id == pid).with_for_update()
+                )
+                prod_obj = prod_res.scalar_one_or_none()
+                req_qty = qty_by_pid_rededuct[pid]
+                if not prod_obj or int(prod_obj.stock or 0) < req_qty:
+                    raise HTTPException(
+                        status_code=409,
+                        detail=f"Insufficient warehouse stock to reinstate cancelled order for product #{pid}.",
+                    )
+                locked_products.append((prod_obj, req_qty))
+            for prod_obj, req_qty in locked_products:
+                prod_obj.stock = max(0, int(prod_obj.stock or 0) - req_qty)
+                restored_payloads.append(serialize_product_seed_dict(prod_obj))
+            order.inventory_deducted = True
 
     order.status = payload.status
     await db.commit()

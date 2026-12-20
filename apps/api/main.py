@@ -5,6 +5,7 @@ import os
 import re
 import sentry_sdk
 import stripe
+stripe.max_network_retries = 2
 import logging
 import sys
 import json
@@ -23,7 +24,7 @@ SENTRY_DSN = os.getenv("SENTRY_DSN")
 if SENTRY_DSN:
     sentry_sdk.init(dsn=SENTRY_DSN, traces_sample_rate=1.0, profiles_sample_rate=1.0)
 
-from fastapi import FastAPI, HTTPException, Request, BackgroundTasks, Depends, Query
+from fastapi import FastAPI, HTTPException, Request, Response, BackgroundTasks, Depends, Query
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -233,18 +234,20 @@ async def process_stripe_event(event: dict, payload_data: dict):
         obj = payload_data['data']['object']
         
         # Determine Source
-        if event['type'] == 'checkout.session.expired':
+        is_completed_session_event = event['type'] in ('checkout.session.completed', 'checkout.session.async_payment_succeeded')
+        if event['type'] in ('checkout.session.expired', 'checkout.session.async_payment_failed'):
             metadata = obj.get('metadata') or {}
             res_id = metadata.get('reservation_id')
             sess_id = obj.get('id')
             released_count = 0
+            target_hold_status = "RELEASED" if event['type'] == 'checkout.session.async_payment_failed' else "EXPIRED"
             async with AsyncSessionLocal() as session:
                 from domain.catalog import release_reservation_service
-                released_count = await release_reservation_service(session, reservation_id=res_id, stripe_session_id=sess_id, new_status="EXPIRED")
+                released_count = await release_reservation_service(session, reservation_id=res_id, stripe_session_id=sess_id, new_status=target_hold_status)
             if released_count and int(released_count) > 0:
                 from routers.catalog import _trigger_frontend_revalidation_async
                 _trigger_frontend_revalidation_async()
-            print(f"Released expired checkout stock hold for session {sess_id} (rows={released_count})")
+            print(f"Released expired/failed checkout stock hold for session {sess_id} (rows={released_count})")
             return
 
         if event['type'] == 'payment_intent.succeeded':
@@ -256,17 +259,20 @@ async def process_stripe_event(event: dict, payload_data: dict):
                 print(f"Skipping non-storefront-cart payment_intent.succeeded ({stripe_pid}) in storefront webhook.")
                 return
             
-        elif event['type'] == 'checkout.session.completed':
+        elif is_completed_session_event:
             stripe_pid = obj.get('payment_intent')
             # Extract main email
             receipt_email = (obj.get('customer_details') or {}).get('email')
             amount_received = obj.get('amount_total')
             metadata = obj.get('metadata') or {}
             if metadata.get('source') == 'crm' or metadata.get('invoice_id'):
-                print(f"Skipping CRM checkout.session.completed ({stripe_pid}) in storefront webhook.")
+                print(f"Skipping CRM {event['type']} ({stripe_pid}) in storefront webhook.")
                 return
             if metadata.get('source') in ('preorder_deposit', 'preorder_balance') or metadata.get('preorder_id'):
                 await preorders.handle_preorder_stripe_webhook(event['type'], obj)
+                return
+            if event['type'] == 'checkout.session.completed' and str(obj.get('payment_status') or '').lower() != 'paid':
+                print(f"Deferring unpaid checkout.session.completed ({obj.get('id')}) until checkout.session.async_payment_succeeded.")
                 return
             
             # Extract GA4 Pipeline Data
@@ -309,6 +315,37 @@ async def process_stripe_event(event: dict, payload_data: dict):
                     print(f"Error fetching line items (attempt {_li_attempt + 1}): {e}")
                     if _li_attempt == 0:
                         await asyncio.sleep(0.6)
+
+            # Deterministic metadata fallback if detached webhook hits transient Stripe outage during list_line_items
+            if not items_data and metadata.get('items_summary'):
+                try:
+                    summary_pairs = []
+                    for token in str(metadata.get('items_summary') or '').split(','):
+                        parts = token.strip().split(':')
+                        if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+                            pid_int, qty_int = int(parts[0]), int(parts[1])
+                            if 1 <= pid_int <= 999 and 1 <= qty_int <= 50:
+                                summary_pairs.append((pid_int, qty_int))
+                    if summary_pairs:
+                        async with AsyncSessionLocal() as fb_sess:
+                            fb_rows = (
+                                await fb_sess.execute(
+                                    select(models.Product).where(models.Product.id.in_([p[0] for p in summary_pairs]))
+                                )
+                            ).scalars().all()
+                            fb_by_id = {int(p.id): p for p in fb_rows}
+                        for pid_int, qty_int in summary_pairs:
+                            p_fb = fb_by_id.get(pid_int)
+                            unit_cents = int((p_fb.price if p_fb else 0) * 100)
+                            items_data.append({
+                                "product_id": pid_int,
+                                "description": p_fb.name if p_fb else f"Window AC Model #{pid_int}",
+                                "quantity": qty_int,
+                                "amount_total": unit_cents * qty_int,
+                                "currency": "usd",
+                            })
+                except Exception as fb_err:
+                    print(f"Fallback items_summary parse notice: {fb_err}")
 
         if stripe_pid:
             try:
@@ -421,8 +458,10 @@ async def process_stripe_event(event: dict, payload_data: dict):
                     if not order.utm_campaign:
                         order.utm_campaign = resolved_utm_campaign
 
-                # 2. Enrich, deduct stock, and trigger GA4 on checkout.session.completed (Idempotently locked)
-                if event['type'] == 'checkout.session.completed':
+                # 2. Enrich, deduct stock, and trigger GA4 on checkout.session.completed / async_payment_succeeded (Idempotently locked)
+                if is_completed_session_event:
+                    if amount_received:
+                        order.total_cents = amount_received
                     order.customer_email = customer_info.get('email') or order.customer_email or receipt_email
                     order.customer_name = customer_info.get('name') or order.customer_name
                     order.customer_phone = customer_info.get('phone') or order.customer_phone
@@ -499,13 +538,13 @@ async def process_stripe_event(event: dict, payload_data: dict):
 
                 await session.commit()
                 print(f"Order {order.id} marked as PAID with comprehensive details.")
-                if event['type'] == 'checkout.session.completed' and persisted_seed_Payloads:
+                if is_completed_session_event and persisted_seed_Payloads:
                     from routers.catalog import persist_product_changes
                     for s_dict in persisted_seed_Payloads:
                         await asyncio.to_thread(persist_product_changes, s_dict)
 
                 # ONLY send confirmation email once per order on Checkout Session completion
-                if event['type'] == 'checkout.session.completed' and should_dispatch_notifications:
+                if is_completed_session_event and should_dispatch_notifications:
                     already_emailed = False
                     claimed_redis_lock = False
                     try:
@@ -690,6 +729,7 @@ def _resolve_stripe_line_item_product_id(li: dict) -> int | None:
 @app.get("/api/v1/orders/checkout-summary")
 async def get_checkout_return_summary(
     request: Request,
+    response: Response = None,
     session_id: str = Query(..., min_length=16, max_length=140),
 ):
     """
@@ -727,9 +767,23 @@ async def get_checkout_return_summary(
 
     from services.stripe_telemetry import _as_plain_dict
     meta = _as_plain_dict(getattr(sess, "metadata", None))
+    if str(meta.get("source") or "").strip().lower() in ("crm", "preorder_deposit", "preorder_balance") or meta.get("invoice_id") or meta.get("preorder_id"):
+        raise HTTPException(status_code=404, detail="Storefront checkout session not found.")
     fulfillment_mode = "delivery" if meta.get("fulfillment_mode") == "delivery" else "pickup"
 
-    raw_line_items = getattr(getattr(sess, "line_items", None), "data", None) or []
+    li_container = getattr(sess, "line_items", None)
+    raw_line_items = getattr(li_container, "data", None) or []
+    if bool(getattr(li_container, "has_more", False)):
+        try:
+            full_li = await asyncio.to_thread(
+                stripe.checkout.Session.list_line_items,
+                clean_sid,
+                limit=100,
+                expand=["data.price.product"],
+            )
+            raw_line_items = getattr(full_li, "data", None) or raw_line_items
+        except Exception:
+            pass
     ga_items = []
     rebate_probe_items = []
     tax_cents = 0
@@ -816,6 +870,9 @@ async def get_checkout_return_summary(
                         resolved_order_id = f"ORD-{pi_str[-10:].upper()}"
         except Exception:
             pass
+
+    if response is not None:
+        response.delete_cookie("ahac_checkout_hold", path="/")
 
     return {
         "session_id": clean_sid,

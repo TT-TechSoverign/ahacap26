@@ -196,7 +196,7 @@ export default function HawaiiEnergyRebatePage() {
                 </div>
 
                 {/* Hero Section */}
-                <section className="text-center mb-12 sm:mb-16">
+                <section className="text-center mb-8 sm:mb-12">
                     <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono text-[11px] font-bold uppercase tracking-wider mb-6">
                         <Sparkles className="size-3.5" />
                         <span>Official Hawaii Energy Retail Partner • Energy Star Certified</span>
@@ -234,72 +234,7 @@ export default function HawaiiEnergyRebatePage() {
                     </p>
                 </section>
 
-                {/* Important Policy Guardrail / Scope Notice */}
-                <section className="mb-14 p-6 sm:p-8 rounded-3xl bg-slate-900/80 border border-white/10 shadow-2xl">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="p-5 rounded-2xl bg-emerald-500/5 border border-emerald-500/20">
-                            <div className="flex items-center gap-2 text-emerald-400 font-header font-bold text-base uppercase mb-2">
-                                <CheckCircle2 className="size-5 shrink-0" />
-                                Energy Star LG Dual Inverters: $45 Cash Rebate
-                            </div>
-                            <p className="text-xs text-slate-300 leading-relaxed font-sans">
-                                Applies to all qualifying Energy Star certified room window air conditioners. Every eligible LG Dual Inverter purchased through Affordable Home A/C comes with the required documentation for instant qualification.
-                            </p>
-                        </div>
-                        <div className="p-5 rounded-2xl bg-cyan-500/5 border border-cyan-500/20">
-                            <div className="flex items-center gap-2 text-cyan-400 font-header font-bold text-base uppercase mb-2">
-                                <Sparkles className="size-5 shrink-0" />
-                                HECO Electric Bill Savings: Up to 40% Reduction
-                            </div>
-                            <p className="text-xs text-slate-300 leading-relaxed font-sans">
-                                Beyond the upfront <strong className="text-white">$45 cash rebate</strong>, LG Dual Inverter & GE R32 Inverter variable-speed compressors slash monthly HECO ~44.2¢/kWh electricity consumption by up to 40% compared to older single-speed rotary window units.
-                            </p>
-                        </div>
-                    </div>
-                </section>
-
-                {/* 4 Simple Steps to Claim */}
-                <section className="mb-16">
-                    <div className="text-center mb-10">
-                        <h2 className="text-2xl sm:text-4xl font-header font-black uppercase text-white tracking-tight">
-                            How to Claim Your $45 Rebate Check
-                        </h2>
-                        <p className="text-slate-400 text-xs sm:text-sm mt-2">Zero hassle. Direct cash back to your household.</p>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        {[
-                            {
-                                step: "01",
-                                title: "Buy Qualifying Unit",
-                                desc: "Choose any qualifying Energy Star LG Dual Inverter or GE R-32 Inverter from our Waipahu warehouse ($560 to $1,200)."
-                            },
-                            {
-                                step: "02",
-                                title: "Get Pre-Approved PDF",
-                                desc: "Receive the official pre-approved application form PDF with your itemized purchase receipt."
-                            },
-                            {
-                                step: "03",
-                                title: "Enter HECO Account",
-                                desc: "Fill in your Hawaiian Electric residential account number and installation address."
-                            },
-                            {
-                                step: "04",
-                                title: "Receive $45 Check",
-                                desc: "Submit via mail or online portal and receive your $45 rebate check directly from Hawaii Energy."
-                            }
-                        ].map((s, idx) => (
-                            <div key={idx} className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 relative">
-                                <span className="text-3xl font-header font-black text-primary/40 block mb-2">{s.step}</span>
-                                <h3 className="font-header font-bold text-base uppercase text-white mb-2">{s.title}</h3>
-                                <p className="text-xs text-slate-300 leading-relaxed font-sans">{s.desc}</p>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-
-                {/* In-Stock Qualifying Units Grid */}
+                {/* In-Stock Qualifying Units Grid (Elevated directly below Hero for mobile 375x812 conversion velocity) */}
                 <section id="qualifying-models-grid" className="scroll-mt-28 md:scroll-mt-48 mb-16">
                     <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-8 gap-4">
                         <div>
@@ -324,7 +259,7 @@ export default function HawaiiEnergyRebatePage() {
                             const liveItem = liveCatalog.find((p) => p.id === idPart) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === idPart);
                             const isInStock = (liveItem?.stock ?? 0) > 0;
                             const activePrice = liveItem
-                                ? (campaignActive && liveItem.promo_price && liveItem.promo_price > 0 ? liveItem.promo_price : liveItem.price)
+                                ? (campaignActive && liveItem.promo_price && liveItem.promo_price > 0 && liveItem.promo_price < liveItem.price ? liveItem.promo_price : liveItem.price)
                                 : 0;
                             const alt6k = liveCatalog.find((p) => p.id === 1 && p.stock > 0);
                             const alt10k = liveCatalog.find((p) => p.id === 3 && p.stock > 0);
@@ -471,6 +406,71 @@ export default function HawaiiEnergyRebatePage() {
                         title="Live Waipahu Rebate-Eligible Inventory"
                         modelIds={[1, 3, 4, 15]}
                     />
+                </section>
+
+                {/* Important Policy Guardrail / Scope Notice */}
+                <section className="mb-14 p-6 sm:p-8 rounded-3xl bg-slate-900/80 border border-white/10 shadow-2xl">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="p-5 rounded-2xl bg-emerald-500/5 border border-emerald-500/20">
+                            <div className="flex items-center gap-2 text-emerald-400 font-header font-bold text-base uppercase mb-2">
+                                <CheckCircle2 className="size-5 shrink-0" />
+                                8 Qualifying LG &amp; GE Inverters: $45 Cash Rebate
+                            </div>
+                            <p className="text-xs text-slate-300 leading-relaxed font-sans">
+                                Applies exclusively to the 8 qualifying ENERGY STAR® certified inverter room air conditioners (LG Dual Inverters LW6023IVSM–LW2422IVSM plus GE AJCQ12AXXWA R-32 Built-In Inverter). Every eligible unit includes the pre-approved form for official rebate submission (paid by Hawaii Energy check).
+                            </p>
+                        </div>
+                        <div className="p-5 rounded-2xl bg-cyan-500/5 border border-cyan-500/20">
+                            <div className="flex items-center gap-2 text-cyan-400 font-header font-bold text-base uppercase mb-2">
+                                <Sparkles className="size-5 shrink-0" />
+                                HECO Electric Bill Savings: Up to 40% Reduction
+                            </div>
+                            <p className="text-xs text-slate-300 leading-relaxed font-sans">
+                                Beyond the <strong className="text-white">$45 mail-in cash rebate</strong>, LG Dual Inverter &amp; GE R-32 Inverter variable-speed compressors slash monthly HECO ~44.2¢/kWh electricity consumption by up to 40% compared to older single-speed rotary window units.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                {/* 4 Simple Steps to Claim */}
+                <section className="mb-16">
+                    <div className="text-center mb-10">
+                        <h2 className="text-2xl sm:text-4xl font-header font-black uppercase text-white tracking-tight">
+                            How to Claim Your $45 Rebate Check
+                        </h2>
+                        <p className="text-slate-400 text-xs sm:text-sm mt-2">Zero hassle. Direct cash back to your household.</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        {[
+                            {
+                                step: "01",
+                                title: "Buy Qualifying Unit",
+                                desc: "Choose any qualifying Energy Star LG Dual Inverter or GE R-32 Inverter from our Waipahu warehouse ($560 to $1,200)."
+                            },
+                            {
+                                step: "02",
+                                title: "Get Pre-Approved PDF",
+                                desc: "Receive the official pre-approved application form PDF with your itemized purchase receipt."
+                            },
+                            {
+                                step: "03",
+                                title: "Enter HECO Account",
+                                desc: "Fill in your Hawaiian Electric residential account number and installation address."
+                            },
+                            {
+                                step: "04",
+                                title: "Receive $45 Check",
+                                desc: "Submit via mail or online portal and receive your $45 rebate check directly from Hawaii Energy."
+                            }
+                        ].map((s, idx) => (
+                            <div key={idx} className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 relative">
+                                <span className="text-3xl font-header font-black text-primary/40 block mb-2">{s.step}</span>
+                                <h3 className="font-header font-bold text-base uppercase text-white mb-2">{s.title}</h3>
+                                <p className="text-xs text-slate-300 leading-relaxed font-sans">{s.desc}</p>
+                            </div>
+                        ))}
+                    </div>
                 </section>
 
                 {/* Warehouse & Fulfillment Proof */}

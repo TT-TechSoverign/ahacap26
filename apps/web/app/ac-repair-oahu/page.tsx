@@ -142,7 +142,7 @@ export default function AcRepairOahuPage() {
     const faqItems = [
         {
             q: "How quickly can a technician be scheduled for Window AC repair on Oahu?",
-            a: "We schedule diagnostic appointments based on our earliest technician availability across all 22 Oahu municipalities. Booking through this form allows our dispatch team to coordinate a convenient appointment window with zero upfront deposit required."
+            a: "We schedule diagnostic appointments based on our earliest technician availability across all 22 Oahu municipalities. Requesting service through this form allows our dispatch team to coordinate a convenient appointment window with zero upfront deposit required."
         },
         {
             q: "How much is the diagnostic service fee?",
@@ -300,7 +300,7 @@ export default function AcRepairOahuPage() {
                         Window &amp; Through-the-Wall AC Diagnostic Troubleshooting
                     </p>
                     <p className="text-slate-400 text-sm sm:text-base md:text-lg max-w-2xl mx-auto font-normal leading-relaxed">
-                        Accurate diagnostic inspection for window and through-the-wall AC units across Honolulu, Pearl City, Waipahu, and all Oahu. Zero upfront booking deposit and upfront itemized estimates.
+                        Accurate diagnostic inspection for window and through-the-wall AC units across Honolulu, Pearl City, Waipahu, and all Oahu. Zero upfront deposit and upfront itemized estimates.
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
                         <a
@@ -543,7 +543,7 @@ export default function AcRepairOahuPage() {
                                         <input
                                             type="text"
                                             name="address"
-                                            autoComplete="street-address"
+                                            autoComplete="off"
                                             value={address}
                                             onChange={e => setAddress(e.target.value)}
                                             placeholder="e.g. 94-150 Leoleo St. #203"

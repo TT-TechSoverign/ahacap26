@@ -85,10 +85,18 @@ function extractClientIp(req: Request): string {
 function checkCheckoutRateLimit(ip: string): boolean {
     const now = Date.now();
 
-    if (checkoutRateBuckets.size > 5000) {
+    if (checkoutRateBuckets.size >= 5000) {
         checkoutRateBuckets.forEach((bucket, key) => {
             if (bucket.resetAt <= now) checkoutRateBuckets.delete(key);
         });
+        if (checkoutRateBuckets.size >= 5000) {
+            const iter = checkoutRateBuckets.keys();
+            while (checkoutRateBuckets.size >= 5000) {
+                const oldest = iter.next();
+                if (oldest.done) break;
+                checkoutRateBuckets.delete(oldest.value);
+            }
+        }
     }
 
     const current = checkoutRateBuckets.get(ip);
@@ -297,10 +305,14 @@ export async function POST(req: Request) {
 
         if (reserveRes.status === 409) {
             const conflictData = await reserveRes.json().catch(() => ({}));
-            return NextResponse.json(
+            const conflictRes = NextResponse.json(
                 { error: 'out_of_stock', code: 'INSUFFICIENT_SELLABLE_STOCK', results: conflictData?.results || [] },
                 { status: 409 }
             );
+            if (cookieHold) {
+                conflictRes.cookies.delete(HOLD_COOKIE_NAME);
+            }
+            return conflictRes;
         }
 
         if (!reserveRes.ok) {
@@ -309,7 +321,11 @@ export async function POST(req: Request) {
 
         const validationData = await reserveRes.json();
         if (!validationData.valid || !validationData.reservation_id) {
-            return NextResponse.json({ error: 'out_of_stock' }, { status: 409 });
+            const invalidRes = NextResponse.json({ error: 'out_of_stock' }, { status: 409 });
+            if (cookieHold) {
+                invalidRes.cookies.delete(HOLD_COOKIE_NAME);
+            }
+            return invalidRes;
         }
         const reservationId: string = validationData.reservation_id;
 
@@ -508,11 +524,29 @@ export async function POST(req: Request) {
             throw stripeErr;
         }
 
-        await fetch(`${apiUrl}/api/v1/products/bind-reservation`, {
-            method: 'POST',
-            headers: internalHeaders,
-            body: JSON.stringify({ reservation_id: reservationId, stripe_session_id: session.id }),
-        }).catch(() => {});
+        let boundOk = false;
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+            try {
+                const bindRes = await fetch(`${apiUrl}/api/v1/products/bind-reservation`, {
+                    method: 'POST',
+                    headers: internalHeaders,
+                    body: JSON.stringify({ reservation_id: reservationId, stripe_session_id: session.id }),
+                    cache: 'no-store',
+                });
+                if (bindRes.ok) {
+                    boundOk = true;
+                    break;
+                }
+            } catch {
+                // Retry once below
+            }
+            if (attempt === 0) {
+                await new Promise((resolve) => setTimeout(resolve, 150));
+            }
+        }
+        if (!boundOk) {
+            console.error('[Checkout] Warning: bind-reservation did not confirm after 2 attempts:', reservationId);
+        }
 
         console.log('Checkout Session Created:', { id: session.id, fulfillment: safeFulfillment });
         const jsonRes = NextResponse.json({ sessionId: session.id, url: session.url, reservationId });

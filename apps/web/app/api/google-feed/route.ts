@@ -171,6 +171,12 @@ export async function GET() {
       const shippingWeight = rawWeight ? `<g:shipping_weight>${escapeXml(rawWeight)}</g:shipping_weight>` : '';
 
       // 2026 Google Shopping Product Highlights (Front-Loaded for Free Listing & Shopping CTR)
+      const hasHighlightPromo =
+        isCampaignActive() &&
+        typeof product.promo_price === 'number' &&
+        product.promo_price > 0 &&
+        product.promo_price < product.price;
+      const activeDisplayPrice = hasHighlightPromo ? Number(product.promo_price) : Number(product.price);
       const warrantyHighlight = product.id === 16
         ? 'Heavy-Gauge Weather-Resistant Galvanized Steel 26-Inch Wall Sleeve'
         : (product.id === 13 || product.id === 14 || product.id === 15)
@@ -178,8 +184,8 @@ export async function GET() {
         : 'Brand-New Factory-Sealed Unit • Full 1-Year Manufacturer Warranty';
       const highlights = [
         product.btu
-          ? `${product.btu.toLocaleString()} BTU Cooling • $${product.price} Waipahu Warehouse Direct${isRebateEligible ? ' ($45 Hawaii Energy Rebate)' : ''}`
-          : `Genuine GE 26-Inch Through-the-Wall Steel Sleeve • $${product.price} Waipahu Direct`,
+          ? `${product.btu.toLocaleString()} BTU Cooling • $${activeDisplayPrice} Waipahu Warehouse Direct${isRebateEligible ? ' ($45 Hawaii Energy Rebate)' : ''}`
+          : `Genuine GE 26-Inch Through-the-Wall Steel Sleeve • $${activeDisplayPrice} Waipahu Direct`,
         isRebateEligible
           ? 'Qualifies for $45 Hawaii Energy Cash Rebate (Official AHAC Rebate PDF Included)'
           : warrantyHighlight,
@@ -331,7 +337,7 @@ export async function GET() {
     return new NextResponse(xmlFeed, {
       headers: { 
         'Content-Type': 'application/xml; charset=utf-8', 
-        'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=300' 
+        'Cache-Control': 'public, max-age=0, s-maxage=0, must-revalidate' 
       },
     });
   } catch (error) {

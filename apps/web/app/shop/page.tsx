@@ -856,7 +856,10 @@ function ShopPageContent() {
                         item_list_id: 'oahu_warehouse_shop',
                         item_list_name: 'Oahu Waipahu In-Stock Window ACs',
                         items: data.slice(0, 16).map((p: Product, idx: number) => {
-                            const activePrice = (isCampaignActiveChecker() && p.promo_price && p.promo_price > 0) ? p.promo_price : p.price;
+                            const activePrice =
+                                isCampaignActiveChecker() && p.promo_price && p.promo_price > 0 && p.promo_price < p.price
+                                    ? p.promo_price
+                                    : p.price;
                             return buildGa4EcommerceItem(p, 1, idx, activePrice);
                         }),
                     });

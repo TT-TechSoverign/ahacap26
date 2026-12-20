@@ -5,7 +5,7 @@ import logging
 import time
 from datetime import datetime, timezone
 import stripe
-from sqlalchemy import update
+from sqlalchemy import case, or_, update
 from sqlalchemy.future import select
 
 from database import AsyncSessionLocal
@@ -33,10 +33,11 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: i
         return {"status": "skipped", "reason": "no_stripe_key", "recovered": []}
 
     stripe.api_key = stripe_key
+    stripe.max_network_retries = 2
     recovered = []
 
     try:
-        sessions = await asyncio.to_thread(stripe.checkout.Session.list, limit=limit)
+        sessions = await asyncio.to_thread(stripe.checkout.Session.list, limit=limit, expand=["data.payment_intent"])
         async with AsyncSessionLocal() as db_session:
             for s in sessions.data:
                 # Only evaluate fully completed and paid sessions
@@ -49,7 +50,17 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: i
                         if (time.time() - float(raw_created)) < min_age_seconds:
                             continue
 
-                stripe_pid = getattr(s, 'payment_intent', None)
+                raw_pi = getattr(s, 'payment_intent', None)
+                if isinstance(raw_pi, dict) or hasattr(raw_pi, 'id'):
+                    pi_dict = _as_plain_dict(raw_pi)
+                    stripe_pid = str(pi_dict.get('id') or '').strip() or None
+                    pi_status = str(pi_dict.get('status') or '').lower()
+                    pi_refunded = int(pi_dict.get('amount_refunded') or 0)
+                    sess_total = int(getattr(s, 'amount_total', 0) or 0)
+                    if pi_status == 'canceled' or (sess_total > 0 and pi_refunded >= sess_total):
+                        continue
+                else:
+                    stripe_pid = str(raw_pi).strip() if raw_pi else None
                 if not stripe_pid:
                     continue
 
@@ -62,17 +73,30 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: i
                 ):
                     continue
 
-                # Check if order exists in DB (or if 6-char suffix collides with another order) under row lock
+                # Query exact stripe_pid OR candidate_id in a single prioritized roundtrip (exact stripe_pid ordered first)
+                # so 6-char ORD-XXXXXX suffix collisions never hide skeleton orders, loop infinitely, or add extra DB queries.
                 candidate_id = f"ORD-{stripe_pid[-6:].upper()}"
                 res = await db_session.execute(
-                    select(models.Order).where(
-                        (models.Order.stripe_pid == stripe_pid) | (models.Order.id == candidate_id)
-                    ).with_for_update()
+                    select(models.Order)
+                    .where(or_(models.Order.stripe_pid == stripe_pid, models.Order.id == candidate_id))
+                    .order_by(case((models.Order.stripe_pid == stripe_pid, 0), else_=1))
+                    .with_for_update()
                 )
-                existing_order = res.scalars().first()
+                matched_order = res.scalars().first()
+                raw_matched_pid = getattr(matched_order, "stripe_pid", None) if matched_order else None
+                matched_pid = raw_matched_pid.strip() if isinstance(raw_matched_pid, str) else ""
+                if matched_order and matched_pid and matched_pid != stripe_pid:
+                    existing_order = None
+                    candidate_id_collided = True
+                else:
+                    existing_order = matched_order
+                    candidate_id_collided = False
 
                 is_email_only_recovery = False
-                if existing_order and getattr(existing_order, "stripe_pid", None) == stripe_pid:
+                if existing_order:
+                    # Never resurrect admin-cancelled or refunded orders back to PAID
+                    if str(getattr(existing_order, "status", "") or "").upper() in ("CANCELLED", "REFUNDED"):
+                        continue
                     # Only skip if checkout.session.completed already populated items, deducted inventory, AND did not leave EMAIL_PENDING
                     idem_val = str(getattr(existing_order, "idempotency_key", "") or "")
                     if bool(getattr(existing_order, "inventory_deducted", False)) and bool(getattr(existing_order, "items_json", None)):
@@ -86,12 +110,17 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: i
                 else:
                     is_skeleton_hydration = False
 
-                # Unrecorded or incomplete skeleton paid order detected! Begin self-healing recovery.
-                order_id = (
-                    existing_order.id
-                    if is_skeleton_hydration
-                    else (f"ORD-{stripe_pid[-10:].upper()}" if existing_order else candidate_id)
-                )
+                # Unrecorded or incomplete skeleton paid order detected! Resolve collision-free order_id.
+                if is_skeleton_hydration:
+                    order_id = existing_order.id
+                elif candidate_id_collided:
+                    alt_10 = f"ORD-{stripe_pid[-10:].upper()}"
+                    collided_10 = (
+                        await db_session.execute(select(models.Order.id).where(models.Order.id == alt_10))
+                    ).scalar_one_or_none()
+                    order_id = f"ORD-{stripe_pid[-14:].upper()}" if collided_10 else alt_10
+                else:
+                    order_id = candidate_id
                 logger.warning(f"🚨 [Auto-Reconciliation] Unrecorded/skeleton order found: {order_id} (PI: {stripe_pid}, skeleton={is_skeleton_hydration}). Recovering...")
 
                 # Extract customer & delivery shipping details

@@ -241,7 +241,10 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
 
     const matchedActivePrice = useMemo(
         () =>
-            isCampaignActive() && matchedProduct.promo_price && matchedProduct.promo_price > 0
+            isCampaignActive() &&
+            matchedProduct.promo_price &&
+            matchedProduct.promo_price > 0 &&
+            matchedProduct.promo_price < matchedProduct.price
                 ? matchedProduct.promo_price
                 : matchedProduct.price,
         [matchedProduct]

@@ -3,6 +3,7 @@
 import { CartItem, Product } from '@/types/inventory';
 import { getProductImages } from '@/lib/product-images';
 import { safeStorage } from '@/lib/safe-storage';
+import { broadcastLiveInventoryRefresh, formatOutOfStockConflict } from '@/lib/use-live-inventory';
 import {
     buildGa4EcommerceItem,
     extractGa4SessionIdentifiers,
@@ -127,6 +128,11 @@ export async function startExpressPickupCheckout({
         const apiError = data?.error;
         const url = data?.url;
         const reservationId = data?.reservationId;
+        if (response.status === 409 || apiError === 'out_of_stock') {
+            const oosErr: any = new Error('out_of_stock');
+            oosErr.conflictResults = data?.results;
+            throw oosErr;
+        }
         if (apiError) throw new Error(apiError);
         if (!response.ok || !url) {
             throw new Error('Unable to initialize Express Checkout right now. Please try again or call (808) 488-1111.');
@@ -168,10 +174,16 @@ export async function startExpressPickupCheckout({
     } catch (err: any) {
         expressCheckoutInFlight = false;
         if (err?.message === 'out_of_stock') {
+            broadcastLiveInventoryRefresh();
             if (syncInventory) {
                 syncInventory();
             }
-            throw new Error('Stock just updated at our Waipahu warehouse — refreshing live count.');
+            throw new Error(
+                formatOutOfStockConflict(
+                    err?.conflictResults,
+                    'Stock just updated at our Waipahu warehouse — refreshing live count.'
+                )
+            );
         }
         throw new Error(
             err?.message || 'Unable to open Express Checkout. Please try again or call (808) 488-1111.'

@@ -1,6 +1,6 @@
 'use client';
 
-import { sendGAEvent } from '@next/third-parties/google';
+import { trackFunnelEvent } from '@/lib/tracking';
 
 export function TrackedPhoneLink({ phone, display, className, eventLabel = 'Footer Phone Link' }: { phone: string, display: string, className?: string, eventLabel?: string }) {
     return (
@@ -8,9 +8,11 @@ export function TrackedPhoneLink({ phone, display, className, eventLabel = 'Foot
             href={`tel:${phone}`} 
             className={className}
             onClick={() => {
-                sendGAEvent('event', 'click_to_call', {
-                    event_category: 'Contact',
-                    event_label: eventLabel
+                trackFunnelEvent('click_to_call', {
+                    category: 'Phone Conversion',
+                    cta_location: 'tracked_phone_link',
+                    label: eventLabel,
+                    phone_number: phone,
                 });
             }}
         >

@@ -370,7 +370,9 @@ export function ACSelectorWizard() {
             {/* Live Oahu BTU & Best In-Stock Match Preview Bar on Steps 1-4 (eliminates 4-step click gate) */}
             {step < 5 && matches.length > 0 && (() => {
                 const topMatch = matches[0];
-                const topIsPromo = isCampaignActive() && Boolean(topMatch.promo_price && topMatch.promo_price > 0);
+                const topIsPromo =
+                    isCampaignActive() &&
+                    Boolean(topMatch.promo_price && topMatch.promo_price > 0 && topMatch.promo_price < topMatch.price);
                 const topPrice = topIsPromo ? topMatch.promo_price! : topMatch.price;
                 return (
                     <div className="max-w-2xl mx-auto mb-7 rounded-2xl bg-[#0b1324] border border-emerald-500/25 p-3.5 sm:p-4 shadow-lg">
@@ -938,7 +940,9 @@ export function ACSelectorWizard() {
 
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         {matches.map((product) => {
-                                            const isPromo = isCampaignActive() && product.promo_price && product.promo_price > 0;
+                                            const isPromo =
+                                                isCampaignActive() &&
+                                                Boolean(product.promo_price && product.promo_price > 0 && product.promo_price < product.price);
                                             const activePrice = isPromo ? product.promo_price! : product.price;
                                             const unitImage = getProductImages(product.id)[0] || product.image_url || '/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp';
                                             const productSlug = generateProductSlug(product.id, product.name);
@@ -961,7 +965,7 @@ export function ACSelectorWizard() {
                                                                     src={unitImage} 
                                                                     alt={product.name} 
                                                                     fill
-                                                                    sizes="96px"
+                                                                    sizes="(max-width: 640px) 25vw, 96px"
                                                                     quality={75}
                                                                     className="object-contain p-2"
                                                                     unoptimized={unitImage.endsWith('.svg')}
@@ -1161,6 +1165,97 @@ export function ACSelectorWizard() {
                                             );
                                         })}
                                         </div>
+
+                                        {/* 115V Standard Household Outlet Bridge when calculated load > 15,500 BTU (where primary matches are 208/230V) */}
+                                        {calculation.recommendedBtu > 15500 && (() => {
+                                            const max115v = products.find((p) => p.id === 5 && p.stock > 0);
+                                            if (!max115v || matches.some((m) => m.id === 5)) return null;
+                                            const max115vPromo =
+                                                isCampaignActive() &&
+                                                Boolean(max115v.promo_price && max115v.promo_price > 0 && max115v.promo_price < max115v.price);
+                                            const max115vPrice = max115vPromo ? max115v.promo_price! : max115v.price;
+                                            const max115vSlug = generateProductSlug(max115v.id, max115v.name);
+                                            const max115vImg =
+                                                getProductImages(max115v.id)[0] ||
+                                                max115v.image_url ||
+                                                '/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp';
+                                            return (
+                                                <div className="rounded-3xl bg-cyan-950/35 border border-cyan-500/35 p-5 sm:p-6 text-left space-y-4">
+                                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                                        <div>
+                                                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 font-mono text-[9px] font-black uppercase tracking-wider">
+                                                                <Zap className="size-3 text-cyan-400" /> Standard 115V Wall Outlet Option (No 230V Circuit Needed)
+                                                            </span>
+                                                            <h4 className="text-base sm:text-lg font-header font-black text-white uppercase mt-1.5">
+                                                                Only Have a Regular 115V / 15-Amp Household Outlet?
+                                                            </h4>
+                                                        </div>
+                                                        <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-mono text-[10px] font-bold uppercase self-start sm:self-auto">
+                                                            Waipahu: {max115v.stock} In Stock • ${max115vPrice} (${max115vPrice - 45} Net After $45 Rebate)
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-xs text-slate-300 leading-relaxed">
+                                                        18,000–23,500 BTU units require a dedicated 208/230V receptacle (new 230V lines are installed by a licensed electrical subcontractor). If your room only has standard <strong>115V household plugs</strong>, our <strong>{max115v.name} (${max115vPrice})</strong> is the highest-capacity 115V Window AC made—or pair two 115V Dual Inverters across separate windows for {calculation.recommendedBtu.toLocaleString()} BTU of zoned cooling without rewiring.
+                                                    </p>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                                        <button
+                                                            type="button"
+                                                            disabled={expressLoadingId !== null}
+                                                            onClick={async () => {
+                                                                if (expressLoadingId !== null) return;
+                                                                setExpressLoadingId(max115v.id);
+                                                                setExpressError(null);
+                                                                try {
+                                                                    await startExpressPickupCheckout({
+                                                                        product: max115v,
+                                                                        activePrice: max115vPrice,
+                                                                        cartItems,
+                                                                        addToCart,
+                                                                        syncInventory,
+                                                                    });
+                                                                } catch (err: any) {
+                                                                    setExpressError({
+                                                                        id: max115v.id,
+                                                                        message: err?.message || 'Unable to open Express Pickup.',
+                                                                    });
+                                                                    setExpressLoadingId(null);
+                                                                }
+                                                            }}
+                                                            className="py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black uppercase text-[11px] tracking-wider flex items-center justify-center gap-1.5 transition-all disabled:opacity-60"
+                                                        >
+                                                            <Lock className="size-3.5 shrink-0" />
+                                                            <span>14k 115V Express Pickup (${max115vPrice})</span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                addToCart(
+                                                                    {
+                                                                        ...max115v,
+                                                                        price: max115vPrice,
+                                                                        promo_price: max115vPromo ? max115v.promo_price! : undefined,
+                                                                        image_url: max115vImg,
+                                                                    },
+                                                                    { fulfillmentMode: 'delivery' }
+                                                                );
+                                                                openCart();
+                                                            }}
+                                                            className="py-2.5 px-3 rounded-xl bg-primary/20 hover:bg-primary hover:text-slate-950 border border-primary/45 text-cyan-200 font-header font-black uppercase text-[11px] tracking-wider flex items-center justify-center gap-1.5 transition-all"
+                                                        >
+                                                            <ShoppingCart className="size-3.5 shrink-0" />
+                                                            <span>Add 14k 115V to Cart</span>
+                                                        </button>
+                                                        <Link
+                                                            href={`/shop/${max115vSlug}`}
+                                                            className="py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-header font-bold uppercase text-[11px] tracking-wider flex items-center justify-center gap-1.5 transition-all"
+                                                        >
+                                                            <span>View 14k 115V Specs</span>
+                                                            <ArrowRight className="size-3.5 text-cyan-400" />
+                                                        </Link>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })()}
                                     </div>
                                 )}
                             </div>
