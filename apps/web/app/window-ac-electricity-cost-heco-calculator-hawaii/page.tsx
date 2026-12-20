@@ -101,7 +101,7 @@ const PAGE_DATA: OahuPillarPageProps = {
                 "highlight": true
             }
         ],
-        "footnote": "*Annual $424.32/yr savings benchmark reflects replacing a 9.8 CEER legacy unit under Oahu's 3,200 kWh/yr Leeward/Central cooling load profile at $0.442/kWh — before adding your instant $45 Hawaii Energy cash rebate."
+        "footnote": "*Annual $424.32/yr savings benchmark reflects replacing a 9.8 CEER legacy unit under Oahu's 3,200 kWh/yr Leeward/Central cooling load profile at $0.442/kWh — before claiming your $45 Hawaii Energy cash rebate."
     },
     "deepDiveEyebrow": "HAWAII UTILITY THERMODYNAMICS",
     "deepDiveHeading": "Why Dual Inverters Slash Oahu Electric Bills Up to 40%",
@@ -140,7 +140,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             ],
             "bullets": [
                 "Wash front mesh filter every 2–3 weeks with warm water",
-                "Book professional coil foaming wash every 6–12 months"
+                "Request professional coil foaming wash every 6–12 months"
             ]
         },
         {

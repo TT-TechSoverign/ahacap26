@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Body, Request, Response
+from sqlalchemy import func, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from pydantic import BaseModel, Field
@@ -219,7 +220,7 @@ async def trigger_order_reconciliation(request: Request, db: AsyncSession = Depe
     and automatically recover any missing orders into the database.
     """
     from services.reconciliation import reconcile_unrecorded_stripe_orders
-    recon_result = await reconcile_unrecorded_stripe_orders(limit=30)
+    recon_result = await reconcile_unrecorded_stripe_orders(limit=30, min_age_seconds=45)
     try:
         from routers.dev_os import log_dev_os_audit
         await log_dev_os_audit(db, action="ADMIN_RECONCILIATION_TRIGGER", details=recon_result, ip=get_client_ip(request))
@@ -275,6 +276,15 @@ async def update_order_status(order_id: str, payload: OrderUpdate, request: Requ
                     qty_by_pid_rededuct[pid] = qty_by_pid_rededuct.get(pid, 0) + qty
         if qty_by_pid_rededuct:
             from routers.catalog import serialize_product_seed_dict
+            now_utc = models.utcnow_naive()
+            await db.execute(
+                update(models.StockReservation)
+                .where(
+                    models.StockReservation.status == "ACTIVE",
+                    models.StockReservation.expires_at <= now_utc,
+                )
+                .values(status="EXPIRED")
+            )
             locked_products: list[tuple[models.Product, int]] = []
             for pid in sorted(qty_by_pid_rededuct.keys()):
                 prod_res = await db.execute(
@@ -282,10 +292,19 @@ async def update_order_status(order_id: str, payload: OrderUpdate, request: Requ
                 )
                 prod_obj = prod_res.scalar_one_or_none()
                 req_qty = qty_by_pid_rededuct[pid]
-                if not prod_obj or int(prod_obj.stock or 0) < req_qty:
+                active_hold_res = await db.execute(
+                    select(func.coalesce(func.sum(models.StockReservation.quantity), 0)).where(
+                        models.StockReservation.product_id == pid,
+                        models.StockReservation.status == "ACTIVE",
+                        models.StockReservation.expires_at > now_utc,
+                    )
+                )
+                active_hold_qty = max(0, int(active_hold_res.scalar() or 0))
+                sellable_avail = max(0, int((prod_obj.stock if prod_obj else 0) or 0) - active_hold_qty)
+                if not prod_obj or sellable_avail < req_qty:
                     raise HTTPException(
                         status_code=409,
-                        detail=f"Insufficient warehouse stock to reinstate cancelled order for product #{pid}.",
+                        detail=f"Insufficient sellable warehouse stock to reinstate cancelled order for product #{pid} ({active_hold_qty} reserved in active checkout).",
                     )
                 locked_products.append((prod_obj, req_qty))
             for prod_obj, req_qty in locked_products:
@@ -358,12 +377,19 @@ async def backfill_historical_orders(
     import stripe
     import json
     
-    stripe.api_key = os.getenv("STRIPE_SECRET_KEY")
+    stripe_key = os.getenv("STRIPE_SECRET_KEY")
+    if not stripe_key:
+        return {"status": "skipped", "reason": "no_stripe_key"}
+    stripe.api_key = stripe_key
+    stripe.max_network_retries = 2
     
     result = await db.execute(select(models.Order).where(
-        (models.Order.items_json.is_(None)) | 
-        (models.Order.customer_name == "") | 
-        (models.Order.customer_name.is_(None))
+        models.Order.status.notin_(("CANCELLED", "REFUNDED")),
+        (
+            (models.Order.items_json.is_(None)) | 
+            (models.Order.customer_name == "") | 
+            (models.Order.customer_name.is_(None))
+        ),
     ))
     orders = result.scalars().all()
     

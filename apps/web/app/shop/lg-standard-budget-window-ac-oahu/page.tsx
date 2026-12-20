@@ -140,7 +140,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             "Order online at affordablehome-ac.com/shop to lock live stock instantly (Apple Pay, Google Pay, or US card).",
             "Choose $0 Free Waipahu Warehouse Pickup by appointment (94-150 Leoleo St. #203) or $50 flat Oahu curbside delivery.",
             "LW8024RD boxed weight is just 65 lbs — fits upright in nearly any SUV, crossover, hatchback, or pickup truck.",
-            "Need jalousie glass retrofitting or window mounting? Book a $0 Free In-Home Estimate by appointment with floor drop-cloth protection."
+            "Need jalousie glass retrofitting or window mounting? Request a $0 Free In-Home Estimate by appointment with floor drop-cloth protection."
         ],
         "relatedLinks": [
             {

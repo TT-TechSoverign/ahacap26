@@ -145,7 +145,16 @@ export async function GET(request: NextRequest) {
 
         const resolveLiveAlternatives = (pid: number) => {
             const candidateIds = oosFallbackCandidateIds[pid] || [];
-            const out: Array<{ mpn: string; catalog_id: string; price: string; stock_quantity: number; url: string; note: string }> = [];
+            const out: Array<{
+                mpn: string;
+                catalog_id: string;
+                price: string;
+                stock_quantity: number;
+                url: string;
+                checkout_url: string;
+                delivery_checkout_url: string;
+                note: string;
+            }> = [];
             for (const altId of candidateIds) {
                 const altProd = products.find((cand) => cand.id === altId);
                 if (!altProd) continue;
@@ -166,6 +175,8 @@ export async function GET(request: NextRequest) {
                     price: `${altPrice.toFixed(2)} USD`,
                     stock_quantity: altStock,
                     url: `${domain}/shop/${altSlug}`,
+                    checkout_url: `${domain}/checkout?sku=${altProd.id}&qty=1&fulfillment=pickup`,
+                    delivery_checkout_url: `${domain}/checkout?sku=${altProd.id}&qty=1&fulfillment=delivery`,
                     note: `In-Stock ${altProd.name}${rebateNote}`,
                 });
                 if (out.length >= 3) break;
@@ -177,11 +188,13 @@ export async function GET(request: NextRequest) {
             stockQty <= 0 ? { [product.id]: resolveLiveAlternatives(product.id) } : {};
 
         return {
-            // Core 9 OpenAI ChatGPT Shopping & Agentic Commerce Required Fields
+            // Core OpenAI ChatGPT Shopping & Agentic Commerce Required Fields + Canonical Aliases
+            id: mpn,
             item_id: mpn,
             catalog_id: String(product.id),
             title: `${nameWithMpn} — ${categoryLabel}`,
             description: `${specSummary} ${stockSummary}${rebateSummary}`,
+            link: productUrl,
             url: productUrl,
             ...(stockQty > 0
                 ? {
@@ -208,7 +221,12 @@ export async function GET(request: NextRequest) {
             enable_checkout: stockQty > 0,
             is_eligible_search: true,
             is_eligible_checkout: stockQty > 0,
-            ...(stockQty === 0 && oosAlternativesMap[product.id]
+            google_product_category: product.id === 16 ? '3900' : '2669',
+            color: 'White',
+            seller_has_merchant_return_policy: true,
+            return_policy_category: 'https://schema.org/MerchantReturnNotPermitted',
+            warranty_policy_url: `${domain}/window-ac-warranty-waipahu`,
+            ...(stockQty === 0 && (oosAlternativesMap[product.id]?.length || 0) > 0
                 ? { in_stock_alternatives: oosAlternativesMap[product.id] }
                 : {}),
 

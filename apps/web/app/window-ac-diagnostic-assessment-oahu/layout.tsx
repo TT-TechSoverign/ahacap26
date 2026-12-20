@@ -48,7 +48,7 @@ const diagnosticFaqSchema = {
             name: 'Do you require any upfront payment to schedule a Window AC diagnostic visit?',
             acceptedAnswer: {
                 '@type': 'Answer',
-                text: 'No. We operate strictly By Appointment First with a $0 Free In-Home Estimate and zero upfront booking payment barriers. Dispatch contacts you by phone to confirm your symptom and window setup before any technician rolls.',
+                text: 'No. We operate strictly By Appointment First with a $0 Free In-Home Estimate and zero upfront payment barriers. Dispatch contacts you by phone to confirm your symptom and window setup before any technician rolls.',
             },
         },
         {

@@ -354,7 +354,7 @@ export async function POST(req: Request) {
                     : `https://www.affordablehome-ac.com${primaryImg}`
                 : undefined;
 
-            const rawBasePrice = Number(canonicalItem.price);
+            const rawBasePrice = Number((canonicalItem as any).original_price ?? canonicalItem.price);
             const rawPromoPrice = Number((canonicalItem as any).promo_price);
             const effectiveUnitPrice = Number.isFinite(rawPromoPrice) && rawPromoPrice > 0 && rawPromoPrice < rawBasePrice
                 ? rawPromoPrice

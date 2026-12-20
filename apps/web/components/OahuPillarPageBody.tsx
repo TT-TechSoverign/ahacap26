@@ -32,10 +32,39 @@ export interface PillarTableData {
     columns: string[];
     rows: {
         rowHeader: string;
+        rowHref?: string;
         cells: string[];
         highlight?: boolean;
     }[];
     footnote?: string;
+}
+
+const PILLAR_MPN_TO_PDP_SLUG: Array<[string, string]> = [
+    ['LW6023IVSM', '/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm'],
+    ['LW8022IVSM', '/shop/2-lg-dual-inverter-8-000-btu-lw8022ivsm'],
+    ['LW1022IVSM', '/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm'],
+    ['LW1222IVSM', '/shop/4-lg-dual-inverter-12-000-btu-lw1222ivsm'],
+    ['LW1522FVSM', '/shop/5-lg-dual-inverter-14-000-btu-lw1522fvsm'],
+    ['LW1822IVSM', '/shop/6-lg-dual-inverter-18-000-btu-lw1822ivsm'],
+    ['LW2422IVSM', '/shop/7-lg-dual-inverter-23-500-btu-lw2422ivsm'],
+    ['LW8023HRSM', '/shop/8-lg-7-600-btu-lw8023hrsm'],
+    ['LW1823HRSM', '/shop/9-lg-18-000-btu-lw1823hrsm'],
+    ['LW2423HRSM', '/shop/10-lg-23-000-btu-lw2423hrsm'],
+    ['LW8024RD', '/shop/11-lg-8-000-btu-lw8024rd'],
+    ['LW1217ERSM1', '/shop/12-lg-12-000-btu-lw1217ersm1'],
+    ['AJCQ08AWJ', '/shop/13-ge-8-200-btu-ajcq08awj'],
+    ['AJCQ10AWJ', '/shop/14-ge-10-000-btu-ajcq10awj'],
+    ['AJCQ12AXXWA', '/shop/15-ge-12-000-btu-ajcq12axxwa'],
+    ['RAB26A', '/shop/16-ge-rab26a-wall-casement'],
+];
+
+function resolvePillarRowPdpHref(rowHeader: string, explicitHref?: string): string | null {
+    if (explicitHref) return explicitHref;
+    const upper = (rowHeader || '').toUpperCase();
+    for (const [mpn, href] of PILLAR_MPN_TO_PDP_SLUG) {
+        if (upper.includes(mpn)) return href;
+    }
+    return null;
 }
 
 export interface PillarSectionCard {
@@ -253,7 +282,16 @@ export function OahuPillarPageBody({
                                     className={row.highlight ? 'bg-cyan-500/[0.06]' : 'hover:bg-white/[0.02]'}
                                 >
                                     <th scope="row" className="py-3 px-4 font-bold text-white whitespace-nowrap">
-                                        {row.rowHeader}
+                                        {(() => {
+                                            const pdpHref = resolvePillarRowPdpHref(row.rowHeader, row.rowHref);
+                                            return pdpHref ? (
+                                                <Link href={pdpHref} className="hover:text-cyan-300 underline decoration-white/25 hover:decoration-cyan-300 underline-offset-2 transition-colors">
+                                                    {row.rowHeader}
+                                                </Link>
+                                            ) : (
+                                                row.rowHeader
+                                            );
+                                        })()}
                                     </th>
                                     {row.cells.map((cell, cIdx) => (
                                         <td

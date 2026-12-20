@@ -204,89 +204,13 @@ export default function AcDrippingWaterPage() {
                     </div>
                 </section>
 
-                {/* 4 Causes of Leaks */}
-                <section className="mb-16">
-                    <div className="text-center mb-10">
-                        <h2 className="text-2xl sm:text-4xl font-header font-black uppercase text-white tracking-tight">
-                            Why Air Conditioners Leak Inside Oahu Homes
-                        </h2>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {LEAK_CAUSES.map((cause, idx) => (
-                            <div key={idx} className="p-6 sm:p-8 rounded-3xl bg-surface-dark border border-white/10 space-y-3">
-                                <div className="flex items-center justify-between">
-                                    <span className="font-mono text-[10px] text-cyan-400 uppercase font-bold px-2.5 py-1 rounded bg-cyan-500/10 border border-cyan-500/20">
-                                        {cause.freq}
-                                    </span>
-                                </div>
-                                <h3 className="font-header font-bold text-xl uppercase text-white">{cause.title}</h3>
-                                <p className="text-xs sm:text-sm text-slate-300 font-sans leading-relaxed">{cause.desc}</p>
-                                <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 text-[11px] font-mono text-emerald-400">
-                                    <strong>Our Repair Protocol:</strong> {cause.fix}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-
-                {/* What Service Includes */}
-                <section className="mb-16 p-8 rounded-3xl bg-slate-900/80 border border-white/10">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-                        <div className="space-y-4">
-                            <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] font-bold block">
-                                PROFESSIONAL DRAIN LINE PROTOCOL
-                            </span>
-                            <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight">
-                                Complete Leak Diagnostic &amp; Clearing
-                            </h2>
-                            <ul className="space-y-2.5 text-xs text-slate-300 font-sans">
-                                <li className="flex items-start gap-2">
-                                    <CheckCircle2 className="size-4 text-primary shrink-0 mt-0.5" />
-                                    <span>Commercial vacuum extraction and thorough drain channel flushing to dislodge stubborn algae plugs</span>
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <CheckCircle2 className="size-4 text-primary shrink-0 mt-0.5" />
-                                    <span>Rear drain port and slinger ring inspection</span>
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <CheckCircle2 className="size-4 text-primary shrink-0 mt-0.5" />
-                                    <span>Digital level verification of 3/8-inch exterior support bracket pitch</span>
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <CheckCircle2 className="size-4 text-primary shrink-0 mt-0.5" />
-                                    <span>Full water flow drainage verification before leaving your home</span>
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <CheckCircle2 className="size-4 text-primary shrink-0 mt-0.5" />
-                                    <span>Clean drop cloth protection laid beneath your window unit</span>
-                                </li>
-                            </ul>
-                        </div>
-
-                        <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 text-center space-y-4">
-                            <ShieldCheck className="size-12 text-emerald-400 mx-auto" />
-                            <h3 className="font-header font-bold text-lg uppercase text-white">Protect Your Home</h3>
-                            <p className="text-xs text-slate-300">
-                                Leaking condensate trapped on window sills and behind drywall can breed black mold in under 48 hours. Let our technicians resolve the leak today.
-                            </p>
-                            <TrackedPhoneLink 
-                                phone="8084881111"
-                                display="Call (808) 488-1111"
-                                eventLabel="Water Leak Hotline Call"
-                                className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider"
-                            />
-                        </div>
-                    </div>
-                </section>
-
-                {/* Lead Form */}
-                <section id="leak-form" className="mb-16 p-8 sm:p-10 rounded-3xl bg-surface-dark border border-primary/30 shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
-                    <div className="max-w-2xl mx-auto text-center mb-8">
+                {/* Lead Form (Elevated immediately below Hero for active water-leak emergencies) */}
+                <section id="leak-form" data-lead-capture="true" className="mb-14 p-6 sm:p-10 rounded-3xl bg-surface-dark border border-primary/30 shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
+                    <div className="max-w-2xl mx-auto text-center mb-6">
                         <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] font-bold block mb-2">
                             RAPID DISPATCH QUEUE &bull; $0 UPFRONT ESTIMATE
                         </span>
-                        <h2 className="text-2xl sm:text-4xl font-header font-black uppercase text-white tracking-tight mb-3">
+                        <h2 className="text-2xl sm:text-4xl font-header font-black uppercase text-white tracking-tight mb-2">
                             Request Water Leak &amp; Drain Service
                         </h2>
                         <p className="text-xs sm:text-sm text-slate-300 font-sans">
@@ -381,7 +305,7 @@ export default function AcDrippingWaterPage() {
                             <div>
                                 <label className="block text-xs font-mono text-slate-300 mb-1">Details (Optional)</label>
                                 <textarea 
-                                    rows={3}
+                                    rows={2}
                                     value={notes}
                                     onChange={(e) => setNotes(e.target.value)}
                                     placeholder="Is it a steady drip or heavy pouring? Have you turned the unit off?"
@@ -401,7 +325,7 @@ export default function AcDrippingWaterPage() {
                                 disabled={isSubmitting}
                                 className="w-full py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
                             >
-                                {isSubmitting ? 'Submitting...' : 'Request Leak Service Dispatch'}
+                                {isSubmitting ? 'Submitting...' : 'Request Leak Service Dispatch ($0 Upfront)'}
                             </button>
 
                             <p className="text-[10px] font-mono text-slate-400 text-center">
@@ -411,6 +335,81 @@ export default function AcDrippingWaterPage() {
                     )}
                 </section>
 
+                {/* 4 Causes of Leaks */}
+                <section className="mb-16">
+                    <div className="text-center mb-10">
+                        <h2 className="text-2xl sm:text-4xl font-header font-black uppercase text-white tracking-tight">
+                            Why Air Conditioners Leak Inside Oahu Homes
+                        </h2>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {LEAK_CAUSES.map((cause, idx) => (
+                            <div key={idx} className="p-6 sm:p-8 rounded-3xl bg-surface-dark border border-white/10 space-y-3">
+                                <div className="flex items-center justify-between">
+                                    <span className="font-mono text-[10px] text-cyan-400 uppercase font-bold px-2.5 py-1 rounded bg-cyan-500/10 border border-cyan-500/20">
+                                        {cause.freq}
+                                    </span>
+                                </div>
+                                <h3 className="font-header font-bold text-xl uppercase text-white">{cause.title}</h3>
+                                <p className="text-xs sm:text-sm text-slate-300 font-sans leading-relaxed">{cause.desc}</p>
+                                <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 text-[11px] font-mono text-emerald-400">
+                                    <strong>Our Repair Protocol:</strong> {cause.fix}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+
+                {/* What Service Includes */}
+                <section className="mb-16 p-8 rounded-3xl bg-slate-900/80 border border-white/10">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                        <div className="space-y-4">
+                            <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] font-bold block">
+                                PROFESSIONAL DRAIN LINE PROTOCOL
+                            </span>
+                            <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight">
+                                Complete Leak Diagnostic &amp; Clearing
+                            </h2>
+                            <ul className="space-y-2.5 text-xs text-slate-300 font-sans">
+                                <li className="flex items-start gap-2">
+                                    <CheckCircle2 className="size-4 text-primary shrink-0 mt-0.5" />
+                                    <span>Commercial vacuum extraction and thorough drain channel flushing to dislodge stubborn algae plugs</span>
+                                </li>
+                                <li className="flex items-start gap-2">
+                                    <CheckCircle2 className="size-4 text-primary shrink-0 mt-0.5" />
+                                    <span>Rear drain port and slinger ring inspection</span>
+                                </li>
+                                <li className="flex items-start gap-2">
+                                    <CheckCircle2 className="size-4 text-primary shrink-0 mt-0.5" />
+                                    <span>Digital level verification of 3/8-inch exterior support bracket pitch</span>
+                                </li>
+                                <li className="flex items-start gap-2">
+                                    <CheckCircle2 className="size-4 text-primary shrink-0 mt-0.5" />
+                                    <span>Full water flow drainage verification before leaving your home</span>
+                                </li>
+                                <li className="flex items-start gap-2">
+                                    <CheckCircle2 className="size-4 text-primary shrink-0 mt-0.5" />
+                                    <span>Clean drop cloth protection laid beneath your window unit</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 text-center space-y-4">
+                            <ShieldCheck className="size-12 text-emerald-400 mx-auto" />
+                            <h3 className="font-header font-bold text-lg uppercase text-white">Protect Your Home</h3>
+                            <p className="text-xs text-slate-300">
+                                Leaking condensate trapped on window sills and behind drywall can breed black mold in under 48 hours. Let our technicians resolve the leak today.
+                            </p>
+                            <TrackedPhoneLink 
+                                phone="8084881111"
+                                display="Call (808) 488-1111"
+                                eventLabel="Water Leak Hotline Call"
+                                className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider"
+                            />
+                        </div>
+                    </div>
+                </section>
 
                 <WindowAcQuickShop
                     title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"

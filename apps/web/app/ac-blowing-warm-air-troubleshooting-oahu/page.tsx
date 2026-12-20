@@ -206,90 +206,13 @@ export default function AcBlowingWarmAirPage() {
                     </div>
                 </section>
 
-                {/* 4 Most Common Causes Breakdown */}
-                <section className="mb-16">
-                    <div className="text-center mb-10">
-                        <h2 className="text-2xl sm:text-4xl font-header font-black uppercase text-white tracking-tight">
-                            Why Air Conditioners Blow Warm Air on Oahu
-                        </h2>
-                        <p className="text-slate-400 text-xs sm:text-sm mt-2">Diagnosed daily by our Waipahu field technicians.</p>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        {CAUSES.map((cause, idx) => (
-                            <div key={idx} className="p-6 sm:p-8 rounded-3xl bg-surface-dark border border-white/10 space-y-3">
-                                <div className="flex items-center justify-between gap-2">
-                                    <span className="font-mono text-[10px] text-amber-400 uppercase font-bold px-2.5 py-1 rounded bg-amber-500/10 border border-amber-500/20">
-                                        {cause.probability}
-                                    </span>
-                                </div>
-                                <h3 className="font-header font-bold text-xl uppercase text-white">{cause.title}</h3>
-                                <p className="text-xs sm:text-sm text-slate-300 font-sans leading-relaxed">{cause.desc}</p>
-                                <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 text-[11px] font-mono text-cyan-300">
-                                    <strong>Professional Cure:</strong> {cause.fix}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </section>
-
-                {/* Diagnostic Value Standard */}
-                <section className="mb-16 p-8 rounded-3xl bg-slate-900/80 border border-white/10">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-                        <div className="space-y-4">
-                            <span className="font-mono text-[10px] text-emerald-400 uppercase tracking-[0.3em] font-bold block">
-                                OUR SERVICE COMMITMENT
-                            </span>
-                            <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight">
-                                What Is Included in Our On-Site Window AC Inspection?
-                            </h2>
-                            <ul className="space-y-2.5 text-xs text-slate-300 font-sans">
-                                <li className="flex items-start gap-2">
-                                    <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
-                                    <span>Experienced Oahu window AC technician dispatch to your residence</span>
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
-                                    <span>Electrical multimeter capacitance, voltage, and amp draw testing</span>
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
-                                    <span>Evaporator &amp; condenser coil airflow and temperature Delta-T verification</span>
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
-                                    <span>Honest clean-vs-replace quote with zero obligation</span>
-                                </li>
-                                <li className="flex items-start gap-2">
-                                    <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
-                                    <span>Clean drop cloth protection laid beneath indoor workspace</span>
-                                </li>
-                            </ul>
-                        </div>
-
-                        <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 text-center space-y-4">
-                            <Activity className="size-12 text-primary mx-auto" />
-                            <h3 className="font-header font-bold text-lg uppercase text-white">Emergency Phone Triage</h3>
-                            <p className="text-xs text-slate-300">
-                                Call our Waipahu dispatch desk for immediate phone guidance. If your compressor is buzzing loudly, shut the breaker off to prevent motor burnout.
-                            </p>
-                            <TrackedPhoneLink 
-                                phone="8084881111"
-                                display="(808) 488-1111"
-                                eventLabel="Warm Air Triage Call"
-                                className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider"
-                            />
-                        </div>
-                    </div>
-                </section>
-
-                {/* Diagnostic Intake Form */}
-                <section id="diagnostic-form" className="mb-16 p-8 sm:p-10 rounded-3xl bg-surface-dark border border-primary/30 shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
-                    <div className="max-w-2xl mx-auto text-center mb-8">
+                {/* Diagnostic Intake Form (Elevated immediately below Hero for urgent warm-air callers) */}
+                <section id="diagnostic-form" data-lead-capture="true" className="mb-14 p-6 sm:p-10 rounded-3xl bg-surface-dark border border-primary/30 shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
+                    <div className="max-w-2xl mx-auto text-center mb-6">
                         <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] font-bold block mb-2">
-                            SCHEDULE SERVICE DISPATCH &bull; $0 UPFRONT ESTIMATE
+                            BY APPOINTMENT FIRST &bull; $0 UPFRONT ESTIMATE
                         </span>
-                        <h2 className="text-2xl sm:text-4xl font-header font-black uppercase text-white tracking-tight mb-3">
+                        <h2 className="text-2xl sm:text-4xl font-header font-black uppercase text-white tracking-tight mb-2">
                             Request Window AC Troubleshooting
                         </h2>
                         <p className="text-xs sm:text-sm text-slate-300 font-sans">
@@ -383,7 +306,7 @@ export default function AcBlowingWarmAirPage() {
                             <div>
                                 <label className="block text-xs font-mono text-slate-300 mb-1">Symptom Details (Optional)</label>
                                 <textarea 
-                                    rows={3}
+                                    rows={2}
                                     value={notes}
                                     onChange={(e) => setNotes(e.target.value)}
                                     placeholder="When did it stop cooling? Is the fan spinning? Any blinking lights?"
@@ -403,7 +326,7 @@ export default function AcBlowingWarmAirPage() {
                                 disabled={isSubmitting}
                                 className="w-full py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
                             >
-                                {isSubmitting ? 'Dispatching...' : 'Request Service Dispatch'}
+                                {isSubmitting ? 'Dispatching...' : 'Request Service Dispatch ($0 Upfront)'}
                             </button>
 
                             <p className="text-[10px] font-mono text-slate-400 text-center">
@@ -413,6 +336,82 @@ export default function AcBlowingWarmAirPage() {
                     )}
                 </section>
 
+                {/* 4 Most Common Causes Breakdown */}
+                <section className="mb-16">
+                    <div className="text-center mb-10">
+                        <h2 className="text-2xl sm:text-4xl font-header font-black uppercase text-white tracking-tight">
+                            Why Air Conditioners Blow Warm Air on Oahu
+                        </h2>
+                        <p className="text-slate-400 text-xs sm:text-sm mt-2">Diagnosed daily by our Waipahu field technicians.</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {CAUSES.map((cause, idx) => (
+                            <div key={idx} className="p-6 sm:p-8 rounded-3xl bg-surface-dark border border-white/10 space-y-3">
+                                <div className="flex items-center justify-between gap-2">
+                                    <span className="font-mono text-[10px] text-amber-400 uppercase font-bold px-2.5 py-1 rounded bg-amber-500/10 border border-amber-500/20">
+                                        {cause.probability}
+                                    </span>
+                                </div>
+                                <h3 className="font-header font-bold text-xl uppercase text-white">{cause.title}</h3>
+                                <p className="text-xs sm:text-sm text-slate-300 font-sans leading-relaxed">{cause.desc}</p>
+                                <div className="p-3 rounded-xl bg-white/[0.02] border border-white/5 text-[11px] font-mono text-cyan-300">
+                                    <strong>Professional Cure:</strong> {cause.fix}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+
+                {/* Diagnostic Value Standard */}
+                <section className="mb-16 p-8 rounded-3xl bg-slate-900/80 border border-white/10">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                        <div className="space-y-4">
+                            <span className="font-mono text-[10px] text-emerald-400 uppercase tracking-[0.3em] font-bold block">
+                                OUR SERVICE COMMITMENT
+                            </span>
+                            <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight">
+                                What Is Included in Our On-Site Window AC Inspection?
+                            </h2>
+                            <ul className="space-y-2.5 text-xs text-slate-300 font-sans">
+                                <li className="flex items-start gap-2">
+                                    <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
+                                    <span>Experienced Oahu window AC technician dispatch to your residence</span>
+                                </li>
+                                <li className="flex items-start gap-2">
+                                    <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
+                                    <span>Electrical multimeter capacitance, voltage, and amp draw testing</span>
+                                </li>
+                                <li className="flex items-start gap-2">
+                                    <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
+                                    <span>Evaporator &amp; condenser coil airflow and temperature Delta-T verification</span>
+                                </li>
+                                <li className="flex items-start gap-2">
+                                    <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
+                                    <span>Honest clean-vs-replace quote with zero obligation</span>
+                                </li>
+                                <li className="flex items-start gap-2">
+                                    <CheckCircle2 className="size-4 text-emerald-400 shrink-0 mt-0.5" />
+                                    <span>Clean drop cloth protection laid beneath indoor workspace</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 text-center space-y-4">
+                            <Activity className="size-12 text-primary mx-auto" />
+                            <h3 className="font-header font-bold text-lg uppercase text-white">Emergency Phone Triage</h3>
+                            <p className="text-xs text-slate-300">
+                                Call our Waipahu dispatch desk for immediate phone guidance. If your compressor is buzzing loudly, shut the breaker off to prevent motor burnout.
+                            </p>
+                            <TrackedPhoneLink 
+                                phone="8084881111"
+                                display="(808) 488-1111"
+                                eventLabel="Warm Air Triage Call"
+                                className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider"
+                            />
+                        </div>
+                    </div>
+                </section>
 
                 <WindowAcQuickShop
                     title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"

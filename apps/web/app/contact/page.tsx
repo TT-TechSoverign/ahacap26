@@ -59,7 +59,7 @@ export default function ContactPage() {
                                     {"Where is Affordable Home A/C's Waipahu warehouse located?"}
                                 </summary>
                                 <p className="mt-2 text-slate-300 leading-relaxed text-xs sm:text-sm">
-                                    Our Oahu warehouse is located at 94-150 Leoleo St. #203, Waipahu, HI 96797. Warehouse pickup and showroom consultations are by appointment so we can have your unit staged and ready—call (808) 488-1111 or schedule online.
+                                    Our Oahu warehouse is located at 94-150 Leoleo St. #203, Waipahu, HI 96797. Warehouse pickup and showroom consultations are by appointment so we can have your unit staged and ready—call (808) 488-1111 or request an appointment online.
                                 </p>
                             </details>
                             <details className="p-4 rounded-2xl bg-slate-950/70 border border-white/10">
@@ -67,7 +67,7 @@ export default function ContactPage() {
                                     Do I have to pay anything upfront to request a Window AC installation or cleaning estimate?
                                 </summary>
                                 <p className="mt-2 text-slate-300 leading-relaxed text-xs sm:text-sm">
-                                    No! Affordable Home A/C operates strictly By Appointment First with $0 upfront booking payment barriers. Submit your appointment request online or call (808) 488-1111 and our dispatch team will confirm your visit directly.
+                                    No! Affordable Home A/C operates strictly By Appointment First with $0 upfront payment barriers. Submit your appointment request online or call (808) 488-1111 and our dispatch team will confirm your visit directly.
                                 </p>
                             </details>
                             <details className="p-4 rounded-2xl bg-slate-950/70 border border-white/10">

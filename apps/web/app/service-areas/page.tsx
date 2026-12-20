@@ -135,7 +135,7 @@ export default function ServiceAreasPage() {
                                     },
         {
             "@type": "Question",
-            "name": "Do you charge upfront to book an in-home Window AC estimate in my neighborhood?",
+            "name": "Do you charge upfront to request an in-home Window AC estimate in my neighborhood?",
             "acceptedAnswer": {
                 "@type": "Answer",
                 "text": "Never. Across all 22 Oahu service areas—from Hawaii Kai and Kailua to Kapolei, Ewa Beach, Mililani, and Waipahu—we operate strictly By Appointment First with $0 Free In-Home Estimates and protective floor drop cloths under every serviced unit."
@@ -356,7 +356,7 @@ export default function ServiceAreasPage() {
                         </details>
                         <details className="group rounded-2xl bg-slate-900/75 border border-slate-800 p-5">
                             <summary className="cursor-pointer list-none font-header font-bold text-sm sm:text-base text-white flex items-center justify-between gap-4">
-                                <span>Do you charge upfront to book an in-home Window AC estimate in my neighborhood?</span>
+                                <span>Do you charge upfront to request an in-home Window AC estimate in my neighborhood?</span>
                                 <span className="text-cyan-400 text-xs font-mono group-open:rotate-180 transition-transform">▼</span>
                             </summary>
                             <p className="mt-3 pt-3 border-t border-slate-800/80 text-xs sm:text-sm text-slate-300 leading-relaxed">

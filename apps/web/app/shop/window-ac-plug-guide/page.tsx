@@ -30,6 +30,7 @@ import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive } from '@/lib/utils';
 import { Product } from '@/types/inventory';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
+import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
@@ -98,6 +99,21 @@ const INITIAL_UNITS_230V: PlugUnit[] = [
 ];
 
 const INITIAL_UNITS_115V: PlugUnit[] = [
+    {
+        id: 11,
+        name: "LG 8,000 BTU Standard Cooling (LW8024RD)",
+        price: 395,
+        promoPrice: 0,
+        stock: 32,
+        voltage: "115V - 15A (Standard NEMA 5-15P)",
+        coverage: "Up to 350 sq. ft. AHAM (Up to 280 sq. ft. Oahu)",
+        noise: "52 / 58 dB",
+        dehumid: "2.2 Pts/Hr",
+        rebate: "Lowest Oahu Entry Price ($395)",
+        slug: "11-lg-8-000-btu-lw8024rd",
+        plugType: "Standard 3-Prong 115V Wall Plug",
+        subcategory: "base_standard"
+    },
     {
         id: 1,
         name: "LG Dual Inverter 6,000 BTU (LW6023IVSM)",
@@ -189,41 +205,46 @@ export default function WindowAcPlugGuidePage() {
 
     useEffect(() => {
         let isMounted = true;
-        fetch('/api/v1/products', { cache: 'no-store' })
-            .then((res) => (res.ok ? res.json() : null))
-            .then((liveProducts: Product[] | null) => {
-                if (!isMounted || !Array.isArray(liveProducts)) return;
-                const liveMap = new Map(liveProducts.map((p) => [p.id, p]));
-                setUnits230V(
-                    INITIAL_UNITS_230V.map((u) => {
-                        const live = liveMap.get(u.id);
-                        return live
-                            ? {
-                                  ...u,
-                                  price: live.price,
-                                  promoPrice: live.promo_price ?? 0,
-                                  stock: resolveSellableStock(live as any, u.stock),
-                              }
-                            : u;
-                    }).sort((a, b) => (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0))
-                );
-                setUnits115V(
-                    INITIAL_UNITS_115V.map((u) => {
-                        const live = liveMap.get(u.id);
-                        return live
-                            ? {
-                                  ...u,
-                                  price: live.price,
-                                  promoPrice: live.promo_price ?? 0,
-                                  stock: resolveSellableStock(live as any, u.stock),
-                              }
-                            : u;
-                    }).sort((a, b) => (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0))
-                );
-            })
-            .catch(() => {});
+        const syncPlugUnits = (force = false) => {
+            fetchLiveCatalogProducts(force)
+                .then((liveProducts) => {
+                    if (!isMounted || !Array.isArray(liveProducts)) return;
+                    const liveMap = new Map(liveProducts.map((p) => [p.id, p]));
+                    setUnits230V(
+                        INITIAL_UNITS_230V.map((u) => {
+                            const live = liveMap.get(u.id);
+                            return live
+                                ? {
+                                      ...u,
+                                      price: live.price,
+                                      promoPrice: live.promo_price ?? 0,
+                                      stock: resolveSellableStock(live as any, u.stock),
+                                  }
+                                : u;
+                        }).sort((a, b) => (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0))
+                    );
+                    setUnits115V(
+                        INITIAL_UNITS_115V.map((u) => {
+                            const live = liveMap.get(u.id);
+                            return live
+                                ? {
+                                      ...u,
+                                      price: live.price,
+                                      promoPrice: live.promo_price ?? 0,
+                                      stock: resolveSellableStock(live as any, u.stock),
+                                  }
+                                : u;
+                        }).sort((a, b) => (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0))
+                    );
+                })
+                .catch(() => {});
+        };
+        syncPlugUnits(false);
+        const onRefresh = () => syncPlugUnits(true);
+        window.addEventListener('ahac:inventory-refresh', onRefresh);
         return () => {
             isMounted = false;
+            window.removeEventListener('ahac:inventory-refresh', onRefresh);
         };
     }, []);
 
@@ -641,7 +662,7 @@ export default function WindowAcPlugGuidePage() {
                                         <div className="bg-white/[0.02] border border-white/5 rounded-xl p-3.5 space-y-2 text-xs">
                                             <div className="flex justify-between">
                                                 <span className="text-slate-500">Sound Mode:</span>
-                                                <span className="text-white font-mono">{unit.noise} (Ultra-Quiet)</span>
+                                                <span className="text-white font-mono">{unit.noise}{unit.noise.includes('44') ? ' (Ultra-Quiet)' : ''}</span>
                                             </div>
                                             <div className="flex justify-between">
                                                 <span className="text-slate-500">Dehumidification:</span>

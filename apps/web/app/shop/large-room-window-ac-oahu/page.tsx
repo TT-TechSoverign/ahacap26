@@ -30,6 +30,7 @@ import {
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
+import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
 import { BackToTop } from '@/components/BackToTop';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive } from '@/lib/utils';
@@ -100,39 +101,44 @@ export default function LargeRoomWindowAcPage() {
 
     useEffect(() => {
         let isMounted = true;
-        fetch('/api/v1/products', { cache: 'no-store' })
-            .then((res) => (res.ok ? res.json() : null))
-            .then((liveProducts: Product[] | null) => {
-                if (!isMounted || !Array.isArray(liveProducts)) return;
-                const live18 = liveProducts.find((p) => p.id === 6);
-                const live23 = liveProducts.find((p) => p.id === 7);
-                const live9 = liveProducts.find((p) => p.id === 9);
-                if (live9) {
-                    setUnit18kCoolHeat({
-                        stock: resolveSellableStock(live9 as any, 10),
-                        price: (isPromo && live9.promo_price) ? live9.promo_price : live9.price,
-                    });
-                }
-                if (live18) {
-                    setUnit18k((prev) => ({
-                        ...prev,
-                        price: live18.price,
-                        promo_price: live18.promo_price ?? prev.promo_price,
-                        stock: resolveSellableStock(live18 as any, prev.stock),
-                    }));
-                }
-                if (live23) {
-                    setUnit23k((prev) => ({
-                        ...prev,
-                        price: live23.price,
-                        promo_price: live23.promo_price ?? prev.promo_price,
-                        stock: resolveSellableStock(live23 as any, prev.stock),
-                    }));
-                }
-            })
-            .catch(() => {});
+        const syncLargeUnits = (force = false) => {
+            fetchLiveCatalogProducts(force)
+                .then((liveProducts) => {
+                    if (!isMounted || !Array.isArray(liveProducts)) return;
+                    const live18 = liveProducts.find((p) => p.id === 6);
+                    const live23 = liveProducts.find((p) => p.id === 7);
+                    const live9 = liveProducts.find((p) => p.id === 9);
+                    if (live9) {
+                        setUnit18kCoolHeat({
+                            stock: resolveSellableStock(live9 as any, 10),
+                            price: (isPromo && live9.promo_price) ? live9.promo_price : live9.price,
+                        });
+                    }
+                    if (live18) {
+                        setUnit18k((prev) => ({
+                            ...prev,
+                            price: live18.price,
+                            promo_price: live18.promo_price ?? prev.promo_price,
+                            stock: resolveSellableStock(live18 as any, prev.stock),
+                        }));
+                    }
+                    if (live23) {
+                        setUnit23k((prev) => ({
+                            ...prev,
+                            price: live23.price,
+                            promo_price: live23.promo_price ?? prev.promo_price,
+                            stock: resolveSellableStock(live23 as any, prev.stock),
+                        }));
+                    }
+                })
+                .catch(() => {});
+        };
+        syncLargeUnits(false);
+        const onRefresh = () => syncLargeUnits(true);
+        window.addEventListener('ahac:inventory-refresh', onRefresh);
         return () => {
             isMounted = false;
+            window.removeEventListener('ahac:inventory-refresh', onRefresh);
         };
     }, []);
 
@@ -170,7 +176,7 @@ export default function LargeRoomWindowAcPage() {
         },
         {
             q: "Do large 112 lb window units require an exterior support bracket?",
-            a: "Yes, for 112 lb Slide In-Out chassis units, a heavy-duty exterior support bracket is strongly recommended to relieve structural load from your window sill and framing. Our specialist technicians evaluate your wall construction on-site during installation ($0 upfront booking deposit)."
+            a: "Yes, for 112 lb Slide In-Out chassis units, a heavy-duty exterior support bracket is strongly recommended to relieve structural load from your window sill and framing. Our specialist technicians evaluate your wall construction on-site during installation ($0 upfront estimate)."
         },
         {
             q: "How fast can I get one of these units on Oahu?",

@@ -126,7 +126,7 @@ const contactFaqSchema = {
             "name": "Where is Affordable Home A/C's Waipahu warehouse located?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Our Oahu warehouse is located at 94-150 Leoleo St. #203, Waipahu, HI 96797. Warehouse pickup and showroom consultations are by appointment so we can have your unit staged and ready—call (808) 488-1111 or schedule online."
+                "text": "Our Oahu warehouse is located at 94-150 Leoleo St. #203, Waipahu, HI 96797. Warehouse pickup and showroom consultations are by appointment so we can have your unit staged and ready—call (808) 488-1111 or request an appointment online."
             }
         },
         {
@@ -134,7 +134,7 @@ const contactFaqSchema = {
             "name": "Do I have to pay anything upfront to request a Window AC installation or cleaning estimate?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "No! Affordable Home A/C operates strictly By Appointment First with $0 upfront booking payment barriers. Submit your appointment request online or call (808) 488-1111 and our dispatch team will confirm your visit directly."
+                "text": "No! Affordable Home A/C operates strictly By Appointment First with $0 upfront payment barriers. Submit your appointment request online or call (808) 488-1111 and our dispatch team will confirm your visit directly."
             }
         },
         {

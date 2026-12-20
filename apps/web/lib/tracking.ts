@@ -4,7 +4,7 @@ import { safeStorage } from './safe-storage';
 const AI_SOURCE_STORAGE_KEY = 'ahac_ai_discovery_source';
 
 const CRAWLER_UA_RE =
-    /\b(?:bot|crawler|spider|slurp|meta-webindexer|facebookexternalhit|bingpreview|bytespider|gptbot|claudebot|perplexitybot|applebot|amazonbot|genericwebcrawler|ahac-audit)\b/i;
+    /(?:bot|crawler|spider|slurp|meta-webindexer|facebookexternalhit|bingpreview|bytespider|gptbot|claudebot|perplexitybot|applebot|amazonbot|genericwebcrawler|ahac-audit|headlesschrome|playwright|puppeteer|lighthouse|storebot-google|google-inspectiontool|adsbot-google|oai-searchbot|chatgpt-user)/i;
 
 function isAutomatedCrawlerBrowser(): boolean {
     if (typeof navigator === 'undefined') return false;
@@ -154,7 +154,7 @@ export function buildGa4EcommerceItem(
 ): Ga4EcommerceItem {
     const numId = Number(product.id);
     const ident = PRODUCT_IDENTIFIERS[numId];
-    const brand = ident?.brand || (product.name?.startsWith('GE') ? 'GE Appliances' : 'LG');
+    const brand = ident?.brand === 'GE' ? 'GE Appliances' : (ident?.brand || (product.name?.startsWith('GE') ? 'GE Appliances' : 'LG'));
     const variant = ident?.mpn || undefined;
     const price = typeof activePriceOverride === 'number' ? activePriceOverride : Number(product.price || 0);
     const category = numId === 16 ? 'Air Conditioner Wall Sleeves' : 'Window Air Conditioners';
@@ -353,11 +353,11 @@ function stripProtocolForSafeLeadTag(val: string | null | undefined, maxLen = 80
  * Appends compact, zero-URL-scheme marketing & AI-referral attribution context to lead/preorder notes
  * without ever emitting `http://` or `https://` (so backend spam URL filters never trigger).
  */
-export function appendLeadAttribution(baseNotes: string): string {
+export function appendLeadAttribution(baseNotes: string, maxLength = 3900): string {
     const cleanBase = (baseNotes || '').trim();
-    if (typeof window === 'undefined') return cleanBase;
+    if (typeof window === 'undefined') return cleanBase.slice(0, maxLength);
     try {
-        if (cleanBase.includes('[Attribution:')) return cleanBase;
+        if (cleanBase.includes('[Attribution:')) return cleanBase.slice(0, maxLength);
         const page = stripProtocolForSafeLeadTag(window.location.pathname || '/', 90);
         const landing = stripProtocolForSafeLeadTag(safeStorage.getItem('ahac_landing_page', 'session'), 90);
         const src = stripProtocolForSafeLeadTag(
@@ -386,11 +386,14 @@ export function appendLeadAttribution(baseNotes: string): string {
         if (camp) parts.push(`camp=${camp}`);
         if (ai) parts.push(`ai=${ai}`);
         if (click) parts.push(`click=${click}`);
-        if (parts.length === 0) return cleanBase;
+        if (parts.length === 0) return cleanBase.slice(0, maxLength);
 
         const tag = `[Attribution: ${parts.join(' | ')}]`;
-        return cleanBase ? `${cleanBase} | ${tag}` : tag;
+        if (!cleanBase) return tag.slice(0, maxLength);
+        const budget = Math.max(0, maxLength - tag.length - 3);
+        const clippedBase = cleanBase.length > budget ? cleanBase.slice(0, budget).trimEnd() : cleanBase;
+        return clippedBase ? `${clippedBase} | ${tag}` : tag.slice(0, maxLength);
     } catch {
-        return cleanBase;
+        return cleanBase.slice(0, maxLength);
     }
 }

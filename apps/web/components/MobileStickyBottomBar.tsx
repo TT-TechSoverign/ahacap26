@@ -248,7 +248,7 @@ export default function MobileStickyBottomBar() {
                 <a 
                     href="tel:808-488-1111"
                     onClick={() => trackFunnelEvent('click_to_call', { category: 'Mobile Conversion', cta_location: 'mobile_sticky_bottom', label: 'Sticky Bottom Call', phone_number: '808-488-1111' })}
-                    className={`${totalCartCount === 0 && !isOnShopPage ? 'px-2.5 shrink-0' : 'flex-1'} bg-slate-800 hover:bg-slate-700 text-white font-black uppercase tracking-wider text-[11px] py-2 min-h-[48px] rounded-lg flex flex-col items-center justify-center transition-colors border border-slate-700 active:scale-95 leading-tight`}
+                    className={`${totalCartCount > 0 || !isOnShopPage ? 'px-2.5 shrink-0' : 'flex-1'} bg-slate-800 hover:bg-slate-700 text-white font-black uppercase tracking-wider text-[11px] py-2 min-h-[48px] rounded-lg flex flex-col items-center justify-center transition-colors border border-slate-700 active:scale-95 leading-tight`}
                 >
                     <div className="flex items-center gap-1">
                         <Phone className="size-3.5 text-primary shrink-0" />
@@ -257,19 +257,30 @@ export default function MobileStickyBottomBar() {
                     <span className="text-[9px] text-cyan-300 font-normal normal-case tracking-normal">488-1111</span>
                 </a>
                 
-                {/* If user has items in cart, surface 1-Tap Express Cart Checkout Accelerator */}
+                {/* If user has items in cart, surface BOTH 1-Tap Express Cart AND $0 Estimate so installation shoppers never lose lead CTA */}
                 {totalCartCount > 0 ? (
-                    <button
-                        type="button"
-                        onClick={() => {
-                            trackFunnelEvent('open_cart_sticky', { category: 'Mobile Conversion', label: 'Sticky Bottom Cart Accelerator' });
-                            openCart();
-                        }}
-                        className="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black uppercase tracking-wider text-xs py-3 min-h-[48px] rounded-lg flex items-center justify-center gap-2 transition-colors shadow-[0_0_15px_rgba(16,185,129,0.4)] active:scale-95"
-                    >
-                        <ShoppingCart className="size-4 shrink-0" />
-                        <span className="truncate">Express Cart ({totalCartCount})</span>
-                    </button>
+                    <>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                trackFunnelEvent('open_cart_sticky', { category: 'Mobile Conversion', label: 'Sticky Bottom Cart Accelerator' });
+                                openCart();
+                            }}
+                            className="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black uppercase tracking-wider text-[11px] py-2 min-h-[48px] rounded-lg flex items-center justify-center gap-1.5 transition-colors shadow-[0_0_15px_rgba(16,185,129,0.4)] active:scale-95"
+                        >
+                            <ShoppingCart className="size-3.5 shrink-0" />
+                            <span className="truncate">Cart ({totalCartCount})</span>
+                        </button>
+                        <Link
+                            href={cta.href}
+                            prefetch={false}
+                            onClick={handleInlineEstimateJump}
+                            className="px-3 shrink-0 bg-primary/20 hover:bg-primary border border-primary/50 text-cyan-200 hover:text-slate-950 font-black uppercase tracking-wider text-[10px] py-2 min-h-[48px] rounded-lg flex items-center justify-center gap-1 transition-colors active:scale-95"
+                        >
+                            <cta.icon className="size-3.5 shrink-0" />
+                            <span>$0 Est.</span>
+                        </Link>
+                    </>
                 ) : (
                     <>
                         {!isOnShopPage && (

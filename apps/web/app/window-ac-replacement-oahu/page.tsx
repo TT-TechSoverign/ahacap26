@@ -31,7 +31,7 @@ const FAQS = [
     },
     {
         q: "Can you haul away and dispose of my old window AC?",
-        a: "Yes! When you book our professional installation service with your new unit, our Oahu cooling technicians can safely remove and haul away your old rusted air conditioner for certified eco-friendly recycling."
+        a: "Yes! When you request our professional installation service with your new unit, our Oahu cooling technicians can safely remove and haul away your old rusted air conditioner for certified eco-friendly recycling."
     },
     {
         q: "Will the new window unit fit my existing opening?",

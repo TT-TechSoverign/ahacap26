@@ -139,7 +139,7 @@ export default function StudioApartmentWindowAcPage() {
                                 Our compact 6,000, 8,000, and 10,000 BTU models weigh under 65 lbs and easily fit into the trunk or back seat of a standard sedan. Pick up at our Waipahu warehouse (94-150 Leoleo St #203) or have it delivered directly to your apartment building for a flat $50 island-wide fee.
                             </p>
                             <p className="text-xs text-slate-300 font-sans">
-                                <strong>Our Clean Jobsite Standard:</strong> When you book professional installation, our technicians lay protective drop cloths under the window and leave your apartment cleaner than when we arrived.
+                                <strong>Our Clean Jobsite Standard:</strong> When you request professional installation, our technicians lay protective drop cloths under the window and leave your apartment cleaner than when we arrived.
                             </p>
                         </div>
 

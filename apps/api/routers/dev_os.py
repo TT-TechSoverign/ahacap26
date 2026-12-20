@@ -776,15 +776,38 @@ async def dev_os_auth_me(request: Request):
 # --- TELEMETRY & FUNNEL ANALYTICS ---
 
 _TELEMETRY_BOT_UA_RE = re.compile(
-    r"\b(?:bot|crawler|spider|slurp|meta-webindexer|facebookexternalhit|bingpreview|bytespider|gptbot|claudebot|perplexitybot|applebot|amazonbot|genericwebcrawler|ahac-audit|curl|python-urllib|go-http-client)\b",
+    r"(?:bot|crawler|spider|slurp|meta-webindexer|facebookexternalhit|bingpreview|bytespider|gptbot|claudebot|perplexitybot|applebot|amazonbot|genericwebcrawler|ahac-audit|headlesschrome|playwright|puppeteer|lighthouse|storebot-google|google-inspectiontool|adsbot-google|oai-searchbot|chatgpt-user|python-requests|python-urllib|httpx|aiohttp|wget|curl|go-http-client)",
     re.IGNORECASE,
 )
+
+_TELEMETRY_PII_KEYS = {"email", "phone", "name", "first_name", "last_name", "full_name", "address"}
+
+
+def _strip_telemetry_pii(obj: Any, depth: int = 0) -> Any:
+    if depth > 4:
+        return "[max_depth]"
+    if isinstance(obj, dict):
+        out: Dict[str, Any] = {}
+        for k, v in obj.items():
+            kl = str(k).lower()
+            if kl in _TELEMETRY_PII_KEYS:
+                continue
+            if kl == "phone_number":
+                digits = re.sub(r"\D", "", str(v or ""))
+                if digits in ("8084881111", "18084881111"):
+                    out[k] = "808-488-1111"
+                continue
+            out[k] = _strip_telemetry_pii(v, depth + 1)
+        return out
+    if isinstance(obj, list):
+        return [_strip_telemetry_pii(x, depth + 1) for x in obj[:40]]
+    return obj
 
 
 @router.post("/analytics/event")
 async def receive_telemetry_event(event: TelemetryEventPayload, request: Request):
     """
-    Fire-and-forget ingestion of funnel micro-conversion telemetry with flood, crawler-filter & size armor.
+    Fire-and-forget ingestion of funnel micro-conversion telemetry with flood, crawler-filter, PII-strip & size armor.
     """
     global TELEMETRY_BUFFER
     ua = (request.headers.get("user-agent") or "").strip()
@@ -795,7 +818,7 @@ async def receive_telemetry_event(event: TelemetryEventPayload, request: Request
     if not await check_rate_limit(ip, "telemetry_event", limit=300, period=60):
         raise HTTPException(status_code=429, detail="Telemetry rate limit exceeded")
 
-    safe_payload = event.payload or {}
+    safe_payload = _strip_telemetry_pii(event.payload or {})
     if len(json.dumps(safe_payload, default=str)) > 4096:
         safe_payload = {"truncated": True}
 
@@ -812,7 +835,7 @@ async def receive_telemetry_event(event: TelemetryEventPayload, request: Request
     try:
         from cache import redis_client
         if redis_client:
-            await redis_client.rpush(TELEMETRY_REDIS_KEY, json.dumps(event_entry))
+            await redis_client.rpush(TELEMETRY_REDIS_KEY, json.dumps(event_entry, default=str))
             await redis_client.ltrim(TELEMETRY_REDIS_KEY, -MAX_BUFFER_SIZE, -1)
     except Exception:
         pass

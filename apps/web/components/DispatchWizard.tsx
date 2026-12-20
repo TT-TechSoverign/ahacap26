@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/Button';
 import { EditableText } from './EditableText';
 import { useContent } from '@/lib/context/ContentContext';
 import contentData from '@/lib/content/content.json';
-import { sendGAEvent } from '@next/third-parties/google';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 import { CheckCircle, Settings, Calendar, User, Check, ArrowRight, Zap, ShoppingBag, ArrowLeft, Phone } from 'lucide-react';
 
@@ -45,6 +44,32 @@ export function DispatchWizard() {
         "Waipahu Warehouse Pickup Inquiry"
     ]).filter((s: string) => !s.toLowerCase().includes('split') && !s.toLowerCase().includes('central'));
 
+    const normalizeWizardService = (raw?: string | null): string => {
+        const clean = (raw || '').trim();
+        if (!clean) return 'Window AC Installation';
+        const rawLower = clean.toLowerCase();
+        if (rawLower.includes('clean-vs-replace') || rawLower.includes('assess')) {
+            return services.find(s => s.toLowerCase().includes('clean-vs-replace')) || 'Window AC Clean-vs-Replace Assessment';
+        }
+        if (rawLower.includes('clean') || rawLower.includes('maint') || rawLower.includes('sanit') || rawLower.includes('mold')) {
+            return services.find(s => s.toLowerCase().includes('cleaning')) || 'Window AC Deep Cleaning & Sanitization';
+        }
+        if (rawLower.includes('repair') || rawLower.includes('diagnos') || rawLower.includes('troubleshoot')) {
+            return services.find(s => s.toLowerCase().includes('diagnosis')) || 'Window AC Diagnosis/Troubleshooting';
+        }
+        if (rawLower.includes('sleeve') || rawLower.includes('26') || rawLower.includes('thru-the-wall') || rawLower.includes('wall')) {
+            return services.find(s => s.toLowerCase().includes('26') || s.toLowerCase().includes('wall')) || '26" Thru-The-Wall AC Replacement';
+        }
+        if (rawLower.includes('pickup') || rawLower.includes('warehouse') || rawLower.includes('delivery') || rawLower === 'window_ac_purchase') {
+            return services.find(s => s.toLowerCase().includes('pickup')) || 'Waipahu Warehouse Pickup Inquiry';
+        }
+        if (rawLower.includes('install') || rawLower.includes('jalousie')) {
+            return services.find(s => s.toLowerCase().includes('window ac installation')) || 'Window AC Installation';
+        }
+        const exact = services.find(s => s.toLowerCase() === rawLower);
+        return exact || 'Window AC Installation';
+    };
+
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
         setFormData(prev => ({ ...prev, [name]: value }));
@@ -63,25 +88,7 @@ export function DispatchWizard() {
             setFormData(prev => ({ ...prev, city: cityParam }));
         }
         if (serviceParam) {
-            const rawLower = serviceParam.toLowerCase();
-            let mappedService = serviceParam;
-            if (rawLower.includes('clean-vs-replace') || rawLower.includes('assessment')) {
-                mappedService = services.find(s => s.toLowerCase().includes('clean-vs-replace')) || 'Window AC Clean-vs-Replace Assessment';
-            } else if (rawLower.includes('clean') || rawLower.includes('maint')) {
-                mappedService = services.find(s => s.toLowerCase().includes('cleaning')) || 'Window AC Deep Cleaning & Sanitization';
-            } else if (rawLower.includes('repair') || rawLower.includes('diagnos') || rawLower.includes('troubleshoot')) {
-                mappedService = services.find(s => s.toLowerCase().includes('diagnosis')) || 'Window AC Diagnosis/Troubleshooting';
-            } else if (rawLower.includes('sleeve') || rawLower.includes('26') || rawLower.includes('thru-the-wall') || rawLower.includes('wall')) {
-                mappedService = services.find(s => s.toLowerCase().includes('26') || s.toLowerCase().includes('wall')) || '26" Thru-The-Wall AC Replacement';
-            } else if (rawLower.includes('pickup') || rawLower.includes('warehouse') || rawLower === 'window_ac_purchase') {
-                mappedService = services.find(s => s.toLowerCase().includes('pickup')) || 'Waipahu Warehouse Pickup Inquiry';
-            } else if (rawLower.includes('install')) {
-                mappedService = services.find(s => s.toLowerCase().includes('window ac installation')) || 'Window AC Installation';
-            } else {
-                const exactOrPartial = services.find(s => s.toLowerCase() === rawLower);
-                if (exactOrPartial) mappedService = exactOrPartial;
-            }
-            setSelectedServices([mappedService]);
+            setSelectedServices([normalizeWizardService(serviceParam)]);
         }
         if ((notesParam || modelParam) && !formData.user_notes) {
             const combinedPrefill = [
@@ -101,7 +108,7 @@ export function DispatchWizard() {
         const handlePrefill = (ev: Event) => {
             const detail = (ev as CustomEvent<{ service?: string; notes?: string; city?: string }>).detail;
             if (!detail) return;
-            if (detail.service) setSelectedServices([detail.service]);
+            if (detail.service) setSelectedServices([normalizeWizardService(detail.service)]);
             if (detail.city) setFormData((prev) => ({ ...prev, city: detail.city || prev.city }));
             if (detail.notes) setFormData((prev) => ({ ...prev, user_notes: detail.notes || prev.user_notes }));
             setStep(3);
@@ -158,7 +165,7 @@ export function DispatchWizard() {
                 city: formData.city.trim() || 'Oahu',
                 zip: formData.zip,
                 urgency: formData.urgency || 'ASAP',
-                service_type: selectedServices.join(', ') || 'General Inquiry',
+                service_type: selectedServices.map((s) => normalizeWizardService(s)).join(', ') || 'Window AC Installation',
                 notes: appendLeadAttribution(combinedNotesParts.join('\n') || 'No additional notes provided.'),
                 ahac_fax_ext_confirm: formData.ahac_fax_ext_confirm,
             };
@@ -528,7 +535,35 @@ export function DispatchWizard() {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {errorMessage && (
+                        <div role="alert" className="text-red-400 text-xs font-bold text-center bg-red-500/10 p-3.5 rounded-lg border border-red-500/25 space-y-1">
+                            <div>{errorMessage}</div>
+                            <div>
+                                Call Waipahu Dispatch directly at{' '}
+                                <a href="tel:8084881111" className="underline text-white hover:text-cyan-300">
+                                    (808) 488-1111
+                                </a>{' '}
+                                for immediate scheduling.
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Primary Submit CTA elevated above optional Notes/Email so mobile (375x812) captures leads in Frame 1 */}
+                    <div className="flex flex-col sm:flex-row gap-2.5 pt-0.5">
+                        <Button variant="ghost" type="button" onClick={() => setStep(2)} className="w-full sm:flex-1 py-3 lg:py-4 uppercase font-black tracking-[0.2em] text-[10px] border border-white/10 hover:bg-white/5 text-slate-400 hover:text-white transition-all rounded-xl order-2 sm:order-1">
+                            <Calendar className="mr-2 size-4" />
+                            <span>Customize Day / Time</span>
+                        </Button>
+                        <Button
+                            type="submit"
+                            disabled={isSubmitting}
+                            className="w-full sm:flex-[2] py-4 lg:py-4.5 text-xs lg:text-sm font-black tracking-[0.22em] uppercase hover:scale-[1.01] shadow-[0_0_30px_rgba(0,174,239,0.28)] hover:shadow-[0_0_45px_rgba(0,174,239,0.45)] transition-all rounded-xl order-1 sm:order-2 disabled:opacity-50"
+                        >
+                            {isSubmitting ? 'Transmitting...' : 'Request $0 Free Estimate / Callback'}
+                        </Button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                         <div className="space-y-1.5">
                             <label className="font-mono text-[10px] text-slate-400 uppercase tracking-wider font-bold">
                                 Model / Window Notes <span className="text-slate-500">(Optional)</span>
@@ -557,33 +592,6 @@ export function DispatchWizard() {
                                 placeholder="name@email.com (optional)"
                             />
                         </div>
-                    </div>
-
-                    {errorMessage && (
-                        <div role="alert" className="text-red-400 text-xs font-bold text-center bg-red-500/10 p-3.5 rounded-lg border border-red-500/25 space-y-1">
-                            <div>{errorMessage}</div>
-                            <div>
-                                Call Waipahu Dispatch directly at{' '}
-                                <a href="tel:8084881111" className="underline text-white hover:text-cyan-300">
-                                    (808) 488-1111
-                                </a>{' '}
-                                for immediate scheduling.
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="flex flex-col sm:flex-row gap-3 pt-1">
-                        <Button variant="ghost" type="button" onClick={() => setStep(2)} className="w-full sm:flex-1 py-3.5 lg:py-4 uppercase font-black tracking-[0.2em] text-[10px] border border-white/10 hover:bg-white/5 text-slate-400 hover:text-white transition-all rounded-xl order-2 sm:order-1">
-                            <Calendar className="mr-2 size-4" />
-                            <span>Customize Day / Time</span>
-                        </Button>
-                        <Button
-                            type="submit"
-                            disabled={isSubmitting}
-                            className="w-full sm:flex-[2] py-4 lg:py-4.5 text-xs lg:text-sm font-black tracking-[0.22em] uppercase hover:scale-[1.01] shadow-[0_0_30px_rgba(0,174,239,0.28)] hover:shadow-[0_0_45px_rgba(0,174,239,0.45)] transition-all rounded-xl order-1 sm:order-2 disabled:opacity-50"
-                        >
-                            {isSubmitting ? 'Transmitting...' : 'Request $0 Free Estimate / Callback'}
-                        </Button>
                     </div>
 
                     <details className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs">

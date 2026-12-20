@@ -84,7 +84,7 @@ export default function AcCleaningOahuPage() {
                 service_type: serviceName,
                 urgency: 'standard',
                 notes: appendLeadAttribution(
-                    `Service: ${serviceName} | Location: ${city.trim() || 'Oahu'} | Service Type: Window AC Cleaning (Drop Cloth Floor Protection) | Notes: ${notes.trim() || 'None'}`
+                    `Service: ${serviceName} | Neighborhood: ${city.trim() || 'Oahu'} | Service Type: Window AC Cleaning (Drop Cloth Floor Protection) | Notes: ${notes.trim() || 'None'}`
                 ),
                 ahac_fax_ext_confirm: websiteUrl,
             };

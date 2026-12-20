@@ -336,7 +336,12 @@ async def process_stripe_event(event: dict, payload_data: dict):
                             fb_by_id = {int(p.id): p for p in fb_rows}
                         for pid_int, qty_int in summary_pairs:
                             p_fb = fb_by_id.get(pid_int)
-                            unit_cents = int((p_fb.price if p_fb else 0) * 100)
+                            fb_unit_dollars = (
+                                p_fb.promo_price
+                                if (p_fb and p_fb.promo_price and 0 < p_fb.promo_price < p_fb.price)
+                                else (p_fb.price if p_fb else 0)
+                            )
+                            unit_cents = int(round(float(fb_unit_dollars) * 100))
                             items_data.append({
                                 "product_id": pid_int,
                                 "description": p_fb.name if p_fb else f"Window AC Model #{pid_int}",
@@ -480,11 +485,14 @@ async def process_stripe_event(event: dict, payload_data: dict):
                     if not order.inventory_deducted:
                         should_dispatch_notifications = bool(items_data)
                         res_group_id = metadata.get('reservation_id')
-                        if res_group_id and items_data:
-                            await session.execute(
-                                update(models.StockReservation)
-                                .where(models.StockReservation.reservation_group_id == res_group_id)
-                                .values(status="CONSUMED", stripe_session_id=obj.get('id'))
+                        if (res_group_id or obj.get('id')) and items_data:
+                            from domain.catalog import release_reservation_service
+                            await release_reservation_service(
+                                session,
+                                reservation_id=res_group_id,
+                                stripe_session_id=obj.get('id'),
+                                new_status="CONSUMED",
+                                commit=False,
                             )
                         qty_by_pid: dict[int, int] = {}
                         for item in items_data:
@@ -810,16 +818,8 @@ async def get_checkout_return_summary(
             fulfillment_mode = "delivery"
             continue
 
-        price_dict = li.get("price") or {}
-        prod_dict = price_dict.get("product") if isinstance(price_dict.get("product"), dict) else {}
-        meta_pid = (prod_dict.get("metadata") or {}).get("product_id")
-        resolved_id = str(meta_pid) if (meta_pid and str(meta_pid).isdigit()) else ""
-        if not resolved_id:
-            upper_desc = desc.upper()
-            for mpn, pid_num in _CHECKOUT_MPN_TO_ID.items():
-                if mpn in upper_desc:
-                    resolved_id = str(pid_num)
-                    break
+        resolved_pid_int = _resolve_stripe_line_item_product_id(li)
+        resolved_id = str(resolved_pid_int) if resolved_pid_int else ""
 
         unit_dollars = round((amt_total / qty) / 100.0, 2)
         from services.stripe_telemetry import resolve_ga4_item_dimensions

@@ -87,6 +87,12 @@ export default function AcMoldRemovalCleaningPage() {
                     </div>
                 </section>
 
+                <QuickEstimateCapture
+                    defaultService='Window AC Deep Cleaning & Sanitization'
+                    heading='Request a $0 Free Window AC Mold & Coil Sanitization Estimate'
+                    contextLabel='Cleaning Silo: Mold Removal'
+                />
+
                 {/* Service Tiers Grid */}
                 <section className="mb-16 grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div className="p-8 rounded-3xl bg-surface-dark border border-white/10 space-y-4">
@@ -192,12 +198,6 @@ export default function AcMoldRemovalCleaningPage() {
                 <WindowAcQuickShop
                     title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
                     subheading="Skip expensive compressor or sealed-system repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for free Waipahu pickup or $50 flat Oahu delivery."
-                />
-
-                                <QuickEstimateCapture
-                    defaultService='Window AC Deep Cleaning & Sanitization'
-                    heading='Request a $0 Free Window AC Mold & Coil Sanitization Estimate'
-                    contextLabel='Cleaning Silo: Mold Removal'
                 />
 
                 {/* FAQs */}

@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { isCampaignActive, generateProductSlug } from '@/lib/utils';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { startExpressPickupCheckout } from '@/lib/express-pickup';
+import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
 import { getProductImages } from '@/lib/product-images';
 import { useCart } from '@/context/CartContext';
 import { Button } from '@/components/ui/Button';
@@ -88,19 +89,20 @@ export function ACSelectorWizard() {
     const [region, setRegion] = useState<'standard' | 'leeward' | 'windward' | 'urban'>('standard');
     const [sunExposure, setSunExposure] = useState<'shaded' | 'moderate' | 'sunny'>('moderate');
     const [occupants, setOccupants] = useState<number>(2);
+    const [openingType, setOpeningType] = useState<'window' | 'wall_sleeve'>('window');
 
     // Catalog state initialized immediately with canonical seed so Step 5 never flashes empty
     const [products, setProducts] = useState<Product[]>(INITIAL_CATALOG_PRODUCTS);
     const [loadingProducts, setLoadingProducts] = useState<boolean>(false);
     const [loadError, setLoadError] = useState<string>('');
 
-    // Load live products on mount
+    // Load live products on mount via shared deduplicated cache + listen for 409 inventory refresh
     useEffect(() => {
-        const fetchProducts = async () => {
+        let active = true;
+        const loadProducts = async (force = false) => {
             try {
-                const res = await fetch('/api/v1/products', { cache: 'no-store' });
-                if (!res.ok) throw new Error('Could not fetch catalog inventory.');
-                const data = await res.json();
+                const data = await fetchLiveCatalogProducts(force);
+                if (!active) return;
                 if (Array.isArray(data) && data.length > 0) {
                     setProducts(
                         data.map((item: any) => ({
@@ -115,13 +117,19 @@ export function ACSelectorWizard() {
             } catch (err: any) {
                 console.error("Error loading products in ACSelectorWizard:", err);
             } finally {
-                setLoadingProducts(false);
+                if (active) setLoadingProducts(false);
             }
         };
-        fetchProducts();
+        loadProducts(false);
+        const onRefresh = () => loadProducts(true);
+        window.addEventListener('ahac:inventory-refresh', onRefresh);
         
         // Track wizard start event in GA4
         sendGAEvent('event', 'sizing_wizard_start', { event_category: 'Sizing', event_label: 'AC Sizing Wizard Opened' });
+        return () => {
+            active = false;
+            window.removeEventListener('ahac:inventory-refresh', onRefresh);
+        };
     }, []);
 
     useEffect(() => {
@@ -144,6 +152,7 @@ export function ACSelectorWizard() {
                 if (parsed.region) setRegion(parsed.region);
                 if (parsed.sunExposure) setSunExposure(parsed.sunExposure);
                 if (parsed.occupants) setOccupants(Number(parsed.occupants));
+                if (parsed.openingType === 'wall_sleeve' || parsed.openingType === 'window') setOpeningType(parsed.openingType);
             }
         } catch (e) {
             console.error("Failed to restore sizing session:", e);
@@ -198,7 +207,7 @@ export function ACSelectorWizard() {
         if (typeof window !== 'undefined') {
             try {
                 sessionStorage.setItem('ahac_sizing_session', JSON.stringify({
-                    width, length, isKitchen, ceilHeight, insulation, region, sunExposure, occupants, recommendedBtu
+                    width, length, isKitchen, ceilHeight, insulation, region, sunExposure, occupants, openingType, recommendedBtu
                 }));
             } catch (e) {
                 console.error("sessionStorage write failed", e);
@@ -206,18 +215,28 @@ export function ACSelectorWizard() {
         }
 
         return { area, recommendedBtu };
-    }, [width, length, isKitchen, ceilHeight, insulation, region, sunExposure, occupants]);
+    }, [width, length, isKitchen, ceilHeight, insulation, region, sunExposure, occupants, openingType]);
 
-    // Match products with sizing rules — strictly filter p.stock > 0 so out-of-stock units are never recommended
+    // Match products with sizing rules — strictly filter p.stock > 0 & openingType (Window vs 26" Condo Wall Sleeve)
     const matches = useMemo(() => {
         const reqBtu = calculation.recommendedBtu;
-        const PRIORITY_RANK: Record<number, number> = {
-            1: 1, 5: 2, 3: 3, 11: 4, 6: 5, 7: 6, 15: 7, 13: 8, 8: 9, 9: 10, 12: 11, 4: 12,
-        };
+        const PRIORITY_RANK: Record<number, number> =
+            openingType === 'wall_sleeve'
+                ? { 15: 1, 14: 2, 13: 3, 8: 4, 9: 5 }
+                : { 1: 1, 5: 2, 3: 3, 11: 4, 6: 5, 7: 6, 8: 7, 9: 8, 12: 9, 4: 10 };
         
-        // Filter out non-cooling sleeve accessories, out-of-stock units, and invalid entries
+        // Filter out non-cooling sleeve accessories, out-of-stock units, and mismatched chassis types
+        // (Side-vented LG window units overheat inside solid 26" condo sleeves; GE 26" built-ins are rear-breather wall units)
         const coolingUnits = products.filter(
-            p => p.stock > 0 && p.btu && p.btu > 0 && p.subcategory !== 'casement' && p.category === 'WINDOW_AC'
+            p =>
+                p.stock > 0 &&
+                p.btu &&
+                p.btu > 0 &&
+                p.subcategory !== 'casement' &&
+                p.category === 'WINDOW_AC' &&
+                (openingType === 'wall_sleeve'
+                    ? p.subcategory === 'ge' || p.subcategory === 'universal_fit'
+                    : p.subcategory !== 'ge')
         );
 
         const evaluated = coolingUnits.map(product => {
@@ -266,7 +285,7 @@ export function ACSelectorWizard() {
         }
 
         return matched;
-    }, [products, calculation.recommendedBtu]);
+    }, [products, calculation.recommendedBtu, openingType]);
 
     // Handle complete sizing calculation step, prefill page-level #quick-estimate & scroll results into mobile viewport
     useEffect(() => {
@@ -492,7 +511,43 @@ export function ACSelectorWizard() {
                                 <p className="font-mono text-[9px] lg:text-[10px] uppercase tracking-wider text-slate-400">Step 1 of 5: Establish baseline floor area</p>
                             </div>
 
-                            <div className="space-y-6 max-w-xl mx-auto">
+                            <div className="space-y-5 max-w-xl mx-auto">
+                                {/* Opening Type Toggle: Window (Jalousie / Slider) vs 26" Thru-Wall Condo Sleeve */}
+                                <div className="bg-white/[0.03] border border-cyan-500/25 rounded-2xl p-3.5 space-y-2">
+                                    <div className="flex items-center justify-between">
+                                        <span className="font-header font-black text-xs uppercase tracking-widest text-cyan-300">
+                                            Mounting Opening Type
+                                        </span>
+                                        <span className="font-mono text-[9px] text-slate-400 uppercase">
+                                            {openingType === 'wall_sleeve' ? 'Rear-Breather 26" Sleeve' : 'Standard / Jalousie Window'}
+                                        </span>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setOpeningType('window')}
+                                            className={`py-2.5 px-3 rounded-xl text-[11px] font-header font-black uppercase tracking-wider transition-all border ${
+                                                openingType === 'window'
+                                                    ? 'bg-primary text-slate-950 border-primary shadow-[0_0_15px_rgba(0,174,239,0.25)]'
+                                                    : 'bg-slate-950/70 text-slate-300 border-white/10 hover:border-white/25'
+                                            }`}
+                                        >
+                                            Window (Jalousie / Slider)
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setOpeningType('wall_sleeve')}
+                                            className={`py-2.5 px-3 rounded-xl text-[11px] font-header font-black uppercase tracking-wider transition-all border ${
+                                                openingType === 'wall_sleeve'
+                                                    ? 'bg-emerald-400 text-slate-950 border-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.25)]'
+                                                    : 'bg-slate-950/70 text-slate-300 border-white/10 hover:border-white/25'
+                                            }`}
+                                        >
+                                            26&quot; Condo Wall Sleeve
+                                        </button>
+                                    </div>
+                                </div>
+
                                 {/* Width control */}
                                 <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-5 space-y-4">
                                     <div className="flex justify-between items-center">

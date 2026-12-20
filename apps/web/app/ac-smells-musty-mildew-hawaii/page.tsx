@@ -104,6 +104,12 @@ export default function AcSmellsMustyPage() {
                     </div>
                 </section>
 
+                <QuickEstimateCapture
+                    defaultService='Window AC Deep Cleaning & Sanitization'
+                    heading='Request a $0 Musty Odor & Blower Sanitization Estimate'
+                    contextLabel='Symptom: Musty Mildew Odor'
+                />
+
                 {/* Root Causes Grid */}
                 <section className="mb-16">
                     <div className="text-center mb-10">
@@ -151,9 +157,9 @@ export default function AcSmellsMustyPage() {
                             </li>
                         </ul>
                         <div className="pt-2">
-                            <Link href="/ac-cleaning-oahu" className="text-xs font-header font-bold uppercase tracking-wider text-primary hover:underline">
-                                Schedule Window AC Cleaning &rarr;
-                            </Link>
+                            <a href="#quick-estimate" className="text-xs font-header font-bold uppercase tracking-wider text-primary hover:underline">
+                                Request Window AC Cleaning &uarr;
+                            </a>
                         </div>
                     </div>
 
@@ -170,7 +176,7 @@ export default function AcSmellsMustyPage() {
                             </li>
                             <li className="flex items-center gap-2">
                                 <CheckCircle2 className="size-4 text-cyan-400 shrink-0" />
-                                <span>$45 Hawaii Energy cash rebate on new units</span>
+                                <span>$45 Hawaii Energy cash rebate on qualifying ENERGY STAR inverter units</span>
                             </li>
                             <li className="flex items-center gap-2">
                                 <CheckCircle2 className="size-4 text-cyan-400 shrink-0" />
@@ -185,12 +191,6 @@ export default function AcSmellsMustyPage() {
                     </div>
                 </section>
 
-
-                <QuickEstimateCapture
-                    defaultService='Window AC Deep Cleaning & Sanitization'
-                    heading='Request a $0 Musty Odor & Blower Sanitization Estimate'
-                    contextLabel='Symptom: Musty Mildew Odor'
-                />
 
                 <WindowAcQuickShop
                     title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"

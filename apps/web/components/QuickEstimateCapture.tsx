@@ -12,6 +12,8 @@ export interface QuickEstimateCaptureProps {
     heading?: string;
     subheading?: string;
     contextLabel?: string;
+    compact?: boolean;
+    submitLabel?: string;
 }
 
 const SERVICE_OPTIONS = [
@@ -44,6 +46,8 @@ export function QuickEstimateCapture({
     heading = 'Request a $0 Free Window AC Estimate',
     subheading = 'By Appointment First • Zero upfront payment or deposit. Enter your phone number and our Waipahu team will call you back to review your window, jalousie, condo wall sleeve, or cleaning scope.',
     contextLabel = 'Inline Quick Estimate',
+    compact = false,
+    submitLabel = 'Request $0 Free Estimate Callback',
 }: QuickEstimateCaptureProps) {
     const [fullName, setFullName] = useState('');
     const [phone, setPhone] = useState('');
@@ -194,7 +198,7 @@ export function QuickEstimateCapture({
         <section
             id={id}
             data-lead-capture="true"
-            className="scroll-mt-28 md:scroll-mt-48 my-12 rounded-3xl bg-gradient-to-br from-slate-900 via-[#0b1320] to-slate-950 border border-cyan-500/30 p-5 sm:p-8 shadow-2xl"
+            className={`scroll-mt-28 md:scroll-mt-48 ${compact ? 'my-3 rounded-2xl p-4 sm:p-5' : 'my-12 rounded-3xl p-5 sm:p-8'} bg-gradient-to-br from-slate-900 via-[#0b1320] to-slate-950 border border-cyan-500/30 shadow-2xl`}
         >
             {isSuccess ? (
                 <div className="text-center py-6 space-y-4 max-w-xl mx-auto">
@@ -212,6 +216,7 @@ export function QuickEstimateCapture({
                     <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                         <a
                             href="tel:8084881111"
+                            onClick={() => trackFunnelEvent('click_to_call', { location: `${contextLabel}_success`, phone_number: '808-488-1111' })}
                             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-cyan-300 font-mono text-xs font-bold transition-colors"
                         >
                             <Phone className="size-3.5 text-emerald-400" />
@@ -246,6 +251,7 @@ export function QuickEstimateCapture({
                         </div>
                         <a
                             href="tel:8084881111"
+                            onClick={() => trackFunnelEvent('click_to_call', { location: `${contextLabel}_header`, phone_number: '808-488-1111' })}
                             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-mono text-xs font-bold shrink-0 transition-colors"
                         >
                             <Phone className="size-3.5" />
@@ -263,7 +269,11 @@ export function QuickEstimateCapture({
                                 <p className="font-bold">{submitError}</p>
                                 <p className="text-red-300/90 mt-0.5">
                                     Or call Waipahu Dispatch directly at{' '}
-                                    <a href="tel:8084881111" className="underline font-mono font-bold text-white">
+                                    <a
+                                        href="tel:8084881111"
+                                        onClick={() => trackFunnelEvent('click_to_call', { location: `${contextLabel}_error`, phone_number: '808-488-1111' })}
+                                        className="underline font-mono font-bold text-white"
+                                    >
                                         (808) 488-1111
                                     </a>
                                     .
@@ -335,58 +345,62 @@ export function QuickEstimateCapture({
                             />
                         </div>
 
-                        <div>
-                            <label htmlFor={`${id}-service`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
-                                Service Needed
-                            </label>
-                            <select
-                                id={`${id}-service`}
-                                name="service_type"
-                                value={serviceType}
-                                onChange={(e) => setServiceType(e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs focus:border-cyan-400 focus:outline-none"
-                            >
-                                {SERVICE_OPTIONS.map((opt) => (
-                                    <option key={opt} value={opt}>
-                                        {opt}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
+                        {!compact && (
+                            <>
+                                <div>
+                                    <label htmlFor={`${id}-service`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                                        Service Needed
+                                    </label>
+                                    <select
+                                        id={`${id}-service`}
+                                        name="service_type"
+                                        value={serviceType}
+                                        onChange={(e) => setServiceType(e.target.value)}
+                                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs focus:border-cyan-400 focus:outline-none"
+                                    >
+                                        {SERVICE_OPTIONS.map((opt) => (
+                                            <option key={opt} value={opt}>
+                                                {opt}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
 
-                        <div>
-                            <label htmlFor={`${id}-email`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
-                                Email (Optional)
-                            </label>
-                            <input
-                                id={`${id}-email`}
-                                type="email"
-                                name="email"
-                                autoComplete="email"
-                                value={email}
-                                onChange={(e) => setEmail(e.target.value)}
-                                placeholder="you@email.com (optional)"
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
-                            />
-                        </div>
+                                <div>
+                                    <label htmlFor={`${id}-email`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                                        Email (Optional)
+                                    </label>
+                                    <input
+                                        id={`${id}-email`}
+                                        type="email"
+                                        name="email"
+                                        autoComplete="email"
+                                        value={email}
+                                        onChange={(e) => setEmail(e.target.value)}
+                                        placeholder="you@email.com (optional)"
+                                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                                    />
+                                </div>
 
-                        <div>
-                            <label htmlFor={`${id}-notes`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
-                                Window Type / Notes (Optional)
-                            </label>
-                            <input
-                                id={`${id}-notes`}
-                                type="text"
-                                name="notes"
-                                value={notes}
-                                onChange={(e) => {
-                                    setUserEditedNotes(true);
-                                    setNotes(e.target.value);
-                                }}
-                                placeholder='e.g. Jalousie, slider, 26" condo sleeve'
-                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
-                            />
-                        </div>
+                                <div>
+                                    <label htmlFor={`${id}-notes`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                                        Window Type / Notes (Optional)
+                                    </label>
+                                    <input
+                                        id={`${id}-notes`}
+                                        type="text"
+                                        name="notes"
+                                        value={notes}
+                                        onChange={(e) => {
+                                            setUserEditedNotes(true);
+                                            setNotes(e.target.value);
+                                        }}
+                                        placeholder='e.g. Jalousie, slider, 26" condo sleeve'
+                                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                                    />
+                                </div>
+                            </>
+                        )}
 
                         <div className="sm:col-span-2 lg:col-span-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                             <p className="text-[11px] text-slate-400 font-sans">
@@ -397,7 +411,7 @@ export function QuickEstimateCapture({
                                 disabled={isSubmitting}
                                 className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:opacity-60 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shadow-cyan-500/20 shrink-0"
                             >
-                                <span>{isSubmitting ? 'Sending Inquiry...' : 'Request $0 Free Estimate Callback'}</span>
+                                <span>{isSubmitting ? 'Sending Inquiry...' : submitLabel}</span>
                                 <ArrowRight className="size-4" />
                             </button>
                         </div>

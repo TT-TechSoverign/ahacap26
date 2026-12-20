@@ -6,6 +6,7 @@ import { useState, useRef, Suspense } from 'react';
 import { EditableText } from '../../components/EditableText';
 import CheckoutWrapper from '../../components/CheckoutForm';
 import { QuickEstimateCapture } from '../../components/QuickEstimateCapture';
+import { PreorderPriorityCard } from '../../components/PreorderPriorityCard';
 import { useCart } from '../../context/CartContext';
 
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -55,6 +56,34 @@ function CheckoutTopHeader() {
 
 const QUALIFYING_REBATE_IDS = new Set<number>([1, 2, 3, 4, 5, 6, 7, 15]);
 const QUALIFYING_REBATE_MPNS = ['LW6023IVSM', 'LW8022IVSM', 'LW1022IVSM', 'LW1222IVSM', 'LW1522FVSM', 'LW1822IVSM', 'LW2422IVSM', 'AJCQ12AXXWA'];
+const WALL_SLEEVE_SKU_IDS = new Set<number>([13, 14, 15, 16]);
+const CHECKOUT_OOS_REPLACEMENT_IDS: Record<number, number[]> = {
+    2: [1, 3, 11],
+    10: [7, 9],
+};
+
+function parseUrlCheckoutEntries(params: { get: (k: string) => string | null }): Array<{ id: number; quantity: number }> {
+    const itemsParam = (params.get('items') || '').trim();
+    if (itemsParam) {
+        const parsedMulti = itemsParam
+            .split(',')
+            .map((pair) => {
+                const [rawId, rawQty] = pair.split(':');
+                return {
+                    id: Number(rawId),
+                    quantity: Math.min(20, Math.max(1, Number(rawQty || 1) || 1)),
+                };
+            })
+            .filter((entry) => Number.isInteger(entry.id) && entry.id >= 1 && entry.id <= 16);
+        if (parsedMulti.length > 0) return parsedMulti;
+    }
+    const skuParam = Number(params.get('sku') || params.get('pid'));
+    const qtyParam = Math.min(20, Math.max(1, Number(params.get('qty') || 1) || 1));
+    if (Number.isInteger(skuParam) && skuParam >= 1 && skuParam <= 16) {
+        return [{ id: skuParam, quantity: qtyParam }];
+    }
+    return [];
+}
 
 function checkItemsQualifyForRebate(gaItems: Ga4EcommerceItem[], cartItems: { id: number; name?: string }[]): boolean {
     for (const gi of gaItems) {
@@ -77,19 +106,29 @@ function CheckoutContent() {
     const [confirmedSessionId, setConfirmedSessionId] = useState<string>('');
     const [confirmedOrderRef, setConfirmedOrderRef] = useState<string>('');
     const [confirmedPurchasedItemsLabel, setConfirmedPurchasedItemsLabel] = useState<string>('');
+    const [confirmedHasWallSleeveSku, setConfirmedHasWallSleeveSku] = useState<boolean>(false);
+    const [postOrderWindowType, setPostOrderWindowType] = useState<'jalousie' | 'slider' | 'wall_sleeve'>('jalousie');
     const [hasRebateEligibleOrder, setHasRebateEligibleOrder] = useState<boolean>(false);
     const [showPostOrderInstallForm, setShowPostOrderInstallForm] = useState<boolean>(true);
     const [liveCatalog, setLiveCatalog] = useState<Product[]>(INITIAL_CATALOG_PRODUCTS);
     const [rescuedEntries, setRescuedEntries] = useState<Array<{ id: number; quantity: number }>>([]);
     const [rescueLoading, setRescueLoading] = useState<boolean>(false);
     const [rescueError, setRescueError] = useState<string>('');
-    const [showRescueCallbackForm, setShowRescueCallbackForm] = useState<boolean>(false);
+    const [addedDeepLinkIds, setAddedDeepLinkIds] = useState<number[]>([]);
     const hasTrackedBeginCheckoutRef = useRef(false);
     const hasInitialSyncedRef = useRef(false);
 
     const searchParams = useSearchParams();
     const router = useRouter();
-    const isCanceledReturn = searchParams.get('canceled') === 'true';
+    const isCanceledReturn = searchParams.get('canceled') === 'true' || /^(?:true|1|yes)$/i.test(searchParams.get('canceled') || searchParams.get('cancelled') || '');
+    const urlRequestedEntries = parseUrlCheckoutEntries(searchParams);
+    const [showRescueCallbackForm, setShowRescueCallbackForm] = useState<boolean>(isCanceledReturn);
+
+    useEffect(() => {
+        if (isCanceledReturn) {
+            setShowRescueCallbackForm(true);
+        }
+    }, [isCanceledReturn]);
 
     const setFulfillment = (next: 'pickup' | 'delivery') => {
         const clean = next === 'delivery' ? 'delivery' : 'pickup';
@@ -172,29 +211,10 @@ function CheckoutContent() {
             // Ignore malformed storage
         }
 
-        if (typeof window !== 'undefined') {
-            const params = new URLSearchParams(window.location.search);
-            const itemsParam = (params.get('items') || '').trim();
-            if (itemsParam) {
-                const parsedMulti = itemsParam
-                    .split(',')
-                    .map((pair) => {
-                        const [rawId, rawQty] = pair.split(':');
-                        return {
-                            id: Number(rawId),
-                            quantity: Math.min(20, Math.max(1, Number(rawQty || 1) || 1)),
-                        };
-                    })
-                    .filter((entry) => Number.isInteger(entry.id) && entry.id >= 1 && entry.id <= 16);
-                if (parsedMulti.length > 0) {
-                    setRescuedEntries((prev) => (prev.length > 0 ? prev : parsedMulti));
-                }
-            }
-        }
-        const skuParam = Number(params.get('sku') || params.get('pid'));
-        const qtyParam = Math.min(20, Math.max(1, Number(params.get('qty') || 1) || 1));
-        if (Number.isInteger(skuParam) && skuParam >= 1) {
-            setRescuedEntries((prev) => (prev.length > 0 ? prev : [{ id: skuParam, quantity: qtyParam }]));
+        const parsedFromWindow = parseUrlCheckoutEntries(params);
+        if (parsedFromWindow.length > 0) {
+            // Explicit URL ?sku= / ?items= always takes priority on fresh AI/Merchant deep-links
+            setRescuedEntries((prev) => (!isCanceledReturn || prev.length === 0 ? parsedFromWindow : prev));
         }
 
         const holdId = releaseHold && /^RSV-[A-Z0-9]{4,32}$/i.test(releaseHold) ? releaseHold : pendingHoldToRelease;
@@ -266,6 +286,10 @@ function CheckoutContent() {
                         pendingPurchasedIds = parsed.purchasedIds
                             .map((n: any) => Number(n))
                             .filter((n: number) => Number.isFinite(n) && n > 0);
+                        if (pendingPurchasedIds.some((pid) => WALL_SLEEVE_SKU_IDS.has(pid))) {
+                            setConfirmedHasWallSleeveSku(true);
+                            setPostOrderWindowType('wall_sleeve');
+                        }
                     }
                     pendingIsExpressSingle = Boolean(parsed?.expressSingleItem);
                     if (Array.isArray(parsed?.items) && parsed.items.length > 0) {
@@ -360,6 +384,10 @@ function CheckoutContent() {
                     const serverIds = serverItems
                         .map((gi) => Number(gi.item_id))
                         .filter((n) => Number.isFinite(n) && n > 0);
+                    if (serverIds.some((pid) => WALL_SLEEVE_SKU_IDS.has(pid))) {
+                        setConfirmedHasWallSleeveSku(true);
+                        setPostOrderWindowType('wall_sleeve');
+                    }
                     const idsToPrune = serverIds.length > 0 ? serverIds : pendingPurchasedIds;
                     if (idsToPrune.length > 0) {
                         removePurchasedItems(idsToPrune);
@@ -544,13 +572,44 @@ function CheckoutContent() {
                     </div>
 
                     {showPostOrderInstallForm && (
-                        <div className="text-left">
+                        <div className="text-left space-y-2.5">
+                            <div className="p-3 rounded-xl bg-slate-950/80 border border-cyan-500/25 space-y-2">
+                                <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-300 font-bold">
+                                    1-Tap Opening Type (Optional — Helps Dispatch Prepare Brackets/Sleeve):
+                                </div>
+                                <div className="grid grid-cols-3 gap-1.5">
+                                    {([
+                                        { id: 'jalousie', label: 'Jalousie Louvers' },
+                                        { id: 'slider', label: 'Slider / Hung' },
+                                        { id: 'wall_sleeve', label: '26" Wall Sleeve' },
+                                    ] as const).map((opt) => (
+                                        <button
+                                            key={opt.id}
+                                            type="button"
+                                            onClick={() => setPostOrderWindowType(opt.id)}
+                                            className={`py-2 px-2 rounded-lg text-[10px] font-mono font-bold uppercase transition-all ${
+                                                postOrderWindowType === opt.id
+                                                    ? 'bg-cyan-400 text-slate-950 shadow-sm'
+                                                    : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/10'
+                                            }`}
+                                        >
+                                            {opt.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
                             <QuickEstimateCapture
                                 id="post-order-install-estimate"
-                                defaultService="Window AC Installation"
-                                defaultNotes={`[Post-Order Install Request] Paid Online Order (${displayRef}${confirmedPurchasedItemsLabel ? ` — Units: ${confirmedPurchasedItemsLabel}` : ''}) — Requesting $0 Free In-Home Installation Estimate`}
+                                compact
+                                submitLabel="Request $0 Installation Estimate"
+                                defaultService={
+                                    postOrderWindowType === 'wall_sleeve' || confirmedHasWallSleeveSku
+                                        ? '26" Thru-The-Wall AC Replacement'
+                                        : 'Window AC Installation'
+                                }
+                                defaultNotes={`[Post-Order Install Request] Paid Online Order (${displayRef}${confirmedPurchasedItemsLabel ? ` — Units: ${confirmedPurchasedItemsLabel}` : ''}) | Opening: ${postOrderWindowType === 'wall_sleeve' ? '26-Inch Condo Wall Sleeve' : postOrderWindowType === 'jalousie' ? 'Hawaiian Jalousie Louvers' : 'Slider / Double-Hung Window'} — Requesting $0 Free In-Home Installation Estimate`}
                                 heading="Request $0 Free Installation Estimate for Your New Unit"
-                                subheading="By Appointment First • Enter your phone number and Oahu neighborhood—our coordinator will match your paid unit order and call with installation availability."
+                                subheading="By Appointment First • Enter only your name & phone—our coordinator will match your paid order and call with installation availability."
                                 contextLabel="Post-Purchase Order Confirmed Receipt"
                             />
                             <div className="text-center mt-1">
@@ -577,8 +636,15 @@ function CheckoutContent() {
         );
     }
 
+    const effectiveRescuedEntries =
+        !isCanceledReturn && urlRequestedEntries.length > 0
+            ? urlRequestedEntries
+            : rescuedEntries.length > 0
+              ? rescuedEntries
+              : urlRequestedEntries;
+
     if (items.length === 0 && !searchParams.get('success')) {
-        const rescuedProducts = rescuedEntries
+        const rescuedProducts = effectiveRescuedEntries
             .map((entry) => {
                 const match =
                     liveCatalog.find((p) => p.id === entry.id) ||
@@ -594,26 +660,55 @@ function CheckoutContent() {
 
         if ((isCanceledReturn || rescuedProducts.length > 0) && rescuedProducts.length > 0) {
             const inStockRescued = rescuedProducts.filter((r) => r.avail > 0);
+            const oosRescued = rescuedProducts.filter((r) => r.avail <= 0);
             const rescueEquipSubtotal = inStockRescued.reduce((acc, r) => acc + r.unitPrice * r.quantity, 0);
             const rescueShipping = inStockRescued.length > 0 && fulfillment === 'delivery' ? 50 : 0;
             const rescueTax = (rescueEquipSubtotal + rescueShipping) * 0.04712;
             const rescueFinalTotal = rescueEquipSubtotal + rescueShipping + rescueTax;
             const rescueSummaryNames = rescuedProducts.map((r) => `${r.quantity}x ${r.product.name}`).join(', ');
+            const oosReplacementProducts =
+                inStockRescued.length === 0 && oosRescued.length > 0
+                    ? Array.from(
+                          new Set(
+                              oosRescued.flatMap(
+                                  (r) => CHECKOUT_OOS_REPLACEMENT_IDS[r.product.id] || [1, 3, 5]
+                              )
+                          )
+                      )
+                          .map(
+                              (altId) =>
+                                  liveCatalog.find((p) => p.id === altId) ||
+                                  INITIAL_CATALOG_PRODUCTS.find((p) => p.id === altId)
+                          )
+                          .filter((p): p is Product => Boolean(p && resolveSellableStock(p) > 0))
+                    : [];
 
             return (
                 <main className="min-h-screen bg-[#0a0e14] pt-24 md:pt-28 pb-16 px-4 md:px-8 flex items-center justify-center">
                     <CheckoutTopHeader />
                     <div className="max-w-xl w-full space-y-5 p-5 sm:p-7 border border-cyan-500/30 rounded-3xl bg-slate-900/80 backdrop-blur shadow-2xl">
-                        <div className={`p-3.5 rounded-2xl flex items-start gap-2.5 text-left ${isCanceledReturn ? 'bg-amber-500/10 border border-amber-500/35' : 'bg-emerald-500/10 border border-emerald-500/35'}`}>
-                            <AlertTriangle className={`size-4 shrink-0 mt-0.5 ${isCanceledReturn ? 'text-amber-400' : 'text-emerald-400'}`} />
-                            <div className={`text-xs leading-relaxed ${isCanceledReturn ? 'text-amber-100' : 'text-emerald-100'}`}>
+                        <div className={`p-3.5 rounded-2xl flex items-start gap-2.5 text-left ${isCanceledReturn || inStockRescued.length === 0 ? 'bg-amber-500/10 border border-amber-500/35' : 'bg-emerald-500/10 border border-emerald-500/35'}`}>
+                            <AlertTriangle className={`size-4 shrink-0 mt-0.5 ${isCanceledReturn || inStockRescued.length === 0 ? 'text-amber-400' : 'text-emerald-400'}`} />
+                            <div className={`text-xs leading-relaxed ${isCanceledReturn || inStockRescued.length === 0 ? 'text-amber-100' : 'text-emerald-100'}`}>
                                 <strong className="text-white uppercase font-header tracking-wide">
-                                    {isCanceledReturn ? 'Checkout Paused — Zero Charge Made:' : 'Express Waipahu Order Ready — Zero Charge Yet:'}
+                                    {inStockRescued.length === 0
+                                        ? 'Temporarily Out of Stock at Waipahu — Instant In-Stock Oahu Equivalents Below:'
+                                        : isCanceledReturn
+                                          ? 'Checkout Paused — Zero Charge Made:'
+                                          : 'Express Waipahu Order Ready — Zero Charge Yet:'}
                                 </strong>{' '}
-                                {isCanceledReturn
-                                    ? 'Your selected Window AC unit is still saved below. Switch between '
-                                    : 'Your selected Window AC unit is staged below. Choose '}
-                                <strong>Free Waipahu Pickup ($0)</strong> or <strong>Oahu Delivery ($50)</strong>, continue to 1-tap Apple Pay / Google Pay / Card checkout, or request a <strong>$0 Window Fit / Hold Callback</strong>.
+                                {inStockRescued.length === 0 ? (
+                                    <>
+                                        This model is awaiting our next Waipahu container arrival. Tap an <strong>In-Stock Oahu Replacement</strong> below for immediate pickup/delivery, or join our <strong>$0 Upfront Priority Queue</strong>.
+                                    </>
+                                ) : (
+                                    <>
+                                        {isCanceledReturn
+                                            ? 'Your selected Window AC unit is still saved below. Switch between '
+                                            : 'Your selected Window AC unit is staged below. Choose '}
+                                        <strong>Free Waipahu Pickup ($0)</strong> or <strong>Oahu Delivery ($50)</strong>, continue to 1-tap Apple Pay / Google Pay / Card checkout, or request a <strong>$0 Waipahu Pickup Hold / Fit Callback</strong>.
+                                    </>
+                                )}
                             </div>
                         </div>
 
@@ -739,6 +834,66 @@ function CheckoutContent() {
                             </>
                         )}
 
+                        {inStockRescued.length === 0 && oosReplacementProducts.length > 0 && (
+                            <div className="space-y-2.5 p-3.5 rounded-2xl bg-emerald-950/35 border border-emerald-500/30 text-left">
+                                <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-300">
+                                    In-Stock Waipahu Alternatives Ready Today (1-Tap Express Checkout):
+                                </div>
+                                <div className="space-y-2">
+                                    {oosReplacementProducts.map((altProd) => {
+                                        const altPrice =
+                                            isCampaignActive() && altProd.promo_price && altProd.promo_price > 0 && altProd.promo_price < altProd.price
+                                                ? altProd.promo_price
+                                                : altProd.price;
+                                        const altAvail = resolveSellableStock(altProd);
+                                        return (
+                                            <div key={`oos-alt-${altProd.id}`} className="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-black/40 border border-white/10">
+                                                <div className="min-w-0">
+                                                    <div className="text-xs font-header font-black text-white uppercase truncate">{altProd.name}</div>
+                                                    <div className="text-[10px] font-mono text-emerald-300">
+                                                        ${altPrice.toLocaleString()} &bull; {altAvail} In Stock Waipahu
+                                                        {QUALIFYING_REBATE_IDS.has(altProd.id) ? ` • $${altPrice - 45} Net After $45 Rebate` : ''}
+                                                    </div>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    disabled={rescueLoading}
+                                                    onClick={async () => {
+                                                        setRescueError('');
+                                                        setRescueLoading(true);
+                                                        try {
+                                                            await startExpressPickupCheckout({
+                                                                product: altProd,
+                                                                activePrice: altPrice,
+                                                                quantity: 1,
+                                                                fulfillmentMode: fulfillment,
+                                                                cancelOrigin: '/checkout',
+                                                                syncInventory,
+                                                            });
+                                                        } catch (err: any) {
+                                                            setRescueError(err?.message || 'Unable to start Express Checkout. Call (808) 488-1111.');
+                                                            setRescueLoading(false);
+                                                        }
+                                                    }}
+                                                    className="px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider shrink-0 transition-all"
+                                                >
+                                                    Buy (${altPrice})
+                                                </button>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+
+                        {inStockRescued.length === 0 && oosRescued.length > 0 && (
+                            <PreorderPriorityCard
+                                productId={oosRescued[0].product.id}
+                                productName={oosRescued[0].product.name}
+                                unitPrice={oosRescued[0].unitPrice}
+                            />
+                        )}
+
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             {inStockRescued.length > 0 && (
                                 <button
@@ -760,7 +915,7 @@ function CheckoutContent() {
                                 className="py-2.5 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 font-header font-bold uppercase text-[11px] tracking-wider flex items-center justify-center gap-1.5"
                             >
                                 <Calendar className="size-3.5 text-cyan-400" />
-                                <span>$0 Fit / Install Est.</span>
+                                <span>{showRescueCallbackForm ? 'Hide $0 Hold Form' : '$0 Hold / Fit Est.'}</span>
                             </button>
                             <a
                                 href="tel:8084881111"
@@ -774,10 +929,16 @@ function CheckoutContent() {
                         {showRescueCallbackForm && (
                             <div className="pt-1 text-left">
                                 <QuickEstimateCapture
-                                    defaultService="Window AC Installation"
-                                    defaultNotes={`Checkout Assistance / Window Fit or Hold Request for ${rescueSummaryNames}`}
-                                    heading="Request a $0 Waipahu Hold or Installation Fit Check"
-                                    subheading="By Appointment First • No payment required—our Waipahu team will call to answer window/sleeve/plug questions or coordinate pickup & installation."
+                                    compact
+                                    submitLabel="Hold Unit at Waipahu / Call Me ($0 Upfront)"
+                                    defaultService={
+                                        rescuedProducts.some((r) => WALL_SLEEVE_SKU_IDS.has(r.product.id))
+                                            ? '26" Thru-The-Wall AC Replacement'
+                                            : 'Waipahu Warehouse Pickup Inquiry'
+                                    }
+                                    defaultNotes={`[Checkout Paused Rescue — Waipahu Pickup Hold] Units: ${rescueSummaryNames} — Requesting $0 Waipahu Pickup Hold / Window Fit Callback`}
+                                    heading="Hold This Unit at Waipahu ($0 Upfront) or Check Window Fit"
+                                    subheading="Zero online payment required—enter your name & phone and our Waipahu desk will call to confirm Door #203 pickup hours, vehicle box fit, or jalousie/sleeve installation."
                                     contextLabel="Checkout Paused Rescue Form"
                                 />
                             </div>
@@ -853,9 +1014,87 @@ function CheckoutContent() {
                     </div>
                 </motion.div>
 
+                {/* Express AI / Merchant Deep-Link Banner when persistent cart items also exist (never silently drop ?sku=!) */}
+                {!isCanceledReturn && urlRequestedEntries.length > 0 && (() => {
+                    const pendingDeepLinks = urlRequestedEntries
+                        .filter((ue) => !items.some((ci) => ci.id === ue.id) && !addedDeepLinkIds.includes(ue.id))
+                        .map((ue) => {
+                            const prod =
+                                liveCatalog.find((p) => p.id === ue.id) ||
+                                INITIAL_CATALOG_PRODUCTS.find((p) => p.id === ue.id);
+                            if (!prod) return null;
+                            const avail = resolveSellableStock(prod);
+                            const unitPrice =
+                                isCampaignActive() && prod.promo_price && prod.promo_price > 0 && prod.promo_price < prod.price
+                                    ? prod.promo_price
+                                    : prod.price;
+                            return { product: prod, avail, unitPrice, quantity: avail > 0 ? Math.min(ue.quantity, avail) : ue.quantity };
+                        })
+                        .filter(Boolean) as Array<{ product: Product; avail: number; unitPrice: number; quantity: number }>;
+                    if (pendingDeepLinks.length === 0) return null;
+                    const primaryDl = pendingDeepLinks[0];
+                    const dlShip = fulfillment === 'delivery' ? 50 : 0;
+                    const dlTotal = (primaryDl.unitPrice * primaryDl.quantity + dlShip) * 1.04712;
+                    return (
+                        <div className="p-4 rounded-2xl bg-emerald-950/70 border border-emerald-400/45 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs shadow-xl">
+                            <div className="space-y-1">
+                                <div className="text-[10px] font-mono uppercase tracking-wider text-emerald-300 font-bold">
+                                    Selected Model Ready ({primaryDl.avail > 0 ? `${primaryDl.avail} In Stock Waipahu` : 'Temporarily Out of Stock'})
+                                </div>
+                                <div className="text-sm font-header font-black text-white uppercase">
+                                    {primaryDl.quantity} &times; {primaryDl.product.name} (${primaryDl.unitPrice.toLocaleString()})
+                                </div>
+                                <div className="text-[11px] text-slate-300">
+                                    You also have {items.length} saved item{items.length > 1 ? 's' : ''} in your cart below. Buy this selected unit directly or add it to your cart:
+                                </div>
+                            </div>
+                            {primaryDl.avail > 0 && (
+                                <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
+                                    <button
+                                        type="button"
+                                        disabled={rescueLoading}
+                                        onClick={async () => {
+                                            setRescueLoading(true);
+                                            try {
+                                                await startExpressPickupCheckout({
+                                                    product: primaryDl.product,
+                                                    activePrice: primaryDl.unitPrice,
+                                                    quantity: primaryDl.quantity,
+                                                    fulfillmentMode: fulfillment,
+                                                    cancelOrigin: '/checkout',
+                                                    syncInventory,
+                                                });
+                                            } catch {
+                                                setRescueLoading(false);
+                                            }
+                                        }}
+                                        className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider transition-all"
+                                    >
+                                        Buy This Model Only (${dlTotal.toFixed(2)})
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            pendingDeepLinks.forEach((dl) => {
+                                                if (dl.avail > 0) {
+                                                    addToCart(dl.product, { openDrawer: false, quantity: dl.quantity, fulfillmentMode: fulfillment });
+                                                }
+                                            });
+                                            setAddedDeepLinkIds((prev) => [...prev, ...pendingDeepLinks.map((d) => d.product.id)]);
+                                        }}
+                                        className="flex-1 sm:flex-initial px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-[11px] uppercase tracking-wider transition-all"
+                                    >
+                                        + Add to Cart
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    );
+                })()}
+
                 {/* Paused Checkout Reassurance Banner (when persistent cart items exist, including Express single-SKU rescue) */}
                 {isCanceledReturn && (() => {
-                    const missingExpressRescue = rescuedEntries
+                    const missingExpressRescue = effectiveRescuedEntries
                         .filter((re) => !items.some((ci) => ci.id === re.id))
                         .map((re) => {
                             const prod =
@@ -866,28 +1105,44 @@ function CheckoutContent() {
                                 : null;
                         })
                         .filter(Boolean) as Array<{ product: Product; quantity: number }>;
+                    const activeSummaryNames = [
+                        ...items.map((ci) => `${ci.quantity}x ${ci.name}`),
+                        ...missingExpressRescue.map((mr) => `${mr.quantity}x ${mr.product.name}`),
+                    ].join(', ');
                     return (
-                        <div className="p-4 rounded-2xl bg-amber-950/60 border border-amber-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-                            <div className="flex items-start gap-2.5 text-amber-100">
-                                <AlertTriangle className="size-4 text-amber-400 shrink-0 mt-0.5" />
-                                <span>
-                                    <strong className="text-white uppercase font-header tracking-wide">Checkout Paused — Zero Charge Made:</strong>{' '}
-                                    Your cart items remain reserved below. Switch between Free Waipahu Pickup ($0) and Oahu Delivery ($50), tap Pay Now when ready, or call <a href="tel:8084881111" className="text-cyan-300 font-bold underline">(808) 488-1111</a> for window-fit or installation questions.
-                                </span>
+                        <div className="space-y-3">
+                            <div className="p-4 rounded-2xl bg-amber-950/60 border border-amber-500/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+                                <div className="flex items-start gap-2.5 text-amber-100">
+                                    <AlertTriangle className="size-4 text-amber-400 shrink-0 mt-0.5" />
+                                    <span>
+                                        <strong className="text-white uppercase font-header tracking-wide">Checkout Paused — Zero Charge Made:</strong>{' '}
+                                        Your cart items remain saved below. Switch between Free Waipahu Pickup ($0) and Oahu Delivery ($50), tap Pay Now when ready, request a $0 Waipahu Pickup Hold below, or call <a href="tel:8084881111" className="text-cyan-300 font-bold underline">(808) 488-1111</a>.
+                                    </span>
+                                </div>
+                                {missingExpressRescue.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            missingExpressRescue.forEach((mr) =>
+                                                addToCart(mr.product, { openDrawer: false, quantity: mr.quantity, fulfillmentMode: fulfillment })
+                                            );
+                                        }}
+                                        className="px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider shrink-0 transition-all"
+                                    >
+                                        + Add Paused {missingExpressRescue[0].product.name.split('(')[0].trim()} to Cart
+                                    </button>
+                                )}
                             </div>
-                            {missingExpressRescue.length > 0 && (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        missingExpressRescue.forEach((mr) =>
-                                            addToCart(mr.product, { openDrawer: false, quantity: mr.quantity, fulfillmentMode: fulfillment })
-                                        );
-                                    }}
-                                    className="px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider shrink-0 transition-all"
-                                >
-                                    + Add Paused {missingExpressRescue[0].product.name.split('(')[0].trim()} to Cart
-                                </button>
-                            )}
+                            <QuickEstimateCapture
+                                id="paused-cart-hold-capture"
+                                compact
+                                submitLabel="Hold My Order / Call Me ($0 Upfront)"
+                                defaultService="Waipahu Warehouse Pickup Inquiry"
+                                defaultNotes={`[Checkout Paused Rescue — Waipahu Pickup Hold] Units: ${activeSummaryNames || 'Window AC'} — Requesting $0 Waipahu Pickup Hold / Fit Callback`}
+                                heading="Prefer a $0 Upfront Waipahu Pickup Hold or Window Fit Callback?"
+                                subheading="Enter only your name & phone—our Waipahu desk will call to confirm Door #203 pickup hours, vehicle box fit, or jalousie/wall-sleeve installation."
+                                contextLabel="Checkout Paused Rescue Form"
+                            />
                         </div>
                     );
                 })()}

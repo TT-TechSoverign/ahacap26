@@ -168,7 +168,7 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
                     for (const cr of err.conflictResults) {
                         const pid = Number(cr?.product_id);
                         const avail = Math.max(0, Number(cr?.available_stock ?? 0));
-                        if (Number.isInteger(pid) && pid >= 1 && cr?.valid === false) {
+                        if (Number.isInteger(pid) && pid >= 1 && (cr?.is_available === false || cr?.valid === false)) {
                             if (avail <= 0) {
                                 removeFromCart(pid);
                             } else {

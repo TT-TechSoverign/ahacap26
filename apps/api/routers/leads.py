@@ -183,6 +183,26 @@ _BLOCKED_SPAM_URL_DOMAINS = (
 _URL_IN_NOTES_RE = re.compile(r"https?://([a-z0-9.\-]+)", re.IGNORECASE)
 
 
+def _has_unapproved_external_url(notes: Optional[str]) -> bool:
+    """Returns True if notes contain any URL outside _ALLOWED_NOTE_URL_DOMAINS (including blocked shorteners, bad TLDs, or WhatsApp)."""
+    if not notes:
+        return False
+    clean_n = notes.strip().lower()
+    for match in _URL_IN_NOTES_RE.finditer(clean_n):
+        host = match.group(1).lower().lstrip("www.").rstrip(".")
+        if any(host == d or host.endswith(f".{d}") for d in _BLOCKED_SPAM_URL_DOMAINS):
+            return True
+        if host.endswith((".biz", ".xyz", ".top", ".click")) or any(
+            bad_tok in host for bad_tok in ("backlink", "outreach", "seo-", "-seo")
+        ):
+            return True
+        if host in ("wa.me", "whatsapp.com") or host.endswith(".whatsapp.com"):
+            return True
+        if not any(host == d or host.endswith(f".{d}") for d in _ALLOWED_NOTE_URL_DOMAINS):
+            return True
+    return False
+
+
 def _is_dast_or_scanner_probe(
     *text_fields: Optional[str],
     email: Optional[str] = None,
@@ -270,22 +290,22 @@ def _is_automated_spam_lead(
     )
     has_ac_property_intent = bool(_AC_PROPERTY_INTENT_RE.search(notes or ""))
     has_no_b2b_spam = not any(phrase in (notes or "").lower() for phrase in _B2B_SPAM_PHRASES)
-    has_no_external_urls = not bool(_URL_IN_NOTES_RE.search(notes or ""))
+    has_unapproved_url = _has_unapproved_external_url(notes)
     has_canonical_storefront_service = bool(
         service_type and _CANONICAL_STOREFRONT_SERVICE_RE.search(service_type)
     )
     has_structured_storefront_context = bool(
         has_valid_phone
         and has_no_b2b_spam
+        and not has_unapproved_url
         and (
             _STRUCTURED_STOREFRONT_NOTE_RE.search(notes or "")
-            or (has_canonical_storefront_service and has_no_external_urls and "location: new york" not in (notes or "").lower())
+            or (has_canonical_storefront_service and "location: new york" not in (notes or "").lower())
         )
     )
     is_verified_local_resident = (
         (is_hawaii_phone and (has_hawaii_anchor or has_hawaii_city))
         or (has_valid_phone and (has_hawaii_anchor or (has_hawaii_city and has_ac_property_intent)))
-        or (has_valid_phone and has_no_b2b_spam and bool(_STRUCTURED_STOREFRONT_NOTE_RE.search(notes or "")))
     )
 
     if clean_city in _NON_HAWAII_BOT_CITIES and not has_hawaii_anchor and not has_structured_storefront_context:

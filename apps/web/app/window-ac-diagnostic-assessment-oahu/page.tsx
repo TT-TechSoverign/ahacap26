@@ -24,7 +24,7 @@ const FAQS = [
     },
     {
         q: 'Do you require any upfront payment to schedule a Window AC diagnostic visit?',
-        a: 'No. We operate strictly By Appointment First with a $0 Free In-Home Estimate and zero upfront booking payment barriers. Dispatch contacts you by phone to confirm your symptom and window setup before any technician rolls.',
+        a: 'No. We operate strictly By Appointment First with a $0 Free In-Home Estimate and zero upfront payment barriers. Dispatch contacts you by phone to confirm your symptom and window setup before any technician rolls.',
     },
     {
         q: 'When does cleaning or repairing beat replacing a window air conditioner in Hawaii?',
@@ -86,7 +86,7 @@ export default function WindowAcDiagnosticAssessmentPage() {
                     </h1>
 
                     <p className="max-w-3xl mx-auto text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
-                        No mystery service fees, zero upfront booking charges, and zero pressure. Our Oahu cooling technicians perform complete electrical, psychrometric Delta-T, and salt-corrosion diagnostics on LG &amp; GE window and 26&quot; wall-sleeve units — giving you an <strong className="text-white">itemized upfront quote</strong> and an honest comparison against our in-stock Waipahu replacements ($395–$1,200).
+                        No mystery service fees, zero upfront charges, and zero pressure. Our Oahu cooling technicians perform complete electrical, psychrometric Delta-T, and salt-corrosion diagnostics on LG &amp; GE window and 26&quot; wall-sleeve units — giving you an <strong className="text-white">itemized upfront quote</strong> and an honest comparison against our in-stock Waipahu replacements ($395–$1,200).
                     </p>
 
                     <nav aria-label="Page Quick Jump" className="flex flex-wrap items-center justify-center gap-2 mb-8 text-[11px] font-mono">

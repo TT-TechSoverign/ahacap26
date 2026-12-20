@@ -152,7 +152,7 @@ const PAGE_DATA: OahuPillarPageProps = {
         "items": [
             "Small bedrooms (100–250 sq. ft.) replacing a noisy 8k/10k portable: Choose $395 LG LW8024RD or whisper-quiet $560 LG LW6023IVSM (44 dB).",
             "Master bedrooms & studios (250–380 sq. ft.) replacing a struggling 12k/14k portable: Choose $745 LG LW1222IVSM ($700 net after $45 rebate).",
-            "Have Hawaiian jalousie louvers or tall horizontal sliders? Book a $0 Free In-Home Estimate for custom weatherproof framing.",
+            "Have Hawaiian jalousie louvers or tall horizontal sliders? Request a $0 Free In-Home Estimate for custom weatherproof framing.",
             "Live in a Honolulu high-rise condo with casement-only glass and a 26\" wall sleeve? Choose GE AJCQ08AWJ ($1,000) or AJCQ12AXXWA ($1,200)."
         ],
         "relatedLinks": [

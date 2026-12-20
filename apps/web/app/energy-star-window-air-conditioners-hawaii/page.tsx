@@ -144,7 +144,7 @@ export default function EnergyStarWindowAcPage() {
                                 OFFICIAL PARTICIPATING RETAILER
                             </span>
                             <h3 className="text-2xl font-header font-black uppercase text-white">
-                                Instant $45 Cash Rebate on Window ACs
+                                Official $45 Hawaii Energy Cash Rebate on Qualifying Inverter ACs
                             </h3>
                             <p className="text-xs sm:text-sm text-slate-300 font-sans leading-relaxed">
                                 Hawaii Energy offers a <strong>$45 cash rebate</strong> for qualifying Energy Star certified window air conditioners. As a trusted local distributor, Affordable Home A/C provides the official pre-approved application form and receipt with your purchase.

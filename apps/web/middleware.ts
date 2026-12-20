@@ -249,6 +249,13 @@ export function middleware(request: NextRequest) {
         return makePermanentRedirect(SHORT_SLUG_REDIRECTS[pathLower]);
     }
 
+    if (pathLower === '/checkout/success') {
+        if (url.searchParams.has('session_id') && !url.searchParams.has('success')) {
+            url.searchParams.set('success', 'true');
+        }
+        return makePermanentRedirect('/checkout');
+    }
+
     // Decommissioned & Consolidated Canonical Routes (301 Permanent Redirects)
     const CONSOLIDATED_REDIRECTS: Record<string, string> = {
         '/ac-diagnostic-service-175-flat-rate': '/window-ac-diagnostic-assessment-oahu',
@@ -277,6 +284,15 @@ export function middleware(request: NextRequest) {
         '/same-day-window-ac-pickup-oahu': '/window-ac-warehouse-pickup-waipahu',
         '/standard-window-ac-brackets-mounting-oahu': '/ac-brackets-exterior-security-mounting-oahu',
         '/appointment': '/contact',
+        '/get-in-touch': '/contact',
+        '/locations': '/window-ac-warehouse-pickup-waipahu',
+        '/condo-window-ac-installation-honolulu': '/high-rise-condo-ac-rules-honolulu',
+        '/mold-ac-cleaning-oahu': '/ac-mold-removal-cleaning-oahu',
+        '/ac-smells-musty-oahu': '/ac-smells-musty-mildew-hawaii',
+        '/ac-blowing-warm-air-oahu': '/ac-blowing-warm-air-troubleshooting-oahu',
+        '/ac-leaking-water-inside-oahu': '/ac-dripping-water-inside-house-repair',
+        '/single-wall-home-cooling-oahu': '/single-wall-construction-ac-cooling-hawaii',
+        '/115v-vs-230v-window-ac-oahu': '/shop/window-ac-plug-guide',
         '/contact.html': '/contact',
         '/contacts': '/contact',
         '/contact-us': '/contact',

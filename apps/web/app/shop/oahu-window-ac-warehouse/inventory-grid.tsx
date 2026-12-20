@@ -20,6 +20,7 @@ import {
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
 import { startExpressPickupCheckout } from '@/lib/express-pickup';
+import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive } from '@/lib/utils';
 
@@ -521,11 +522,9 @@ export function WarehouseInventoryGrid() {
 
     React.useEffect(() => {
         let isMounted = true;
-        async function fetchLiveWarehouseStock() {
+        async function fetchLiveWarehouseStock(force = false) {
             try {
-                const res = await fetch('/api/v1/products', { cache: 'no-store' });
-                if (!res.ok) return;
-                const liveProducts: Product[] = await res.json();
+                const liveProducts = await fetchLiveCatalogProducts(force);
                 if (!isMounted || !Array.isArray(liveProducts)) return;
                 const liveMap = new Map(liveProducts.map((p) => [p.id, p]));
                 setInventory(
@@ -549,12 +548,15 @@ export function WarehouseInventoryGrid() {
                 console.error('Failed to sync warehouse inventory:', err);
             }
         }
-        fetchLiveWarehouseStock();
+        fetchLiveWarehouseStock(false);
         const onPageShow = () => setExpressLoadingId(null);
+        const onRefresh = () => fetchLiveWarehouseStock(true);
         window.addEventListener('pageshow', onPageShow);
+        window.addEventListener('ahac:inventory-refresh', onRefresh);
         return () => {
             isMounted = false;
             window.removeEventListener('pageshow', onPageShow);
+            window.removeEventListener('ahac:inventory-refresh', onRefresh);
         };
     }, []);
 
@@ -905,18 +907,27 @@ export function WarehouseInventoryGrid() {
                                                 </div>
                                             ) : (
                                                 (() => {
-                                                    const altId = product.id === 10 ? 7 : product.id === 14 ? 15 : 4;
-                                                    const alt = inventory.find((item) => item.id === altId && item.stock > 0);
-                                                    const altPrice = alt ? ((isPromo && alt.promo_price) ? alt.promo_price : alt.price) : 0;
-                                                    return alt ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => handleAddToCart(alt)}
-                                                            className="w-full py-3 px-4 rounded-xl font-black text-xs uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-2 bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/40 shadow-md"
-                                                        >
-                                                            <ShoppingCart className="w-4 h-4 shrink-0" />
-                                                            <span>In-Stock Alt: {alt.modelNumber} (${altPrice})</span>
-                                                        </button>
+                                                    const candidateIds = product.id === 10 ? [7, 9] : product.id === 14 ? [15, 13] : [4];
+                                                    const alts = candidateIds
+                                                        .map((cid) => inventory.find((item) => item.id === cid && item.stock > 0))
+                                                        .filter((x): x is WarehouseProduct => Boolean(x));
+                                                    return alts.length > 0 ? (
+                                                        <div className={alts.length > 1 ? 'grid grid-cols-2 gap-1.5' : ''}>
+                                                            {alts.map((alt) => {
+                                                                const altPrice = (isPromo && alt.promo_price) ? alt.promo_price : alt.price;
+                                                                return (
+                                                                    <button
+                                                                        key={`wh-alt-${alt.id}`}
+                                                                        type="button"
+                                                                        onClick={() => handleAddToCart(alt)}
+                                                                        className="w-full py-2.5 px-2.5 rounded-xl font-black text-[11px] uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5 bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/40 shadow-md"
+                                                                    >
+                                                                        <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
+                                                                        <span>{alt.id === 7 ? `Buy 23.5k ($${altPrice})` : alt.id === 9 ? `Buy 18k Heat ($${altPrice})` : `${alt.modelNumber} ($${altPrice})`}</span>
+                                                                    </button>
+                                                                );
+                                                            })}
+                                                        </div>
                                                     ) : (
                                                         <button
                                                             disabled

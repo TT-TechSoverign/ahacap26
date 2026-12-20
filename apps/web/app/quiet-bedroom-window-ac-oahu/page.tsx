@@ -167,6 +167,7 @@ export default function QuietBedroomWindowAcPage() {
                             const sellableStock = liveProd ? resolveSellableStock(liveProd as any, Number(liveProd.stock || 0)) : 0;
                             const alt6k = liveProducts.find(p => p.id === 1 && resolveSellableStock(p as any, Number(p.stock || 0)) > 0);
                             const alt10k = liveProducts.find(p => p.id === 3 && resolveSellableStock(p as any, Number(p.stock || 0)) > 0);
+                            const alt8kStd = liveProducts.find(p => p.id === 11 && resolveSellableStock(p as any, Number(p.stock || 0)) > 0);
                             const isInStock = sellableStock > 0;
                             const activePrice = liveProd
                                 ? (campaignActive && liveProd.promo_price && liveProd.promo_price > 0 && liveProd.promo_price < liveProd.price ? liveProd.promo_price : liveProd.price)
@@ -280,30 +281,44 @@ export default function QuietBedroomWindowAcPage() {
                                                 </Link>
                                             </div>
                                         </>
-                                    ) : idPart === 2 && (alt6k || alt10k) ? (
-                                        <div className="grid grid-cols-2 gap-2">
-                                            {alt6k && (
+                                    ) : idPart === 2 && (alt6k || alt10k || alt8kStd) ? (
+                                        <div className="space-y-1.5">
+                                            <div className="grid grid-cols-2 gap-2">
+                                                {alt6k && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            addToCart(alt6k, { fulfillmentMode: 'delivery' });
+                                                            openCart();
+                                                        }}
+                                                        className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all"
+                                                    >
+                                                        Buy 6k (${alt6k.price})
+                                                    </button>
+                                                )}
+                                                {alt10k && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            addToCart(alt10k, { fulfillmentMode: 'delivery' });
+                                                            openCart();
+                                                        }}
+                                                        className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all"
+                                                    >
+                                                        Buy 10k (${alt10k.price})
+                                                    </button>
+                                                )}
+                                            </div>
+                                            {alt8kStd && (
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        addToCart(alt6k, { fulfillmentMode: 'delivery' });
+                                                        addToCart(alt8kStd, { fulfillmentMode: 'delivery' });
                                                         openCart();
                                                     }}
-                                                    className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all"
+                                                    className="w-full py-2 px-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-400 hover:text-slate-950 border border-cyan-500/35 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider transition-all"
                                                 >
-                                                    Buy 6k (${alt6k.price})
-                                                </button>
-                                            )}
-                                            {alt10k && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        addToCart(alt10k, { fulfillmentMode: 'delivery' });
-                                                        openCart();
-                                                    }}
-                                                    className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all"
-                                                >
-                                                    Buy 10k (${alt10k.price})
+                                                    Or 8k LG Standard (${alt8kStd.price})
                                                 </button>
                                             )}
                                         </div>

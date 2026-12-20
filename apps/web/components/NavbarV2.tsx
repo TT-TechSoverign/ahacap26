@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import { cn, isCampaignActive } from '@/lib/utils';
 import { useCart } from '../context/CartContext';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
+import { trackFunnelEvent } from '@/lib/tracking';
 import { ProtectedEmailLink } from './ProtectedEmailLink';
 import { 
     ShoppingCart, 
@@ -107,10 +108,20 @@ export default function NavbarV2() {
                             >
                                 {inStockAcCount} Models In-Stock (${minPrice}–${maxPrice.toLocaleString()})
                             </Link>
+                            <span className="text-slate-600 hidden xl:inline">•</span>
+                            <Link
+                                href="/window-ac-warehouse-pickup-waipahu"
+                                prefetch={false}
+                                className="hidden xl:inline text-slate-300 hover:text-cyan-300 transition-colors hover:underline shrink-0"
+                                title="Waipahu Warehouse Pickup — Mon–Fri 8am–5pm, Sat By Appointment"
+                            >
+                                Waipahu Door #203 (94-150 Leoleo St)
+                            </Link>
                         </div>
                         <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
                             <a 
-                                href="tel:808-488-1111" 
+                                href="tel:808-488-1111"
+                                onClick={() => trackFunnelEvent('click_to_call', { location: 'navbar_top_utility', phone_number: '808-488-1111' })}
                                 className="inline-flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300 font-bold tracking-wide transition-colors shrink-0"
                                 title="Direct Dispatch (808) 488-1111"
                             >
@@ -272,30 +283,46 @@ export default function NavbarV2() {
                                 href="/contact"
                                 onClick={(e) => {
                                     if (typeof window === 'undefined' || pathname === '/contact') return;
+                                    if (pathname === '/shop') {
+                                        e.preventDefault();
+                                        window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: {} }));
+                                        window.setTimeout(() => {
+                                            const topShopEl = document.getElementById('shop-top-callback');
+                                            topShopEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                            window.setTimeout(() => {
+                                                topShopEl?.querySelector<HTMLInputElement>(
+                                                    'input[name="name"], input[name="full_name"], input[name="first_name"]'
+                                                )?.focus({ preventScroll: true });
+                                            }, 350);
+                                        }, 60);
+                                        return;
+                                    }
                                     const inlineIds = [
                                         'pdp-top-callback',
                                         'pdp-buybox-callback',
-                                        'quick-estimate',
                                         'shop-top-callback',
+                                        'quick-estimate',
                                         'install-contact-fields',
                                         'install-form',
                                         'cleaning-form',
                                         'repair-contact-fields',
                                         'repair-triage-form',
                                         'diagnostic-form',
+                                        'leak-form',
+                                        'error-form',
+                                        'breaker-form',
                                     ];
-                                    for (const fid of inlineIds) {
-                                        const el = document.getElementById(fid);
-                                        if (el) {
-                                            e.preventDefault();
-                                            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                            window.setTimeout(() => {
-                                                el.querySelector<HTMLInputElement>(
-                                                    'input[name="name"], input[name="full_name"], input[name="first_name"], input[type="text"]:not([tabindex="-1"])'
-                                                )?.focus({ preventScroll: true });
-                                            }, 350);
-                                            return;
-                                        }
+                                    const targetEl =
+                                        inlineIds.map((fid) => document.getElementById(fid)).find(Boolean) ||
+                                        (document.querySelector('[data-lead-capture="true"]') as HTMLElement | null);
+                                    if (targetEl) {
+                                        e.preventDefault();
+                                        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                        window.setTimeout(() => {
+                                            targetEl.querySelector<HTMLInputElement>(
+                                                'input[name="name"], input[name="full_name"], input[name="first_name"], input[type="text"]:not([tabindex="-1"])'
+                                            )?.focus({ preventScroll: true });
+                                        }, 350);
                                     }
                                 }}
                                 className={cn(

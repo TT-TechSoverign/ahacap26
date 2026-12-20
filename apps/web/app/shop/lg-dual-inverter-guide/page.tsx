@@ -31,6 +31,7 @@ import {
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
+import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
 import { BackToTop } from '@/components/BackToTop';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive, generateProductSlug } from '@/lib/utils';
@@ -195,30 +196,35 @@ export default function LgDualInverterGuidePage() {
 
     useEffect(() => {
         let isMounted = true;
-        fetch('/api/v1/products', { cache: 'no-store' })
-            .then((res) => (res.ok ? res.json() : null))
-            .then((liveProducts: Product[] | null) => {
-                if (!isMounted || !Array.isArray(liveProducts)) return;
-                const liveMap = new Map(liveProducts.map((p) => [p.id, p]));
-                setAllModels(
-                    INITIAL_GUIDE_MODELS.map((m) => {
-                        const live = liveMap.get(m.id);
-                        if (!live) return m;
-                        return {
-                            ...m,
-                            price: live.price,
-                            promo_price: live.promo_price ?? null,
-                            stock: resolveSellableStock(live as any, m.stock),
-                            coverage: live.coverage || m.coverage,
-                            noise_level: live.noise_level || m.noise_level,
-                            dehumidification: live.dehumidification || m.dehumidification,
-                        };
-                    })
-                );
-            })
-            .catch(() => {});
+        const syncLiveModels = (force = false) => {
+            fetchLiveCatalogProducts(force)
+                .then((liveProducts) => {
+                    if (!isMounted || !Array.isArray(liveProducts)) return;
+                    const liveMap = new Map(liveProducts.map((p) => [p.id, p]));
+                    setAllModels(
+                        INITIAL_GUIDE_MODELS.map((m) => {
+                            const live = liveMap.get(m.id);
+                            if (!live) return m;
+                            return {
+                                ...m,
+                                price: live.price,
+                                promo_price: live.promo_price ?? null,
+                                stock: resolveSellableStock(live as any, m.stock),
+                                coverage: live.coverage || m.coverage,
+                                noise_level: live.noise_level || m.noise_level,
+                                dehumidification: live.dehumidification || m.dehumidification,
+                            };
+                        })
+                    );
+                })
+                .catch(() => {});
+        };
+        syncLiveModels(false);
+        const onRefresh = () => syncLiveModels(true);
+        window.addEventListener('ahac:inventory-refresh', onRefresh);
         return () => {
             isMounted = false;
+            window.removeEventListener('ahac:inventory-refresh', onRefresh);
         };
     }, []);
 
@@ -486,7 +492,7 @@ export default function LgDualInverterGuidePage() {
                                 key={product.id}
                                 className="p-6 rounded-3xl bg-slate-900/70 border border-white/10 shadow-2xl flex flex-col justify-between relative hover:border-cyan-500/40 transition-all group"
                             >
-                                {product.specialBadge && (
+                                {product.specialBadge && !isOutOfStock && (
                                     <div className="absolute -top-3 left-6 z-10">
                                         <span className="px-3 py-1 rounded-full bg-cyan-500 text-slate-950 text-[10px] font-mono font-black uppercase tracking-wider shadow-lg">
                                             {product.specialBadge}
@@ -575,18 +581,26 @@ export default function LgDualInverterGuidePage() {
 
                                     {isOutOfStock ? (
                                         product.id === 2 ? (
-                                            <div className="grid grid-cols-2 gap-2">
+                                            <div className="space-y-1.5">
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    <Link
+                                                        href="/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm"
+                                                        className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[11px] uppercase tracking-wider text-center transition-all"
+                                                    >
+                                                        Buy 6k ($560)
+                                                    </Link>
+                                                    <Link
+                                                        href="/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm"
+                                                        className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[11px] uppercase tracking-wider text-center transition-all"
+                                                    >
+                                                        Buy 10k ($650)
+                                                    </Link>
+                                                </div>
                                                 <Link
-                                                    href="/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm"
-                                                    className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[11px] uppercase tracking-wider text-center transition-all"
+                                                    href="/shop/11-lg-8-000-btu-lw8024rd"
+                                                    className="block py-2 px-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-400 hover:text-slate-950 border border-cyan-500/35 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider text-center transition-all"
                                                 >
-                                                    Buy 6k ($560)
-                                                </Link>
-                                                <Link
-                                                    href="/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm"
-                                                    className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[11px] uppercase tracking-wider text-center transition-all"
-                                                >
-                                                    Buy 10k ($650)
+                                                    Or 8k LG Standard ($395 In Stock)
                                                 </Link>
                                             </div>
                                         ) : (

@@ -148,7 +148,7 @@ const PAGE_DATA: OahuPillarPageProps = {
     "checklist": {
         "eyebrow": "FASTEST WAY TO GET YOUR EXACT QUOTE",
         "heading": "3 Steps From $0 Estimate to Ice-Cold Room",
-        "description": "Whether you buy your unit from our Waipahu warehouse or already own a new LG/GE window unit in the box, booking takes 2 minutes:",
+        "description": "Whether you buy your unit from our Waipahu warehouse or already own a new LG/GE window unit in the box, requesting your $0 estimate takes 2 minutes:",
         "items": [
             "Submit our online $0 Free In-Home Estimate request or call (808) 488-1111 — zero credit card required upfront.",
             "Dispatch calls you first to confirm your Oahu neighborhood, window style (jalousie, slider, sash, or 26\" sleeve), and preferred BTU model.",

@@ -28,7 +28,7 @@ export function formatOutOfStockConflict(
     if (!Array.isArray(results) || results.length === 0) {
         return fallback;
     }
-    const invalid = results.filter((r: any) => r && r.valid === false);
+    const invalid = results.filter((r: any) => r && (r.is_available === false || r.valid === false));
     if (invalid.length === 0) {
         return fallback;
     }

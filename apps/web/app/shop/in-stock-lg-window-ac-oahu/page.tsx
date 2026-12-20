@@ -71,17 +71,17 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 rowHeader: 'LG 7,600 BTU Cool+Heat (LW8023HRSM)',
-                cells: ['$650 (Dual Climate • No Rebate)', 'Up to 260 sq. ft. (320 AHAM)', '115V / 15A (5-15P)', '22"W x 14"H', '50 dB • 10.9 CEER'],
+                cells: ['$650 (Dual Climate • No Rebate)', 'Up to 260 sq. ft. (320 AHAM)', '115V / 15A (5-15P)', '22"W x 14"H', '50 dB • 11.3 CEER'],
                 highlight: false,
             },
             {
                 rowHeader: 'LG 18,000 BTU Cool+Heat (LW1823HRSM)',
-                cells: ['$925 (Cool+Heat • 26" Univ Fit)', 'Up to 600 sq. ft. (1,000 AHAM)', '208/230V 20A (6-20P)', '29"W / 26" Sleeve', '54 dB • 11.0 CEER'],
+                cells: ['$925 (Cool+Heat • 26" Univ Fit)', 'Up to 600 sq. ft. (1,000 AHAM)', '208/230V 20A (6-20P)', '29"W / 26" Sleeve', '57 dB • 11.1 CEER'],
                 highlight: false,
             },
             {
                 rowHeader: 'LG 23,000 BTU Cool+Heat (LW2423HRSM)',
-                cells: ['$1,025 (Cool+Heat • Temporarily OOS)', 'Up to 780 sq. ft. (1,400 AHAM)', '208/230V 20A (6-20P)', '29"W / 26" Sleeve', '56 dB • 10.3 CEER'],
+                cells: ['$1,025 (Cool+Heat • Temporarily OOS)', 'Up to 780 sq. ft. (1,400 AHAM)', '208/230V 20A (6-20P)', '29"W / 26" Sleeve', '62 dB • 9.8 CEER'],
                 highlight: false,
             },
             {

@@ -211,7 +211,7 @@ function ShopPageContent() {
         const mountParam = (params.get('mount') || '').toLowerCase();
         const hash = (window.location.hash || '').replace('#', '').toLowerCase();
 
-        if (params.get('canceled') === 'true') {
+        if (/^(?:true|1|yes)$/i.test(params.get('canceled') || params.get('cancelled') || '')) {
             setIsCheckoutCanceled(true);
             const itemsParam = (params.get('items') || '').trim();
             if (itemsParam) {
@@ -408,6 +408,26 @@ function ShopPageContent() {
                 const is230v = Boolean(p.voltage && (p.voltage.includes('230V') || p.voltage.includes('208')));
                 const isSmartWifi = p.subcategory === 'dual_inverter' || p.subcategory === 'universal_fit' || p.id === 15;
 
+                const isLivingRoomModel = Boolean(p.btu && p.btu >= 12000);
+                const isR32Inverter = p.subcategory === 'dual_inverter' || p.id === 15;
+
+                // Numeric square-footage query matching ("500 sq ft", "500 sqft", "300 sq ft", "400 sf")
+                const sqFtMatch = qNorm.match(/\b(\d{2,4})\s*(?:sq\.?\s*ft\.?|sqft|sf|square\s*feet|square\s*foot)\b/i);
+                let matchesSqFtRange = false;
+                if (sqFtMatch && p.btu && p.btu > 0) {
+                    const targetSqFt = Number(sqFtMatch[1]);
+                    const covNums = `${p.coverage_oahu || ''} ${p.coverage_aham || ''} ${p.coverage || ''}`
+                        .replace(/,/g, '')
+                        .match(/\d{2,4}/g)
+                        ?.map(Number)
+                        .filter((n) => n >= 100 && n <= 2000) || [];
+                    if (covNums.length > 0 && targetSqFt >= 80 && targetSqFt <= 2000) {
+                        const maxCov = Math.max(...covNums);
+                        const minCov = Math.min(...covNums);
+                        matchesSqFtRange = maxCov >= targetSqFt * 0.85 && minCov <= targetSqFt * 1.5;
+                    }
+                }
+
                 const searchableHaystack = [
                     p.name,
                     p.key_spec,
@@ -435,33 +455,57 @@ function ShopPageContent() {
                     ident?.gtin12,
                     ident?.catalystBadge,
                     ident?.bestFor,
+                    p.btu && p.btu > 0 ? 'air conditioner window ac unit cooling a/c sqft sf square feet' : 'wall sleeve casement',
                     is115v ? '115v 110v 120v 15a standard outlet regular plug' : '',
                     is230v ? '230v 220v 240v 208v heavy duty' : '',
                     isSmartWifi ? 'wifi smart app thinq smarthq' : '',
-                    p.id === 15 ? 'r-32 r32 variable speed inverter' : '',
-                    p.subcategory === 'universal_fit' ? 'heat heater cool+heat cool and heat' : '',
+                    isR32Inverter ? 'r-32 r32 variable speed inverter' : '',
+                    p.subcategory === 'universal_fit' ? 'heat heater cool+heat cool and heat jalousie window hung' : '',
                     isRebateModel ? 'rebate $45 hawaii energy star' : '',
-                    isWallOrSleeve ? '26" 26 inch wall sleeve condo built-in thru-the-wall through-the-wall' : 'jalousie window hung',
+                    isWallOrSleeve ? '26" 26 inch wall sleeve condo built-in thru-the-wall through-the-wall' : 'jalousie window hung slider double-hung',
                     is44dbModel ? '44db whisper silent' : '',
                     isQuietModel ? 'quiet inverter' : '',
                     isBedroomModel ? 'bedroom' : '',
+                    isLivingRoomModel ? 'living room great room open concept large room' : '',
                 ]
                     .filter(Boolean)
                     .join(' ')
                     .toLowerCase();
 
                 const searchableNorm = searchableHaystack.replace(/,/g, '');
+                const searchableCompact = searchableNorm.replace(/-/g, '');
+                const qCompact = qNorm.replace(/-/g, '');
                 const tokens = qNorm.split(/\s+/).filter(Boolean);
-                const matchesDirect = searchableHaystack.includes(q) || searchableNorm.includes(qNorm);
+                const nonSqFtTokens = sqFtMatch
+                    ? qNorm
+                          .replace(/\b\d{2,4}\s*(?:sq\.?\s*ft\.?|sqft|sf|square\s*feet|square\s*foot)\b/gi, ' ')
+                          .trim()
+                          .split(/\s+/)
+                          .filter(Boolean)
+                    : [];
+                const matchesDirect =
+                    searchableHaystack.includes(q) ||
+                    searchableNorm.includes(qNorm) ||
+                    (qCompact.length >= 3 && searchableCompact.includes(qCompact));
                 const matchesAllTokens =
                     tokens.length > 1 &&
                     tokens.every(tok => {
                         if (tok === 'ge') return brandUpper.startsWith('GE');
                         if (tok === 'lg') return brandUpper === 'LG';
-                        return searchableNorm.includes(tok);
+                        const tokCompact = tok.replace(/-/g, '');
+                        return searchableNorm.includes(tok) || (tokCompact.length >= 3 && searchableCompact.includes(tokCompact));
+                    });
+                const matchesSqFtWithModifiers =
+                    matchesSqFtRange &&
+                    nonSqFtTokens.every((tok) => {
+                        if (tok === 'ge') return brandUpper.startsWith('GE');
+                        if (tok === 'lg') return brandUpper === 'LG';
+                        if (tok === 'for' || tok === 'in' || tok === 'room') return true;
+                        const tokCompact = tok.replace(/-/g, '');
+                        return searchableNorm.includes(tok) || (tokCompact.length >= 3 && searchableCompact.includes(tokCompact));
                     });
 
-                if (!matchesDirect && !matchesAllTokens) {
+                if (!matchesDirect && !matchesAllTokens && !matchesSqFtWithModifiers) {
                     return false;
                 }
             }
@@ -878,10 +922,21 @@ function ShopPageContent() {
             }, 250);
         });
 
+        const handleInventoryRefresh = () => {
+            fetchLiveCatalogProducts(true)
+                .then((fresh) => {
+                    if (!active) return;
+                    startTransition(() => setProducts(fresh));
+                })
+                .catch(() => {});
+        };
+        window.addEventListener('ahac:inventory-refresh', handleInventoryRefresh);
+
         return () => {
             active = false;
             window.cancelAnimationFrame(raf);
             if (timer !== undefined) window.clearTimeout(timer);
+            window.removeEventListener('ahac:inventory-refresh', handleInventoryRefresh);
         };
     }, []);
 
@@ -1568,34 +1623,80 @@ function ShopPageContent() {
                         </div>
                     ) : isFiltered ? (
                         filteredProducts.length === 0 ? (
-                            <div className="py-16 md:py-24 text-center max-w-lg mx-auto bg-slate-900/60 border border-white/10 rounded-3xl p-8 backdrop-blur-md shadow-2xl space-y-5 animate-in fade-in duration-300">
-                                <div className="size-16 rounded-full bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center mx-auto text-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.2)]">
-                                    <Snowflake className="size-8 animate-pulse" />
+                            <div className="space-y-8">
+                                <div className="py-10 md:py-14 text-center max-w-xl mx-auto bg-slate-900/60 border border-white/10 rounded-3xl p-6 sm:p-8 backdrop-blur-md shadow-2xl space-y-5 animate-in fade-in duration-300">
+                                    <div className="size-14 rounded-full bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center mx-auto text-cyan-400 shadow-[0_0_20px_rgba(6,182,212,0.2)]">
+                                        <Snowflake className="size-7 animate-pulse" />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <h3 className="text-xl md:text-2xl font-header font-black text-white uppercase tracking-tight">
+                                            No Exact Filter Match — Let Us Size It for $0
+                                        </h3>
+                                        <p className="text-slate-300 text-xs md:text-sm leading-relaxed">
+                                            Most Oahu bedrooms &amp; living rooms run standard 115V units ($395–$785) or 26&quot; condo wall units ($1,000–$1,200). Reset filters, request a $0 Waipahu Sizing / Hold Callback, or browse our top 4 in-stock sellers below:
+                                        </p>
+                                    </div>
+                                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-2.5 pt-1">
+                                        <button
+                                            onClick={handleResetFilters}
+                                            className="w-full sm:w-auto px-5 py-3 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-all shadow-[0_0_15px_rgba(0,174,239,0.3)] flex items-center justify-center gap-2"
+                                        >
+                                            <RotateCcw className="size-3.5" />
+                                            <span>Reset All Filters</span>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setIsTopCallbackOpen(true);
+                                                if (typeof window !== 'undefined') {
+                                                    window.dispatchEvent(
+                                                        new CustomEvent('ahac:prefill-estimate', {
+                                                            detail: {
+                                                                service: 'Window AC Installation',
+                                                                notes: searchQuery.trim()
+                                                                    ? `[Shop Search Sizing Help] Search query: "${searchQuery.trim()}"`
+                                                                    : '[Shop Filter Sizing Help] Requesting Oahu model recommendation',
+                                                            },
+                                                        })
+                                                    );
+                                                    window.setTimeout(() => {
+                                                        document.getElementById('shop-top-callback')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                                    }, 60);
+                                                }
+                                            }}
+                                            className="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-black text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2"
+                                        >
+                                            <Calendar className="size-3.5" />
+                                            <span>Request $0 Sizing / Hold Callback</span>
+                                        </button>
+                                        <a
+                                            href="tel:8084881111"
+                                            className="w-full sm:w-auto px-5 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-header font-bold text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2"
+                                        >
+                                            <Phone className="size-3.5 text-cyan-400" />
+                                            <span>(808) 488-1111</span>
+                                        </a>
+                                    </div>
                                 </div>
-                                <div className="space-y-2">
-                                    <h3 className="text-xl md:text-2xl font-header font-black text-white uppercase tracking-tight">
-                                        No Units Matching Filter Combination
-                                    </h3>
-                                    <p className="text-slate-400 text-xs md:text-sm leading-relaxed">
-                                        Most Oahu residential spaces use standard 115V units between 8,000–12,000 BTU. Reset filters to browse our full inventory or call our Waipahu shop for custom sizing.
-                                    </p>
-                                </div>
-                                <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-                                    <button
-                                        onClick={handleResetFilters}
-                                        className="w-full sm:w-auto px-6 py-3 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-all shadow-[0_0_15px_rgba(0,174,239,0.3)] flex items-center justify-center gap-2"
-                                    >
-                                        <RotateCcw className="size-3.5" />
-                                        <span>Reset All Filters</span>
-                                    </button>
-                                    <a
-                                        href="tel:8084881111"
-                                        className="w-full sm:w-auto px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white font-header font-bold text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-2"
-                                    >
-                                        <Phone className="size-3.5 text-cyan-400" />
-                                        <span>Call (808) 488-1111</span>
-                                    </a>
-                                </div>
+                                {(() => {
+                                    const fallbackInStock = [11, 1, 3, 5]
+                                        .map((pid) => products.find((p) => p.id === pid))
+                                        .filter((p): p is Product => Boolean(p && resolveSellableStock(p) > 0));
+                                    if (fallbackInStock.length === 0) return null;
+                                    return (
+                                        <div className="space-y-3">
+                                            <div className="text-center font-mono text-xs uppercase tracking-widest text-emerald-400 font-bold">
+                                                Top In-Stock Waipahu Sellers Ready Today ($0 Free Pickup or $50 Delivery)
+                                            </div>
+                                            <ProductGrid
+                                                products={fallbackInStock}
+                                                onQuickAdd={addToCart}
+                                                compareList={compareList}
+                                                onToggleCompare={handleToggleCompare}
+                                            />
+                                        </div>
+                                    );
+                                })()}
                             </div>
                         ) : (
                             <>

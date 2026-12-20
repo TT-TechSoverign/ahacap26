@@ -398,6 +398,7 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: i
                         logger.warning(f"CRM sync skipped during reconciliation for {order_id}: {crm_err}")
 
                 # 3. Dispatch emails (guarded by Redis order_id lock; released on transient SMTP failure)
+                email_dispatched = False
                 if receipt_email:
                     should_send = True
                     claimed_redis_lock = False
@@ -423,6 +424,7 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: i
                                 customer_info=extracted_info,
                                 payment_info=payment_info
                             )
+                            email_dispatched = True
                             try:
                                 await db_session.execute(
                                     update(models.Order)
@@ -443,14 +445,15 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: i
                                 except Exception:
                                     pass
 
-                recovered.append({
-                    "order_id": order_id,
-                    "stripe_pid": stripe_pid,
-                    "customer_name": customer_name,
-                    "customer_email": receipt_email,
-                    "amount_cents": amount_received,
-                    "recovered_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
-                })
+                if not is_email_only_recovery or email_dispatched:
+                    recovered.append({
+                        "order_id": order_id,
+                        "stripe_pid": stripe_pid,
+                        "customer_name": customer_name,
+                        "customer_email": receipt_email,
+                        "amount_cents": amount_received,
+                        "recovered_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat()
+                    })
 
         return {
             "status": "success",
@@ -464,24 +467,30 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: i
 
 async def periodic_reconciliation_runner(interval_seconds: int = 600):
     """
-    Background worker that runs order reconciliation periodically (default: every 10 minutes).
-    Uses a Redis distributed lock so only 1 of the 4 Uvicorn workers polls Stripe per window.
+    Background worker that sweeps expired 30-min StockReservation holds every 60s (zero external API cost)
+    and runs Stripe order reconciliation every interval_seconds (default: 600s / 10 minutes).
+    Uses Redis distributed locks so only 1 of the 4 Uvicorn workers executes each task per window.
     """
     await asyncio.sleep(20)
-    logger.info("[Auto-Reconciliation] Background worker initialized. Running every 10 minutes.")
+    tick_seconds = max(15, min(60, int(interval_seconds)))
+    ticks_per_stripe_poll = max(1, round(int(interval_seconds) / tick_seconds))
+    tick_counter = 0
+    logger.info(
+        f"[Auto-Reconciliation] Background worker initialized (hold expiry sweep every {tick_seconds}s; Stripe poll every {interval_seconds}s)."
+    )
     while True:
         try:
-            lock_acquired = True
+            # 1. Fast 60-second local PostgreSQL stale-hold expiry sweep -> frees abandoned inventory within <= 60s
+            hold_lock_acquired = True
             try:
                 from cache import redis_client
                 if redis_client:
-                    lock_ttl = max(60, int(interval_seconds) - 30)
-                    claimed = await redis_client.set("lock:reconcile_stripe", "1", nx=True, ex=lock_ttl)
-                    lock_acquired = bool(claimed)
+                    claimed_hold = await redis_client.set("lock:expire_holds", "1", nx=True, ex=max(10, tick_seconds - 5))
+                    hold_lock_acquired = bool(claimed_hold)
             except Exception:
-                lock_acquired = True
+                hold_lock_acquired = True
 
-            if lock_acquired:
+            if hold_lock_acquired:
                 try:
                     now_utc = models.utcnow_naive()
                     async with AsyncSessionLocal() as hold_sess:
@@ -498,9 +507,23 @@ async def periodic_reconciliation_runner(interval_seconds: int = 600):
                 except Exception as hold_err:
                     logger.warning(f"[Auto-Reconciliation] Stale hold sweep skipped: {hold_err}")
 
-                result = await reconcile_unrecorded_stripe_orders(limit=20, min_age_seconds=90)
-                if result.get("recovered_count", 0) > 0:
-                    logger.warning(f"🎉 [Auto-Reconciliation] Recovered {result['recovered_count']} unrecorded order(s)!")
+            # 2. 10-minute external Stripe session reconciliation
+            if tick_counter % ticks_per_stripe_poll == 0:
+                lock_acquired = True
+                try:
+                    from cache import redis_client
+                    if redis_client:
+                        lock_ttl = max(60, int(interval_seconds) - 30)
+                        claimed = await redis_client.set("lock:reconcile_stripe", "1", nx=True, ex=lock_ttl)
+                        lock_acquired = bool(claimed)
+                except Exception:
+                    lock_acquired = True
+
+                if lock_acquired:
+                    result = await reconcile_unrecorded_stripe_orders(limit=20, min_age_seconds=90)
+                    if result.get("recovered_count", 0) > 0:
+                        logger.warning(f"🎉 [Auto-Reconciliation] Recovered {result['recovered_count']} unrecorded order(s)!")
         except Exception as e:
             logger.error(f"[Auto-Reconciliation Runner Exception]: {e}")
-        await asyncio.sleep(interval_seconds)
+        tick_counter += 1
+        await asyncio.sleep(tick_seconds)

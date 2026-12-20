@@ -88,20 +88,33 @@ export async function GET(request: NextRequest) {
         const weightLbs = parseFloat(String(product.weight || '0').replace(/[^0-9.]/g, '')) || 0;
         const grams = Math.round(weightLbs * 453.592);
 
-        const gallery = getProductImages(product.id).map((img, idx) => {
-            const webp = img.replace(/\.svg$/i, '.webp');
-            const src = webp.startsWith('http') ? webp : `${domain}${webp}`;
-            return {
+        const rawImages = [
+            ...getProductImages(product.id),
+            `/assets/window-unit-images/3d-fit/product_${product.id}_fit_cutaway.webp`,
+        ];
+        const seenSrc = new Set<string>();
+        const gallery = rawImages
+            .map((img) => {
+                const webp = img.replace(/\.svg$/i, '.webp');
+                return webp.startsWith('http') ? webp : `${domain}${webp}`;
+            })
+            .filter((src) => {
+                if (seenSrc.has(src)) return false;
+                seenSrc.add(src);
+                return true;
+            })
+            .map((src, idx) => ({
                 id: product.id * 100 + idx + 1,
                 product_id: product.id,
                 position: idx + 1,
                 src,
+                alt: product.name,
                 width: 1600,
                 height: 1000,
+                variant_ids: [] as number[],
                 created_at: nowIso,
                 updated_at: nowIso,
-            };
-        });
+            }));
 
         const productType =
             product.id === 16
@@ -137,6 +150,10 @@ export async function GET(request: NextRequest) {
             handle,
             url: `${domain}/shop/${handle}`,
             checkout_url: available ? `${domain}/checkout?sku=${product.id}&qty=1&fulfillment=pickup` : null,
+            delivery_checkout_url: available ? `${domain}/checkout?sku=${product.id}&qty=1&fulfillment=delivery` : null,
+            hawaii_energy_rebate_usd: isRebateEligible ? 45 : 0,
+            pickup_method: available ? 'buy' : 'not_supported',
+            pickup_sla: available ? 'same_day' : 'out_of_stock',
             body_html: bodyHtml,
             published_at: '2026-01-15T00:00:00Z',
             created_at: '2026-01-15T00:00:00Z',
@@ -149,15 +166,21 @@ export async function GET(request: NextRequest) {
                     id: product.id * 1000 + 1,
                     product_id: product.id,
                     title: 'Default Title',
+                    option1: 'Default Title',
                     sku: mpn,
                     barcode: gtin || null,
                     price: activePrice.toFixed(2),
                     compare_at_price: hasPromo ? basePrice.toFixed(2) : null,
                     available,
                     inventory_quantity: stockQty,
+                    inventory_policy: 'deny',
+                    fulfillment_service: 'manual',
                     requires_shipping: true,
                     taxable: true,
                     grams,
+                    weight: weightLbs,
+                    weight_unit: 'lb',
+                    featured_image: null,
                     position: 1,
                     created_at: '2026-01-15T00:00:00Z',
                     updated_at: nowIso,

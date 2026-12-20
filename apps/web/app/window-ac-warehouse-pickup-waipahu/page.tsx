@@ -40,7 +40,7 @@ const FAQS = [
     },
     {
         q: "Do warehouse pickup orders receive the $45 Hawaii Energy rebate form?",
-        a: "Yes! Our warehouse coordinator hands you the official pre-approved $45 Hawaii Energy rebate application form PDF along with your itemized receipt upon pickup."
+        a: "Yes! For all qualifying ENERGY STAR inverter purchases, our warehouse coordinator hands you the official pre-approved $45 Hawaii Energy rebate application form PDF along with your itemized receipt upon pickup."
     }
 ];
 
@@ -189,7 +189,7 @@ export default function WindowAcWarehousePickupPage() {
                             </h2>
                             <div className="space-y-2 text-xs text-slate-300 font-sans leading-relaxed">
                                 <p><strong>Address:</strong> 94-150 Leoleo St. #203, Waipahu, HI 96797</p>
-                                <p><strong>Hours:</strong> Monday – Saturday, 8:00 AM – 5:00 PM (By Appointment)</p>
+                                <p><strong>Hours:</strong> Mon–Fri 8:00 AM – 5:00 PM HST &bull; Sat By Appointment</p>
                                 <p><strong>Drive Times:</strong> 10 mins from Pearl City &bull; 12 mins from Kapolei &bull; 15 mins from Ewa Beach &bull; 20 mins from Downtown Honolulu</p>
                             </div>
                             <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 text-[11px] font-mono text-emerald-400">

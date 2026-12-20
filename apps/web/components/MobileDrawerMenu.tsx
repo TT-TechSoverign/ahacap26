@@ -184,19 +184,28 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
                                 onClick={(e) => {
                                     setIsOpen(false);
                                     if (typeof window === 'undefined' || window.location.pathname === '/contact') return;
-                                    const inlineIds = ['pdp-top-callback', 'pdp-buybox-callback', 'quick-estimate', 'shop-top-callback', 'install-contact-fields', 'install-form', 'cleaning-form', 'repair-contact-fields', 'repair-triage-form', 'diagnostic-form'];
-                                    for (const fid of inlineIds) {
-                                        const el = document.getElementById(fid);
-                                        if (el) {
-                                            e.preventDefault();
+                                    if (window.location.pathname === '/shop') {
+                                        e.preventDefault();
+                                        window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: {} }));
+                                        window.setTimeout(() => {
+                                            const topShopEl = document.getElementById('shop-top-callback');
+                                            topShopEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                                             window.setTimeout(() => {
-                                                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                                window.setTimeout(() => {
-                                                    el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[name="first_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
-                                                }, 350);
-                                            }, 60);
-                                            return;
-                                        }
+                                                topShopEl?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[name="first_name"]')?.focus({ preventScroll: true });
+                                            }, 350);
+                                        }, 80);
+                                        return;
+                                    }
+                                    const inlineIds = ['pdp-top-callback', 'pdp-buybox-callback', 'shop-top-callback', 'quick-estimate', 'install-contact-fields', 'install-form', 'cleaning-form', 'repair-contact-fields', 'repair-triage-form', 'diagnostic-form', 'leak-form', 'error-form', 'breaker-form'];
+                                    const targetEl = inlineIds.map((fid) => document.getElementById(fid)).find(Boolean) || (document.querySelector('[data-lead-capture="true"]') as HTMLElement | null);
+                                    if (targetEl) {
+                                        e.preventDefault();
+                                        window.setTimeout(() => {
+                                            targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                            window.setTimeout(() => {
+                                                targetEl.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[name="first_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+                                            }, 350);
+                                        }, 60);
                                     }
                                 }}
                                 className="p-2.5 bg-slate-800 hover:bg-slate-700 border border-white/15 text-white font-header font-bold text-[11px] uppercase tracking-wider rounded-xl text-center flex items-center justify-center gap-1.5 active:scale-95"
@@ -287,7 +296,7 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
                             Waipahu Warehouse
                         </div>
                         <p className="text-xs text-slate-300 font-medium">94-150 Leoleo St. #203, Waipahu, HI 96797</p>
-                        <p className="text-[10px] text-slate-500">Pickups by appointment • Insured Oahu Specialists</p>
+                        <p className="text-[10px] text-slate-400">Mon–Fri 8am–5pm • Sat By Appt • Pickups By Appointment</p>
                     </div>
                 </div>
                 
@@ -318,19 +327,28 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
                             onClick={(e) => {
                                 setIsOpen(false);
                                 if (typeof window === 'undefined' || window.location.pathname === '/contact') return;
-                                const inlineIds = ['pdp-top-callback', 'pdp-buybox-callback', 'quick-estimate', 'shop-top-callback', 'install-contact-fields', 'install-form', 'cleaning-form', 'repair-contact-fields', 'repair-triage-form', 'diagnostic-form'];
-                                for (const fid of inlineIds) {
-                                    const el = document.getElementById(fid);
-                                    if (el) {
-                                        e.preventDefault();
+                                if (window.location.pathname === '/shop') {
+                                    e.preventDefault();
+                                    window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: {} }));
+                                    window.setTimeout(() => {
+                                        const topShopEl = document.getElementById('shop-top-callback');
+                                        topShopEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                                         window.setTimeout(() => {
-                                            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                            window.setTimeout(() => {
-                                                el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[name="first_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
-                                            }, 350);
-                                        }, 60);
-                                        return;
-                                    }
+                                            topShopEl?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[name="first_name"]')?.focus({ preventScroll: true });
+                                        }, 350);
+                                    }, 80);
+                                    return;
+                                }
+                                const inlineIds = ['pdp-top-callback', 'pdp-buybox-callback', 'shop-top-callback', 'quick-estimate', 'install-contact-fields', 'install-form', 'cleaning-form', 'repair-contact-fields', 'repair-triage-form', 'diagnostic-form', 'leak-form', 'error-form', 'breaker-form'];
+                                const targetEl = inlineIds.map((fid) => document.getElementById(fid)).find(Boolean) || (document.querySelector('[data-lead-capture="true"]') as HTMLElement | null);
+                                if (targetEl) {
+                                    e.preventDefault();
+                                    window.setTimeout(() => {
+                                        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                        window.setTimeout(() => {
+                                            targetEl.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[name="first_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+                                        }, 350);
+                                    }, 60);
                                 }
                             }} 
                             className="bg-primary/10 border border-primary/30 hover:bg-primary/20 p-2.5 rounded-xl flex items-center justify-center gap-2 group transition-all"

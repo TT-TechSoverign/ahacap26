@@ -342,26 +342,36 @@ export default function Lg8000BtuOahuPage() {
                     )}
                 </div>
 
-                {/* The $35 Upgrade Anchor Banner */}
+                {/* Bedroom Sizing & In-Stock Comparison Banner */}
                 <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-emerald-950/40 via-slate-900/70 to-slate-950 border border-emerald-500/30 shadow-2xl mb-16 relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none"></div>
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center">
                         <div className="lg:col-span-2 space-y-2">
                             <div className="inline-flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-widest text-emerald-400">
-                                <Sparkles className="size-4" /> The $35 Smart Sizing Advantage
+                                <Sparkles className="size-4" /> Oahu Bedroom Inverter Sizing Guide
                             </div>
                             <h2 className="text-xl sm:text-2xl font-header font-black uppercase text-white">
-                                Why Oahu Homeowners Upgrade from 6k to 8k or 10k
+                                {isOutOfStock
+                                    ? 'LW8022IVSM Sold Out — Compare In-Stock 6k ($560), 10k ($650) & 8k Standard ($395)'
+                                    : 'Why Oahu Homeowners Compare 6,000, 8,000 & 10,000 BTU Dual Inverters'}
                             </h2>
                             <p className="text-slate-300 text-sm leading-relaxed">
-                                For just <strong>$35 more</strong> than the 6,000 BTU model ($595 vs $560), the 8,000 BTU unit gives you <strong>+33% more cooling capacity</strong> and built-in <strong>LG ThinQ® Smart WiFi</strong>. Pre-cool your bedroom from your smartphone on the H-1 drive home so your room is ice-cold when you walk through the door.
+                                {isOutOfStock ? (
+                                    <>
+                                        While the 8,000 BTU LW8022IVSM awaits restock, our in-stock <strong>6,000 BTU LW6023IVSM ($560 / $515 Net)</strong> and <strong>10,000 BTU LW1022IVSM ($650 / $605 Net)</strong> both include <strong>44 dB Sleep Mode</strong>, <strong>LG ThinQ® Smart WiFi</strong>, and the <strong>$45 Hawaii Energy Cash Rebate</strong>—or choose the in-stock <strong>8,000 BTU LG Standard LW8024RD ($395)</strong> for budget cooling today.
+                                    </>
+                                ) : (
+                                    <>
+                                        All three 115V bedroom Dual Inverters—6,000 BTU ($560), 8,000 BTU ($595), and 10,000 BTU ($650)—include <strong>44 dB Sleep Mode</strong>, built-in <strong>LG ThinQ® Smart WiFi</strong>, and the <strong>$45 Hawaii Energy Cash Rebate</strong> so you can pre-cool your bedroom on the H-1 drive home.
+                                    </>
+                                )}
                             </p>
                         </div>
                         <div className="p-5 rounded-2xl bg-black/40 border border-emerald-500/20 text-center font-mono space-y-1.5">
-                            <div className="text-xs text-slate-400 uppercase">Upgrade Difference</div>
-                            <div className="text-3xl sm:text-4xl font-black text-emerald-400">+$35.00</div>
-                            <div className="text-[11px] text-slate-300">+2,000 BTU &bull; Smart WiFi Added</div>
-                            <div className="text-[11px] text-emerald-400 font-bold">Effective Net Cost: ${activePrice - 45} (after $45 rebate)</div>
+                            <div className="text-xs text-slate-400 uppercase">{isOutOfStock ? 'In-Stock Waipahu Picks' : 'After $45 Cash Rebate'}</div>
+                            <div className="text-2xl sm:text-3xl font-black text-emerald-400">{isOutOfStock ? '$515 / $605 Net' : `$${activePrice - 45} Net`}</div>
+                            <div className="text-[11px] text-slate-300">44 dB Sleep &bull; LG ThinQ WiFi &bull; 115V Plug</div>
+                            <div className="text-[11px] text-emerald-400 font-bold">$45 Hawaii Energy Rebate PDF Included</div>
                         </div>
                     </div>
                 </div>

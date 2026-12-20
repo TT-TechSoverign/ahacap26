@@ -50,6 +50,10 @@ export function PreorderPriorityCard({ productId, productName, unitPrice, defaul
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setErrorMsg('');
+        if (customerName.trim().length < 2) {
+            setErrorMsg('Please enter your name (at least 2 characters) or call (808) 488-1111.');
+            return;
+        }
         if (customerPhone.replace(/\D/g, '').length < 7) {
             setErrorMsg('Please enter a valid 10-digit phone number (e.g. 808-222-3456) or call (808) 488-1111.');
             return;
@@ -62,13 +66,13 @@ export function PreorderPriorityCard({ productId, productName, unitPrice, defaul
                 body: JSON.stringify({
                     product_id: productId,
                     quantity,
-                    customer_name: customerName,
-                    customer_email: customerEmail,
-                    customer_phone: customerPhone,
+                    customer_name: customerName.trim(),
+                    customer_email: customerEmail.trim(),
+                    customer_phone: customerPhone.trim(),
                     city: city.trim() || 'Oahu',
                     fulfillment_mode: fulfillmentMode,
                     preferred_tier: preferredTier,
-                    notes: appendLeadAttribution(notes),
+                    notes: appendLeadAttribution(notes, 1150),
                     website_url: honeypot,
                     ahac_fax_ext_confirm: honeypot,
                 }),
@@ -297,6 +301,7 @@ export function PreorderPriorityCard({ productId, productName, unitPrice, defaul
 
                     <input
                         type="text"
+                        maxLength={1000}
                         placeholder="Optional notes (timeline, installation needed, wall sleeve / jalousie fit...)"
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}

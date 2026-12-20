@@ -64,7 +64,7 @@ const pickupFaqSchema = {
             "name": "Do warehouse pickup orders receive the $45 Hawaii Energy rebate form?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Yes! Our warehouse coordinator hands you the official pre-approved $45 Hawaii Energy rebate application form PDF along with your itemized receipt upon pickup."
+                "text": "Yes! For all qualifying ENERGY STAR inverter purchases, our warehouse coordinator hands you the official pre-approved $45 Hawaii Energy rebate application form PDF along with your itemized receipt upon pickup."
             }
         }
     ]

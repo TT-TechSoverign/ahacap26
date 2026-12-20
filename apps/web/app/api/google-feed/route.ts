@@ -283,6 +283,7 @@ export async function GET() {
           <g:description>${escapeXml(description)}</g:description>
           <g:link>${escapeXml(productLink)}</g:link>
           <g:canonical_link>${escapeXml(productLink)}</g:canonical_link>
+          ${stockQty > 0 ? `<g:checkout_link_template>${escapeXml(`${domain}/checkout?sku=${product.id}&qty=1&fulfillment=pickup`)}</g:checkout_link_template>` : ''}
           <g:image_link>${escapeXml(imageLink)}</g:image_link>
           ${additionalImagesXml}
           ${highlightsXml}${productDetailsXml}
@@ -290,6 +291,7 @@ export async function GET() {
           <g:availability>${availability}</g:availability>
           <g:sell_on_google_quantity>${stockQty}</g:sell_on_google_quantity>
           ${stockQty > 0 ? `<g:pickup_method>buy</g:pickup_method>\n          <g:pickup_sla>same day</g:pickup_sla>` : ''}
+          <g:shipping_label>oahu_waipahu_local_only</g:shipping_label>
           <g:price>${formattedPrice} USD</g:price>${salePriceXml}
           <g:brand>${escapeXml(brand)}</g:brand>
           <g:color>White</g:color>
