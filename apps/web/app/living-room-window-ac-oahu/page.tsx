@@ -35,18 +35,6 @@ import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
 const LIVING_MODELS = [
     {
-        btu: '12,000 BTU',
-        model: 'LW1222IVSM',
-        coverage: 'Medium Living Rooms (Up to 550 sq. ft. AHAM / 380 sq. ft. Oahu)',
-        voltage: '115V / 15A Standard Household Plug',
-        ceer: 'CEER 15.0 Energy Star',
-        price: '$745',
-        afterRebate: '$700 after $45 rebate',
-        plugType: 'NEMA 5-15P (Standard 3-prong)',
-        href: '/shop/4-lg-dual-inverter-12-000-btu-lw1222ivsm',
-        popular: true
-    },
-    {
         btu: '14,000 BTU',
         model: 'LW1522FVSM',
         coverage: 'Open Living & Dining Areas (Up to 700 sq. ft. AHAM / 450 sq. ft. Oahu)',
@@ -55,7 +43,19 @@ const LIVING_MODELS = [
         price: '$785',
         afterRebate: '$740 after $45 rebate',
         plugType: 'NEMA 5-15P (Standard 3-prong)',
-        href: '/shop/5-lg-dual-inverter-14-000-btu-lw1522fvsm'
+        href: '/shop/5-lg-dual-inverter-14-000-btu-lw1522fvsm',
+        popular: true
+    },
+    {
+        btu: '12,000 BTU',
+        model: 'LW1222IVSM',
+        coverage: 'Medium Living Rooms (Up to 550 sq. ft. AHAM / 380 sq. ft. Oahu)',
+        voltage: '115V / 15A Standard Household Plug',
+        ceer: 'CEER 15.0 Energy Star',
+        price: '$745',
+        afterRebate: '$700 after $45 rebate',
+        plugType: 'NEMA 5-15P (Standard 3-prong)',
+        href: '/shop/4-lg-dual-inverter-12-000-btu-lw1222ivsm'
     },
     {
         btu: '18,000 BTU',
@@ -159,10 +159,27 @@ export default function LivingRoomWindowAcPage() {
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
+                    <details className="mt-4 max-w-2xl mx-auto rounded-2xl bg-slate-900/85 border border-cyan-500/30 text-left overflow-hidden shadow-lg">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
+                            <span>⚡ Request Instant $0 Living Room Sizing, Hold or Install Callback</span>
+                            <span className="font-mono text-[11px] text-emerald-400 shrink-0">Open &darr;</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="living-hero-callback"
+                                compact
+                                defaultService="Window AC Installation"
+                                heading="Request $0 Living Room BTU & Window Fit Callback"
+                                subheading="By Appointment First • Enter your name & phone—our Waipahu team will confirm 115V vs 230V fit and unit availability."
+                                contextLabel="Living Room Hero Callback"
+                            />
+                        </div>
+                    </details>
                 </section>
 
                 <WindowAcQuickShop
-                    modelIds={[5, 6, 7, 4]}
+                    modelIds={[5, 6, 7, 15]}
+                    estimateHref="#quick-estimate"
                     title="Order Living Room Window ACs Online (12,000 – 23,500 BTU)"
                     subheading="Live Waipahu warehouse stock. 1-tap Express Pickup ($0) by appointment or $50 flat Oahu delivery."
                 />
@@ -374,6 +391,7 @@ export default function LivingRoomWindowAcPage() {
                 {/* Reviews */}
                 <section className="mb-12">
                                     <QuickEstimateCapture
+                    compact
                     defaultService='Window AC Installation'
                     heading='Request a $0 Living Room BTU, 115V/230V & Window Fit Estimate'
                     contextLabel='Buyer Guide: Living Room Window ACs'

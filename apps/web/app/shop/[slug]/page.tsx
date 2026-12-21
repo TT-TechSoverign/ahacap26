@@ -20,6 +20,7 @@ import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { cn, generateProductSlug, isCampaignActive as isCampaignActiveChecker } from '@/lib/utils';
 import { 
     Fan, 
+    ArrowRight,
     AlertCircle, 
     Snowflake, 
     ShoppingCart, 
@@ -287,6 +288,42 @@ export default function ProductDetailPage() {
         if (bottomEl) observer.observe(bottomEl);
         return () => observer.disconnect();
     }, [loading, product?.id]);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const handleOpenPdpCallback = (ev: Event) => {
+            const detail = (
+                ev as CustomEvent<{ mode?: 'pickup' | 'install'; service?: string; notes?: string; city?: string }>
+            ).detail;
+            setPdpHoldMode(detail?.mode === 'pickup' ? 'pickup' : 'install');
+            setShowTopHoldDrawer(true);
+            window.setTimeout(() => {
+                if (detail?.service || detail?.notes || detail?.city) {
+                    window.dispatchEvent(
+                        new CustomEvent('ahac:prefill-estimate', {
+                            detail: {
+                                service: detail.service,
+                                notes: detail.notes,
+                                city: detail.city,
+                            },
+                        })
+                    );
+                }
+                const topCb =
+                    document.getElementById('pdp-top-callback') ||
+                    document.getElementById('pdp-buybox-callback') ||
+                    document.getElementById('quick-estimate');
+                topCb?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                window.setTimeout(() => {
+                    topCb
+                        ?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')
+                        ?.focus({ preventScroll: true });
+                }, 260);
+            }, 70);
+        };
+        window.addEventListener('ahac:open-pdp-callback', handleOpenPdpCallback);
+        return () => window.removeEventListener('ahac:open-pdp-callback', handleOpenPdpCallback);
+    }, []);
 
     const viewedProductIdRef = useRef<number | null>(null);
 
@@ -673,6 +710,7 @@ export default function ProductDetailPage() {
                             <div className="space-y-3">
                                 {specs && (
                                     <SpatialCaliperHUD
+                                        productId={product.id}
                                         specs={{
                                             modelName: product.name,
                                             btu: specs.btu,
@@ -1084,6 +1122,57 @@ export default function ProductDetailPage() {
                                         </div>
                                     </div>
                                 )}
+                                {(product.id === 4 || product.id === 12) &&
+                                    (() => {
+                                        const topCompareIds = product.id === 4 ? [3, 5] : [3, 11];
+                                        const topCompareUnits = topCompareIds
+                                            .map(
+                                                (cid) =>
+                                                    liveCatalog.find((p) => p.id === cid) ||
+                                                    INITIAL_CATALOG_PRODUCTS.find((p) => p.id === cid)
+                                            )
+                                            .filter((p): p is Product => Boolean(p && p.stock > 0));
+                                        if (topCompareUnits.length === 0) return null;
+                                        return (
+                                            <div className="mt-2.5 p-2.5 rounded-2xl bg-slate-900/90 border border-cyan-500/30 space-y-1.5 text-left font-sans">
+                                                <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300">
+                                                    {product.id === 4
+                                                        ? '⚡ Same 115V 15A Plug — Most Popular Oahu Alternatives:'
+                                                        : '⚡ Compare Same 115V 15A Plug Dual Inverter (-$45 Rebate) & Value:'}
+                                                </div>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                                    {topCompareUnits.map((altUnit) => {
+                                                        const altRebate =
+                                                            altUnit.subcategory === 'dual_inverter' || altUnit.id === 15;
+                                                        const altNet = altRebate ? altUnit.price - 45 : altUnit.price;
+                                                        return (
+                                                            <Link
+                                                                key={`top-cmp-${altUnit.id}`}
+                                                                href={`/shop/${generateProductSlug(altUnit.id, altUnit.name)}`}
+                                                                className="p-2 rounded-xl bg-slate-950/90 hover:bg-slate-950 border border-white/10 hover:border-emerald-400/50 transition-all flex items-center justify-between gap-2"
+                                                            >
+                                                                <div className="min-w-0">
+                                                                    <div className="text-[11px] font-header font-black text-white truncate">
+                                                                        {altUnit.btu?.toLocaleString()} BTU{' '}
+                                                                        {altUnit.subcategory === 'dual_inverter'
+                                                                            ? 'Dual Inv'
+                                                                            : 'Standard'}
+                                                                    </div>
+                                                                    <div className="text-[10px] font-mono text-emerald-300">
+                                                                        {altRebate
+                                                                            ? `$${altUnit.price} ($${altNet} Net)`
+                                                                            : `$${altUnit.price}`}{' '}
+                                                                        • {altUnit.stock} In Stock
+                                                                    </div>
+                                                                </div>
+                                                                <ArrowRight className="size-3.5 text-cyan-400 shrink-0" />
+                                                            </Link>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        );
+                                    })()}
                             </div>
                         </div>
 

@@ -319,27 +319,77 @@ export default function Lg8000BtuOahuPage() {
                                     </a>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                    {altBedroomUnits.slice(0, 3).map((alt) => (
-                                        <div key={alt.id} className="p-2.5 rounded-xl bg-slate-950/90 border border-emerald-500/30 flex flex-col justify-between gap-2">
-                                            <div>
-                                                <div className="text-[10px] font-mono text-emerald-400 font-bold">{alt.stock} In Stock • 115V</div>
-                                                <Link href={`/shop/${generateProductSlug(alt.id, alt.name)}`} className="text-xs font-header font-bold text-white hover:text-cyan-300 line-clamp-2">
-                                                    {alt.name}
-                                                </Link>
+                                    {altBedroomUnits.slice(0, 3).map((alt) => {
+                                        const altUnitPrice = isPromo && alt.promo_price ? alt.promo_price : alt.price;
+                                        return (
+                                            <div key={alt.id} className="p-2.5 rounded-xl bg-slate-950/90 border border-emerald-500/30 flex flex-col justify-between gap-2">
+                                                <div>
+                                                    <div className="text-[10px] font-mono text-emerald-400 font-bold">{alt.stock} In Stock • 115V</div>
+                                                    <Link href={`/shop/${generateProductSlug(alt.id, alt.name)}`} className="text-xs font-header font-bold text-white hover:text-cyan-300 line-clamp-2">
+                                                        {alt.name}
+                                                    </Link>
+                                                </div>
+                                                <div className="space-y-1">
+                                                    <button
+                                                        type="button"
+                                                        disabled={expressLoadingId !== null}
+                                                        onClick={async () => {
+                                                            if (expressLoadingId !== null) return;
+                                                            setExpressLoadingId(alt.id);
+                                                            setExpressError('');
+                                                            try {
+                                                                await startExpressPickupCheckout({
+                                                                    product: alt,
+                                                                    activePrice: altUnitPrice,
+                                                                    cartItems,
+                                                                    addToCart,
+                                                                    syncInventory,
+                                                                });
+                                                            } catch (err: any) {
+                                                                setExpressError(err?.message || 'Unable to open Express Pickup.');
+                                                                setExpressLoadingId(null);
+                                                            }
+                                                        }}
+                                                        className="w-full py-1.5 px-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1 disabled:opacity-60"
+                                                    >
+                                                        {expressLoadingId === alt.id ? (
+                                                            <Loader2 className="size-3 animate-spin" />
+                                                        ) : (
+                                                            <Lock className="size-3" />
+                                                        )}
+                                                        <span>Express Pickup (${altUnitPrice})</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleBuyNow(alt)}
+                                                        className="w-full py-1 px-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider"
+                                                    >
+                                                        Cart / $50 Delivery
+                                                    </button>
+                                                </div>
                                             </div>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleBuyNow(alt)}
-                                                className="w-full py-1.5 px-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider"
-                                            >
-                                                Buy Now (${alt.price})
-                                            </button>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             </div>
                         </div>
                     )}
+                    <details className="mt-3 max-w-2xl mx-auto rounded-2xl bg-slate-900/85 border border-cyan-500/30 text-left overflow-hidden shadow-lg">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
+                            <span>⚡ Hold an In-Stock Bedroom Unit ($0) or Request Jalousie Install Quote</span>
+                            <span className="font-mono text-[11px] text-emerald-400 shrink-0">Open &darr;</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="8k-guide-hero-callback"
+                                compact
+                                defaultService="Window AC Installation"
+                                heading="Request $0 Bedroom Unit Hold or Jalousie Install Quote"
+                                subheading="By Appointment First • Leave your name & phone—our Waipahu team will confirm 6k ($560), 10k ($650) or 8k Standard ($395) stock."
+                                contextLabel="8000 BTU Guide Hero Callback"
+                            />
+                        </div>
+                    </details>
                 </div>
 
                 {/* Bedroom Sizing & In-Stock Comparison Banner */}
@@ -480,14 +530,12 @@ export default function Lg8000BtuOahuPage() {
                                         <strong>$45 Hawaii Energy Cash Rebate</strong> eligible. Net price: <strong>${activePrice - 45}</strong>.
                                     </div>
                                 </div>
-                                <a 
-                                    href="/assets/he-rebate-form/Affordable-Home-AC-WINDOW-AC-PURCHASE-APP-V4-12.24.24.pdf" 
-                                    target="_blank"
-                                    rel="noopener noreferrer"
+                                <Link 
+                                    href="/hawaii-energy-rebate"
                                     className="text-[11px] font-mono text-emerald-400 underline shrink-0 hover:text-emerald-300 ml-2"
                                 >
-                                    Download PDF
-                                </a>
+                                    Rebate Guide &rarr;
+                                </Link>
                             </div>
 
                             {/* Buy Now Button or In-Stock Rescue Alternatives */}
@@ -777,7 +825,7 @@ export default function Lg8000BtuOahuPage() {
                                 }}
                                 className="px-8 py-3.5 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20"
                             >
-                                Buy In-Stock 10,000 BTU Dual Inverter ($650)
+                                Buy In-Stock {altBedroomUnits[0]?.name || 'Bedroom Dual Inverter'} (${altBedroomUnits[0]?.price || 560})
                             </button>
                         ) : (
                             <button
@@ -799,11 +847,13 @@ export default function Lg8000BtuOahuPage() {
                 <WindowAcQuickShop
                     sectionId="related-waipahu-models"
                     modelIds={[11, 1, 8, 3]}
+                    estimateHref="#quick-estimate"
                     title="In-Stock 115V Bedroom & Studio Window ACs ($395–$650)"
                     subheading="Plug-and-play 115V LG Standard & Dual Inverter models in stock in Waipahu. Free warehouse pickup by appointment or $50 flat Oahu delivery."
                 />
 <ReviewsPavilion variant="compact" />
                 <QuickEstimateCapture
+                    compact
                     defaultService="Window AC Installation"
                     heading="Need a Quiet Bedroom Window AC Sized & Installed? Request a $0 Estimate"
                     subheading="By Appointment First • Our Oahu team custom-fits 6,000 to 10,000 BTU LG Dual Inverter & Standard bedroom units into Hawaiian jalousie louvers and sliding windows with zero upfront deposit."

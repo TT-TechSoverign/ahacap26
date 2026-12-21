@@ -49,44 +49,34 @@ const QUALIFYING_MODELS = [
         voltage: '115V / 15A Standard Plug',
     },
     {
-        btu: '8,000 BTU',
-        model: 'LW8022IVSM',
-        slug: '2-lg-dual-inverter-8-000-btu-lw8022ivsm',
-        coverage: 'Up to 350 sq. ft. AHAM (Master Bedrooms)',
-        efficiency: 'CEER 15.5 • Ultra-Quiet 44 dB',
-        price: '$595',
-        rebatePrice: '$550 after $45 rebate',
+        btu: '14,000 BTU',
+        model: 'LW1522FVSM',
+        slug: '5-lg-dual-inverter-14-000-btu-lw1522fvsm',
+        coverage: 'Up to 700 sq. ft. AHAM (Large Open Suites)',
+        efficiency: 'CEER 14.7 • Max 115V Dual Inverter',
+        price: '$785',
+        rebatePrice: '$740 after $45 rebate',
         voltage: '115V / 15A Standard Plug',
     },
     {
         btu: '10,000 BTU',
         model: 'LW1022IVSM',
         slug: '3-lg-dual-inverter-10-000-btu-lw1022ivsm',
-        coverage: 'Up to 450 sq. ft. AHAM (Living Rooms)',
-        efficiency: 'CEER 15.0 • Dual Inverter',
+        coverage: 'Up to 450 sq. ft. AHAM (Master & Living Rooms)',
+        efficiency: 'CEER 15.0 • Ultra-Quiet 44 dB',
         price: '$650',
         rebatePrice: '$605 after $45 rebate',
         voltage: '115V / 15A Standard Plug',
     },
     {
-        btu: '12,000 BTU',
-        model: 'LW1222IVSM',
-        slug: '4-lg-dual-inverter-12-000-btu-lw1222ivsm',
-        coverage: 'Up to 550 sq. ft. AHAM (Open Living Areas)',
-        efficiency: 'CEER 15.0 • Dual Inverter',
-        price: '$745',
-        rebatePrice: '$700 after $45 rebate',
-        voltage: '115V / 15A Standard Plug',
-    },
-    {
-        btu: '14,000 BTU',
-        model: 'LW1522FVSM',
-        slug: '5-lg-dual-inverter-14-000-btu-lw1522fvsm',
-        coverage: 'Up to 700 sq. ft. AHAM (Large Open Suites)',
-        efficiency: 'CEER 14.7 • Dual Inverter',
-        price: '$785',
-        rebatePrice: '$740 after $45 rebate',
-        voltage: '115V / 15A Standard Plug',
+        btu: '12,000 BTU (26" Wall)',
+        model: 'GE AJCQ12AXXWA',
+        slug: '15-ge-12-000-btu-ajcq12axxwa',
+        coverage: 'Up to 550 sq. ft. AHAM (26" Wall Sleeves)',
+        efficiency: 'CEER 10.5 • R-32 Variable Speed Inverter',
+        price: '$1,200',
+        rebatePrice: '$1,155 after $45 rebate',
+        voltage: '115V / 15A Standard Plug (26" Wall Sleeve)',
     },
     {
         btu: '18,000 BTU',
@@ -109,14 +99,24 @@ const QUALIFYING_MODELS = [
         voltage: '208/230V 15A Circuit',
     },
     {
-        btu: '12,000 BTU (26" Wall)',
-        model: 'GE AJCQ12AXXWA',
-        slug: '15-ge-12-000-btu-ajcq12axxwa',
-        coverage: 'Up to 550 sq. ft. AHAM (26" Wall Sleeves)',
-        efficiency: 'CEER 10.5 • R-32 Variable Speed Inverter',
-        price: '$1,200',
-        rebatePrice: '$1,155 after $45 rebate',
-        voltage: '115V / 15A Standard Plug (26" Wall Sleeve)',
+        btu: '12,000 BTU',
+        model: 'LW1222IVSM',
+        slug: '4-lg-dual-inverter-12-000-btu-lw1222ivsm',
+        coverage: 'Up to 550 sq. ft. AHAM (Open Living Areas)',
+        efficiency: 'CEER 15.0 • Dual Inverter',
+        price: '$745',
+        rebatePrice: '$700 after $45 rebate',
+        voltage: '115V / 15A Standard Plug',
+    },
+    {
+        btu: '8,000 BTU',
+        model: 'LW8022IVSM',
+        slug: '2-lg-dual-inverter-8-000-btu-lw8022ivsm',
+        coverage: 'Up to 350 sq. ft. AHAM (Master Bedrooms)',
+        efficiency: 'CEER 15.5 • Ultra-Quiet 44 dB',
+        price: '$595',
+        rebatePrice: '$550 after $45 rebate',
+        voltage: '115V / 15A Standard Plug',
     }
 ];
 
@@ -211,26 +211,47 @@ export default function HawaiiEnergyRebatePage() {
                     </p>
 
                     {/* Dual Action CTAs */}
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <a 
-                            href={REBATE_PDF_URL}
-                            download="Affordable-Home-AC-Hawaii-Energy-Rebate-Form.pdf"
-                            onClick={handleDownloadPdf}
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
-                        >
-                            <Download className="size-4" />
-                            Download Pre-Approved Rebate PDF ($45)
-                        </a>
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 sm:gap-4">
                         <a 
                             href="#qualifying-models-grid"
-                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                            className="w-full sm:w-auto px-8 py-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shadow-emerald-500/20 hover:scale-[1.02]"
                         >
-                            Order Qualifying In-Stock Units &darr;
+                            <ShoppingCart className="size-4" />
+                            <span>Order Qualifying In-Stock Units ($515+ Net) &darr;</span>
                         </a>
+                        <a 
+                            href="#quick-estimate"
+                            className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary/15 hover:bg-primary/25 border border-primary/40 text-cyan-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            <span>Request $0 Sizing &amp; Install Estimate &darr;</span>
+                        </a>
+                        <TrackedPhoneLink 
+                            phone="8084881111"
+                            display="(808) 488-1111"
+                            eventLabel="Hawaii Energy Rebate Hero Call"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        />
                     </div>
 
+                    <details className="mt-4 max-w-2xl mx-auto rounded-2xl bg-slate-900/85 border border-cyan-500/30 text-left overflow-hidden shadow-lg">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
+                            <span>⚡ Hold a $45-Rebate Inverter Unit ($0) or Ask Oahu Sizing</span>
+                            <span className="font-mono text-[11px] text-emerald-400 shrink-0">Open &darr;</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="rebate-hero-callback"
+                                compact
+                                defaultService="Waipahu Warehouse Pickup Inquiry"
+                                heading="Hold a $45-Rebate Inverter AC ($0) or Request Install Quote"
+                                subheading="By Appointment First • Leave your name & phone—our Waipahu team will confirm qualifying model stock & rebate paperwork."
+                                contextLabel="Hawaii Energy Rebate Hero Callback"
+                            />
+                        </div>
+                    </details>
+
                     <p className="text-[11px] font-mono text-slate-400 mt-4">
-                        Official Form: Affordable-Home-AC-WINDOW-AC-PURCHASE-APP-V4 &bull; Hawaii Energy Pre-Approved
+                        Official Pre-Approved Hawaii Energy Rebate Form Included Automatically on Your Order Receipt &amp; Step 02 Below
                     </p>
                 </section>
 
@@ -404,7 +425,8 @@ export default function HawaiiEnergyRebatePage() {
                     <WindowAcQuickShop
                         sectionId="related-waipahu-models"
                         title="Live Waipahu Rebate-Eligible Inventory"
-                        modelIds={[1, 3, 4, 15]}
+                        modelIds={[1, 5, 3, 15]}
+                        estimateHref="#quick-estimate"
                     />
                 </section>
 
@@ -464,10 +486,23 @@ export default function HawaiiEnergyRebatePage() {
                                 desc: "Submit via mail or online portal and receive your $45 rebate check directly from Hawaii Energy."
                             }
                         ].map((s, idx) => (
-                            <div key={idx} className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 relative">
-                                <span className="text-3xl font-header font-black text-primary/40 block mb-2">{s.step}</span>
-                                <h3 className="font-header font-bold text-base uppercase text-white mb-2">{s.title}</h3>
-                                <p className="text-xs text-slate-300 leading-relaxed font-sans">{s.desc}</p>
+                            <div key={idx} className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 relative flex flex-col justify-between">
+                                <div>
+                                    <span className="text-3xl font-header font-black text-primary/40 block mb-2">{s.step}</span>
+                                    <h3 className="font-header font-bold text-base uppercase text-white mb-2">{s.title}</h3>
+                                    <p className="text-xs text-slate-300 leading-relaxed font-sans">{s.desc}</p>
+                                </div>
+                                {s.step === '02' && (
+                                    <a
+                                        href={REBATE_PDF_URL}
+                                        download="Affordable-Home-AC-Hawaii-Energy-Rebate-Form.pdf"
+                                        onClick={handleDownloadPdf}
+                                        className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-mono font-bold text-cyan-300 hover:text-white underline"
+                                    >
+                                        <Download className="size-3.5 shrink-0" />
+                                        <span>Already Purchased? Download Rebate PDF</span>
+                                    </a>
+                                )}
                             </div>
                         ))}
                     </div>
@@ -520,8 +555,15 @@ export default function HawaiiEnergyRebatePage() {
                     </div>
                 </section>
 
+                <QuickEstimateCapture
+                    compact
+                    defaultService='Window AC Installation'
+                    heading='Want a $45 Rebate-Eligible Inverter AC Sized & Installed? ($0 Estimate)'
+                    contextLabel='Program Hub: $45 Hawaii Energy Rebate'
+                />
+
                 {/* FAQ Accordion */}
-                <section className="mb-16">
+                <section className="mb-16 mt-12">
                     <div className="text-center mb-8">
                         <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight">
                             Hawaii Energy Rebate FAQs
@@ -549,12 +591,6 @@ export default function HawaiiEnergyRebatePage() {
 
                 {/* Social Proof Pavilion */}
                 <section className="mb-12">
-                                    <QuickEstimateCapture
-                    defaultService='Window AC Installation'
-                    heading='Want a $45 Rebate-Eligible Inverter AC Sized & Installed? ($0 Estimate)'
-                    contextLabel='Program Hub: $45 Hawaii Energy Rebate'
-                />
-
                 <OahuEEATAuthorityBar topicTitle="Hawaii Energy $45 Rebate — Oahu Technical & Buying Guide" />
 
                 <ReviewsPavilion 

@@ -207,16 +207,18 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                     ? [14, 15, 13, 8]
                     : btu <= 14500
                         ? [15, 14, 9, 13]
-                        : [9, 15, 14]
+                        : [15, 9, 14]
             : btu <= 6800
                 ? [1, 11, 3]
                 : btu <= 10800
                     ? [3, 1, 5]
-                    : btu <= 15500
-                        ? [5, 4, 3, 6]
-                        : btu <= 19800
-                            ? [6, 9, 5, 7]
-                            : [7, 6, 9, 5];
+                    : btu <= 12800
+                        ? [4, 5, 3, 12]
+                        : btu <= 15500
+                            ? [5, 4, 3, 6]
+                            : btu <= 19800
+                                ? [6, 9, 5, 7]
+                                : [7, 6, 9, 5];
 
         for (const cid of candidateOrder) {
             const found = liveProducts.find(
@@ -254,6 +256,18 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
         () => `/shop/${generateProductSlug(matchedProduct.id, matchedProduct.name)}`,
         [matchedProduct]
     );
+    const isSubstituteForSoldOutCurrent = Boolean(
+        productId && matchedProduct.id !== productId && calculations.compatibility === 'PERFECT'
+    );
+    const max115vAlternative = useMemo(() => {
+        if (isWallSleevePdp || (matchedProduct.id !== 6 && matchedProduct.id !== 7 && matchedProduct.id !== 9)) {
+            return null;
+        }
+        const unit14k = liveProducts.find(
+            (p) => p.id === 5 && resolveSellableStock(p as any, p.stock || 0) > 0
+        );
+        return unit14k || null;
+    }, [isWallSleevePdp, liveProducts, matchedProduct.id]);
 
     return (
         <div className={cn(
@@ -496,16 +510,15 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                                         type="button"
                                         onClick={() => {
                                             if (typeof window === 'undefined') return;
-                                            window.dispatchEvent(
-                                                new CustomEvent('ahac:prefill-estimate', {
-                                                    detail: {
-                                                        service: isWallSleevePdp
-                                                            ? '26" Thru-The-Wall AC Replacement'
-                                                            : 'Window AC Installation',
-                                                        notes: `BTU Calculator (${calculations.area} sq ft -> ${calculations.recommendedBtu.toLocaleString()} BTU) — Quote request for ${matchedProduct.name} ($${matchedProduct.price})`,
-                                                    },
-                                                })
-                                            );
+                                            const payload = {
+                                                mode: 'install' as const,
+                                                service: isWallSleevePdp
+                                                    ? '26" Thru-The-Wall AC Replacement'
+                                                    : 'Window AC Installation',
+                                                notes: `BTU Calculator (${calculations.area} sq ft -> ${calculations.recommendedBtu.toLocaleString()} BTU) — Quote request for ${matchedProduct.name} ($${matchedProduct.price})`,
+                                            };
+                                            window.dispatchEvent(new CustomEvent('ahac:open-pdp-callback', { detail: payload }));
+                                            window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: payload }));
                                             const inlineForm =
                                                 document.getElementById('pdp-top-callback') ||
                                                 document.getElementById('pdp-buybox-callback') ||
@@ -515,8 +528,6 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                                                 window.setTimeout(() => {
                                                     inlineForm.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
                                                 }, 380);
-                                            } else {
-                                                window.location.href = `/contact?service=installation&model=${encodeURIComponent(matchedProduct.name)}`;
                                             }
                                         }}
                                         className="w-full text-center bg-transparent border border-slate-600 hover:border-primary text-slate-300 hover:text-white text-[10px] font-header font-black uppercase tracking-wider py-2.5 px-2 rounded-xl transition-all flex items-center justify-center min-h-[40px]"
@@ -524,9 +535,27 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                                         $0 Estimate &darr;
                                     </button>
                                 </div>
+                                {max115vAlternative && (
+                                    <Link
+                                        href={`/shop/${generateProductSlug(max115vAlternative.id, max115vAlternative.name)}`}
+                                        className="w-full p-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-[10px] font-mono text-cyan-200 text-center transition-colors block"
+                                    >
+                                        Only have a standard 115V 3-prong outlet? View Max-115V 14,000 BTU (${max115vAlternative.price} / ${max115vAlternative.price - 45} Net) &rarr;
+                                    </Link>
+                                )}
                             </div>
                         ) : (
                             <div className="flex flex-col gap-2 w-full">
+                                {isSubstituteForSoldOutCurrent && (
+                                    <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-sans text-emerald-200 text-left flex items-center justify-between gap-2">
+                                        <span>
+                                            This SKU is sold out — showing in-stock <strong className="text-white">{matchedProduct.name}</strong> (${matchedActivePrice}) at Waipahu.
+                                        </span>
+                                        <Link href={recommendedShopLink} className="text-cyan-300 underline font-mono font-bold shrink-0">
+                                            View Specs &rarr;
+                                        </Link>
+                                    </div>
+                                )}
                                 <button 
                                     type="button"
                                     disabled={expressLoading}
@@ -556,7 +585,9 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                                     ) : (
                                         <>
                                             <Lock className="size-4 text-slate-950" />
-                                            <span>Perfect Match ({matchedProduct.key_spec}) &mdash; Express Pickup (${matchedActivePrice})</span>
+                                            <span>
+                                                {isSubstituteForSoldOutCurrent ? 'In-Stock Match' : 'Perfect Match'} ({matchedProduct.key_spec}) &mdash; Express Pickup (${matchedActivePrice})
+                                            </span>
                                         </>
                                     )}
                                 </button>
@@ -576,16 +607,15 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                                     type="button"
                                     onClick={() => {
                                         if (typeof window === 'undefined') return;
-                                        window.dispatchEvent(
-                                            new CustomEvent('ahac:prefill-estimate', {
-                                                detail: {
-                                                    service: isWallSleevePdp
-                                                        ? '26" Thru-The-Wall AC Replacement'
-                                                        : 'Window AC Installation',
-                                                    notes: `BTU Calculator (${calculations.area} sq ft -> ${calculations.recommendedBtu.toLocaleString()} BTU) — Install quote for ${matchedProduct.name} ($${matchedProduct.price})`,
-                                                },
-                                            })
-                                        );
+                                        const payload = {
+                                            mode: 'install' as const,
+                                            service: isWallSleevePdp
+                                                ? '26" Thru-The-Wall AC Replacement'
+                                                : 'Window AC Installation',
+                                            notes: `BTU Calculator (${calculations.area} sq ft -> ${calculations.recommendedBtu.toLocaleString()} BTU) — Install quote for ${matchedProduct.name} ($${matchedProduct.price})`,
+                                        };
+                                        window.dispatchEvent(new CustomEvent('ahac:open-pdp-callback', { detail: payload }));
+                                        window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: payload }));
                                         const inlineForm =
                                             document.getElementById('pdp-top-callback') ||
                                             document.getElementById('pdp-buybox-callback') ||
@@ -595,14 +625,20 @@ export function ACCalculator({ productId, productSubcategory, productBtu, produc
                                             window.setTimeout(() => {
                                                 inlineForm.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
                                             }, 380);
-                                        } else {
-                                            window.location.href = `/contact?service=installation&model=${encodeURIComponent(matchedProduct.name)}`;
                                         }
                                     }}
                                     className="w-full text-center text-[10px] font-mono text-cyan-300 hover:text-white transition-colors pt-0.5"
                                 >
                                     + Need Oahu Install? Request $0 Free Estimate &darr;
                                 </button>
+                                {max115vAlternative && (
+                                    <Link
+                                        href={`/shop/${generateProductSlug(max115vAlternative.id, max115vAlternative.name)}`}
+                                        className="w-full p-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-[10px] font-mono text-cyan-200 text-center transition-colors block"
+                                    >
+                                        Only have a standard 115V 3-prong outlet? View Max-115V 14,000 BTU (${max115vAlternative.price} / ${max115vAlternative.price - 45} Net) &rarr;
+                                    </Link>
+                                )}
                             </div>
                         )}
                     </div>

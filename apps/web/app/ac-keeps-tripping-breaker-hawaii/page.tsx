@@ -188,7 +188,7 @@ export default function AcTrippingBreakerPage() {
                             className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
                         >
                             <Calendar className="size-4" />
-                            Request Electrical Diagnostic
+                            Request $0 Breaker Trip Estimate
                         </a>
                         <a href="#in-stock-waipahu-models" className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all">
                             <span>In-Stock $395+ New AC Swaps &darr;</span>
@@ -203,7 +203,7 @@ export default function AcTrippingBreakerPage() {
                 </section>
 
                 {/* Safety Warning Card */}
-                <section className="mb-14 p-6 sm:p-8 rounded-3xl bg-red-500/10 border border-red-500/30">
+                <section className="mb-10 p-6 sm:p-8 rounded-3xl bg-red-500/10 border border-red-500/30">
                     <div className="flex items-start gap-4">
                         <ShieldAlert className="size-7 text-red-400 shrink-0 mt-0.5" />
                         <div className="space-y-2">
@@ -215,6 +215,144 @@ export default function AcTrippingBreakerPage() {
                             </p>
                         </div>
                     </div>
+                </section>
+
+                {/* Form Elevated Directly Below Safety Warning */}
+                <section id="breaker-form" data-lead-capture="true" className="mb-14 p-6 sm:p-8 rounded-3xl bg-surface-dark border border-primary/30 shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
+                    <div className="max-w-2xl mx-auto text-center mb-6">
+                        <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] font-bold block mb-2">
+                            PREVENT ELECTRICAL FIRE HAZARD &bull; $0 UPFRONT ESTIMATE
+                        </span>
+                        <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight mb-2">
+                            Request $0 Breaker Trip or AC Replacement Estimate
+                        </h2>
+                        <p className="text-xs sm:text-sm text-slate-300 font-sans">
+                            Leave your name &amp; phone below — our Oahu coordinator will call back with honest advice on diagnostic service vs. swapping to a low-amp LG Dual Inverter ($560+, draws as little as 250–320W once cooled).
+                        </p>
+                    </div>
+
+                    {isSuccess ? (
+                        <div className="p-8 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center max-w-lg mx-auto">
+                            <CheckCircle2 className="size-12 text-emerald-400 mx-auto mb-3" />
+                            <h3 className="font-header font-black text-xl uppercase text-white mb-2">Inquiry Received &mdash; We&apos;ll Be in Touch!</h3>
+                            <p className="text-xs text-slate-300 leading-relaxed mb-4">
+                                Keep the breaker in the OFF position. Our Oahu dispatch team has received your inquiry and will call you shortly.
+                            </p>
+                            <a href="tel:8084881111" className="font-mono text-[11px] text-emerald-400 hover:underline">
+                                Call (808) 488-1111 for urgent phone assistance.
+                            </a>
+                        </div>
+                    ) : (
+                        <form onSubmit={handleSubmit} className="max-w-xl mx-auto space-y-3.5">
+                            <input type="text" name="ahac_fax_ext_confirm" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="new-password" aria-hidden="true" style={{ display: 'none' }} />
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label className="block text-[11px] font-mono text-slate-300 mb-1">Full Name *</label>
+                                    <input 
+                                        type="text"
+                                        name="full_name"
+                                        autoComplete="name"
+                                        required
+                                        value={fullName}
+                                        onChange={(e) => setFullName(e.target.value)}
+                                        placeholder="e.g. Brandon Lee"
+                                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-mono text-slate-300 mb-1">Phone Number *</label>
+                                    <input 
+                                        type="tel"
+                                        name="phone"
+                                        autoComplete="tel"
+                                        inputMode="tel"
+                                        required
+                                        value={phone}
+                                        onChange={(e) => setPhone(e.target.value)}
+                                        placeholder="(808) 222-3456"
+                                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-mono text-slate-300 mb-1">Oahu Neighborhood</label>
+                                    <input 
+                                        type="text"
+                                        name="oahu_neighborhood"
+                                        autoComplete="off"
+                                        value={city}
+                                        onChange={(e) => setCity(e.target.value)}
+                                        placeholder="e.g. Kaimuki, Pearl City"
+                                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                    />
+                                </div>
+                            </div>
+
+                            <details className="rounded-xl bg-slate-900/70 border border-white/10 px-3.5 py-2.5 text-left">
+                                <summary className="cursor-pointer list-none text-[11px] font-mono text-cyan-300 hover:text-white flex items-center justify-between">
+                                    <span>+ Add Trip Timing, Breaker Details or Email (Optional)</span>
+                                    <span className="text-slate-400">Expand &darr;</span>
+                                </summary>
+                                <div className="pt-3 space-y-3">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label className="block text-[11px] font-mono text-slate-300 mb-1">When Does the Breaker Trip?</label>
+                                            <select 
+                                                value={tripTiming}
+                                                onChange={(e) => setTripTiming(e.target.value)}
+                                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                            >
+                                                <option value="instant">Instantly within 2 seconds of turning on</option>
+                                                <option value="delayed">After running 5 to 15 minutes</option>
+                                                <option value="random">Randomly once or twice a week</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="block text-[11px] font-mono text-slate-300 mb-1">Email Address (Optional)</label>
+                                            <input 
+                                                type="email"
+                                                name="email"
+                                                autoComplete="email"
+                                                inputMode="email"
+                                                value={email}
+                                                onChange={(e) => setEmail(e.target.value)}
+                                                placeholder="name@email.com (optional)"
+                                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-mono text-slate-300 mb-1">Additional Notes (Optional)</label>
+                                        <textarea 
+                                            rows={2}
+                                            value={notes}
+                                            onChange={(e) => setNotes(e.target.value)}
+                                            placeholder="AC brand, age of unit, breaker amperage, or any buzzing noises."
+                                            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                        />
+                                    </div>
+                                </div>
+                            </details>
+
+                            {submitError && (
+                                <div role="alert" className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs font-sans text-center">
+                                    {submitError}{' '}
+                                    <a href="tel:8084881111" className="underline font-bold text-white">Call (808) 488-1111</a>
+                                </div>
+                            )}
+
+                            <button
+                                type="submit"
+                                disabled={isSubmitting}
+                                className="w-full py-3.5 rounded-xl bg-primary text-slate-950 font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
+                            >
+                                {isSubmitting ? 'Submitting...' : 'Request $0 Breaker Trip Estimate'}
+                            </button>
+
+                            <p className="text-[10px] font-mono text-slate-400 text-center">
+                                Upfront Estimates &bull; Insured Oahu Specialists &bull; Drop-Cloth Protection Standard
+                            </p>
+                        </form>
+                    )}
                 </section>
 
                 {/* Timing Diagnostic Breakdown */}
@@ -299,139 +437,8 @@ export default function AcTrippingBreakerPage() {
                     </div>
                 </section>
 
-                {/* Form */}
-                <section id="breaker-form" className="mb-16 p-8 sm:p-10 rounded-3xl bg-surface-dark border border-primary/30 shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
-                    <div className="max-w-2xl mx-auto text-center mb-8">
-                        <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] font-bold block mb-2">
-                            PREVENT ELECTRICAL FIRE HAZARD &bull; $0 UPFRONT ESTIMATE
-                        </span>
-                        <h2 className="text-2xl sm:text-4xl font-header font-black uppercase text-white tracking-tight mb-3">
-                            Schedule Electrical Diagnostic
-                        </h2>
-                        <p className="text-xs sm:text-sm text-slate-300 font-sans">
-                            Fast dispatch by our Oahu window AC team. Upfront itemized pricing with zero deposit.
-                        </p>
-                    </div>
-
-                    {isSuccess ? (
-                        <div className="p-8 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center max-w-lg mx-auto">
-                            <CheckCircle2 className="size-12 text-emerald-400 mx-auto mb-3" />
-                            <h3 className="font-header font-black text-xl uppercase text-white mb-2">Inquiry Received &mdash; We&apos;ll Be in Touch!</h3>
-                            <p className="text-xs text-slate-300 leading-relaxed mb-4">
-                                Keep the breaker in the OFF position. Our Oahu dispatch team has received your inquiry and will call you shortly.
-                            </p>
-                            <a href="tel:8084881111" className="font-mono text-[11px] text-emerald-400 hover:underline">
-                                Call (808) 488-1111 for urgent phone assistance.
-                            </a>
-                        </div>
-                    ) : (
-                        <form onSubmit={handleSubmit} className="max-w-lg mx-auto space-y-4">
-                            <input type="text" name="ahac_fax_ext_confirm" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="new-password" aria-hidden="true" style={{ display: 'none' }} />
-                            <div>
-                                <label className="block text-xs font-mono text-slate-300 mb-1">Full Name *</label>
-                                <input 
-                                    type="text"
-                                    name="full_name"
-                                    autoComplete="name"
-                                    required
-                                    value={fullName}
-                                    onChange={(e) => setFullName(e.target.value)}
-                                    placeholder="e.g. Brandon Lee"
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-xs font-mono text-slate-300 mb-1">Phone Number *</label>
-                                    <input 
-                                        type="tel"
-                                        name="phone"
-                                        autoComplete="tel"
-                                        inputMode="tel"
-                                        required
-                                        value={phone}
-                                        onChange={(e) => setPhone(e.target.value)}
-                                        placeholder="(808) 222-3456"
-                                        className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-mono text-slate-300 mb-1">Oahu Neighborhood</label>
-                                    <input 
-                                        type="text"
-                                        name="oahu_neighborhood"
-                                        autoComplete="off"
-                                        value={city}
-                                        onChange={(e) => setCity(e.target.value)}
-                                        placeholder="e.g. Kaimuki, Pearl City"
-                                        className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                    />
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-mono text-slate-300 mb-1">Email Address (Optional)</label>
-                                <input 
-                                    type="email"
-                                    name="email"
-                                    autoComplete="email"
-                                    inputMode="email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    placeholder="name@email.com (optional)"
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-mono text-slate-300 mb-1">When Does the Breaker Trip?</label>
-                                <select 
-                                    value={tripTiming}
-                                    onChange={(e) => setTripTiming(e.target.value)}
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                >
-                                    <option value="instant">Instantly within 2 seconds of turning on</option>
-                                    <option value="delayed">After running 5 to 15 minutes</option>
-                                    <option value="random">Randomly once or twice a week</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-mono text-slate-300 mb-1">Additional Notes (Optional)</label>
-                                <textarea 
-                                    rows={3}
-                                    value={notes}
-                                    onChange={(e) => setNotes(e.target.value)}
-                                    placeholder="AC brand, age of unit, breaker amperage, or any buzzing noises."
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                />
-                            </div>
-
-                            {submitError && (
-                                <div role="alert" className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs font-sans text-center">
-                                    {submitError}{' '}
-                                    <a href="tel:8084881111" className="underline font-bold text-white">Call (808) 488-1111</a>
-                                </div>
-                            )}
-
-                            <button
-                                type="submit"
-                                disabled={isSubmitting}
-                                className="w-full py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
-                            >
-                                {isSubmitting ? 'Submitting...' : 'Request Electrical Diagnostic'}
-                            </button>
-
-                            <p className="text-[10px] font-mono text-slate-400 text-center">
-                                Upfront Estimates &bull; Insured Oahu Specialists &bull; Drop-Cloth Protection Standard
-                            </p>
-                        </form>
-                    )}
-                </section>
-
-
                 <WindowAcQuickShop
+                    estimateHref="#breaker-form"
                     title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
                     subheading="Skip expensive compressor or sealed-system repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for free Waipahu pickup or $50 flat Oahu delivery."
                 />

@@ -199,7 +199,29 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                     <a href="#oahu-window-ac-comparison-table" className="px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-primary/15 border border-white/10 text-cyan-400 hover:text-cyan-300 transition-colors">
                         Oahu Price &amp; BTU Spec Table
                     </a>
-                    <a href={estimateHref} className="px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-primary/15 border border-white/10 text-cyan-400 hover:text-cyan-300 transition-colors">
+                    <a
+                        href={estimateHref}
+                        onClick={(e) => {
+                            if (typeof window === 'undefined') return;
+                            const explicitTarget = estimateHref.startsWith('#')
+                                ? document.getElementById(estimateHref.slice(1))
+                                : null;
+                            const fallbackTarget =
+                                explicitTarget ||
+                                document.getElementById('quick-estimate') ||
+                                document.querySelector<HTMLElement>('[data-lead-capture="true"]');
+                            if (fallbackTarget) {
+                                e.preventDefault();
+                                fallbackTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                window.setTimeout(() => {
+                                    fallbackTarget
+                                        .querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')
+                                        ?.focus({ preventScroll: true });
+                                }, 320);
+                            }
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-primary/15 border border-white/10 text-cyan-400 hover:text-cyan-300 transition-colors"
+                    >
                         $0 Estimate Install &amp; Cleaning
                     </a>
                     <a href="#oahu-window-ac-directory" className="px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-primary/15 border border-white/10 text-cyan-400 hover:text-cyan-300 transition-colors">

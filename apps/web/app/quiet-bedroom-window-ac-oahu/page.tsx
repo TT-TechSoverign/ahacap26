@@ -147,6 +147,22 @@ export default function QuietBedroomWindowAcPage() {
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
+                    <details className="mt-4 max-w-2xl mx-auto rounded-2xl bg-slate-900/85 border border-cyan-500/30 text-left overflow-hidden shadow-lg">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
+                            <span>⚡ Hold a 44dB Bedroom Unit ($0) or Request Jalousie Install Quote</span>
+                            <span className="font-mono text-[11px] text-emerald-400 shrink-0">Open &darr;</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="quiet-bedroom-hero-callback"
+                                compact
+                                defaultService="Window AC Installation"
+                                heading="Request $0 Quiet Bedroom AC Hold or Install Quote"
+                                subheading="By Appointment First • Leave your phone number and our Waipahu coordinator will call back before any charge."
+                                contextLabel="Quiet Bedroom Hero Callback"
+                            />
+                        </div>
+                    </details>
                 </section>
 
                 {/* Curated Bedroom Models (Elevated directly below Hero for mobile 375x812 conversion velocity) */}
@@ -337,8 +353,9 @@ export default function QuietBedroomWindowAcPage() {
                     </div>
 
                     <WindowAcQuickShop
-                        modelIds={[1, 3, 4, 15]}
-                        title="Live Waipahu Quiet Bedroom Inverter Inventory"
+                        modelIds={[1, 3, 15, 11]}
+                        estimateHref="#quick-estimate"
+                        title="Live Waipahu Quiet Bedroom Inverter & Value Inventory"
                     />
                 </section>
 
@@ -473,6 +490,7 @@ export default function QuietBedroomWindowAcPage() {
                 {/* Reviews */}
                 <section className="mb-12">
                                     <QuickEstimateCapture
+                    compact
                     defaultService='Window AC Installation'
                     heading='Request a $0 Quiet 44dB Bedroom Jalousie / Slider Installation Quote'
                     contextLabel='Buyer Guide: Quiet Bedroom Window AC'

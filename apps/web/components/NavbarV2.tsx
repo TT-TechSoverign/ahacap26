@@ -283,6 +283,13 @@ export default function NavbarV2() {
                                 href="/contact"
                                 onClick={(e) => {
                                     if (typeof window === 'undefined' || pathname === '/contact') return;
+                                    if (/^\/shop\/\d+-/.test(pathname)) {
+                                        e.preventDefault();
+                                        window.dispatchEvent(
+                                            new CustomEvent('ahac:open-pdp-callback', { detail: { mode: 'install' } })
+                                        );
+                                        return;
+                                    }
                                     if (pathname === '/shop') {
                                         e.preventDefault();
                                         window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: {} }));

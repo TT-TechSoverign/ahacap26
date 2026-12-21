@@ -18,10 +18,21 @@ import { generateProductSlug, isCampaignActive } from '../../lib/utils';
 import { safeStorage } from '../../lib/safe-storage';
 import { INITIAL_CATALOG_PRODUCTS } from '../../lib/catalog-seed';
 import { useCheckoutServerCatalog } from '../../context/CheckoutCatalogContext';
-import { fetchLiveCatalogProducts, invalidateLiveInventoryCache } from '../../lib/use-live-inventory';
-import { resolveSellableStock, startExpressPickupCheckout } from '../../lib/express-pickup';
+import {
+    broadcastLiveInventoryRefresh,
+    fetchLiveCatalogProducts,
+    formatOutOfStockConflict,
+    invalidateLiveInventoryCache,
+} from '../../lib/use-live-inventory';
+import { readPendingReservationId, resolveSellableStock, startExpressPickupCheckout } from '../../lib/express-pickup';
 import { Product } from '../../types/inventory';
-import { buildGa4EcommerceItem, trackEcommerceEvent, Ga4EcommerceItem } from '../../lib/tracking';
+import {
+    buildGa4EcommerceItem,
+    extractGa4SessionIdentifiers,
+    getActiveAiSearchSource,
+    trackEcommerceEvent,
+    Ga4EcommerceItem,
+} from '../../lib/tracking';
 
 import { 
     CheckCircle, Info, Star, Calendar, Truck, Warehouse, AlertTriangle, MapPin, Ban, CreditCard, ArrowRight, ArrowLeft, Snowflake, Lock, ShieldCheck, FileText, Phone, ShoppingCart, Trash2, Loader2 
@@ -649,6 +660,7 @@ function CheckoutContent({
                             <QuickEstimateCapture
                                 id="post-order-install-estimate"
                                 compact
+                                hideServiceSelector
                                 submitLabel="Request $0 Installation Estimate"
                                 defaultService={
                                     postOrderWindowType === 'wall_sleeve' || confirmedHasWallSleeveSku
@@ -889,6 +901,20 @@ function CheckoutContent({
                                                 });
                                                 window.setTimeout(() => setRescueLoading(false), 8000);
                                             } else {
+                                                const { gaClientId, gaSessionId } = extractGa4SessionIdentifiers();
+                                                const utmSource = safeStorage.getItem('utm_source', 'session') || safeStorage.getItem('utm_source', 'local');
+                                                const utmMedium = safeStorage.getItem('utm_medium', 'session') || safeStorage.getItem('utm_medium', 'local');
+                                                const utmCampaign = safeStorage.getItem('utm_campaign', 'session') || safeStorage.getItem('utm_campaign', 'local');
+                                                const aiSource = getActiveAiSearchSource();
+                                                const previousReservationId = readPendingReservationId();
+                                                const ga4Items = inStockRescued.map((r, idx) =>
+                                                    buildGa4EcommerceItem(r.product, r.quantity, idx, r.unitPrice)
+                                                );
+                                                trackEcommerceEvent('begin_checkout', {
+                                                    currency: 'USD',
+                                                    value: Number(rescueEquipSubtotal.toFixed(2)),
+                                                    items: ga4Items,
+                                                });
                                                 const res = await fetch('/create-checkout-session', {
                                                     method: 'POST',
                                                     headers: { 'Content-Type': 'application/json' },
@@ -900,13 +926,70 @@ function CheckoutContent({
                                                             quantity: r.quantity,
                                                         })),
                                                         fulfillmentMode: fulfillment,
+                                                        gaClientId,
+                                                        gaSessionId,
+                                                        utmSource,
+                                                        utmMedium,
+                                                        utmCampaign,
+                                                        aiSource,
+                                                        previousReservationId,
                                                         cancelOrigin: '/checkout',
                                                     }),
                                                 });
                                                 const data = await res.json().catch(() => null);
+                                                if (res.status === 409 || data?.error === 'out_of_stock') {
+                                                    const conflictMsg = formatOutOfStockConflict(
+                                                        data?.results,
+                                                        'INVENTORY ALERT: One of these units was just claimed. Live Waipahu stock has been refreshed.'
+                                                    );
+                                                    broadcastLiveInventoryRefresh();
+                                                    fetchLiveCatalogProducts(true)
+                                                        .then((fresh) => setLiveCatalog(fresh))
+                                                        .catch(() => {});
+                                                    syncInventory();
+                                                    throw new Error(conflictMsg);
+                                                }
                                                 if (!res.ok || !data?.url) {
                                                     throw new Error(data?.error || 'Unable to start multi-item checkout. Call (808) 488-1111.');
                                                 }
+                                                try {
+                                                    const shippingFee = fulfillment === 'delivery' ? 50 : 0;
+                                                    const shippingTier =
+                                                        fulfillment === 'delivery'
+                                                            ? 'Oahu Flat-Rate $50 Delivery'
+                                                            : 'Waipahu Free Warehouse Pickup';
+                                                    trackEcommerceEvent('add_shipping_info', {
+                                                        currency: 'USD',
+                                                        value: Number(rescueEquipSubtotal.toFixed(2)),
+                                                        shipping_tier: shippingTier,
+                                                        items: ga4Items,
+                                                    });
+                                                    safeStorage.setItem(
+                                                        'ahac_pending_order',
+                                                        JSON.stringify({
+                                                            items: ga4Items,
+                                                            rescueItems: inStockRescued.map((r) => ({
+                                                                id: Number(r.product.id),
+                                                                quantity: r.quantity,
+                                                            })),
+                                                            purchasedIds: inStockRescued.map((r) => Number(r.product.id)),
+                                                            expressSingleItem: false,
+                                                            reservationId:
+                                                                typeof data?.reservationId === 'string'
+                                                                    ? data.reservationId
+                                                                    : undefined,
+                                                            netSubtotal: Number(rescueEquipSubtotal.toFixed(2)),
+                                                            totalAmount: Number(rescueFinalTotal.toFixed(2)),
+                                                            shippingFee,
+                                                            fulfillmentMode: fulfillment,
+                                                            createdAt: Date.now(),
+                                                        }),
+                                                        'local'
+                                                    );
+                                                } catch {
+                                                    // Non-blocking storage snapshot
+                                                }
+                                                await new Promise((resolve) => setTimeout(resolve, 90));
                                                 window.setTimeout(() => setRescueLoading(false), 8000);
                                                 window.location.href = data.url;
                                             }

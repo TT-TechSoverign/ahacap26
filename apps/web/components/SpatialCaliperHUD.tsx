@@ -1,8 +1,13 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
-import { Ruler, CheckCircle2, AlertTriangle, Phone, ExternalLink, Zap, Shield, ArrowRight, X } from 'lucide-react';
+import React, { useEffect, useState, useMemo } from 'react';
+import { Ruler, CheckCircle2, AlertTriangle, Phone, ExternalLink, Zap, Shield, ArrowRight, X, Lock, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
+import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
+import { generateProductSlug, isCampaignActive } from '@/lib/utils';
+import { useCart } from '../context/CartContext';
 
 export interface SpatialCaliperSpecs {
     modelName: string;
@@ -23,17 +28,43 @@ export interface SpatialCaliperSpecs {
 }
 
 interface SpatialCaliperHUDProps {
+    productId?: number;
     specs: SpatialCaliperSpecs;
     compact?: boolean;
     onExpand?: () => void;
 }
 
-export function SpatialCaliperHUD({ specs, compact = false, onExpand }: SpatialCaliperHUDProps) {
+export function SpatialCaliperHUD({ productId, specs, compact = false, onExpand }: SpatialCaliperHUDProps) {
+    const { items: cartItems, syncInventory } = useCart();
     const [unitSystem, setUnitSystem] = useState<'in' | 'cm'>('in');
     const [userHeight, setUserHeight] = useState<string>('');
     const [userWidth, setUserWidth] = useState<string>('');
     const [activeHotspot, setActiveHotspot] = useState<string | null>(null);
     const [showCalculator, setShowCalculator] = useState(false);
+    const [liveCatalog, setLiveCatalog] = useState(INITIAL_CATALOG_PRODUCTS);
+    const [caliperExpressId, setCaliperExpressId] = useState<number | null>(null);
+    const [caliperExpressError, setCaliperExpressError] = useState<string | null>(null);
+
+    useEffect(() => {
+        let active = true;
+        fetchLiveCatalogProducts()
+            .then((items) => {
+                if (active && Array.isArray(items) && items.length > 0) {
+                    setLiveCatalog(items);
+                }
+            })
+            .catch(() => {});
+        const onPageShow = () => setCaliperExpressId(null);
+        if (typeof window !== 'undefined') {
+            window.addEventListener('pageshow', onPageShow);
+        }
+        return () => {
+            active = false;
+            if (typeof window !== 'undefined') {
+                window.removeEventListener('pageshow', onPageShow);
+            }
+        };
+    }, []);
 
     // Numeric parsing helper
     const parseNum = (str: string): number => {
@@ -76,6 +107,22 @@ export function SpatialCaliperHUD({ specs, compact = false, onExpand }: SpatialC
         const effectiveMinW = Math.floor(minW_num * 10) / 10 - 0.01;
         const effectiveMaxW = Math.ceil(maxW_num * 10) / 10 + 0.01;
 
+        const pickInStockCandidate = (candidateIds: number[]) => {
+            for (const cid of candidateIds) {
+                if (productId && cid === productId) continue;
+                const found = liveCatalog.find(
+                    (p) => p.id === cid && resolveSellableStock(p as any, p.stock || 0) > 0
+                );
+                if (found) {
+                    return {
+                        ...found,
+                        stock: resolveSellableStock(found as any, found.stock || 0),
+                    };
+                }
+            }
+            return null;
+        };
+
         if (h > 0 && h < effectiveMinH) {
             if (specs.isWallSleeve) {
                 return {
@@ -85,28 +132,51 @@ export function SpatialCaliperHUD({ specs, compact = false, onExpand }: SpatialC
                     actionLink: '#quick-estimate',
                     actionText: 'Request $0 Sleeve Fit Check ↓',
                     inlineEstimate: true,
+                    matchedAlt: null,
                 };
             }
+            const compactAlt = h >= 12.99 ? pickInStockCandidate([1, 11, 3]) : null;
             return {
                 status: 'warning',
                 title: 'Below Recommended Sash Height',
                 message: `Your window height (${rawH}${unitLabel}) is below the ${formatDim(minH_num)} manufacturer recommendation. A compact chassis (${unitSystem === 'cm' ? '33.0 cm' : '13.0"'} min) is recommended.`,
-                actionLink: '/shop#base',
-                actionText: 'View Compact Series (13" Min)',
+                actionLink: compactAlt
+                    ? `/shop/${generateProductSlug(compactAlt.id, compactAlt.name)}`
+                    : '/shop#base',
+                actionText: compactAlt
+                    ? `View In-Stock ${compactAlt.btu?.toLocaleString()} BTU (13" Min) →`
+                    : 'View Compact Series (13" Min)',
                 inlineEstimate: false,
+                matchedAlt: compactAlt,
             };
         }
 
         if (w > 0 && (w < effectiveMinW || (maxW_num > minW_num && w > effectiveMaxW))) {
+            const narrowWindowAlt =
+                !specs.isWallSleeve && w >= 21.99 && w < effectiveMinW
+                    ? pickInStockCandidate([3, 1, 11])
+                    : null;
+            const likely26WallSleeveAlt =
+                !specs.isWallSleeve && h >= 15.2 && h <= 16.5 && w >= 25.5 && w <= 26.6
+                    ? pickInStockCandidate([15, 13])
+                    : null;
+            const matchedAlt = likely26WallSleeveAlt || narrowWindowAlt;
             return {
                 status: 'warning',
-                title: specs.isWallSleeve ? 'Non-Standard Wall Sleeve Width' : 'Outside Recommended Width Span',
+                title: specs.isWallSleeve
+                    ? 'Non-Standard Wall Sleeve Width'
+                    : likely26WallSleeveAlt
+                      ? '26" Thru-The-Wall Condo Sleeve Dimensions Detected'
+                      : 'Outside Recommended Width Span',
                 message: specs.isWallSleeve
                     ? `Your wall opening width (${rawW}${unitLabel}) differs from the standard ${formatDim(minW_num)} 26" condo sleeve. Our Oahu technicians can verify custom trim or sleeve framing at $0 upfront.`
-                    : `Your window width (${rawW}${unitLabel}) is outside the standard ${formatDim(minW_num)}–${formatDim(maxW_num)} curtain span. Custom rigid infill panels may be recommended.`,
+                    : likely26WallSleeveAlt
+                      ? `Your ${rawH}${unitLabel} H × ${rawW}${unitLabel} W opening matches a 26" condo wall sleeve rather than a ${formatDim(minW_num)}–${formatDim(maxW_num)} window sash. Solid-side GE 26" Built-In units slide directly into RAB26A wall sleeves.`
+                      : `Your window width (${rawW}${unitLabel}) is outside the standard ${formatDim(minW_num)}–${formatDim(maxW_num)} curtain span.${narrowWindowAlt ? ' Compact 22"–36" LG units fit narrow Oahu windows directly.' : ' Custom rigid infill panels may be recommended.'}`,
                 actionLink: '#quick-estimate',
                 actionText: 'Request $0 Fit Check ↓',
                 inlineEstimate: true,
+                matchedAlt,
             };
         }
 
@@ -118,6 +188,7 @@ export function SpatialCaliperHUD({ specs, compact = false, onExpand }: SpatialC
                 actionLink: null,
                 actionText: null,
                 inlineEstimate: false,
+                matchedAlt: null,
             };
         }
 
@@ -129,11 +200,12 @@ export function SpatialCaliperHUD({ specs, compact = false, onExpand }: SpatialC
                 actionLink: null,
                 actionText: null,
                 inlineEstimate: false,
+                matchedAlt: null,
             };
         }
 
         return null;
-    }, [userHeight, userWidth, unitSystem, minH_num, minW_num, maxW_num, specs]);
+    }, [userHeight, userWidth, unitSystem, minH_num, minW_num, maxW_num, specs, liveCatalog, productId]);
 
     return (
         <div className="w-full relative select-none">
@@ -257,25 +329,80 @@ export function SpatialCaliperHUD({ specs, compact = false, onExpand }: SpatialC
                                 <p className="text-[11px] leading-relaxed opacity-90 font-sans">
                                     {fitEvaluation.message}
                                 </p>
+                                {fitEvaluation.matchedAlt && (() => {
+                                    const alt = fitEvaluation.matchedAlt;
+                                    const altPrice =
+                                        isCampaignActive() && alt.promo_price && alt.promo_price > 0 && alt.promo_price < alt.price
+                                            ? alt.promo_price
+                                            : alt.price;
+                                    const altHref = `/shop/${generateProductSlug(alt.id, alt.name)}`;
+                                    return (
+                                        <div className="mt-2 p-2 rounded-xl bg-slate-950/90 border border-emerald-500/35 space-y-1.5">
+                                            <div className="flex items-center justify-between gap-2">
+                                                <Link href={altHref} className="min-w-0 flex-1">
+                                                    <div className="text-[11px] font-header font-black text-white truncate">
+                                                        {alt.name}
+                                                    </div>
+                                                    <div className="text-[10px] font-mono text-emerald-300">
+                                                        ${altPrice.toLocaleString()} • {alt.stock} In Stock Waipahu
+                                                    </div>
+                                                </Link>
+                                                <button
+                                                    type="button"
+                                                    disabled={caliperExpressId !== null}
+                                                    onClick={async () => {
+                                                        setCaliperExpressError(null);
+                                                        setCaliperExpressId(alt.id);
+                                                        try {
+                                                            await startExpressPickupCheckout({
+                                                                product: alt,
+                                                                activePrice: altPrice,
+                                                                cartItems,
+                                                                syncInventory,
+                                                            });
+                                                        } catch (err: any) {
+                                                            setCaliperExpressError(
+                                                                err?.message || 'Unable to open Express Pickup. Call (808) 488-1111.'
+                                                            );
+                                                            setCaliperExpressId(null);
+                                                        }
+                                                    }}
+                                                    className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider shrink-0 disabled:opacity-60 flex items-center gap-1"
+                                                >
+                                                    {caliperExpressId === alt.id ? (
+                                                        <Loader2 className="size-3 animate-spin" />
+                                                    ) : (
+                                                        <Lock className="size-3" />
+                                                    )}
+                                                    <span>{caliperExpressId === alt.id ? 'Opening...' : `Pickup $${altPrice}`}</span>
+                                                </button>
+                                            </div>
+                                            {caliperExpressError && (
+                                                <div role="alert" className="text-[10px] text-red-300">
+                                                    {caliperExpressError}
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })()}
                                 {fitEvaluation.actionLink && fitEvaluation.actionText && (
                                     fitEvaluation.inlineEstimate ? (
                                         <a
                                             href="#quick-estimate"
                                             onClick={(e) => {
+                                                e.preventDefault();
+                                                const prefillPayload = {
+                                                    mode: 'install' as const,
+                                                    service: specs.isWallSleeve ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                    notes: `Caliper fit check for ${specs.modelName}: ${userHeight || '___'} ${unitSystem} H x ${userWidth || '___'} ${unitSystem} W`,
+                                                };
+                                                window.dispatchEvent(new CustomEvent('ahac:open-pdp-callback', { detail: prefillPayload }));
+                                                window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: prefillPayload }));
                                                 const target =
                                                     document.getElementById('pdp-top-callback') ||
                                                     document.getElementById('pdp-buybox-callback') ||
                                                     document.getElementById('quick-estimate');
                                                 if (target) {
-                                                    e.preventDefault();
-                                                    window.dispatchEvent(
-                                                        new CustomEvent('ahac:prefill-estimate', {
-                                                            detail: {
-                                                                service: specs.isWallSleeve ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
-                                                                notes: `Caliper fit check for ${specs.modelName}: ${userHeight || '___'} ${unitSystem} H x ${userWidth || '___'} ${unitSystem} W`,
-                                                            },
-                                                        })
-                                                    );
                                                     target.scrollIntoView({ behavior: 'smooth', block: 'center' });
                                                     window.setTimeout(() => {
                                                         target.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
@@ -309,17 +436,19 @@ export function SpatialCaliperHUD({ specs, compact = false, onExpand }: SpatialC
                             <a
                                 href="#quick-estimate"
                                 onClick={(e) => {
-                                    const target = document.getElementById('pdp-buybox-callback') || document.getElementById('quick-estimate');
+                                    e.preventDefault();
+                                    const prefillPayload = {
+                                        mode: 'install' as const,
+                                        service: specs.isWallSleeve ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                        notes: `Please verify my ${specs.isWallSleeve ? '26" wall sleeve' : 'window'} fit for ${specs.modelName}. Height: ${userHeight || '___'} ${unitSystem}, width: ${userWidth || '___'} ${unitSystem}.`,
+                                    };
+                                    window.dispatchEvent(new CustomEvent('ahac:open-pdp-callback', { detail: prefillPayload }));
+                                    window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: prefillPayload }));
+                                    const target =
+                                        document.getElementById('pdp-top-callback') ||
+                                        document.getElementById('pdp-buybox-callback') ||
+                                        document.getElementById('quick-estimate');
                                     if (target) {
-                                        e.preventDefault();
-                                        window.dispatchEvent(
-                                            new CustomEvent('ahac:prefill-estimate', {
-                                                detail: {
-                                                    service: specs.isWallSleeve ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
-                                                    notes: `Please verify my ${specs.isWallSleeve ? '26" wall sleeve' : 'window'} fit for ${specs.modelName}. Height: ${userHeight || '___'} ${unitSystem}, width: ${userWidth || '___'} ${unitSystem}.`,
-                                                },
-                                            })
-                                        );
                                         target.scrollIntoView({ behavior: 'smooth', block: 'center' });
                                         window.setTimeout(() => {
                                             target.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });

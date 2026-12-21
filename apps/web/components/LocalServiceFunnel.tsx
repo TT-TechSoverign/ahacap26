@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { sendGAEvent } from '@next/third-parties/google';
 import { Store, Sparkles, Fan, RotateCcw } from 'lucide-react';
+import { trackFunnelEvent } from '@/lib/tracking';
 
 interface LocalServiceFunnelProps {
     city: string;
@@ -22,6 +23,11 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
         sendGAEvent('event', 'select_city_service', {
             event_category: category,
             event_label: `${city} Page`
+        });
+        trackFunnelEvent('select_city_service', {
+            service_category: category,
+            city,
+            form_name: 'Local Service Funnel',
         });
     };
 
@@ -88,13 +94,13 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
     ];
 
     return (
-        <section data-version="v28.2" className="relative w-full bg-[#0F172A] py-20 px-6 border-t border-white/5 overflow-hidden">
+        <section data-version="v28.2" className="relative w-full bg-[#0F172A] py-12 md:py-20 px-4 sm:px-6 border-t border-white/5 overflow-hidden">
             {/* Dark background grid texture overlay */}
             <div className="absolute inset-0 z-0 opacity-20 pointer-events-none" 
                  style={{ backgroundImage: 'radial-gradient(#334155 1px, transparent 1px)', backgroundSize: '32px 32px' }}>
             </div>
 
-            <div className="relative z-10 max-w-7xl mx-auto space-y-12">
+            <div className="relative z-10 max-w-7xl mx-auto space-y-8 md:space-y-12">
                 <div className="flex flex-col items-center text-center gap-4">
                     <h2 className="text-3xl md:text-5xl font-header font-black tracking-widest text-white uppercase drop-shadow-lg">
                         Reliable AC Services in <span className="text-[#00E5FF] drop-shadow-[0_0_15px_rgba(0,229,255,0.5)]">{city}</span>
@@ -127,7 +133,7 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
                                     {service.description}
                                 </p>
 
-                                <div className="mt-8 pt-6 w-full border-t border-slate-800/60 flex flex-col items-center gap-2.5">
+                                <div className="mt-6 pt-5 w-full border-t border-slate-800/60 flex flex-col items-center gap-2.5">
                                     <button
                                         type="button"
                                         onClick={() => {

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ThermometerSun, Settings, AlertTriangle, Truck, Package, ShieldCheck } from 'lucide-react';
+import { ThermometerSun, Settings, AlertTriangle, Truck, Package, ShieldCheck, Loader2 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
@@ -119,6 +119,9 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                         <a href="#city-sizing-table" className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-cyan-500/15 border border-white/10 text-cyan-400 transition-colors">
                             {city} BTU Sizing Table
                         </a>
+                        <a href="#quick-estimate" className="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 transition-colors">
+                            $0 {city} Estimate
+                        </a>
                         <a href="#city-faqs" className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-cyan-500/15 border border-white/10 text-cyan-400 transition-colors">
                             {city} FAQs
                         </a>
@@ -212,13 +215,32 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                             >
                                 Order Window AC ($395–$1,200) &uarr;
                             </a>
-                            <Link
-                                href={`/ac-cleaning-oahu?city=${encodeURIComponent(city)}`}
-                                prefetch={false}
+                            <a
+                                href="#quick-estimate"
+                                onClick={(e) => {
+                                    const target = document.getElementById('quick-estimate');
+                                    if (target) {
+                                        e.preventDefault();
+                                        window.dispatchEvent(
+                                            new CustomEvent('ahac:prefill-estimate', {
+                                                detail: {
+                                                    service: 'Window AC Deep Cleaning & Sanitization',
+                                                    city,
+                                                },
+                                            })
+                                        );
+                                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                        window.setTimeout(() => {
+                                            target
+                                                .querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')
+                                                ?.focus({ preventScroll: true });
+                                        }, 380);
+                                    }
+                                }}
                                 className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-500/30 text-cyan-300 font-header font-bold text-xs uppercase tracking-wider transition-all"
                             >
-                                Request Window AC Cleaning &rarr;
-                            </Link>
+                                Request $0 AC Cleaning &darr;
+                            </a>
                         </div>
                     </div>
 
@@ -261,19 +283,21 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                                         <div className="flex flex-col items-end gap-1.5">
                                             <button
                                                 type="button"
-                                                disabled={(getProd(1)?.stock ?? 1) <= 0}
+                                                disabled={expressLoadingId !== null || (getProd(1)?.stock ?? 1) <= 0}
                                                 onClick={() => handleQuickBuy(1)}
-                                                className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider transition-all whitespace-nowrap"
+                                                className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider transition-all whitespace-nowrap inline-flex items-center gap-1"
                                             >
-                                                {(getProd(1)?.stock ?? 1) > 0 ? `Buy 6k ($${getProd(1)?.price ?? 560})` : '6k Sold Out'}
+                                                {expressLoadingId === 1 && <Loader2 className="size-3 animate-spin" />}
+                                                <span>{expressLoadingId === 1 ? 'Opening...' : (getProd(1)?.stock ?? 1) > 0 ? `Buy 6k ($${getProd(1)?.price ?? 560})` : '6k Sold Out'}</span>
                                             </button>
                                             <button
                                                 type="button"
-                                                disabled={(getProd(11)?.stock ?? 1) <= 0}
+                                                disabled={expressLoadingId !== null || (getProd(11)?.stock ?? 1) <= 0}
                                                 onClick={() => handleQuickBuy(11)}
-                                                className="px-3 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 disabled:opacity-40 border border-cyan-500/30 text-cyan-300 font-header font-bold text-[10px] uppercase tracking-wider transition-all whitespace-nowrap"
+                                                className="px-3 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 disabled:opacity-40 border border-cyan-500/30 text-cyan-300 font-header font-bold text-[10px] uppercase tracking-wider transition-all whitespace-nowrap inline-flex items-center gap-1"
                                             >
-                                                {(getProd(11)?.stock ?? 1) > 0 ? `Buy 8k ($${getProd(11)?.price ?? 395})` : '8k Sold Out'}
+                                                {expressLoadingId === 11 && <Loader2 className="size-3 animate-spin" />}
+                                                <span>{expressLoadingId === 11 ? 'Opening...' : (getProd(11)?.stock ?? 1) > 0 ? `Buy 8k ($${getProd(11)?.price ?? 395})` : '8k Sold Out'}</span>
                                             </button>
                                         </div>
                                     </td>
@@ -296,19 +320,21 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                                         <div className="flex flex-col items-end gap-1.5">
                                             <button
                                                 type="button"
-                                                disabled={(getProd(3)?.stock ?? 1) <= 0}
+                                                disabled={expressLoadingId !== null || (getProd(3)?.stock ?? 1) <= 0}
                                                 onClick={() => handleQuickBuy(3)}
-                                                className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider transition-all whitespace-nowrap"
+                                                className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider transition-all whitespace-nowrap inline-flex items-center gap-1"
                                             >
-                                                {(getProd(3)?.stock ?? 1) > 0 ? `Buy 10k ($${getProd(3)?.price ?? 650})` : '10k Sold Out'}
+                                                {expressLoadingId === 3 && <Loader2 className="size-3 animate-spin" />}
+                                                <span>{expressLoadingId === 3 ? 'Opening...' : (getProd(3)?.stock ?? 1) > 0 ? `Buy 10k ($${getProd(3)?.price ?? 650})` : '10k Sold Out'}</span>
                                             </button>
                                             <button
                                                 type="button"
-                                                disabled={(getProd(5)?.stock ?? 1) <= 0}
+                                                disabled={expressLoadingId !== null || (getProd(5)?.stock ?? 1) <= 0}
                                                 onClick={() => handleQuickBuy(5)}
-                                                className="px-3 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 disabled:opacity-40 border border-cyan-500/30 text-cyan-300 font-header font-bold text-[10px] uppercase tracking-wider transition-all whitespace-nowrap"
+                                                className="px-3 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 disabled:opacity-40 border border-cyan-500/30 text-cyan-300 font-header font-bold text-[10px] uppercase tracking-wider transition-all whitespace-nowrap inline-flex items-center gap-1"
                                             >
-                                                {(getProd(5)?.stock ?? 1) > 0 ? `Buy 14k ($${getProd(5)?.price ?? 785})` : '14k Sold Out'}
+                                                {expressLoadingId === 5 && <Loader2 className="size-3 animate-spin" />}
+                                                <span>{expressLoadingId === 5 ? 'Opening...' : (getProd(5)?.stock ?? 1) > 0 ? `Buy 14k ($${getProd(5)?.price ?? 785})` : '14k Sold Out'}</span>
                                             </button>
                                         </div>
                                     </td>
@@ -325,11 +351,12 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                                     <td className="py-3.5 pl-4 text-right">
                                         <button
                                             type="button"
-                                            disabled={(getProd(15)?.stock ?? 1) <= 0}
+                                            disabled={expressLoadingId !== null || (getProd(15)?.stock ?? 1) <= 0}
                                             onClick={() => handleQuickBuy(15)}
-                                            className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider transition-all whitespace-nowrap"
+                                            className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider transition-all whitespace-nowrap inline-flex items-center gap-1"
                                         >
-                                            {(getProd(15)?.stock ?? 1) > 0 ? `Buy GE 12k ($${(getProd(15)?.price ?? 1200).toLocaleString()})` : 'GE 12k Sold Out'}
+                                            {expressLoadingId === 15 && <Loader2 className="size-3 animate-spin" />}
+                                            <span>{expressLoadingId === 15 ? 'Opening...' : (getProd(15)?.stock ?? 1) > 0 ? `Buy GE 12k ($${(getProd(15)?.price ?? 1200).toLocaleString()})` : 'GE 12k Sold Out'}</span>
                                         </button>
                                     </td>
                                 </tr>
@@ -345,11 +372,12 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                                     <td className="py-3.5 pl-4 text-right">
                                         <button
                                             type="button"
-                                            disabled={(getProd(6)?.stock ?? 1) <= 0}
+                                            disabled={expressLoadingId !== null || (getProd(6)?.stock ?? 1) <= 0}
                                             onClick={() => handleQuickBuy(6)}
-                                            className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider transition-all whitespace-nowrap"
+                                            className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider transition-all whitespace-nowrap inline-flex items-center gap-1"
                                         >
-                                            {(getProd(6)?.stock ?? 1) > 0 ? `Buy 18k ($${getProd(6)?.price ?? 925})` : '18k Sold Out'}
+                                            {expressLoadingId === 6 && <Loader2 className="size-3 animate-spin" />}
+                                            <span>{expressLoadingId === 6 ? 'Opening...' : (getProd(6)?.stock ?? 1) > 0 ? `Buy 18k ($${getProd(6)?.price ?? 925})` : '18k Sold Out'}</span>
                                         </button>
                                     </td>
                                 </tr>

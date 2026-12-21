@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, ArrowRight, CheckCircle2, Phone, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
+import { AlertTriangle, ArrowRight, CheckCircle2, Clock, Phone, ShieldCheck, Warehouse } from 'lucide-react';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 
 export interface QuickEstimateCaptureProps {
@@ -13,6 +14,7 @@ export interface QuickEstimateCaptureProps {
     subheading?: string;
     contextLabel?: string;
     compact?: boolean;
+    hideServiceSelector?: boolean;
     submitLabel?: string;
 }
 
@@ -47,6 +49,7 @@ export function QuickEstimateCapture({
     subheading = 'By Appointment First • Zero upfront payment or deposit. Enter your phone number and our Waipahu team will call you back to review your window, jalousie, condo wall sleeve, or cleaning scope.',
     contextLabel = 'Inline Quick Estimate',
     compact = false,
+    hideServiceSelector = false,
     submitLabel = 'Request $0 Free Estimate Callback',
 }: QuickEstimateCaptureProps) {
     const [fullName, setFullName] = useState('');
@@ -58,10 +61,39 @@ export function QuickEstimateCapture({
     );
     const [notes, setNotes] = useState(defaultNotes);
     const [userEditedNotes, setUserEditedNotes] = useState(false);
+    const [showCompactNotes, setShowCompactNotes] = useState(false);
+    const [hstCallbackNotice, setHstCallbackNotice] = useState<string | null>(null);
     const [faxTrap, setFaxTrap] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
+
+    useEffect(() => {
+        try {
+            const parts = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'Pacific/Honolulu',
+                weekday: 'short',
+                hour: 'numeric',
+                hour12: false,
+            }).formatToParts(new Date());
+            const weekday = parts.find((p) => p.type === 'weekday')?.value || '';
+            const rawHour = Number(parts.find((p) => p.type === 'hour')?.value ?? '12');
+            const hour = Number.isFinite(rawHour) ? rawHour % 24 : 12;
+            if (weekday === 'Sat' || weekday === 'Sun') {
+                setHstCallbackNotice(
+                    'Waipahu Dispatch is closed for the weekend (Mon–Fri 8:00 AM – 5:00 PM HST) — submit now to lock priority 8:00 AM Monday callback.'
+                );
+            } else if (hour >= 17 || hour < 8) {
+                setHstCallbackNotice(
+                    'Waipahu Dispatch is closed for the evening (Mon–Fri 8:00 AM – 5:00 PM HST) — submit now to lock priority 8:00 AM HST next-morning callback.'
+                );
+            } else {
+                setHstCallbackNotice(null);
+            }
+        } catch {
+            setHstCallbackNotice(null);
+        }
+    }, []);
 
     useEffect(() => {
         setCity(defaultCity);
@@ -173,7 +205,12 @@ export function QuickEstimateCapture({
                 let errDetail = 'Unable to submit right now. Please verify your phone number or call (808) 488-1111.';
                 try {
                     const body = await res.json();
-                    if (typeof body?.detail === 'string') errDetail = body.detail;
+                    if (typeof body?.detail === 'string') {
+                        errDetail = body.detail;
+                    } else if (Array.isArray(body?.detail) && body.detail.length > 0) {
+                        const firstMsg = body.detail[0]?.msg;
+                        if (typeof firstMsg === 'string') errDetail = firstMsg;
+                    }
                 } catch {
                     // Use default message
                 }
@@ -214,6 +251,13 @@ export function QuickEstimateCapture({
                         <strong className="text-white">{phone}</strong> to discuss options and coordinate an appointment.
                     </p>
                     <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+                        <Link
+                            href="/shop"
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-colors shadow-lg shadow-emerald-500/20"
+                        >
+                            <Warehouse className="size-3.5 shrink-0" />
+                            <span>Browse In-Stock Waipahu Units ($395+)</span>
+                        </Link>
                         <a
                             href="tel:8084881111"
                             onClick={() => trackFunnelEvent('click_to_call', { location: `${contextLabel}_success`, phone_number: '808-488-1111' })}
@@ -259,6 +303,13 @@ export function QuickEstimateCapture({
                         </a>
                     </div>
 
+                    {hstCallbackNotice && (
+                        <div className="px-3.5 py-2.5 rounded-xl bg-cyan-500/10 border border-cyan-400/25 text-cyan-100 text-[11px] font-sans flex items-start gap-2">
+                            <Clock className="size-3.5 text-cyan-300 shrink-0 mt-0.5" />
+                            <span>{hstCallbackNotice}</span>
+                        </div>
+                    )}
+
                     {submitError && (
                         <div
                             role="alert"
@@ -293,6 +344,49 @@ export function QuickEstimateCapture({
                             aria-hidden="true"
                             style={{ display: 'none' }}
                         />
+
+                        {compact && !hideServiceSelector && (
+                            <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center gap-1.5 pb-0.5">
+                                {[
+                                    { value: 'Waipahu Warehouse Pickup Inquiry', label: 'Hold Unit ($0)' },
+                                    { value: 'Window AC Installation', label: 'Window AC Install ($0)' },
+                                    { value: 'Window AC Deep Cleaning & Sanitization', label: 'AC Cleaning ($0)' },
+                                    ...(serviceType === '26" Thru-The-Wall AC Replacement'
+                                        ? [{ value: '26" Thru-The-Wall AC Replacement', label: '26" Wall Fit ($0)' }]
+                                        : serviceType === 'Window AC Clean-vs-Replace Assessment'
+                                          ? [{ value: 'Window AC Clean-vs-Replace Assessment', label: 'Clean vs Replace ($0)' }]
+                                          : serviceType === 'Window AC Diagnosis/Repair'
+                                            ? [{ value: 'Window AC Diagnosis/Repair', label: 'AC Repair ($0)' }]
+                                            : []),
+                                ].map((pill) => {
+                                    const active = serviceType === pill.value;
+                                    return (
+                                        <button
+                                            key={pill.value}
+                                            type="button"
+                                            onClick={() => setServiceType(pill.value)}
+                                            aria-pressed={active}
+                                            className={`px-3 py-1.5 rounded-lg text-[10px] font-mono font-bold uppercase tracking-wider transition-all ${
+                                                active
+                                                    ? 'bg-cyan-400 text-slate-950 shadow-sm'
+                                                    : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10'
+                                            }`}
+                                        >
+                                            {pill.label}
+                                        </button>
+                                    );
+                                })}
+                                <button
+                                    type="button"
+                                    onClick={() => setShowCompactNotes((prev) => !prev)}
+                                    className="ml-auto text-[10px] font-mono text-cyan-300 hover:text-cyan-200 underline underline-offset-2"
+                                >
+                                    {showCompactNotes || Boolean(notes.trim())
+                                        ? 'Hide Note'
+                                        : '+ Add Window / Model Note'}
+                                </button>
+                            </div>
+                        )}
 
                         <div>
                             <label htmlFor={`${id}-name`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
@@ -344,6 +438,26 @@ export function QuickEstimateCapture({
                                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
                             />
                         </div>
+
+                        {compact && !hideServiceSelector && (showCompactNotes || Boolean(notes.trim())) && (
+                            <div className="sm:col-span-2 lg:col-span-3">
+                                <label htmlFor={`${id}-compact-notes`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                                    Window Type or Model Note (Optional)
+                                </label>
+                                <input
+                                    id={`${id}-compact-notes`}
+                                    type="text"
+                                    name="notes"
+                                    value={notes}
+                                    onChange={(e) => {
+                                        setUserEditedNotes(true);
+                                        setNotes(e.target.value);
+                                    }}
+                                    placeholder='e.g. Jalousie louvers, slider, 26" condo sleeve, or LG 14k BTU'
+                                    className="w-full px-3.5 py-2 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                                />
+                            </div>
+                        )}
 
                         {!compact && (
                             <>

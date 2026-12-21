@@ -6,7 +6,7 @@ import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { BackToTop } from '@/components/BackToTop';
 import { getReviewStats, getAllReviews } from '@/lib/product-reviews';
-import { ShieldCheck, Star, MapPin, ChevronRight, Home } from 'lucide-react';
+import { ShieldCheck, Star, MapPin, ChevronRight, Home, ShoppingCart, Calendar, Phone } from 'lucide-react';
 
 export const metadata: Metadata = {
     title: {
@@ -71,8 +71,8 @@ export default function ReviewsPage() {
         },
         "geo": {
             "@type": "GeoCoordinates",
-            "latitude": 21.3965,
-            "longitude": -158.0084
+            "latitude": 21.3868,
+            "longitude": -158.0092
         },
         "url": "https://www.affordablehome-ac.com",
         "priceRange": "$395 - $1,200",
@@ -199,6 +199,47 @@ export default function ReviewsPage() {
                     <p className="text-slate-400 max-w-2xl text-xs sm:text-sm md:text-base font-medium leading-relaxed">
                         Read unedited feedback from homeowners across Oahu. From prompt Waipahu warehouse pickups to custom jalousie window AC installations and antimicrobial cleaning, see why Hawaii families trust Affordable Home A/C.
                     </p>
+
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center md:justify-start gap-3 pt-2">
+                        <a
+                            href="#in-stock-waipahu-models"
+                            className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all"
+                        >
+                            <ShoppingCart className="size-4" />
+                            <span>Shop In-Stock Window ACs ($395+) &darr;</span>
+                        </a>
+                        <a
+                            href="#quick-estimate"
+                            className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 font-header font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        >
+                            <Calendar className="size-4" />
+                            <span>Request $0 Free Estimate &darr;</span>
+                        </a>
+                        <a
+                            href="tel:8084881111"
+                            className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-mono text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all"
+                        >
+                            <Phone className="size-4 text-emerald-400" />
+                            <span>(808) 488-1111</span>
+                        </a>
+                    </div>
+
+                    <details className="mt-3 max-w-2xl rounded-2xl bg-slate-900/85 border border-cyan-500/30 text-left overflow-hidden shadow-lg">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
+                            <span>⚡ Request Instant $0 Oahu Install / Cleaning Estimate or Hold Unit</span>
+                            <span className="font-mono text-[11px] text-emerald-400 shrink-0">Open &darr;</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="reviews-hero-callback"
+                                compact
+                                defaultService="Window AC Installation"
+                                heading="Experience 4.9★ Oahu Service — Request $0 Callback"
+                                subheading="By Appointment First • Leave your name & phone—our Waipahu team will call you back before any charge."
+                                contextLabel="Reviews Hero Instant Callback"
+                            />
+                        </div>
+                    </details>
                 </div>
 
                 {/* Full Pavilion */}
@@ -206,6 +247,7 @@ export default function ReviewsPage() {
 
                 <div className="mt-16">
                     <WindowAcQuickShop
+                        estimateHref="#quick-estimate"
                         title="Shop the LG & GE Window Air Conditioners Oahu Homeowners Love ($395–$1,200)"
                         subheading="In-stock at our Waipahu warehouse (94-150 Leoleo St #203). Buy online with 1-click checkout or request a $0 Free In-Home Estimate."
                     />
@@ -254,6 +296,7 @@ export default function ReviewsPage() {
 
                 <div className="mt-12">
                     <QuickEstimateCapture
+                        compact
                         defaultService="Window AC Installation"
                         heading="Experience 4.9★ Oahu Window AC Service — Request a $0 Free Estimate"
                         subheading="By Appointment First • Join 142+ verified Oahu homeowners who upgraded to whisper-quiet LG Dual Inverter & GE Window ACs or deep antimicrobial coil cleaning with zero upfront deposit."

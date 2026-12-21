@@ -132,8 +132,11 @@ export default function CartDrawer() {
         });
     const hasPayableItems = payableItems.length > 0;
     const hasIssue = items.some((item) => getCartItemSellable(item) < item.quantity || getCartItemSellable(item) <= 0);
-    const hasOos8kBedroom = !hasPayableItems && items.some((item) => item.id === 2);
-    const hasOos23kLarge = !hasPayableItems && items.some((item) => item.id === 10);
+    const hasOos8kBedroom = items.some((item) => item.id === 2 && getCartItemSellable(item) <= 0);
+    const hasOos23kLarge = items.some((item) => item.id === 10 && getCartItemSellable(item) <= 0);
+    const oosWallSleeveItem = items.find(
+        (item) => (item.id === 13 || item.id === 14 || item.id === 15) && getCartItemSellable(item) <= 0
+    );
 
     const pruneStaleCartItems = () => {
         items.forEach((i) => {
@@ -217,7 +220,12 @@ export default function CartDrawer() {
                 let detail = 'Unable to submit right now. Please call our Waipahu desk at (808) 488-1111.';
                 try {
                     const body = await res.json();
-                    if (typeof body?.detail === 'string') detail = body.detail;
+                    if (typeof body?.detail === 'string') {
+                        detail = body.detail;
+                    } else if (Array.isArray(body?.detail) && body.detail.length > 0) {
+                        const firstMsg = body.detail[0]?.msg;
+                        if (typeof firstMsg === 'string') detail = firstMsg;
+                    }
                 } catch {
                     // Fallback error text
                 }
@@ -728,6 +736,27 @@ export default function CartDrawer() {
                                                         18k Heat ($925)
                                                     </button>
                                                 </div>
+                                            ) : oosWallSleeveItem ? (
+                                                <div className="relative z-10 grid grid-cols-2 gap-1.5 pt-0.5">
+                                                    {oosWallSleeveItem.id !== 15 && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleSwapOosReplacement(oosWallSleeveItem.id, 15)}
+                                                            className="py-2 px-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-lg font-header font-black uppercase tracking-wider text-[10px] transition-all"
+                                                        >
+                                                            GE 12k R-32 ($1,200)
+                                                        </button>
+                                                    )}
+                                                    {oosWallSleeveItem.id !== 13 && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleSwapOosReplacement(oosWallSleeveItem.id, 13)}
+                                                            className="py-2 px-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded-lg font-header font-black uppercase tracking-wider text-[10px] transition-all"
+                                                        >
+                                                            GE 8.2k 26&quot; ($895)
+                                                        </button>
+                                                    )}
+                                                </div>
                                             ) : (
                                                 <button
                                                     type="button"
@@ -764,7 +793,7 @@ export default function CartDrawer() {
                                         type="button"
                                         onClick={handleExpressStripeCheckout}
                                         disabled={loading || !hasPayableItems}
-                                        className={`w-full h-14 text-slate-950 font-header font-black uppercase tracking-[0.14em] text-xs sm:text-sm rounded-xl hover:scale-[1.01] active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-0.5 group disabled:opacity-50 disabled:cursor-not-allowed ${!hasPayableItems ? 'bg-slate-800 text-slate-400 cursor-not-allowed border border-white/5' : 'bg-gradient-to-r from-emerald-400 via-cyan-400 to-primary shadow-[0_0_28px_rgba(16,185,129,0.35)]'}`}
+                                        className={`w-full min-h-[56px] py-2 px-3 text-slate-950 font-header font-black uppercase tracking-wider text-xs sm:text-sm rounded-xl hover:scale-[1.01] active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-0.5 group disabled:opacity-50 disabled:cursor-not-allowed ${!hasPayableItems ? 'bg-slate-800 text-slate-400 cursor-not-allowed border border-white/5' : 'bg-gradient-to-r from-emerald-400 via-cyan-400 to-primary shadow-[0_0_28px_rgba(16,185,129,0.35)]'}`}
                                     >
                                         {loading ? (
                                             <div className="flex items-center gap-2 text-slate-950">

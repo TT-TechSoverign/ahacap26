@@ -189,7 +189,7 @@ def test_pass45_middleware_mpn_query_preservation_openai_feed_and_lead_attributi
     assert "resolveLiveAlternatives" in openai_src
 
     rebate_page_src = (WEB_ROOT / "app" / "hawaii-energy-rebate" / "page.tsx").read_text(encoding="utf-8")
-    assert "modelIds={[1, 3, 4, 15]}" in rebate_page_src
+    assert "modelIds={[1, 5, 3, 15]}" in rebate_page_src
 
     cart_ctx_src = (WEB_ROOT / "context" / "CartContext.tsx").read_text(encoding="utf-8")
     tracking_src = (WEB_ROOT / "lib" / "tracking.ts").read_text(encoding="utf-8")

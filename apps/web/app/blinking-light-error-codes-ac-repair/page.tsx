@@ -198,7 +198,7 @@ export default function BlinkingLightErrorCodesPage() {
                 </section>
 
                 {/* 5-Minute Hard Reset Protocol */}
-                <section className="mb-14 p-6 sm:p-8 rounded-3xl bg-slate-900/80 border border-white/10 shadow-2xl">
+                <section className="mb-10 p-6 sm:p-8 rounded-3xl bg-slate-900/80 border border-white/10 shadow-2xl">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
                         <div className="md:col-span-2 space-y-2">
                             <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] font-bold block">
@@ -208,7 +208,7 @@ export default function BlinkingLightErrorCodesPage() {
                                 The 5-Minute Power Reset Procedure
                             </h2>
                             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans">
-                                Voltage sags on the HECO power grid can lock up microprocessors. Unplug your window AC (or turn OFF its circuit breaker), wait <strong>5 full minutes</strong> for memory buffers to clear, then plug it back in and press RESET on the plug head. If the error code flashes again, a physical sensor or board inspection is required.
+                                Voltage sags on the HECO power grid can lock up microprocessors. Unplug your window AC (or turn OFF its circuit breaker), wait <strong>5 full minutes</strong> for memory buffers to clear, then plug it back in and press RESET on the plug head. If the error code flashes again, request a $0 Free Estimate below.
                             </p>
                         </div>
                         <div className="p-5 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
@@ -217,6 +217,144 @@ export default function BlinkingLightErrorCodesPage() {
                             <div className="text-[11px] text-slate-400 mt-1">Discharges internal capacitors</div>
                         </div>
                     </div>
+                </section>
+
+                {/* Form Elevated Directly Above Error Code Reference Tables */}
+                <section id="error-form" data-lead-capture="true" className="mb-14 p-6 sm:p-8 rounded-3xl bg-surface-dark border border-primary/30 shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
+                    <div className="max-w-2xl mx-auto text-center mb-6">
+                        <span className="font-mono text-[10px] text-emerald-400 uppercase tracking-[0.3em] font-bold block mb-2">
+                            $0 FREE IN-HOME ESTIMATE &bull; ZERO UPFRONT DEPOSIT
+                        </span>
+                        <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight mb-2">
+                            Request $0 Free Estimate: Clean, Reset, or $395+ New AC Swap
+                        </h2>
+                        <p className="text-xs sm:text-sm text-slate-300 font-sans">
+                            Still blinking after a 5-minute unplug reset? Leave your name &amp; phone below and our Oahu coordinator will call with honest advice on cleaning/fixing vs. swapping in an in-stock Waipahu LG/GE Window AC ($395+).
+                        </p>
+                    </div>
+
+                    {isSuccess ? (
+                        <div className="p-8 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center max-w-lg mx-auto">
+                            <CheckCircle2 className="size-12 text-emerald-400 mx-auto mb-3" />
+                            <h3 className="font-header font-black text-xl uppercase text-white mb-2">Inquiry Received &mdash; We&apos;ll Be in Touch!</h3>
+                            <p className="text-xs text-slate-300 leading-relaxed mb-4">
+                                Mahalo! Our Oahu dispatch coordinator has received your error-code inquiry and will reach out shortly.
+                            </p>
+                            <a href="tel:8084881111" className="font-mono text-[11px] text-emerald-400 hover:underline">
+                                Call (808) 488-1111 for urgent phone triage.
+                            </a>
+                        </div>
+                    ) : (
+                        <form onSubmit={handleSubmit} className="max-w-xl mx-auto space-y-3.5">
+                            <input type="text" name="ahac_fax_ext_confirm" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="new-password" aria-hidden="true" style={{ display: 'none' }} />
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label className="block text-[11px] font-mono text-slate-300 mb-1">Full Name *</label>
+                                    <input 
+                                        type="text"
+                                        name="full_name"
+                                        autoComplete="name"
+                                        required
+                                        value={fullName}
+                                        onChange={(e) => setFullName(e.target.value)}
+                                        placeholder="e.g. Michael Souza"
+                                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-mono text-slate-300 mb-1">Phone Number *</label>
+                                    <input 
+                                        type="tel"
+                                        name="phone"
+                                        autoComplete="tel"
+                                        inputMode="tel"
+                                        required
+                                        value={phone}
+                                        onChange={(e) => setPhone(e.target.value)}
+                                        placeholder="(808) 222-3456"
+                                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-[11px] font-mono text-slate-300 mb-1">Oahu Neighborhood</label>
+                                    <input 
+                                        type="text"
+                                        name="oahu_neighborhood"
+                                        autoComplete="off"
+                                        value={city}
+                                        onChange={(e) => setCity(e.target.value)}
+                                        placeholder="e.g. Honolulu, Pearl City"
+                                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                    />
+                                </div>
+                            </div>
+
+                            <details className="rounded-xl bg-slate-900/70 border border-white/10 px-3.5 py-2.5 text-left">
+                                <summary className="cursor-pointer list-none text-[11px] font-mono text-cyan-300 hover:text-white flex items-center justify-between">
+                                    <span>+ Add AC Brand, Error Code (CH01/F1) or Email (Optional)</span>
+                                    <span className="text-slate-400">Expand &darr;</span>
+                                </summary>
+                                <div className="pt-3 space-y-3">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label className="block text-[11px] font-mono text-slate-300 mb-1">Window AC Brand</label>
+                                            <select 
+                                                value={brand}
+                                                onChange={(e) => setBrand(e.target.value)}
+                                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                            >
+                                                <option value="lg">LG (Dual Inverter / Cool+Heat / Standard)</option>
+                                                <option value="ge">GE (Built-In 26&quot; Wall Sleeve / Window AC)</option>
+                                                <option value="other">Other Window AC Brand</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="block text-[11px] font-mono text-slate-300 mb-1">Email Address (Optional)</label>
+                                            <input 
+                                                type="email"
+                                                name="email"
+                                                autoComplete="email"
+                                                inputMode="email"
+                                                value={email}
+                                                onChange={(e) => setEmail(e.target.value)}
+                                                placeholder="name@email.com (optional)"
+                                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label className="block text-[11px] font-mono text-slate-300 mb-1">Error Code or Blink Count</label>
+                                        <textarea 
+                                            rows={2}
+                                            value={notes}
+                                            onChange={(e) => setNotes(e.target.value)}
+                                            placeholder="What code is shown on the front panel (e.g. CH01, CH21, F1)?"
+                                            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                        />
+                                    </div>
+                                </div>
+                            </details>
+
+                            {submitError && (
+                                <div role="alert" className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs font-sans text-center">
+                                    {submitError}{' '}
+                                    <a href="tel:8084881111" className="underline font-bold text-white">Call (808) 488-1111</a>
+                                </div>
+                            )}
+
+                            <button
+                                type="submit"
+                                disabled={isSubmitting}
+                                className="w-full py-3.5 rounded-xl bg-primary text-slate-950 font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
+                            >
+                                {isSubmitting ? 'Submitting...' : 'Request $0 Free Estimate (Clean, Fix or Swap)'}
+                            </button>
+
+                            <p className="text-[10px] font-mono text-slate-400 text-center">
+                                Upfront Estimates &bull; Insured Oahu Specialists &bull; Drop-Cloth Protection Standard
+                            </p>
+                        </form>
+                    )}
                 </section>
 
                 {/* LG Error Code Table */}
@@ -271,140 +409,10 @@ export default function BlinkingLightErrorCodesPage() {
                     </div>
                 </section>
 
-                {/* Form */}
-                <section id="error-form" className="mb-16 p-8 sm:p-10 rounded-3xl bg-surface-dark border border-primary/30 shadow-2xl relative overflow-hidden scroll-mt-28 md:scroll-mt-[192px]">
-                    <div className="max-w-2xl mx-auto text-center mb-8">
-                        <span className="font-mono text-[10px] text-emerald-400 uppercase tracking-[0.3em] font-bold block mb-2">
-                            $0 FREE IN-HOME ESTIMATE &bull; ZERO UPFRONT DEPOSIT
-                        </span>
-                        <h2 className="text-2xl sm:text-4xl font-header font-black uppercase text-white tracking-tight mb-3">
-                            $0 Free Estimate: Clean, Reset, or $395+ New AC Swap
-                        </h2>
-                        <p className="text-xs sm:text-sm text-slate-300 font-sans">
-                            Still blinking after a 5-minute unplug reset? Submit your error code below and our Oahu dispatch team will reach out with honest advice on whether to clean/fix your unit or swap in a brand-new Waipahu LG/GE Window AC ($395+).
-                        </p>
-                    </div>
-
-                    {isSuccess ? (
-                        <div className="p-8 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center max-w-lg mx-auto">
-                            <CheckCircle2 className="size-12 text-emerald-400 mx-auto mb-3" />
-                            <h3 className="font-header font-black text-xl uppercase text-white mb-2">Inquiry Received &mdash; We&apos;ll Be in Touch!</h3>
-                            <p className="text-xs text-slate-300 leading-relaxed mb-4">
-                                Mahalo! Our Oahu dispatch coordinator has received your error-code inquiry and will reach out shortly.
-                            </p>
-                            <a href="tel:8084881111" className="font-mono text-[11px] text-emerald-400 hover:underline">
-                                Call (808) 488-1111 for urgent phone triage.
-                            </a>
-                        </div>
-                    ) : (
-                        <form onSubmit={handleSubmit} className="max-w-lg mx-auto space-y-4">
-                            <input type="text" name="ahac_fax_ext_confirm" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="new-password" aria-hidden="true" style={{ display: 'none' }} />
-                            <div>
-                                <label className="block text-xs font-mono text-slate-300 mb-1">Full Name *</label>
-                                <input 
-                                    type="text"
-                                    name="full_name"
-                                    autoComplete="name"
-                                    required
-                                    value={fullName}
-                                    onChange={(e) => setFullName(e.target.value)}
-                                    placeholder="e.g. Michael Souza"
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-xs font-mono text-slate-300 mb-1">Phone Number *</label>
-                                    <input 
-                                        type="tel"
-                                        name="phone"
-                                        autoComplete="tel"
-                                        inputMode="tel"
-                                        required
-                                        value={phone}
-                                        onChange={(e) => setPhone(e.target.value)}
-                                        placeholder="(808) 222-3456"
-                                        className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-mono text-slate-300 mb-1">Oahu Neighborhood</label>
-                                    <input 
-                                        type="text"
-                                        name="oahu_neighborhood"
-                                        autoComplete="off"
-                                        value={city}
-                                        onChange={(e) => setCity(e.target.value)}
-                                        placeholder="e.g. Honolulu, Pearl City"
-                                        className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                    />
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-mono text-slate-300 mb-1">Email Address (Optional)</label>
-                                <input 
-                                    type="email"
-                                    name="email"
-                                    autoComplete="email"
-                                    inputMode="email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    placeholder="name@email.com (optional)"
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-mono text-slate-300 mb-1">Window AC Brand</label>
-                                <select 
-                                    value={brand}
-                                    onChange={(e) => setBrand(e.target.value)}
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                >
-                                    <option value="lg">LG (Dual Inverter / Cool+Heat / Standard)</option>
-                                    <option value="ge">GE (Built-In 26&quot; Wall Sleeve / Window AC)</option>
-                                    <option value="other">Other Window AC Brand</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-mono text-slate-300 mb-1">Error Code or Blink Count</label>
-                                <textarea 
-                                    rows={3}
-                                    value={notes}
-                                    onChange={(e) => setNotes(e.target.value)}
-                                    placeholder="What code is shown on the front panel (e.g. CH01, CH21, F1)?"
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                />
-                            </div>
-
-                            {submitError && (
-                                <div role="alert" className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs font-sans text-center">
-                                    {submitError}{' '}
-                                    <a href="tel:8084881111" className="underline font-bold text-white">Call (808) 488-1111</a>
-                                </div>
-                            )}
-
-                            <button
-                                type="submit"
-                                disabled={isSubmitting}
-                                className="w-full py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
-                            >
-                                {isSubmitting ? 'Submitting...' : 'Request $0 Free Estimate (Clean, Fix or Swap)'}
-                            </button>
-
-                            <p className="text-[10px] font-mono text-slate-400 text-center">
-                                Upfront Estimates &bull; Insured Oahu Specialists &bull; Drop-Cloth Protection Standard
-                            </p>
-                        </form>
-                    )}
-                </section>
-
                 <div className="mb-16">
                     <WindowAcQuickShop
                         modelIds={[11, 1, 3, 5]}
+                        estimateHref="#error-form"
                         title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
                         subheading="Skip expensive compressor or control-board repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for Free Waipahu Pickup ($0) or $50 flat Oahu delivery."
                     />

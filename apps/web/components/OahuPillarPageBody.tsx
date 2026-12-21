@@ -242,32 +242,48 @@ export function OahuPillarPageBody({
                     );
                 })()}
 
-                <details className="mt-4 max-w-2xl mx-auto rounded-2xl bg-slate-900/85 border border-cyan-500/30 text-left overflow-hidden shadow-lg">
-                    <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
-                        <span>⚡ Request Instant $0 Oahu Callback or Unit Hold Right Here</span>
-                        <span className="font-mono text-[11px] text-emerald-400 shrink-0">Open &darr;</span>
-                    </summary>
-                    <div className="px-3 pb-3 pt-1 border-t border-white/10">
-                        <QuickEstimateCapture
-                            id="pillar-hero-callback"
-                            compact
-                            defaultService={
-                                eeatTopicTitle.toLowerCase().includes('clean')
-                                    ? 'Window AC Deep Cleaning & Sanitization'
-                                    : eeatTopicTitle.toLowerCase().includes('repair') || eeatTopicTitle.toLowerCase().includes('diagnos') || eeatTopicTitle.toLowerCase().includes('troubleshoot')
-                                      ? 'Window AC Diagnosis/Repair'
-                                      : eeatTopicTitle.toLowerCase().includes('pickup') || eeatTopicTitle.toLowerCase().includes('warehouse')
-                                        ? 'Waipahu Warehouse Pickup Inquiry'
-                                        : eeatTopicTitle.toLowerCase().includes('sleeve') || eeatTopicTitle.toLowerCase().includes('26')
-                                          ? '26" Thru-The-Wall AC Replacement'
-                                          : 'Window AC Installation'
-                            }
-                            heading="Request $0 Oahu Sizing, Hold or Estimate Callback"
-                            subheading="By Appointment First • Enter your name & phone—our Waipahu desk will call you back before any charge."
-                            contextLabel={`Pillar Hero Instant Callback: ${eeatTopicTitle}`}
-                        />
-                    </div>
-                </details>
+                {(() => {
+                    const isServiceFirstPillar =
+                        primaryCta.href.startsWith('/contact') ||
+                        primaryCta.href.startsWith('#quick-estimate') ||
+                        primaryCta.href.includes('installation') ||
+                        primaryCta.href.includes('cleaning') ||
+                        primaryCta.href.includes('repair') ||
+                        primaryCta.href.includes('clean-vs-replace');
+                    return (
+                        <details
+                            open={isServiceFirstPillar}
+                            className="mt-4 max-w-2xl mx-auto rounded-2xl bg-slate-900/85 border border-cyan-500/30 text-left overflow-hidden shadow-lg"
+                        >
+                            <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
+                                <span>⚡ Request Instant $0 Oahu Callback or Unit Hold Right Here</span>
+                                <span className="font-mono text-[11px] text-emerald-400 shrink-0">
+                                    {isServiceFirstPillar ? '2-Field Callback' : 'Open ↓'}
+                                </span>
+                            </summary>
+                            <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                                <QuickEstimateCapture
+                                    id="pillar-hero-callback"
+                                    compact
+                                    defaultService={
+                                        eeatTopicTitle.toLowerCase().includes('clean')
+                                            ? 'Window AC Deep Cleaning & Sanitization'
+                                            : eeatTopicTitle.toLowerCase().includes('repair') || eeatTopicTitle.toLowerCase().includes('diagnos') || eeatTopicTitle.toLowerCase().includes('troubleshoot')
+                                              ? 'Window AC Diagnosis/Repair'
+                                              : eeatTopicTitle.toLowerCase().includes('pickup') || eeatTopicTitle.toLowerCase().includes('warehouse')
+                                                ? 'Waipahu Warehouse Pickup Inquiry'
+                                                : eeatTopicTitle.toLowerCase().includes('sleeve') || eeatTopicTitle.toLowerCase().includes('26')
+                                                  ? '26" Thru-The-Wall AC Replacement'
+                                                  : 'Window AC Installation'
+                                    }
+                                    heading="Request $0 Oahu Sizing, Hold or Estimate Callback"
+                                    subheading="By Appointment First • Enter your name & phone—our Waipahu desk will call you back before any charge."
+                                    contextLabel={`Pillar Hero Instant Callback: ${eeatTopicTitle}`}
+                                />
+                            </div>
+                        </details>
+                    );
+                })()}
             </section>
 
             <div className="mb-16">

@@ -89,7 +89,7 @@ export default function WindowAcBuzzingPage() {
 
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                         <a href="#quick-estimate" className="w-full sm:w-auto px-8 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]">
-                            Schedule Window AC Noise Evaluation
+                            Request $0 Window AC Noise Estimate
                             <ArrowRight className="size-4" />
                         </a>
                         <a href="#in-stock-waipahu-models" className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all">
@@ -102,6 +102,22 @@ export default function WindowAcBuzzingPage() {
                             className="w-full sm:w-auto px-8 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
+                    <details open className="mt-4 max-w-2xl mx-auto rounded-2xl bg-slate-900/85 border border-cyan-500/30 text-left overflow-hidden shadow-lg">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
+                            <span>⚡ Request Instant $0 Rattling / Buzzing Assessment or 44dB Swap</span>
+                            <span className="font-mono text-[11px] text-emerald-400 shrink-0">2-Field Callback</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="buzzing-hero-callback"
+                                compact
+                                defaultService="Window AC Clean-vs-Replace Assessment"
+                                heading="Request $0 Rattling/Buzzing Check or 44dB Swap Quote"
+                                subheading="By Appointment First • Leave your name & phone—our Waipahu team will help compare bracket dampening vs a new 44dB Dual Inverter."
+                                contextLabel="Buzzing Noise Hero Callback"
+                            />
+                        </div>
+                    </details>
                 </section>
 
                 {/* Root Causes Grid */}
@@ -165,12 +181,14 @@ export default function WindowAcBuzzingPage() {
 
 
                 <QuickEstimateCapture
+                    compact
                     defaultService='Window AC Clean-vs-Replace Assessment'
                     heading='Request a $0 Rattling/Buzzing Repair or 44dB Swap Estimate'
                     contextLabel='Symptom: Loud Buzzing Noise'
                 />
 
                 <WindowAcQuickShop
+                    estimateHref="#quick-estimate"
                     title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
                     subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment or $50 flat Oahu delivery."
                 />

@@ -90,12 +90,29 @@ export default function CondoTownhouseWindowAcHoaRulesPage() {
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
+                    <details open className="mt-4 max-w-2xl mx-auto rounded-2xl bg-slate-900/85 border border-cyan-500/30 text-left overflow-hidden shadow-lg">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
+                            <span>⚡ Request Instant $0 Condo / HOA Spec-Sheet &amp; Install Callback</span>
+                            <span className="font-mono text-[11px] text-emerald-400 shrink-0">2-Field Callback</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="condo-hoa-hero-callback"
+                                compact
+                                defaultService="Window AC Installation"
+                                heading="Request $0 Condo / Townhouse HOA AC Callback"
+                                subheading="By Appointment First • Enter your name & phone—our Waipahu team provides 44dB ARC spec sheets, COI & clean paneling quotes."
+                                contextLabel="Condo HOA Hero Callback"
+                            />
+                        </div>
+                    </details>
                 </section>
 
                 <WindowAcQuickShop
-                    modelIds={[13, 15, 8, 3]}
+                    modelIds={[15, 13, 3, 1]}
+                    estimateHref="#quick-estimate"
                     title="In-Stock Condo, Wall Sleeve & Narrow Window ACs"
-                    subheading="Genuine GE 26-inch Built-In Thru-the-Wall units and whisper-quiet LG Dual Inverters in stock at our Waipahu warehouse."
+                    subheading="Genuine GE 26-inch Built-In Thru-the-Wall units (including R-32 Inverter AJCQ12AXXWA) and whisper-quiet 44dB LG Dual Inverters in stock at Waipahu."
                 />
 
                 {/* The 3 HOA Commandments */}
@@ -157,6 +174,7 @@ export default function CondoTownhouseWindowAcHoaRulesPage() {
                 </section>
 
                 <QuickEstimateCapture
+                    compact
                     heading="Request a $0 Free Condo / Townhouse HOA Installation Estimate"
                     contextLabel="Install Silo: Condo HOA Rules"
                 />

@@ -30,8 +30,20 @@ const INJECT_SHOP = critShopCss
 const NON_HTML_FEED_OR_ACTION_RE =
     /\.(?:xml|json|jsonl|txt|ico|png|webp|svg|jpg|jpeg|pdf|css|js|map|woff2?)$|^\/create-checkout-session(?:\?|$)/i;
 
+const NO_CACHE_DYNAMIC_URL_RE =
+    /^\/(?:checkout|shop|admin|dev-os|create-checkout-session)(?:\/|\?|$)|[?&](?:sku|items|qty|pid|session_id|canceled|cancelled|success|release_hold|preorder_confirmed|preorder_cancelled|preorder_settled|preorder_balance_pending)=/i;
+
 const origEmit = http.Server.prototype.emit;
 http.Server.prototype.emit = function (event, req, res) {
+    if (
+        event === 'request' &&
+        res &&
+        req &&
+        req.url &&
+        (req.method === 'GET' || req.method === 'HEAD')
+    ) {
+        res._ahacRawUrl = req.url;
+    }
     if (
         event === 'request' &&
         req &&
@@ -55,6 +67,13 @@ http.Server.prototype.emit = function (event, req, res) {
 const origWriteHead = http.ServerResponse.prototype.writeHead;
 http.ServerResponse.prototype.writeHead = function (statusCode, statusMessage, headers) {
     const hdrs = typeof statusMessage === 'object' && statusMessage !== null ? statusMessage : headers;
+    if (typeof this._ahacRawUrl === 'string' && NO_CACHE_DYNAMIC_URL_RE.test(this._ahacRawUrl)) {
+        this.setHeader('X-Accel-Expires', '0');
+        const existingCc = this.getHeader('cache-control');
+        if (!existingCc || !String(existingCc).toLowerCase().includes('no-store')) {
+            this.setHeader('Cache-Control', 'private, no-cache, no-store, max-age=0, must-revalidate');
+        }
+    }
     let ct = this.getHeader('content-type');
     if (!ct && hdrs) {
         for (const k of Object.keys(hdrs)) {

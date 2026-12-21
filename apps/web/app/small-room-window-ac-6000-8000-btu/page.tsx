@@ -93,11 +93,28 @@ export default function SmallRoomWindowAcPage() {
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
+                    <details className="mt-4 max-w-2xl mx-auto rounded-2xl bg-slate-900/85 border border-cyan-500/30 text-left overflow-hidden shadow-lg">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
+                            <span>⚡ Hold a 115V Bedroom AC ($0) or Request Jalousie Fit Quote</span>
+                            <span className="font-mono text-[11px] text-emerald-400 shrink-0">Open &darr;</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="small-room-hero-callback"
+                                compact
+                                defaultService="Window AC Installation"
+                                heading="Request $0 Bedroom Window Fit or Pickup Hold"
+                                subheading="By Appointment First • Enter your name & phone—our Waipahu team will call back before any charge."
+                                contextLabel="Small Room Hero Callback"
+                            />
+                        </div>
+                    </details>
                 </section>
 
                 {/* Immediate Above-the-Fold Online Pickup & Delivery Quick-Shop */}
                 <WindowAcQuickShop
                     modelIds={[1, 3, 11, 8]}
+                    estimateHref="#quick-estimate"
                     title="In-Stock 115V Bedroom & Studio Window ACs ($395–$650)"
                     subheading="Plug-and-play 115V LG Dual Inverter & Standard models physically in stock in Waipahu. Free warehouse pickup by appointment or $50 flat Oahu residential delivery."
                 />
@@ -225,8 +242,15 @@ export default function SmallRoomWindowAcPage() {
                     </div>
                 </section>
 
+                <QuickEstimateCapture
+                    compact
+                    defaultService='Window AC Installation'
+                    heading='Request a $0 Small Bedroom 6,000–10,000 BTU Jalousie / Window Fit Quote'
+                    contextLabel='Buyer Guide: Small Room 6k-8k Window AC'
+                />
+
                 {/* FAQs */}
-                <section className="mb-16">
+                <section className="mb-16 mt-12">
                     <div className="text-center mb-8">
                         <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight">
                             Small Room Window AC FAQs
@@ -250,12 +274,6 @@ export default function SmallRoomWindowAcPage() {
                         ))}
                     </div>
                 </section>
-
-                <QuickEstimateCapture
-                    defaultService='Window AC Installation'
-                    heading='Request a $0 Small Bedroom 6,000–10,000 BTU Jalousie / Window Fit Quote'
-                    contextLabel='Buyer Guide: Small Room 6k-8k Window AC'
-                />
 
                 <OahuEEATAuthorityBar topicTitle="Small Room Window AC (6,000 - 8,000 BTU) — Oahu Technical & Buying Guide" />
 

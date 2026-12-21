@@ -184,6 +184,13 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
                                 onClick={(e) => {
                                     setIsOpen(false);
                                     if (typeof window === 'undefined' || window.location.pathname === '/contact') return;
+                                    if (/^\/shop\/\d+-/.test(window.location.pathname)) {
+                                        e.preventDefault();
+                                        window.dispatchEvent(
+                                            new CustomEvent('ahac:open-pdp-callback', { detail: { mode: 'install' } })
+                                        );
+                                        return;
+                                    }
                                     if (window.location.pathname === '/shop') {
                                         e.preventDefault();
                                         window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: {} }));
@@ -327,6 +334,13 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
                             onClick={(e) => {
                                 setIsOpen(false);
                                 if (typeof window === 'undefined' || window.location.pathname === '/contact') return;
+                                if (/^\/shop\/\d+-/.test(window.location.pathname)) {
+                                    e.preventDefault();
+                                    window.dispatchEvent(
+                                        new CustomEvent('ahac:open-pdp-callback', { detail: { mode: 'install' } })
+                                    );
+                                    return;
+                                }
                                 if (window.location.pathname === '/shop') {
                                     e.preventDefault();
                                     window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: {} }));

@@ -182,9 +182,9 @@ const PAGE_DATA: OahuPillarPageProps = {
     ],
     "quickShopModelIds": [
         11,
-        12,
         1,
-        4
+        3,
+        5
     ],
     "quickShopTitle": "Order In-Stock $395 & $625 LG Window ACs Online",
     "quickShopSubheading": "In stock in Waipahu. Free warehouse pickup by appointment or $50 flat Oahu delivery.",

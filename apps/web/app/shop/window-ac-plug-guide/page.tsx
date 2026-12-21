@@ -143,31 +143,31 @@ const INITIAL_UNITS_115V: PlugUnit[] = [
         plugType: "Standard 3-Prong 115V Wall Plug"
     },
     {
-        id: 4,
-        name: "LG Dual Inverter 12,000 BTU (LW1222IVSM)",
-        price: 745,
-        promoPrice: 0,
-        stock: 19,
-        voltage: "115V - 15A (Standard NEMA 5-15P)",
-        coverage: "Up to 550 sq. ft. AHAM (Up to 380 sq. ft. Oahu)",
-        noise: "44 / 58 dB",
-        dehumid: "3.8 Pts/Hr",
-        rebate: "$45 Hawaii Energy Form Included",
-        slug: "4-lg-dual-inverter-12-000-btu-lw1222ivsm",
-        plugType: "Standard 3-Prong 115V Wall Plug"
-    },
-    {
         id: 5,
         name: "LG Dual Inverter 14,000 BTU (LW1522FVSM)",
         price: 785,
         promoPrice: 0,
-        stock: 42,
+        stock: 41,
         voltage: "115V - 15A (Standard NEMA 5-15P)",
         coverage: "Up to 700 sq. ft. AHAM (Up to 450 sq. ft. Oahu)",
         noise: "44 / 58 dB",
         dehumid: "4.2 Pts/Hr",
         rebate: "$45 Hawaii Energy Form Included",
         slug: "5-lg-dual-inverter-14-000-btu-lw1522fvsm",
+        plugType: "Standard 3-Prong 115V Wall Plug"
+    },
+    {
+        id: 4,
+        name: "LG Dual Inverter 12,000 BTU (LW1222IVSM)",
+        price: 745,
+        promoPrice: 0,
+        stock: 15,
+        voltage: "115V - 15A (Standard NEMA 5-15P)",
+        coverage: "Up to 550 sq. ft. AHAM (Up to 380 sq. ft. Oahu)",
+        noise: "44 / 58 dB",
+        dehumid: "3.8 Pts/Hr",
+        rebate: "$45 Hawaii Energy Form Included",
+        slug: "4-lg-dual-inverter-12-000-btu-lw1222ivsm",
         plugType: "Standard 3-Prong 115V Wall Plug"
     },
     {
@@ -483,10 +483,26 @@ export default function WindowAcPlugGuidePage() {
                             <span>(808) 488-1111</span>
                         </a>
                     </div>
+                    <details className="mt-3 max-w-2xl mx-auto rounded-2xl bg-slate-900/85 border border-cyan-500/30 text-left overflow-hidden shadow-lg">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
+                            <span>⚡ Unsure About Your 115V or 230V Outlet? Request $0 Check or Hold</span>
+                            <span className="font-mono text-[11px] text-emerald-400 shrink-0">Open &darr;</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="plug-guide-hero-callback"
+                                compact
+                                defaultService="Window AC Installation"
+                                heading="Request $0 115V / 230V Outlet & Unit Match Callback"
+                                subheading="By Appointment First • Leave your name & phone—our Waipahu team will verify your NEMA 5-15P or 6-15P/6-20P outlet."
+                                contextLabel="Plug Guide Hero Callback"
+                            />
+                        </div>
+                    </details>
                 </div>
 
                 {/* Visual Plug Comparison Grid */}
-                <section className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16">
+                <section className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
                     
                     {/* 115V Card */}
                     <div 
@@ -512,15 +528,15 @@ export default function WindowAcPlugGuidePage() {
                         </p>
 
                         {/* Visual SVG Diagram */}
-                        <div className="bg-black/50 border border-white/10 rounded-2xl p-6 flex flex-col items-center justify-center mb-6">
-                            <div className="size-24 rounded-full border-2 border-slate-600 bg-slate-950 flex flex-col items-center justify-center relative shadow-inner">
-                                <div className="flex gap-4 mb-2">
-                                    <div className="w-1.5 h-6 bg-slate-400 rounded-sm"></div>
-                                    <div className="w-1.5 h-6 bg-slate-400 rounded-sm"></div>
+                        <div className="bg-black/50 border border-white/10 rounded-2xl p-4 flex flex-col items-center justify-center mb-4">
+                            <div className="size-16 rounded-full border-2 border-slate-600 bg-slate-950 flex flex-col items-center justify-center relative shadow-inner">
+                                <div className="flex gap-3 mb-1.5">
+                                    <div className="w-1.5 h-4 bg-slate-400 rounded-sm"></div>
+                                    <div className="w-1.5 h-4 bg-slate-400 rounded-sm"></div>
                                 </div>
-                                <div className="size-3.5 rounded-full bg-slate-400"></div>
+                                <div className="size-2.5 rounded-full bg-slate-400"></div>
                             </div>
-                            <span className="text-[11px] font-mono uppercase text-slate-400 mt-3">2 Vertical Slots + Round Ground</span>
+                            <span className="text-[11px] font-mono uppercase text-slate-400 mt-2">2 Vertical Slots + Round Ground</span>
                         </div>
 
                         <div className="space-y-2 text-xs">
@@ -563,15 +579,15 @@ export default function WindowAcPlugGuidePage() {
                         </p>
 
                         {/* Visual SVG Diagram */}
-                        <div className="bg-black/50 border border-white/10 rounded-2xl p-6 flex flex-col items-center justify-center mb-6">
-                            <div className="size-24 rounded-full border-2 border-emerald-500/50 bg-slate-950 flex flex-col items-center justify-center relative shadow-inner">
-                                <div className="flex gap-4 items-center mb-2">
-                                    <div className="w-6 h-1.5 bg-emerald-400 rounded-sm"></div>
-                                    <div className="w-6 h-1.5 bg-emerald-400 rounded-sm"></div>
+                        <div className="bg-black/50 border border-white/10 rounded-2xl p-4 flex flex-col items-center justify-center mb-4">
+                            <div className="size-16 rounded-full border-2 border-emerald-500/50 bg-slate-950 flex flex-col items-center justify-center relative shadow-inner">
+                                <div className="flex gap-3 items-center mb-1.5">
+                                    <div className="w-4 h-1.5 bg-emerald-400 rounded-sm"></div>
+                                    <div className="w-4 h-1.5 bg-emerald-400 rounded-sm"></div>
                                 </div>
-                                <div className="size-3.5 rounded-full bg-emerald-400"></div>
+                                <div className="size-2.5 rounded-full bg-emerald-400"></div>
                             </div>
-                            <span className="text-[11px] font-mono uppercase text-emerald-400 mt-3 font-bold">Horizontal Blades + Round Ground</span>
+                            <span className="text-[11px] font-mono uppercase text-emerald-400 mt-2 font-bold">Horizontal Blades + Round Ground</span>
                         </div>
 
                         <div className="space-y-2 text-xs">
@@ -823,13 +839,15 @@ export default function WindowAcPlugGuidePage() {
                 </section>
                 <WindowAcQuickShop
                     sectionId="related-waipahu-models"
-                    modelIds={[3, 4, 15, 6]}
+                    modelIds={[11, 1, 5, 6]}
+                    estimateHref="#quick-estimate"
                     title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
                     subheading="Ready for Free Waipahu Warehouse Pickup by appointment or $50 flat-rate Oahu delivery with $45 Hawaii Energy Rebate."
                 />
 
                 <ReviewsPavilion variant="compact" />
                 <QuickEstimateCapture
+                    compact
                     defaultService='Window AC Installation'
                     heading='Unsure If Your Outlet Is 115V (5-15P) or 230V (6-15/6-20)? $0 Check'
                     contextLabel='Buyer Guide: Window AC Plug & Voltage Guide'

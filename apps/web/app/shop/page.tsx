@@ -10,7 +10,7 @@ import { useCart } from '../../context/CartContext';
 import { getProductImages } from '../../lib/product-images';
 import { Product } from '../../types/inventory';
 import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
-import { buildGa4EcommerceItem, trackEcommerceEvent } from '@/lib/tracking';
+import { appendLeadAttribution, buildGa4EcommerceItem, trackEcommerceEvent, trackFunnelEvent } from '@/lib/tracking';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { fetchLiveCatalogProducts, invalidateLiveInventoryCache } from '@/lib/use-live-inventory';
@@ -135,7 +135,7 @@ function ShopPageContent() {
             }
             setIsTopCallbackOpen(true);
             window.setTimeout(() => {
-                const el = document.getElementById('shop-top-callback');
+                const el = document.getElementById('shop-top-callback') || document.getElementById('quick-estimate');
                 el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 window.setTimeout(() => {
                     el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
@@ -2966,6 +2966,14 @@ function ProductCard({
     const [viewMode, setViewMode] = useState<'studio' | 'cutaway'>('studio');
     const [expressLoading, setExpressLoading] = useState(false);
     const [expressError, setExpressError] = useState('');
+    const [cardHoldOpen, setCardHoldOpen] = useState(false);
+    const [cardHoldMode, setCardHoldMode] = useState<'pickup' | 'install'>('pickup');
+    const [cardHoldName, setCardHoldName] = useState('');
+    const [cardHoldPhone, setCardHoldPhone] = useState('');
+    const [cardHoldHoneypot, setCardHoldHoneypot] = useState('');
+    const [cardHoldSubmitting, setCardHoldSubmitting] = useState(false);
+    const [cardHoldError, setCardHoldError] = useState('');
+    const [cardHoldSuccess, setCardHoldSuccess] = useState(false);
     const [tiltStyle, setTiltStyle] = useState({});
     const [glareStyle, setGlareStyle] = useState({ opacity: 0, transform: 'translate(-50%, -50%)' });
 
@@ -3541,35 +3549,192 @@ function ProductCard({
                         </div>
                     )}
                     {product.id !== 16 && (
-                        <button
-                            type="button"
-                            onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                window.dispatchEvent(
-                                    new CustomEvent('ahac:prefill-estimate', {
-                                        detail: {
-                                            service: product.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
-                                            notes: `Quote request for ${product.name} ($${product.price.toLocaleString()})`,
-                                        },
-                                    })
-                                );
-                                window.setTimeout(() => {
-                                    const target = document.getElementById('shop-top-callback') || document.getElementById('quick-estimate');
-                                    if (target) {
-                                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                                        window.setTimeout(() => {
-                                            target.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
-                                        }, 380);
-                                    } else {
-                                        router.push(`/contact?service=installation&model=${encodeURIComponent(product.name)}`);
-                                    }
-                                }, 80);
-                            }}
-                            className="w-full text-center text-[10px] font-mono text-cyan-300/90 hover:text-cyan-200 transition-colors pt-0.5"
-                        >
-                            + Hold Unit or Ask Window Fit ($0) • $0 Install Est. &darr;
-                        </button>
+                        <>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setCardHoldOpen((prev) => !prev);
+                                    setCardHoldError('');
+                                }}
+                                aria-expanded={cardHoldOpen}
+                                className="w-full text-center text-[10px] font-mono text-cyan-300/90 hover:text-cyan-200 transition-colors pt-0.5"
+                            >
+                                {cardHoldOpen
+                                    ? 'Hide Inline Hold / $0 Install Form ↑'
+                                    : '+ Hold Unit or Ask Window Fit ($0) • $0 Install Est. ↓'}
+                            </button>
+                            {cardHoldOpen && (
+                                <div
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="mt-1.5 p-2.5 rounded-xl bg-slate-950/95 border border-cyan-500/35 text-left space-y-2 cursor-default"
+                                >
+                                    {cardHoldSuccess ? (
+                                        <div className="text-[11px] text-emerald-300 space-y-1">
+                                            <div className="font-header font-black uppercase text-white">
+                                                Request Received — Zero Charge!
+                                            </div>
+                                            <p className="text-slate-300 text-[10px] leading-snug">
+                                                Our Waipahu desk will call <strong className="text-white">{cardHoldPhone}</strong> about{' '}
+                                                <strong className="text-cyan-300">{product.name}</strong>.
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <form
+                                            onSubmit={async (ev) => {
+                                                ev.preventDefault();
+                                                ev.stopPropagation();
+                                                if (cardHoldSubmitting) return;
+                                                const trimmedName = cardHoldName.trim();
+                                                const digits = cardHoldPhone.replace(/\D/g, '');
+                                                if (!trimmedName || digits.length < 7) {
+                                                    setCardHoldError('Enter your name & 10-digit phone (or call 808-488-1111).');
+                                                    return;
+                                                }
+                                                setCardHoldSubmitting(true);
+                                                setCardHoldError('');
+                                                const parts = trimmedName.split(/\s+/);
+                                                const firstName = parts[0] || 'Valued';
+                                                const lastName = parts.slice(1).join(' ') || 'Customer';
+                                                const serviceType =
+                                                    cardHoldMode === 'pickup'
+                                                        ? 'Waipahu Warehouse Pickup Inquiry'
+                                                        : product.subcategory === 'ge'
+                                                          ? '26" Thru-The-Wall AC Replacement'
+                                                          : 'Window AC Installation';
+                                                const activeUnitPrice =
+                                                    isPromo && product.promo_price ? product.promo_price : product.price;
+                                                try {
+                                                    const res = await fetch('/api/v1/leads/', {
+                                                        method: 'POST',
+                                                        headers: { 'Content-Type': 'application/json' },
+                                                        body: JSON.stringify({
+                                                            first_name: firstName,
+                                                            last_name: lastName,
+                                                            email: '',
+                                                            phone: cardHoldPhone.trim(),
+                                                            address: 'Oahu, HI',
+                                                            city: cardHoldMode === 'pickup' ? 'Waipahu' : 'Oahu',
+                                                            zip: '',
+                                                            service_type: serviceType,
+                                                            urgency: 'standard',
+                                                            notes: appendLeadAttribution(
+                                                                `Source: Shop Product Card Inline ${cardHoldMode === 'pickup' ? 'Pickup Hold' : 'Install Estimate'} | Unit: ${product.name} ($${activeUnitPrice.toLocaleString()})`
+                                                            ),
+                                                            ahac_fax_ext_confirm: cardHoldHoneypot,
+                                                        }),
+                                                    });
+                                                    if (!res.ok) {
+                                                        let errMsg = 'Unable to submit right now. Please call (808) 488-1111.';
+                                                        try {
+                                                            const errBody = await res.json();
+                                                            if (typeof errBody?.detail === 'string') {
+                                                                errMsg = errBody.detail;
+                                                            } else if (Array.isArray(errBody?.detail) && errBody.detail.length > 0) {
+                                                                errMsg = errBody.detail[0]?.msg || errMsg;
+                                                            }
+                                                        } catch {
+                                                            // keep fallback
+                                                        }
+                                                        setCardHoldError(errMsg);
+                                                        return;
+                                                    }
+                                                    trackFunnelEvent('generate_lead', {
+                                                        service_category: serviceType,
+                                                        city: cardHoldMode === 'pickup' ? 'Waipahu' : 'Oahu',
+                                                        form_name: 'Shop Product Card Inline Hold',
+                                                    });
+                                                    setCardHoldSuccess(true);
+                                                } catch {
+                                                    setCardHoldError('Network error — please try again or call (808) 488-1111.');
+                                                } finally {
+                                                    setCardHoldSubmitting(false);
+                                                }
+                                            }}
+                                            className="space-y-1.5"
+                                        >
+                                            <input
+                                                type="text"
+                                                name="ahac_fax_ext_confirm"
+                                                value={cardHoldHoneypot}
+                                                onChange={(ev) => setCardHoldHoneypot(ev.target.value)}
+                                                tabIndex={-1}
+                                                autoComplete="new-password"
+                                                aria-hidden="true"
+                                                style={{ display: 'none' }}
+                                            />
+                                            <div className="grid grid-cols-2 gap-1">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setCardHoldMode('pickup')}
+                                                    className={cn(
+                                                        'py-1.5 px-1.5 rounded-lg text-[9px] font-mono font-bold uppercase transition-all',
+                                                        cardHoldMode === 'pickup'
+                                                            ? 'bg-emerald-500 text-slate-950'
+                                                            : 'bg-white/5 text-slate-300 border border-white/10'
+                                                    )}
+                                                >
+                                                    Hold Pickup ($0)
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setCardHoldMode('install')}
+                                                    className={cn(
+                                                        'py-1.5 px-1.5 rounded-lg text-[9px] font-mono font-bold uppercase transition-all',
+                                                        cardHoldMode === 'install'
+                                                            ? 'bg-cyan-400 text-slate-950'
+                                                            : 'bg-white/5 text-slate-300 border border-white/10'
+                                                    )}
+                                                >
+                                                    $0 Install Est.
+                                                </button>
+                                            </div>
+                                            <input
+                                                type="text"
+                                                name="name"
+                                                autoComplete="name"
+                                                required
+                                                value={cardHoldName}
+                                                onChange={(ev) => setCardHoldName(ev.target.value)}
+                                                placeholder="Your Name *"
+                                                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/15 text-white text-base sm:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                                            />
+                                            <input
+                                                type="tel"
+                                                name="tel"
+                                                autoComplete="tel"
+                                                inputMode="tel"
+                                                required
+                                                value={cardHoldPhone}
+                                                onChange={(ev) => setCardHoldPhone(ev.target.value)}
+                                                placeholder="(808) Phone Number *"
+                                                className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/15 text-white text-base sm:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                                            />
+                                            {cardHoldError && (
+                                                <div role="alert" className="text-[10px] text-red-300">
+                                                    {cardHoldError}{' '}
+                                                    <a href="tel:8084881111" className="underline text-white font-mono">
+                                                        (808) 488-1111
+                                                    </a>
+                                                </div>
+                                            )}
+                                            <button
+                                                type="submit"
+                                                disabled={cardHoldSubmitting}
+                                                className="w-full py-2 px-3 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider disabled:opacity-60"
+                                            >
+                                                {cardHoldSubmitting
+                                                    ? 'Sending...'
+                                                    : cardHoldMode === 'pickup'
+                                                      ? 'Request $0 Waipahu Hold'
+                                                      : 'Request $0 Install Callback'}
+                                            </button>
+                                        </form>
+                                    )}
+                                </div>
+                            )}
+                        </>
                     )}
                 </div>
             </div>
