@@ -150,8 +150,16 @@ export async function POST(req: Request) {
 
         const rawOrigin = (req.headers.get('origin') || '').trim().replace(/\/+$/, '');
         const reqOrigin = rawOrigin.toLowerCase() === 'null' ? '' : rawOrigin;
+        if (reqOrigin && !ALLOWED_CHECKOUT_ORIGINS.has(reqOrigin)) {
+            return NextResponse.json(
+                { error: 'Same-origin browser session required for checkout.' },
+                { status: 403 }
+            );
+        }
         const refererOrigin = extractOriginFromReferer(req.headers.get('referer'));
-        const effectiveBrowserOrigin = reqOrigin || refererOrigin;
+        const trustedRefererOrigin =
+            refererOrigin && ALLOWED_CHECKOUT_ORIGINS.has(refererOrigin) ? refererOrigin : '';
+        const effectiveBrowserOrigin = reqOrigin || trustedRefererOrigin;
         const reqHost = (
             req.headers.get('x-forwarded-host') ||
             req.headers.get('host') ||

@@ -79,7 +79,10 @@ export async function GET() {
         const stockText = stockQty > 0 ? `IN STOCK (${stockQty} units available)` : 'Temporarily Out of Stock';
         const rebateText = (p.subcategory === 'dual_inverter' || p.id === 15) ? ' • Eligible for $45 Hawaii Energy Cash Rebate' : '';
         const btuLabel = p.btu ? `${p.btu.toLocaleString()} BTU` : '26-Inch Galvanized Wall Sleeve';
-        return `- [${p.name}](${baseUrl}/shop/${slug}): MPN ${mpn}${gtin ? `, UPC/GTIN ${gtin}` : ''} — $${activePrice.toFixed(2)} | ${btuLabel} | ${p.voltage} | Coverage: ${p.coverage_aham || p.coverage} (${p.coverage_oahu || 'Oahu calibrated'}) | Noise: ${p.noise_level} | ${stockText}${rebateText}`;
+        const checkoutText = stockQty > 0
+            ? ` | 1-Click Pickup Checkout: ${baseUrl}/checkout?sku=${p.id}&qty=1&fulfillment=pickup | $50 Oahu Delivery Checkout: ${baseUrl}/checkout?sku=${p.id}&qty=1&fulfillment=delivery`
+            : '';
+        return `- [${p.name}](${baseUrl}/shop/${slug}): MPN ${mpn}${gtin ? `, UPC/GTIN ${gtin}` : ''} — $${activePrice.toFixed(2)} | ${btuLabel} | ${p.voltage} | Coverage: ${p.coverage_aham || p.coverage} (${p.coverage_oahu || 'Oahu calibrated'}) | Noise: ${p.noise_level} | ${stockText}${rebateText}${checkoutText}`;
     });
 
     const inStockLgCount = products.filter((p) => p.id <= 12 && getSellableStock(p) > 0).length;

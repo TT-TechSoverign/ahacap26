@@ -154,9 +154,9 @@ export async function GET() {
       if (product.coverage_aham) descParts.push(`AHAM Coverage: ${product.coverage_aham}`);
       else if (product.coverage) descParts.push(`Coverage: ${product.coverage}`);
       if (product.coverage_oahu) descParts.push(`Island Microclimate™: ${product.coverage_oahu}`);
-      if (product.min_window_height) descParts.push(`Min Window Height: ${product.min_window_height}`);
-      if (product.noise_level) descParts.push(`Noise Level: ${product.noise_level}`);
-      if (product.dehumidification) descParts.push(`Dehumidification: ${product.dehumidification}`);
+      if (product.min_window_height && product.min_window_height !== 'N/A') descParts.push(`Min Window Height: ${product.min_window_height}`);
+      if (product.noise_level && product.noise_level !== 'N/A') descParts.push(`Noise Level: ${product.noise_level}`);
+      if (product.dehumidification && product.dehumidification !== 'N/A') descParts.push(`Dehumidification: ${product.dehumidification}`);
       if (product.dimensions) descParts.push(`Dimensions: ${product.dimensions}`);
       if (product.voltage) descParts.push(`Voltage: ${product.voltage}`);
       if (product.warranty) descParts.push(`Warranty: ${product.warranty}`);
@@ -191,9 +191,9 @@ export async function GET() {
           : warrantyHighlight,
         product.coverage_aham ? `AHAM Factory Certified: ${product.coverage_aham}` : `Coverage: ${product.coverage || 'Factory Rated'}`,
         product.coverage_oahu ? `Island Microclimate Calibration™: ${product.coverage_oahu}` : 'Island Sizing: Optimized for Hawaii Trade Winds & High Humidity',
-        product.noise_level && product.voltage
+        product.noise_level && product.noise_level !== 'N/A' && product.voltage && product.voltage !== 'N/A'
           ? `Acoustic & Power: ${product.noise_level} • ${product.voltage}`
-          : (product.min_window_height ? `Window Fit: Min ${product.min_window_height} H Opening Clearance` : '26-Inch Standard Wall Sleeve Opening Clearance'),
+          : (product.min_window_height && product.min_window_height !== 'N/A' ? `Window Fit: Min ${product.min_window_height} H Opening Clearance` : '26-Inch Standard Wall Sleeve Opening Clearance'),
         stockQty > 0
           ? 'In-Stock Waipahu (94-150 Leoleo St #203) • Free Pickup by Appt or $50 Flat Oahu Delivery'
           : 'Waipahu Oahu Distribution Center (94-150 Leoleo St #203) • Call (808) 488-1111 for Restock or In-Stock Equivalent'
@@ -240,13 +240,13 @@ export async function GET() {
           ? 'Physically In Stock at Waipahu Warehouse (94-150 Leoleo St #203) — Free Pickup by Appt or $50 Oahu Delivery'
           : 'Awaiting Next Waipahu Container — Call (808) 488-1111 for In-Stock Equivalent'
       });
-      if (product.ceer_rating) {
+      if (product.ceer_rating && product.ceer_rating !== 'N/A') {
         productDetails.push({ section: 'Efficiency & Electrical', attr: 'CEER Efficiency Rating', val: String(product.ceer_rating) });
       }
       if (product.voltage && product.voltage !== 'N/A') {
         productDetails.push({ section: 'Efficiency & Electrical', attr: 'Electrical Requirement', val: String(product.voltage) });
       }
-      if (product.noise_level) {
+      if (product.noise_level && product.noise_level !== 'N/A') {
         productDetails.push({ section: 'Acoustics & Fit', attr: 'Noise Level', val: String(product.noise_level) });
       }
       if (product.min_window_height) {

@@ -264,7 +264,7 @@ export default function ProductDetailPage() {
 
     useEffect(() => {
         if (typeof window === 'undefined' || loading) return;
-        const topEl = document.getElementById('pdp-top-buybox');
+        const topEl = document.getElementById('pdp-top-cta-actions') || document.getElementById('pdp-top-buybox');
         const bottomEl = document.getElementById('product-purchase-section');
         if (!topEl && !bottomEl) return;
 
@@ -273,7 +273,7 @@ export default function ProductDetailPage() {
         const observer = new IntersectionObserver(
             (entries) => {
                 for (const entry of entries) {
-                    if (entry.target.id === 'pdp-top-buybox') {
+                    if (entry.target.id === 'pdp-top-cta-actions' || entry.target.id === 'pdp-top-buybox') {
                         topVisible = entry.isIntersecting;
                     } else if (entry.target.id === 'product-purchase-section') {
                         bottomVisible = entry.isIntersecting;
@@ -281,7 +281,7 @@ export default function ProductDetailPage() {
                 }
                 setIsPurchaseBarSticky(!topVisible && !bottomVisible);
             },
-            { threshold: 0.08 }
+            { threshold: 0.15 }
         );
         if (topEl) observer.observe(topEl);
         if (bottomEl) observer.observe(bottomEl);
@@ -543,6 +543,32 @@ export default function ProductDetailPage() {
     return (
         <div className="bg-background-dark min-h-screen selection:bg-primary/30 text-slate-100">
             <main className="pt-[88px] md:pt-[180px] pb-36 md:pb-16 px-4 md:px-8 max-w-6xl mx-auto text-center md:text-left">
+                <nav aria-label="Breadcrumb" className="mb-2.5 flex flex-wrap items-center justify-center md:justify-start gap-1.5 text-[11px] font-mono text-slate-400">
+                    <Link href="/" className="hover:text-cyan-400 transition-colors">Home</Link>
+                    <span>/</span>
+                    <Link href="/shop" className="hover:text-cyan-400 transition-colors">Shop Oahu ACs</Link>
+                    <span>/</span>
+                    <Link
+                        href={
+                            isWallSleeve
+                                ? '/shop/ge-built-in-wall-ac-oahu'
+                                : product.subcategory === 'dual_inverter'
+                                  ? '/shop/lg-dual-inverter-guide'
+                                  : product.subcategory === 'universal_fit'
+                                    ? '/shop/lg-cool-and-heat-window-ac-hawaii'
+                                    : '/shop/lg-standard-budget-window-ac-oahu'
+                        }
+                        className="text-cyan-400 hover:underline"
+                    >
+                        {isWallSleeve
+                            ? '26" Thru-Wall Condo Fit'
+                            : product.subcategory === 'dual_inverter'
+                              ? 'LG Dual Inverter ($45 Rebate)'
+                              : product.subcategory === 'universal_fit'
+                                ? 'LG Cool + Heat'
+                                : 'LG Standard 115V'}
+                    </Link>
+                </nav>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-12 items-start">
                     {/* Visual Anchor & 3D Spatial Center */}
                     <div className="space-y-2.5 md:space-y-4 md:sticky md:top-[184px]">
@@ -699,15 +725,12 @@ export default function ProductDetailPage() {
 
                     {/* Technical Command Center */}
                     <div className="space-y-6 md:space-y-8">
-                        <div className="space-y-3">
-                            <div className="flex flex-wrap gap-3 items-center justify-center md:justify-start">
-                                <span className="px-3 py-1 bg-primary/10 border border-primary/20 rounded-md text-primary text-[8px] font-header font-black uppercase tracking-[0.4em] shadow-[0_0_30px_rgba(0,174,239,0.1)]">
+                        <div className="space-y-2.5">
+                            {/* Category + Stock Badge + Above-the-Fold 4.9★ Social Proof Anchor */}
+                            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
+                                <span className="px-2.5 py-1 bg-primary/10 border border-primary/20 rounded-md text-primary text-[8px] font-header font-black uppercase tracking-[0.3em] shadow-[0_0_30px_rgba(0,174,239,0.1)]">
                                     {product.id === 16 ? '26" STRUCTURAL WALL SLEEVE' : isWallSleeve ? 'BUILT-IN WALL SLEEVE AC' : product.category.replace('_', ' ')}
                                 </span>
-                            </div>
-
-                            {/* Stock Badge + Above-the-Fold 4.9★ Social Proof Anchor */}
-                            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
                                 <StockBadge stock={product.stock} />
                                 <a
                                     href="#pdp-verified-reviews"
@@ -795,23 +818,6 @@ export default function ProductDetailPage() {
                                                 <span>Oahu Delivery ($50)</span>
                                             </button>
                                         </div>
-                                        {pdpFulfillmentMode === 'pickup' ? (
-                                            <div className="text-[11px] text-slate-300 bg-emerald-500/[0.07] border border-emerald-500/20 rounded-xl px-2.5 py-1.5 leading-snug">
-                                                <strong className="text-emerald-300 font-bold">Door #203 Waipahu Fit:</strong>{' '}
-                                                {product.id === 16
-                                                    ? 'Fits compact SUV, hatchback, or sedan backseat • Free 5-min team loading'
-                                                    : (product.btu || 0) <= 10000 && product.subcategory !== 'ge'
-                                                        ? 'Fits standard sedan trunk/backseat or SUV • Free 5-min team loading'
-                                                        : (product.btu || 0) <= 15000 && product.subcategory !== 'ge'
-                                                            ? 'Fits compact SUV, hatchback, or sedan backseat • Free 5-min team loading'
-                                                            : 'Fits SUV, minivan, or pickup bed (transport upright) • Free team loading'}
-                                            </div>
-                                        ) : (
-                                            <div className="text-[11px] text-slate-300 bg-cyan-500/[0.07] border border-cyan-500/20 rounded-xl px-2.5 py-1.5 leading-snug">
-                                                <strong className="text-cyan-300 font-bold">$50 Flat Residential Delivery:</strong>{' '}
-                                                Honolulu, Waipahu, Kapolei, Ewa, Mililani, Pearl City, Kailua, Kaneohe &amp; Hawaii Kai (threshold drop-off).
-                                            </div>
-                                        )}
                                         <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-950/75 border border-white/10 text-[11px]">
                                             <span className="font-mono text-slate-300">
                                                 Qty {product.stock <= 5 ? <strong className="text-amber-300">({product.stock === 1 ? 'Only 1 Left' : `Only ${product.stock} Left`})</strong> : <span className="text-emerald-400">({product.stock} In Stock)</span>}
@@ -846,61 +852,94 @@ export default function ProductDetailPage() {
                                                 </a>
                                             </div>
                                         )}
-                                        <button
-                                            type="button"
-                                            onClick={handlePdpExpressCheckout}
-                                            disabled={expressLoading}
-                                            className="w-full py-3 px-3 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-header font-black uppercase tracking-wider text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5 active:scale-[0.99] transition-all disabled:opacity-60"
-                                        >
-                                            {expressLoading ? (
-                                                <>
-                                                    <Loader2 className="size-4 animate-spin" />
-                                                    <span>Opening Secure Checkout...</span>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <Lock className="size-3.5 shrink-0" />
-                                                    <span>Express Pay {effectivePdpQty > 1 ? `(${effectivePdpQty} Units) ` : ''}• Apple Pay / Card (${pdpEstimatedTotal.toFixed(2)})</span>
-                                                </>
-                                            )}
-                                        </button>
-                                        <div className="grid grid-cols-2 gap-1.5">
+                                        <div id="pdp-top-cta-actions" className="space-y-2">
                                             <button
                                                 type="button"
-                                                onClick={() => {
-                                                    addToCart(
-                                                        {
-                                                            ...product,
-                                                            price: activeUnitPrice,
-                                                            image_url: productImages[0] || product.image_url,
-                                                        },
-                                                        { quantity: effectivePdpQty, fulfillmentMode: pdpFulfillmentMode }
-                                                    );
-                                                }}
-                                                className="py-2.5 px-3 bg-primary/20 hover:bg-primary/30 border border-primary/50 text-white font-header font-black uppercase tracking-wider text-[11px] rounded-xl flex items-center justify-center gap-1.5 active:scale-[0.99] transition-colors"
+                                                onClick={handlePdpExpressCheckout}
+                                                disabled={expressLoading}
+                                                className="w-full py-3 px-3 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-header font-black uppercase tracking-wider text-xs rounded-xl shadow-md flex items-center justify-center gap-1.5 active:scale-[0.99] transition-all disabled:opacity-60"
                                             >
-                                                <ShoppingCart className="size-3.5 text-cyan-300 shrink-0" />
-                                                <span>Add {effectivePdpQty > 1 ? `${effectivePdpQty} ` : ''}to Cart</span>
+                                                {expressLoading ? (
+                                                    <>
+                                                        <Loader2 className="size-4 animate-spin" />
+                                                        <span>Opening Secure Checkout...</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Lock className="size-3.5 shrink-0" />
+                                                        <span>Express Pay {effectivePdpQty > 1 ? `(${effectivePdpQty} Units) ` : ''}• Apple Pay / Card (${pdpEstimatedTotal.toFixed(2)})</span>
+                                                    </>
+                                                )}
                                             </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setPdpHoldMode((prev) => (showTopHoldDrawer ? prev : 'install'));
-                                                    setShowTopHoldDrawer((prev) => !prev);
-                                                    if (typeof window !== 'undefined' && !showTopHoldDrawer) {
-                                                        window.setTimeout(() => {
-                                                            const el = document.getElementById('pdp-top-callback');
-                                                            el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                            <div className="grid grid-cols-2 gap-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        addToCart(
+                                                            {
+                                                                ...product,
+                                                                price: activeUnitPrice,
+                                                                image_url: productImages[0] || product.image_url,
+                                                            },
+                                                            { quantity: effectivePdpQty, fulfillmentMode: pdpFulfillmentMode }
+                                                        );
+                                                    }}
+                                                    className="py-2.5 px-3 bg-primary/20 hover:bg-primary/30 border border-primary/50 text-white font-header font-black uppercase tracking-wider text-[11px] rounded-xl flex items-center justify-center gap-1.5 active:scale-[0.99] transition-colors"
+                                                >
+                                                    <ShoppingCart className="size-3.5 text-cyan-300 shrink-0" />
+                                                    <span>Add {effectivePdpQty > 1 ? `${effectivePdpQty} ` : ''}to Cart</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setPdpHoldMode((prev) => (showTopHoldDrawer ? prev : 'install'));
+                                                        setShowTopHoldDrawer((prev) => !prev);
+                                                        if (typeof window !== 'undefined' && !showTopHoldDrawer) {
                                                             window.setTimeout(() => {
-                                                                el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
-                                                            }, 220);
-                                                        }, 60);
-                                                    }
+                                                                const el = document.getElementById('pdp-top-callback');
+                                                                el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                                                window.setTimeout(() => {
+                                                                    el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
+                                                                }, 220);
+                                                            }, 60);
+                                                        }
+                                                    }}
+                                                    className="py-2.5 px-3 bg-slate-950 hover:bg-slate-900 border border-cyan-500/35 text-cyan-300 font-header font-bold uppercase tracking-wider text-[11px] rounded-xl flex items-center justify-center gap-1 transition-colors"
+                                                >
+                                                    <span>{showTopHoldDrawer ? 'Hide Quote Form' : 'Hold / $0 Install Est.'}</span>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        {pdpFulfillmentMode === 'pickup' ? (
+                                            <div className="text-[11px] text-slate-300 bg-emerald-500/[0.07] border border-emerald-500/20 rounded-xl px-2.5 py-1.5 leading-snug">
+                                                <strong className="text-emerald-300 font-bold">Door #203 Waipahu Fit:</strong>{' '}
+                                                {product.id === 16
+                                                    ? 'Fits compact SUV, hatchback, or sedan backseat • Free 5-min team loading'
+                                                    : (product.btu || 0) <= 10000 && product.subcategory !== 'ge'
+                                                        ? 'Fits standard sedan trunk/backseat or SUV • Free 5-min team loading'
+                                                        : (product.btu || 0) <= 15000 && product.subcategory !== 'ge'
+                                                            ? 'Fits compact SUV, hatchback, or sedan backseat • Free 5-min team loading'
+                                                            : 'Fits SUV, minivan, or pickup bed (transport upright) • Free team loading'}
+                                            </div>
+                                        ) : (
+                                            <div className="text-[11px] text-slate-300 bg-cyan-500/[0.07] border border-cyan-500/20 rounded-xl px-2.5 py-1.5 leading-snug">
+                                                <strong className="text-cyan-300 font-bold">$50 Flat Residential Delivery:</strong>{' '}
+                                                Honolulu, Waipahu, Kapolei, Ewa, Mililani, Pearl City, Kailua, Kaneohe &amp; Hawaii Kai (threshold drop-off).
+                                            </div>
+                                        )}
+                                        <div className="text-[10px] text-slate-400 leading-snug px-1">
+                                            <strong className="text-cyan-300">Need Installation Too?</strong> Tap{' '}
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setPdpHoldMode('install');
+                                                    setShowTopHoldDrawer(true);
                                                 }}
-                                                className="py-2.5 px-3 bg-slate-950 hover:bg-slate-900 border border-cyan-500/35 text-cyan-300 font-header font-bold uppercase tracking-wider text-[11px] rounded-xl flex items-center justify-center gap-1 transition-colors"
+                                                className="text-cyan-300 underline font-bold hover:text-white"
                                             >
-                                                <span>{showTopHoldDrawer ? 'Hide Quote Form' : 'Hold / $0 Install Est.'}</span>
-                                            </button>
+                                                Hold / $0 Install Est.
+                                            </button>{' '}
+                                            for jalousie, slider, or 26&quot; condo sleeve installation — or buy online now to lock Waipahu stock &amp; request $0 install on your receipt.
                                         </div>
                                         {showTopHoldDrawer && (
                                             <div className="pt-2 border-t border-white/10 space-y-2">
@@ -933,6 +972,7 @@ export default function ProductDetailPage() {
                                                 <div className="[&>section]:my-0 [&>section]:p-3.5">
                                                     <QuickEstimateCapture
                                                         id="pdp-top-callback"
+                                                        compact
                                                         defaultCity={pdpHoldMode === 'pickup' ? 'Waipahu' : ''}
                                                         defaultService={
                                                             pdpHoldMode === 'pickup'
@@ -980,6 +1020,12 @@ export default function ProductDetailPage() {
                                                 <a href="tel:8084881111" className="underline font-bold text-white">
                                                     Call (808) 488-1111
                                                 </a>
+                                            </div>
+                                        )}
+                                        {product.id === 2 && (
+                                            <div className="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-[11px] text-cyan-100 leading-snug">
+                                                <strong className="text-white">Oahu Bedroom Sizing Tip:</strong> Variable-speed{' '}
+                                                <strong className="text-emerald-300">10,000 BTU LW1022IVSM ($650 / $605 Net after $45 Rebate)</strong> throttles down quietly to ~2,500 BTU (44 dB) on the same standard 115V 15A bedroom outlet without short-cycling.
                                             </div>
                                         )}
                                         <div className="space-y-1.5">
@@ -1409,7 +1455,7 @@ export default function ProductDetailPage() {
                                                     window.dispatchEvent(
                                                         new CustomEvent('ahac:prefill-estimate', {
                                                             detail: {
-                                                                service: product.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                                service: isWallSleeve ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
                                                                 notes: `Quote request for ${product.name} ($${activeUnitPrice.toLocaleString()})`,
                                                             },
                                                         })
@@ -1464,6 +1510,7 @@ export default function ProductDetailPage() {
                                             <div className="[&>section]:my-0 [&>section]:p-4">
                                                 <QuickEstimateCapture
                                                     id="pdp-buybox-callback"
+                                                    compact
                                                     defaultCity={pdpHoldMode === 'pickup' ? 'Waipahu' : ''}
                                                     defaultService={
                                                         pdpHoldMode === 'pickup'
@@ -1517,7 +1564,13 @@ export default function ProductDetailPage() {
                                                 <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300">
                                                     {cfg.label}
                                                 </div>
-                                                <div className="space-y-1.5">
+                                                {product.id === 2 && (
+                                            <div className="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-[11px] text-cyan-100 leading-snug">
+                                                <strong className="text-white">Oahu Bedroom Sizing Tip:</strong> Variable-speed{' '}
+                                                <strong className="text-emerald-300">10,000 BTU LW1022IVSM ($650 / $605 Net after $45 Rebate)</strong> throttles down quietly to ~2,500 BTU (44 dB) on the same standard 115V 15A bedroom outlet without short-cycling.
+                                            </div>
+                                        )}
+                                        <div className="space-y-1.5">
                                                     {options.map((opt) => {
                                                         const hasRebate = opt.subcategory === 'dual_inverter' || opt.id === 15;
                                                         const currentHasRebate = product.subcategory === 'dual_inverter' || product.id === 15;
@@ -1875,14 +1928,23 @@ export default function ProductDetailPage() {
                                     <th scope="row" className="py-2.5 px-4 font-mono text-slate-400 font-semibold">Electrical Circuit &amp; Plug Type</th>
                                     <td className="py-2.5 px-4 font-mono">{specs?.voltage || product.voltage || '115V / 15A'} {specs?.plugType ? `• ${specs.plugType}` : ''} {specs?.amps && specs.amps !== 'N/A' ? `(${specs.amps} / ${specs.watts})` : ''}</td>
                                 </tr>
-                                <tr>
-                                    <th scope="row" className="py-2.5 px-4 font-mono text-slate-400 font-semibold">Sound Level &amp; Efficiency</th>
-                                    <td className="py-2.5 px-4 font-mono">{product.noise_level || '44 dB Sleep Mode'} • {specs?.ceerRating || product.ceer_rating || 'High Efficiency'} CEER • R-32 Refrigerant</td>
-                                </tr>
-                                <tr>
-                                    <th scope="row" className="py-2.5 px-4 font-mono text-slate-400 font-semibold">Dehumidification &amp; Dry Airflow</th>
-                                    <td className="py-2.5 px-4 font-mono">{product.dehumidification || '2.5 Pts/Hr'} Moisture Removal • {product.dry_air_flow_cfm || '250 CFM'} Dry Airflow</td>
-                                </tr>
+                                {product.id === 16 || !product.btu ? (
+                                    <tr>
+                                        <th scope="row" className="py-2.5 px-4 font-mono text-slate-400 font-semibold">Structural Materials &amp; Weather Seal</th>
+                                        <td className="py-2.5 px-4 font-mono">Heavy-Gauge Galvanized Steel • Baked Enamel Corrosion Shield • Includes RAG13A Exterior Aluminum Grille</td>
+                                    </tr>
+                                ) : (
+                                    <>
+                                        <tr>
+                                            <th scope="row" className="py-2.5 px-4 font-mono text-slate-400 font-semibold">Sound Level &amp; Efficiency</th>
+                                            <td className="py-2.5 px-4 font-mono">{product.noise_level || '44 dB Sleep Mode'} • {specs?.ceerRating || product.ceer_rating || 'High Efficiency'} CEER • R-32 Refrigerant</td>
+                                        </tr>
+                                        <tr>
+                                            <th scope="row" className="py-2.5 px-4 font-mono text-slate-400 font-semibold">Dehumidification &amp; Dry Airflow</th>
+                                            <td className="py-2.5 px-4 font-mono">{product.dehumidification || '2.5 Pts/Hr'} Moisture Removal • {product.dry_air_flow_cfm || '250 CFM'} Dry Airflow</td>
+                                        </tr>
+                                    </>
+                                )}
                                 <tr>
                                     <th scope="row" className="py-2.5 px-4 font-mono text-slate-400 font-semibold">Chassis Dimensions &amp; Weight</th>
                                     <td className="py-2.5 px-4 font-mono">{product.dimensions || specs?.dimensions || 'Standard Window Fit'} • {product.weight || specs?.weight || '63 lbs'} Net ({product.shipping_weight || specs?.shippingWeight || '72 lbs'} Ship)</td>
@@ -2233,7 +2295,7 @@ export default function ProductDetailPage() {
                                         window.dispatchEvent(
                                             new CustomEvent('ahac:prefill-estimate', {
                                                 detail: {
-                                                    service: product.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                    service: isWallSleeve ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
                                                     notes: `Quote request for ${product.name} ($${activeUnitPrice.toLocaleString()})`,
                                                 },
                                             })
@@ -2353,7 +2415,7 @@ export default function ProductDetailPage() {
                                             window.dispatchEvent(
                                                 new CustomEvent('ahac:prefill-estimate', {
                                                     detail: {
-                                                        service: product.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                        service: isWallSleeve ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
                                                         notes: `Quote request for ${product.name} ($${activeUnitPrice.toLocaleString()})`,
                                                     },
                                                 })

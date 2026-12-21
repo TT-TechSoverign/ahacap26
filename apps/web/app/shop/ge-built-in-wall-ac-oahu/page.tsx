@@ -18,6 +18,7 @@ import {
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
+import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
 import { BackToTop } from '@/components/BackToTop';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive, generateProductSlug } from '@/lib/utils';
@@ -166,39 +167,52 @@ export default function GeBuiltInWallAcGuidePage() {
         let isMounted = true;
         const onPageShow = () => setExpressLoadingId(null);
         window.addEventListener('pageshow', onPageShow);
-        fetch('/api/v1/products', { cache: 'no-store' })
-            .then((res) => (res.ok ? res.json() : null))
-            .then((liveProducts: Product[] | null) => {
-                if (!isMounted || !Array.isArray(liveProducts)) return;
-                const dualInvInStock = liveProducts.filter(
-                    (p) => p.id >= 1 && p.id <= 7 && resolveSellableStock(p as any, Number(p.stock || 0)) > 0
-                ).length;
-                if (dualInvInStock > 0) {
-                    setInStockDualInvCount(dualInvInStock);
-                }
-                const liveMap = new Map(liveProducts.map((p) => [p.id, p]));
-                setAllModels(
-                    INITIAL_GE_GUIDE_MODELS.map((m) => {
-                        const live = liveMap.get(m.id);
-                        if (!live) return m;
-                        return {
-                            ...m,
-                            price: live.price,
-                            promo_price: live.promo_price ?? null,
-                            stock: resolveSellableStock(live as any, m.stock),
-                            coverage: live.coverage || m.coverage,
-                            noise_level: live.noise_level || m.noise_level,
-                            dehumidification: live.dehumidification || m.dehumidification,
-                        };
-                    })
-                );
-            })
-            .catch(() => {});
+        const applyLive = (liveProducts: Product[] | null) => {
+            if (!isMounted || !Array.isArray(liveProducts)) return;
+            const dualInvInStock = liveProducts.filter(
+                (p) => p.id >= 1 && p.id <= 7 && resolveSellableStock(p as any, Number(p.stock || 0)) > 0
+            ).length;
+            if (dualInvInStock > 0) {
+                setInStockDualInvCount(dualInvInStock);
+            }
+            const liveMap = new Map(liveProducts.map((p) => [p.id, p]));
+            setAllModels(
+                INITIAL_GE_GUIDE_MODELS.map((m) => {
+                    const live = liveMap.get(m.id);
+                    if (!live) return m;
+                    return {
+                        ...m,
+                        price: live.price,
+                        promo_price: live.promo_price ?? null,
+                        stock: resolveSellableStock(live as any, m.stock),
+                        coverage: live.coverage || m.coverage,
+                        noise_level: live.noise_level || m.noise_level,
+                        dehumidification: live.dehumidification || m.dehumidification,
+                    };
+                })
+            );
+        };
+        const refreshCatalog = (force = false) => {
+            fetchLiveCatalogProducts(force).then(applyLive).catch(() => {});
+        };
+        refreshCatalog(false);
+        const onInventoryRefresh = () => refreshCatalog(true);
+        window.addEventListener('ahac:inventory-refresh', onInventoryRefresh);
         return () => {
             isMounted = false;
             window.removeEventListener('pageshow', onPageShow);
+            window.removeEventListener('ahac:inventory-refresh', onInventoryRefresh);
         };
     }, []);
+
+    const GE_POPULAR_RANK: Record<number, number> = {
+        15: 1, // GE AJCQ12AXXWA 12k 115V R-32 Variable Speed Inverter ($1,200, $45 Rebate)
+        13: 2, // GE AJCQ08AWJ 8.2k 115V Built-In ($1,000)
+        8: 3,  // LG LW8023HRSM 7.6k Universal Fit ($650)
+        9: 4,  // LG LW1823HRSM 18k Universal Fit ($925)
+        14: 5, // GE AJCQ10AWJ 10k 115V Built-In ($1,100)
+        16: 6, // GE RAB26A 26" Galvanized Wall Sleeve ($275)
+    };
 
     const filteredModels = allModels
         .filter((m) => {
@@ -207,7 +221,11 @@ export default function GeBuiltInWallAcGuidePage() {
             if (selectedFilter === 'sleeve') return m.subcategory === 'casement';
             return true;
         })
-        .sort((a, b) => (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0));
+        .sort((a, b) => {
+            const stockDiff = (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0);
+            if (stockDiff !== 0) return stockDiff;
+            return (GE_POPULAR_RANK[a.id] ?? 99) - (GE_POPULAR_RANK[b.id] ?? 99);
+        });
 
     const handleBuy = (product: Product) => {
         if (product.stock <= 0) return;
@@ -412,6 +430,23 @@ export default function GeBuiltInWallAcGuidePage() {
                             <span>(808) 488-1111</span>
                         </a>
                     </div>
+
+                    <details className="mt-4 max-w-2xl mx-auto rounded-2xl bg-slate-900/90 border border-cyan-500/30 text-left overflow-hidden shadow-xl">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
+                            <span>⚡ Request $0 26&quot; Condo Sleeve Fit, AOAO Replacement or Hold Callback Here</span>
+                            <span className="font-mono text-[11px] text-emerald-400 shrink-0">Open &darr;</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="ge-hero-callback"
+                                compact
+                                defaultService="26&quot; Thru-The-Wall AC Replacement"
+                                heading="Request $0 26&quot; Wall Sleeve Fit &amp; Condo Install Callback"
+                                subheading="By Appointment First • Enter your name & phone—our Oahu coordinator will confirm 26&quot; sleeve clearance, RAB26A replacement, or Waipahu pickup."
+                                contextLabel="GE 26-Inch Wall AC Guide Hero Callback"
+                            />
+                        </div>
+                    </details>
                 </div>
 
                 {/* Filter Navigation */}

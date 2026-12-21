@@ -490,24 +490,33 @@ export default function CleanVsReplacePage() {
                                                     </a>
                                                 </div>
                                             )}
-                                            <div className="grid grid-cols-2 gap-2">
+                                            <div className="grid grid-cols-3 gap-1.5">
+                                                <button
+                                                    type="button"
+                                                    disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 11)?.stock ?? 1) <= 0}
+                                                    onClick={() => handleQuickExpressPickup(11)}
+                                                    className="py-2.5 px-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-header font-black text-[10px] sm:text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1 transition-all disabled:opacity-60"
+                                                >
+                                                    {expressLoadingId === 11 ? <Loader2 className="size-3 animate-spin shrink-0" /> : <Lock className="size-3 shrink-0" />}
+                                                    <span>8k Std (${liveCatalogProducts.find((p) => p.id === 11)?.price ?? 395})</span>
+                                                </button>
                                                 <button
                                                     type="button"
                                                     disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 1)?.stock ?? 1) <= 0}
                                                     onClick={() => handleQuickExpressPickup(1)}
-                                                    className="py-3 px-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all disabled:opacity-60"
+                                                    className="py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] sm:text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all disabled:opacity-60"
                                                 >
-                                                    {expressLoadingId === 1 ? <Loader2 className="size-3.5 animate-spin shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
-                                                    <span>6k Pickup (${liveCatalogProducts.find((p) => p.id === 1)?.price ?? 560})</span>
+                                                    {expressLoadingId === 1 ? <Loader2 className="size-3 animate-spin shrink-0" /> : <Lock className="size-3 shrink-0" />}
+                                                    <span>6k (${liveCatalogProducts.find((p) => p.id === 1)?.price ?? 560})</span>
                                                 </button>
                                                 <button
                                                     type="button"
                                                     disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 3)?.stock ?? 1) <= 0}
                                                     onClick={() => handleQuickExpressPickup(3)}
-                                                    className="py-3 px-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1.5 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all disabled:opacity-60"
+                                                    className="py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] sm:text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all disabled:opacity-60"
                                                 >
-                                                    {expressLoadingId === 3 ? <Loader2 className="size-3.5 animate-spin shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
-                                                    <span>10k Pickup (${liveCatalogProducts.find((p) => p.id === 3)?.price ?? 650})</span>
+                                                    {expressLoadingId === 3 ? <Loader2 className="size-3 animate-spin shrink-0" /> : <Lock className="size-3 shrink-0" />}
+                                                    <span>10k (${liveCatalogProducts.find((p) => p.id === 3)?.price ?? 650})</span>
                                                 </button>
                                             </div>
                                             <button
@@ -627,6 +636,7 @@ export default function CleanVsReplacePage() {
                 {/* Direct 1-Screen Inline $0 Clean-vs-Replace Callback Form (Elevated immediately below Diagnostic Verdict) */}
                 <div className="max-w-4xl mx-auto mb-12">
                     <QuickEstimateCapture
+                        compact
                         defaultService="Window AC Clean-vs-Replace Assessment"
                         heading="Request a $0 Clean-vs-Replace Window AC Callback"
                         subheading="Unsure whether to deep-clean your unit or upgrade to an in-stock Waipahu LG Dual Inverter ($560+, $45 rebate) or Standard ($395+)? Share your phone number and our team will review your unit's age and condition."
@@ -635,7 +645,7 @@ export default function CleanVsReplacePage() {
                 </div>
 
                 {/* Live Waipahu Quick-Shop */}
-                <WindowAcQuickShop title="Upgrade Today — Live Waipahu Replacement Units" />
+                <WindowAcQuickShop title="Upgrade Today — Live Waipahu Replacement Units" estimateHref="#quick-estimate" />
 
                 {/* Head-to-Head Comparison Matrix Table */}
                 <section className="mb-20">

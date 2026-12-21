@@ -541,7 +541,7 @@ function ShopPageContent() {
             }
 
             // In-stock only filter
-            if (inStockOnly && p.stock <= 0) {
+            if (inStockOnly && resolveSellableStock(p) <= 0) {
                 return false;
             }
 
@@ -567,9 +567,13 @@ function ShopPageContent() {
             2: 15, // LG 8k Dual Inverter ($595)
             10: 16,// LG 23k Cool+Heat ($1,025)
         };
+        const resolveSortPrice = (item: Product) =>
+            isCampaignActiveChecker() && item.promo_price && item.promo_price > 0 && item.promo_price < item.price
+                ? item.promo_price
+                : item.price;
         return result.sort((a, b) => {
-            if (sortOption === 'price_asc') return a.price - b.price;
-            if (sortOption === 'price_desc') return b.price - a.price;
+            if (sortOption === 'price_asc') return resolveSortPrice(a) - resolveSortPrice(b);
+            if (sortOption === 'price_desc') return resolveSortPrice(b) - resolveSortPrice(a);
             if (sortOption === 'btu_asc') return (a.btu || 0) - (b.btu || 0);
             if (sortOption === 'btu_desc') return (b.btu || 0) - (a.btu || 0);
             if (sortOption === 'ceer') {
@@ -577,7 +581,7 @@ function ShopPageContent() {
                 const ceerB = parseFloat(b.ceer_rating || '0');
                 return ceerB - ceerA;
             }
-            const stockDiff = (b.stock > 0 ? 1 : 0) - (a.stock > 0 ? 1 : 0);
+            const stockDiff = (resolveSellableStock(b) > 0 ? 1 : 0) - (resolveSellableStock(a) > 0 ? 1 : 0);
             if (stockDiff !== 0) return stockDiff;
             return (FEATURED_PRIORITY_RANK[a.id] ?? 99) - (FEATURED_PRIORITY_RANK[b.id] ?? 99);
         });
@@ -1253,6 +1257,7 @@ function ShopPageContent() {
                     <div className="max-w-4xl mx-auto px-2 sm:px-4 mb-5">
                         <QuickEstimateCapture
                             id="shop-top-callback"
+                            compact
                             defaultService={topCallbackService}
                             defaultNotes={topCallbackNotes || 'Shop Page Callback / Unit Sizing & Pickup Hold Inquiry'}
                             heading="Request a $0 Waipahu Warehouse Callback or Fit Check"

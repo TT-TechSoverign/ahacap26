@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.encoders import jsonable_encoder
 import schemas
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -304,6 +304,7 @@ async def bind_reservation(
 @router.post("/release-reservation")
 async def release_reservation(
     request: Request,
+    response: Response,
     payload: schemas.ReservationReleaseRequest,
     db: AsyncSession = Depends(get_db),
 ):
@@ -313,7 +314,8 @@ async def release_reservation(
         raise HTTPException(status_code=429, detail="Too many reservation release attempts. Please wait a moment.")
     is_internal = _has_valid_internal_reserve_key(request)
     import re
-    clean_rsv = (payload.reservation_id or "").strip().upper()
+    cookie_rsv = (request.cookies.get("ahac_checkout_hold") or "").strip().upper()
+    clean_rsv = (payload.reservation_id or cookie_rsv or "").strip().upper()
     if not is_internal and not re.match(r"^RSV-[A-Z0-9]{4,32}$", clean_rsv):
         raise HTTPException(status_code=400, detail="Valid reservation_id is required.")
     effective_rsv = clean_rsv or None
@@ -351,6 +353,8 @@ async def release_reservation(
         stripe_session_id=effective_cs,
     )
     if released and int(released) > 0:
+        if not is_internal and cookie_rsv and cookie_rsv == clean_rsv:
+            response.delete_cookie("ahac_checkout_hold", path="/")
         _trigger_frontend_revalidation_async()
     return {
         "released": released,

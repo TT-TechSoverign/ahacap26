@@ -291,8 +291,9 @@ export function PreorderPriorityCard({ productId, productName, unitPrice, defaul
                         />
                         <input
                             type="text"
+                            name="oahu_neighborhood"
                             autoComplete="off"
-                            placeholder="Oahu City / Neighborhood"
+                            placeholder="Oahu Neighborhood (e.g. Kailua, Pearl City)"
                             value={city}
                             onChange={(e) => setCity(e.target.value)}
                             className="h-10 rounded-lg bg-slate-950 border border-white/15 px-3 text-base sm:text-xs text-white placeholder-slate-500"

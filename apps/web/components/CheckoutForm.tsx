@@ -161,6 +161,9 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
             await new Promise((resolve) => setTimeout(resolve, 90));
 
             // Redirect to Stripe Hosted Checkout
+            if (typeof window !== 'undefined') {
+                window.setTimeout(() => setLoading(false), 8000);
+            }
             window.location.href = url;
         } catch (err: any) {
             if (err.message === 'out_of_stock') {

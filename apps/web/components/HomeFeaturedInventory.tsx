@@ -480,7 +480,7 @@ export function HomeFeaturedInventory() {
                                                 ) : (
                                                     <>
                                                         <ShoppingCart className="size-3 shrink-0" />
-                                                        <span>Cart / Delivery</span>
+                                                        <span>Cart / $50 Delivery</span>
                                                     </>
                                                 )}
                                             </button>
@@ -514,21 +514,145 @@ export function HomeFeaturedInventory() {
                                                         },
                                                     })
                                                 );
+                                                window.setTimeout(() => {
+                                                    const el = document.getElementById(`home-card-hold-${product.id}`) || document.getElementById('home-featured-inline-hold-bar');
+                                                    el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                                    window.setTimeout(() => {
+                                                        el?.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });
+                                                    }, 200);
+                                                }, 60);
                                             }}
                                             className="mt-1.5 w-full min-h-[38px] py-2 px-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors"
                                         >
                                             <Calendar className="size-3 text-cyan-400 shrink-0" />
                                             <span>{holdTargetUnit?.id === product.id ? 'Close Hold / Quote Form' : 'Hold Unit / $0 Install Est.'}</span>
                                         </a>
+                                        {holdTargetUnit?.id === product.id && (
+                                            <div id={`home-card-hold-${product.id}`} className="lg:hidden mt-2.5 p-3 rounded-2xl bg-slate-950/95 border border-cyan-500/40 shadow-xl space-y-2 text-left">
+                                                <div className="grid grid-cols-2 gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setHoldMode('pickup')}
+                                                        className={`py-1.5 px-2 rounded-lg text-[10px] font-header font-bold uppercase border transition-all ${
+                                                            holdMode === 'pickup'
+                                                                ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
+                                                                : 'bg-slate-900 border-white/10 text-slate-400 hover:text-white'
+                                                        }`}
+                                                    >
+                                                        Hold Pickup ($0)
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setHoldMode('install')}
+                                                        className={`py-1.5 px-2 rounded-lg text-[10px] font-header font-bold uppercase border transition-all ${
+                                                            holdMode === 'install'
+                                                                ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200'
+                                                                : 'bg-slate-900 border-white/10 text-slate-400 hover:text-white'
+                                                        }`}
+                                                    >
+                                                        Unit + Install ($0)
+                                                    </button>
+                                                </div>
+                                                {holdSubmittedId === product.id ? (
+                                                    <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-[11px] text-emerald-200">
+                                                        <strong className="text-white">Request Received!</strong> Waipahu dispatch will call you shortly • <a href="tel:8084881111" className="underline font-mono font-bold text-cyan-300">(808) 488-1111</a>
+                                                    </div>
+                                                ) : (
+                                                    <form
+                                                        onSubmit={async (ev) => {
+                                                            ev.preventDefault();
+                                                            setHoldError('');
+                                                            if (holdPhone.replace(/\D/g, '').length < 7) {
+                                                                setHoldError('Enter a valid 7- to 10-digit phone number or call (808) 488-1111.');
+                                                                return;
+                                                            }
+                                                            setHoldSubmitting(true);
+                                                            try {
+                                                                const svc = holdMode === 'pickup'
+                                                                    ? 'Waipahu Warehouse Pickup Inquiry'
+                                                                    : (product.subcategory === 'ge' || product.subcategory === 'casement')
+                                                                    ? '26" Thru-The-Wall AC Replacement'
+                                                                    : 'Window AC Installation';
+                                                                const rawNotes = holdMode === 'pickup'
+                                                                    ? `Homepage Pickup Hold ($0 Upfront) for ${product.name} ($${activeUnitPrice.toLocaleString()})`
+                                                                    : `Homepage Unit + Oahu Installation $0 Estimate for ${product.name} ($${activeUnitPrice.toLocaleString()})`;
+                                                                const res = await fetch('/api/v1/leads/', {
+                                                                    method: 'POST',
+                                                                    headers: { 'Content-Type': 'application/json' },
+                                                                    body: JSON.stringify({
+                                                                        full_name: holdName.trim() || 'Oahu Homeowner',
+                                                                        phone: holdPhone.trim(),
+                                                                        city: holdMode === 'pickup' ? 'Waipahu' : 'Oahu',
+                                                                        service_type: svc,
+                                                                        notes: appendLeadAttribution(rawNotes),
+                                                                        ahac_fax_ext_confirm: holdHoneypot,
+                                                                    }),
+                                                                });
+                                                                if (!res.ok) {
+                                                                    const errJson = await res.json().catch(() => null);
+                                                                    throw new Error(typeof errJson?.detail === 'string' ? errJson.detail : 'Unable to send request right now.');
+                                                                }
+                                                                trackFunnelEvent('generate_lead', {
+                                                                    source: 'home_featured_inline_hold',
+                                                                    mode: holdMode,
+                                                                    product_id: product.id,
+                                                                });
+                                                                setHoldSubmittedId(product.id);
+                                                            } catch (err: any) {
+                                                                setHoldError(err?.message || 'Connection error — call (808) 488-1111.');
+                                                            } finally {
+                                                                setHoldSubmitting(false);
+                                                            }
+                                                        }}
+                                                        className="space-y-1.5"
+                                                    >
+                                                        <input
+                                                            type="text"
+                                                            name="full_name"
+                                                            autoComplete="name"
+                                                            required
+                                                            placeholder="Your Name *"
+                                                            value={holdName}
+                                                            onChange={(e) => setHoldName(e.target.value)}
+                                                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-white text-base focus:border-cyan-400 focus:outline-none"
+                                                        />
+                                                        <input
+                                                            type="tel"
+                                                            name="phone"
+                                                            autoComplete="tel"
+                                                            inputMode="tel"
+                                                            required
+                                                            placeholder="(808) Phone Number *"
+                                                            value={holdPhone}
+                                                            onChange={(e) => setHoldPhone(e.target.value)}
+                                                            className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-white text-base focus:border-cyan-400 focus:outline-none"
+                                                        />
+                                                        <button
+                                                            type="submit"
+                                                            disabled={holdSubmitting}
+                                                            className="w-full py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black uppercase text-xs tracking-wider flex items-center justify-center gap-1.5 disabled:opacity-60"
+                                                        >
+                                                            {holdSubmitting ? <Loader2 className="size-3.5 animate-spin" /> : <Phone className="size-3.5" />}
+                                                            <span>{holdSubmitting ? 'Sending...' : holdMode === 'pickup' ? 'Request $0 Hold' : 'Request $0 Est.'}</span>
+                                                        </button>
+                                                        {holdError && (
+                                                            <div role="alert" className="p-2 rounded-xl bg-red-500/15 border border-red-500/35 text-red-200 text-[11px]">
+                                                                {holdError} <a href="tel:8084881111" className="underline font-bold text-white">(808) 488-1111</a>
+                                                            </div>
+                                                        )}
+                                                    </form>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             );
                         })}
                     </div>
 
-                    {/* Inline Zero-Scroll 2-Field Hold / $0 Install Callback Bar on Homepage */}
+                    {/* Inline Zero-Scroll 2-Field Hold / $0 Install Callback Bar on Homepage (Desktop Full-Width Row) */}
                     {holdTargetUnit && (
-                        <div className="mt-4 p-4 rounded-2xl bg-slate-900/95 border border-cyan-500/40 shadow-xl space-y-3 text-left">
+                        <div id="home-featured-inline-hold-bar" className="hidden lg:block mt-4 p-4 rounded-2xl bg-slate-900/95 border border-cyan-500/40 shadow-xl space-y-3 text-left">
                             <div className="flex items-center justify-between gap-2">
                                 <div className="text-xs font-header font-black uppercase tracking-wider text-white">
                                     {holdMode === 'pickup'
@@ -588,7 +712,7 @@ export function HomeFeaturedInventory() {
                                         try {
                                             const svc = holdMode === 'pickup'
                                                 ? 'Waipahu Warehouse Pickup Inquiry'
-                                                : holdTargetUnit.subcategory === 'ge'
+                                                : (holdTargetUnit.subcategory === 'ge' || holdTargetUnit.subcategory === 'casement')
                                                 ? '26" Thru-The-Wall AC Replacement'
                                                 : 'Window AC Installation';
                                             const rawNotes = holdMode === 'pickup'
@@ -638,6 +762,7 @@ export function HomeFeaturedInventory() {
                                         <input
                                             type="text"
                                             name="full_name"
+                                            autoComplete="name"
                                             required
                                             placeholder="Your Name *"
                                             value={holdName}
@@ -647,6 +772,7 @@ export function HomeFeaturedInventory() {
                                         <input
                                             type="tel"
                                             name="phone"
+                                            autoComplete="tel"
                                             inputMode="tel"
                                             required
                                             placeholder="(808) Phone Number *"

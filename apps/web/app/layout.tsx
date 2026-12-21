@@ -180,7 +180,7 @@ export default function RootLayout({
                                             if (/^RSV-[A-Z0-9]{4,32}$/i.test(rsvId)) {
                                                 delete parsedPending.reservationId;
                                                 window.localStorage.setItem('ahac_pending_order', JSON.stringify(parsedPending));
-                                                setTimeout(reloadOnce, 350);
+                                                setTimeout(reloadOnce, 1200);
                                                 fetch('/api/v1/products/release-reservation', {
                                                     method: 'POST',
                                                     headers: { 'Content-Type': 'application/json' },

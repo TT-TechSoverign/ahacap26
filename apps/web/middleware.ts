@@ -568,14 +568,26 @@ export function middleware(request: NextRequest) {
         // Product Tag URLs: /product-tag/...
         if (pathLower.startsWith('/product-tag/')) {
             const tag = pathLower.replace('/product-tag/', '').split('/')[0];
-            if (['18000', '23000', '23500'].includes(tag)) {
+            if (['18000', '23000', '23500', '24000'].includes(tag)) {
                 destination = '/shop/large-room-window-ac-oahu';
+            } else if (tag === '6000') {
+                destination = '/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm';
+            } else if (tag === '7500' || tag === '7600') {
+                destination = '/shop/8-lg-7-600-btu-lw8023hrsm';
             } else if (tag === '8000') {
                 destination = '/shop/lg-dual-inverter-8000-btu-oahu';
+            } else if (tag === '10000') {
+                destination = '/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm';
             } else if (tag === '12000') {
                 destination = '/shop/4-lg-dual-inverter-12-000-btu-lw1222ivsm';
+            } else if (tag === '14000' || tag === '15000') {
+                destination = '/shop/5-lg-dual-inverter-14-000-btu-lw1522fvsm';
             } else if (['dual-inverter', 'btu', 'wifi'].includes(tag)) {
                 destination = '/shop/lg-dual-inverter-guide';
+            } else if (tag === 'lg') {
+                destination = '/shop/in-stock-lg-window-ac-oahu';
+            } else if (tag === 'ge' || tag === 'wall' || tag === 'built-in') {
+                destination = '/shop/ge-built-in-wall-ac-oahu';
             } else if (tag === 'universal-fit') {
                 destination = '/shop/oahu-window-ac-warehouse';
             } else {
@@ -595,6 +607,8 @@ export function middleware(request: NextRequest) {
                 destination = '/shop/lg-standard-budget-window-ac-oahu';
             } else if (cat.includes('ge') || cat.includes('wall')) {
                 destination = '/shop/ge-built-in-wall-ac-oahu';
+            } else if (cat === 'lg' || cat.startsWith('lg/')) {
+                destination = '/shop/in-stock-lg-window-ac-oahu';
             } else {
                 destination = '/shop';
             }

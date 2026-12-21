@@ -228,6 +228,17 @@ export default function LgDualInverterGuidePage() {
         };
     }, []);
 
+    const [sortMode, setSortMode] = useState<'popular' | 'btu'>('popular');
+    const POPULAR_DUAL_INV_RANK: Record<number, number> = {
+        5: 1, // 14,000 BTU Max 115V ($785, #1 Living Room Seller)
+        3: 2, // 10,000 BTU 115V ($650, Master Bedroom Best Seller)
+        1: 3, // 6,000 BTU 115V ($560, Quietest Bedroom)
+        4: 4, // 12,000 BTU 115V ($745)
+        6: 5, // 18,000 BTU 230V ($925)
+        7: 6, // 23,500 BTU 230V ($1,025)
+        2: 7, // 8,000 BTU 115V ($595)
+    };
+
     const filteredModels = allModels
         .filter(m => {
             if (selectedFilter === '115v') return m.voltage?.includes('115V');
@@ -240,6 +251,9 @@ export default function LgDualInverterGuidePage() {
             const aInStock = a.stock > 0 ? 1 : 0;
             const bInStock = b.stock > 0 ? 1 : 0;
             if (aInStock !== bInStock) return bInStock - aInStock;
+            if (sortMode === 'popular') {
+                return (POPULAR_DUAL_INV_RANK[a.id] ?? 99) - (POPULAR_DUAL_INV_RANK[b.id] ?? 99);
+            }
             return (a.btu || 0) - (b.btu || 0);
         });
 
@@ -455,6 +469,49 @@ export default function LgDualInverterGuidePage() {
                             <Phone className="size-4 text-cyan-400" />
                             <span>(808) 488-1111</span>
                         </a>
+                    </div>
+
+                    <details className="mt-4 max-w-2xl mx-auto rounded-2xl bg-slate-900/90 border border-cyan-500/30 text-left overflow-hidden shadow-xl">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
+                            <span>⚡ Request Instant $0 BTU Sizing, Waipahu Hold or Installation Callback</span>
+                            <span className="font-mono text-[11px] text-emerald-400 shrink-0">Open &darr;</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="dual-inv-hero-callback"
+                                compact
+                                defaultService="Window AC Installation"
+                                heading="Request $0 LG Dual Inverter Sizing, Hold or Install Callback"
+                                subheading="By Appointment First • Enter your name & phone—our Waipahu desk will help pick the right 115V/230V BTU size or confirm jalousie/window installation."
+                                contextLabel="LG Dual Inverter Guide Hero Callback"
+                            />
+                        </div>
+                    </details>
+
+                    <div className="pt-2 flex items-center justify-center gap-2 text-[11px] font-mono">
+                        <span className="text-slate-400 uppercase">Order Cards By:</span>
+                        <button
+                            type="button"
+                            onClick={() => setSortMode('popular')}
+                            className={`px-3 py-1 rounded-full border font-bold transition-all ${
+                                sortMode === 'popular'
+                                    ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                                    : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
+                            }`}
+                        >
+                            ★ Most Popular Oahu Picks
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setSortMode('btu')}
+                            className={`px-3 py-1 rounded-full border font-bold transition-all ${
+                                sortMode === 'btu'
+                                    ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300'
+                                    : 'bg-white/5 border-white/10 text-slate-400 hover:text-white'
+                            }`}
+                        >
+                            BTU Size (6k &rarr; 23.5k)
+                        </button>
                     </div>
                 </div>
 
@@ -712,7 +769,11 @@ export default function LgDualInverterGuidePage() {
                                 <tr key={m.id}>
                                     <td className="py-3 px-4 font-bold text-white">{m.idealRoom}</td>
                                     <td className="py-3 px-4">{m.coverage}</td>
-                                    <td className="py-3 px-4 text-cyan-400 font-bold">{m.name}</td>
+                                    <td className="py-3 px-4 text-cyan-400 font-bold">
+                                        <Link href={`/shop/${generateProductSlug(m.id, m.name)}`} className="hover:underline hover:text-white transition-colors">
+                                            {m.name}
+                                        </Link>
+                                    </td>
                                     <td className="py-3 px-4">{m.voltage}</td>
                                     <td className={`py-3 px-4 font-bold ${m.stock > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                                         {m.stock > 0 ? `${m.stock} In Stock` : 'Sold Out'}

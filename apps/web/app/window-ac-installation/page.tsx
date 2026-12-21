@@ -556,6 +556,8 @@ export default function WindowAcInstallationPage() {
                                         { btu: '12000', label: '12,000 BTU ($745)', area: 'Up to 380 sq ft Oahu' },
                                         { btu: '14000', label: '14,000 BTU ($785 115V)', area: 'Up to 450 sq ft Oahu' },
                                         { btu: '18000', label: '18,000 BTU ($925 230V)', area: 'Up to 600 sq ft Oahu' },
+                                        { btu: '23500', label: '23,500 BTU ($1,025 230V)', area: 'Up to 1,000 sq ft Oahu' },
+                                        { btu: '12000-ge-wall', label: '26" GE Wall 12k ($1,200)', area: '115V R-32 Condo Sleeve' },
                                     ].map((b) => (
                                         <button
                                             key={b.btu}
@@ -630,24 +632,13 @@ export default function WindowAcInstallationPage() {
                                         <p className="text-slate-400 text-xs">By Appointment First • Zero upfront deposit. Pay technician only after completion &amp; cold-air test.</p>
                                     </div>
 
-                                    {/* Summary Pill */}
-                                    <div className="p-3 bg-cyan-500/10 border border-cyan-500/20 rounded-xl text-[11px] space-y-1">
-                                        <div className="flex justify-between">
-                                            <span className="text-slate-400">Window Style:</span>
-                                            <span className="text-white font-mono uppercase font-bold">{windowType}</span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                            <span className="text-slate-400">Mounting Hardware:</span>
-                                            <span className="text-cyan-400 font-mono font-bold">{includeBracket ? 'Cantilever Bracket' : 'Standard Sill Mount'}</span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                            <span className="text-slate-400">Workmanship:</span>
-                                            <span className="text-cyan-300 font-mono font-bold">Insured Oahu Specialists</span>
-                                        </div>
-                                        <div className="flex justify-between border-t border-white/10 pt-1">
-                                            <span className="text-slate-400">Upfront Estimate Deposit:</span>
-                                            <span className="text-emerald-400 font-mono font-bold">$0.00 (Pay After Test)</span>
-                                        </div>
+                                    {/* Summary Pill (Compact 1-Line on Mobile so Name + Phone Stay in Frame 1) */}
+                                    <div className="p-2.5 bg-cyan-500/10 border border-cyan-500/20 rounded-xl text-[11px] flex flex-wrap items-center justify-between gap-2">
+                                        <span className="text-slate-300">
+                                            Window: <strong className="text-white font-mono uppercase">{windowType}</strong> &bull;{' '}
+                                            <span className="text-cyan-300 font-mono">{includeBracket ? 'Cantilever Bracket' : 'Sill Mount'}</span>
+                                        </span>
+                                        <span className="text-emerald-400 font-mono font-bold">$0.00 Upfront Deposit</span>
                                     </div>
 
                                     <div>
@@ -694,43 +685,50 @@ export default function WindowAcInstallationPage() {
                                         </div>
                                     </div>
 
-                                    <div>
-                                        <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">Email Address (Optional)</label>
-                                        <input
-                                            type="email"
-                                            name="email"
-                                            autoComplete="email"
-                                            inputMode="email"
-                                            value={email}
-                                            onChange={(e) => setEmail(e.target.value)}
-                                            placeholder="name@email.com (optional)"
-                                            className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary"
-                                        />
-                                    </div>
+                                    <details className="rounded-xl bg-slate-950/70 border border-white/10 px-3 py-2">
+                                        <summary className="cursor-pointer text-[11px] font-mono text-cyan-300 hover:text-white select-none">
+                                            + Add Email, Street Address or Window Notes (Optional)
+                                        </summary>
+                                        <div className="space-y-3 pt-3">
+                                            <div>
+                                                <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">Email Address (Optional)</label>
+                                                <input
+                                                    type="email"
+                                                    name="email"
+                                                    autoComplete="email"
+                                                    inputMode="email"
+                                                    value={email}
+                                                    onChange={(e) => setEmail(e.target.value)}
+                                                    placeholder="name@email.com (optional)"
+                                                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary"
+                                                />
+                                            </div>
 
-                                    <div>
-                                        <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">Street Address or Cross Street</label>
-                                        <input
-                                            type="text"
-                                            name="address"
-                                            autoComplete="off"
-                                            value={address}
-                                            onChange={(e) => setAddress(e.target.value)}
-                                            placeholder="e.g. 45-123 Kamehameha Hwy"
-                                            className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary"
-                                        />
-                                    </div>
+                                            <div>
+                                                <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">Street Address or Cross Street</label>
+                                                <input
+                                                    type="text"
+                                                    name="address"
+                                                    autoComplete="off"
+                                                    value={address}
+                                                    onChange={(e) => setAddress(e.target.value)}
+                                                    placeholder="e.g. 45-123 Kamehameha Hwy"
+                                                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary"
+                                                />
+                                            </div>
 
-                                    <div>
-                                        <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">Special Notes / Window Floor Height</label>
-                                        <textarea
-                                            rows={2}
-                                            value={notes}
-                                            onChange={(e) => setNotes(e.target.value)}
-                                            placeholder="2nd story window, wooden frame, existing 115V or 230V outlet nearby..."
-                                            className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary resize-none"
-                                        />
-                                    </div>
+                                            <div>
+                                                <label className="block text-[11px] font-mono uppercase text-slate-400 mb-1">Special Notes / Window Floor Height</label>
+                                                <textarea
+                                                    rows={2}
+                                                    value={notes}
+                                                    onChange={(e) => setNotes(e.target.value)}
+                                                    placeholder="2nd story window, wooden frame, existing 115V or 230V outlet nearby..."
+                                                    className="w-full bg-slate-900 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-xs text-white placeholder:text-slate-600 focus:outline-none focus:border-primary resize-none"
+                                                />
+                                            </div>
+                                        </div>
+                                    </details>
 
                                     {submitError && (
                                         <div role="alert" className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs leading-relaxed">

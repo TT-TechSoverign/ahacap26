@@ -616,6 +616,7 @@ export function WarehouseInventoryGrid() {
         );
 
         setAddedId(product.id);
+        openCart();
         setTimeout(() => setAddedId(null), 2500);
     };
 

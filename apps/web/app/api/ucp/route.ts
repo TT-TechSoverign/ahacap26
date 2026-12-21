@@ -26,6 +26,33 @@ function getApiUrl(): string {
     return apiUrl;
 }
 
+function mergeWithCanonicalSeed(liveData: Product[]): Product[] {
+    const byId = new Map<number, Product>(liveData.map((p) => [Number(p.id), p]));
+    return INITIAL_CATALOG_PRODUCTS.map((seed) => {
+        const live = byId.get(seed.id);
+        if (!live) return seed;
+        return {
+            ...seed,
+            ...live,
+            coverage_aham: live.coverage_aham || seed.coverage_aham,
+            coverage_oahu: live.coverage_oahu || seed.coverage_oahu,
+            sizing_notes: live.sizing_notes || seed.sizing_notes,
+            ceer_rating: live.ceer_rating || seed.ceer_rating,
+            noise_level: live.noise_level || seed.noise_level,
+            dehumidification: live.dehumidification || seed.dehumidification,
+            dimensions: live.dimensions || seed.dimensions,
+            weight: live.weight || seed.weight,
+            shipping_weight: live.shipping_weight || seed.shipping_weight,
+            min_window_width: live.min_window_width || seed.min_window_width,
+            max_window_width: live.max_window_width || seed.max_window_width,
+            min_window_height: live.min_window_height || seed.min_window_height,
+            chassis_type: live.chassis_type || seed.chassis_type,
+            warranty: live.warranty || seed.warranty,
+            image_url: live.image_url || seed.image_url,
+        };
+    });
+}
+
 async function fetchLiveProducts(): Promise<Product[]> {
     if (process.env.NEXT_PHASE === 'phase-production-build') {
         return INITIAL_CATALOG_PRODUCTS;
@@ -34,7 +61,7 @@ async function fetchLiveProducts(): Promise<Product[]> {
         const res = await fetch(`${getApiUrl()}/products`, { cache: 'no-store' });
         if (!res.ok) return INITIAL_CATALOG_PRODUCTS;
         const data = await res.json();
-        return Array.isArray(data) && data.length > 0 ? data : INITIAL_CATALOG_PRODUCTS;
+        return Array.isArray(data) && data.length > 0 ? mergeWithCanonicalSeed(data) : INITIAL_CATALOG_PRODUCTS;
     } catch {
         return INITIAL_CATALOG_PRODUCTS;
     }
@@ -52,6 +79,13 @@ export async function GET() {
     const sleeveProduct = products.find((p) => p.id === 16);
     const sleeveUnits = sleeveProduct ? getSellableStock(sleeveProduct) : 0;
 
+    const resolveActivePrice = (p: Product): number => {
+        const base = Number(p.price || 0);
+        return Boolean(campaignActive && p.promo_price && Number(p.promo_price) > 0 && Number(p.promo_price) < base)
+            ? Number(p.promo_price)
+            : base;
+    };
+    const acPrices = acUnits.map(resolveActivePrice).filter((v) => v > 0);
     const inventorySummary = {
         total_catalog_skus: products.length,
         in_stock_skus: inStockModels,
@@ -59,8 +93,11 @@ export async function GET() {
         total_physical_units_waipahu: totalPhysicalUnits,
         in_stock_ac_units: inStockAcUnits,
         in_stock_wall_sleeve_units: sleeveUnits,
-        ac_unit_price_range_usd: { min: 395, max: 1200 },
-        wall_sleeve_price_usd: 275,
+        ac_unit_price_range_usd: {
+            min: acPrices.length > 0 ? Math.min(...acPrices) : 395,
+            max: acPrices.length > 0 ? Math.max(...acPrices) : 1200,
+        },
+        wall_sleeve_price_usd: sleeveProduct ? resolveActivePrice(sleeveProduct) : 275,
         hawaii_energy_45_rebate_skus_count: 8,
         qualifying_hawaii_energy_45_rebate_mpns: QUALIFYING_REBATE_MPNS,
     };
@@ -85,6 +122,7 @@ export async function GET() {
             btu: product.btu || 0,
             voltage: product.voltage || 'N/A',
             price_usd: activePrice,
+            regular_price_usd: basePrice,
             hawaii_energy_rebate_eligible: rebateEligible,
             hawaii_energy_rebate_usd: rebateEligible ? 45 : 0,
             sellable_stock: stockQty,

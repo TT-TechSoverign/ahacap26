@@ -17,9 +17,9 @@ export function QuickJumpBanner() {
     };
 
     return (
-        <div className="relative z-25 w-full bg-slate-900/95 backdrop-blur-md border-y border-cyan-500/30 py-3 shadow-[0_10px_30px_rgba(0,174,239,0.15)]">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-2">
-                <div className="flex flex-wrap items-center justify-center gap-2 text-center text-xs">
+        <div className="relative z-25 w-full bg-slate-900/95 backdrop-blur-md border-y border-cyan-500/30 py-2 sm:py-3 shadow-[0_10px_30px_rgba(0,174,239,0.15)]">
+            <div className="max-w-7xl mx-auto px-3 sm:px-6 space-y-1.5 sm:space-y-2">
+                <div className="hidden sm:flex flex-wrap items-center justify-center gap-2 text-center text-xs">
                     <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-mono text-[10px] font-bold uppercase tracking-wider">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                         Free Estimates ($0 Upfront) • LG &amp; GE Window AC &amp; Cleaning Specialists
@@ -28,17 +28,17 @@ export function QuickJumpBanner() {
                         Call Office: <a href="tel:808-488-1111" onClick={() => trackFunnelEvent('click_to_call', { location: 'homepage_quick_jump_banner', phone_number: '808-488-1111' })} className="text-cyan-400 font-bold hover:underline">(808) 488-1111</a> or <a href="#quick-estimate" onClick={(e) => handleScroll(e, 'quick-estimate')} className="text-primary hover:underline font-bold cursor-pointer">Request $0 Estimate</a>
                     </span>
                 </div>
-                <div className="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-6 pt-1 border-t border-white/5">
-                    <span className="text-[10px] md:text-xs font-mono uppercase tracking-[0.25em] text-cyan-400 font-bold flex items-center gap-1.5 shrink-0">
+                <div className="flex flex-col md:flex-row items-center justify-center gap-2 md:gap-6 sm:pt-1 sm:border-t sm:border-white/5">
+                    <span className="hidden md:flex text-[10px] md:text-xs font-mono uppercase tracking-[0.25em] text-cyan-400 font-bold items-center gap-1.5 shrink-0">
                         <span className="h-2 w-2 rounded-full bg-cyan-400 animate-ping"></span>
                         Quick Pathways:
                     </span>
                     
-                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center justify-center gap-2 md:gap-4 lg:gap-6 w-full sm:w-auto">
+                    <div className="flex overflow-x-auto scrollbar-none no-scrollbar sm:flex-wrap items-center sm:justify-center gap-1.5 sm:gap-2 md:gap-4 lg:gap-6 w-full sm:w-auto">
                         <a 
                             href="#in-stock-waipahu-models" 
                             onClick={(e) => handleScroll(e, 'in-stock-waipahu-models')}
-                            className="group flex items-center justify-center gap-1.5 sm:gap-2 text-white hover:text-cyan-400 font-header font-bold text-xs sm:text-sm md:text-base uppercase tracking-wider transition-colors min-h-[42px] px-3 py-1.5 rounded bg-slate-800/40 sm:bg-transparent border border-white/5 sm:border-transparent cursor-pointer"
+                            className="group shrink-0 flex items-center justify-center gap-1.5 sm:gap-2 text-white hover:text-cyan-400 font-header font-bold text-[11px] sm:text-sm md:text-base uppercase tracking-wider transition-colors min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800/50 sm:bg-transparent border border-white/10 sm:border-transparent cursor-pointer"
                         >
                             <Warehouse className="size-3.5 sm:size-4 text-emerald-400 group-hover:scale-110 transition-transform" />
                             <span>In-Stock Units</span>
@@ -50,7 +50,7 @@ export function QuickJumpBanner() {
                         <Link 
                             href="/shop" 
                             prefetch={false}
-                            className="group flex items-center justify-center gap-1.5 sm:gap-2 text-white hover:text-cyan-400 font-header font-bold text-xs sm:text-sm md:text-base uppercase tracking-wider transition-colors min-h-[42px] px-3 py-1.5 rounded bg-slate-800/40 sm:bg-transparent border border-white/5 sm:border-transparent"
+                            className="group shrink-0 flex items-center justify-center gap-1.5 sm:gap-2 text-white hover:text-cyan-400 font-header font-bold text-[11px] sm:text-sm md:text-base uppercase tracking-wider transition-colors min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800/50 sm:bg-transparent border border-white/10 sm:border-transparent"
                         >
                             <ShoppingBag className="size-3.5 sm:size-4 text-cyan-500 group-hover:scale-110 transition-transform" />
                             <span>Full Shop Catalog</span>
@@ -59,7 +59,7 @@ export function QuickJumpBanner() {
                         <a 
                             href="#services" 
                             onClick={(e) => handleScroll(e, 'services')}
-                            className="group flex items-center justify-center gap-1.5 sm:gap-2 text-white hover:text-cyan-400 font-header font-bold text-xs sm:text-sm md:text-base uppercase tracking-wider transition-colors min-h-[42px] px-3 py-1.5 rounded bg-slate-800/40 sm:bg-transparent border border-white/5 sm:border-transparent cursor-pointer"
+                            className="group shrink-0 flex items-center justify-center gap-1.5 sm:gap-2 text-white hover:text-cyan-400 font-header font-bold text-[11px] sm:text-sm md:text-base uppercase tracking-wider transition-colors min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800/50 sm:bg-transparent border border-white/10 sm:border-transparent cursor-pointer"
                         >
                             <ShieldCheck className="size-3.5 sm:size-4 text-cyan-500 group-hover:scale-110 transition-transform" />
                             <span>Our Services</span>
@@ -68,7 +68,7 @@ export function QuickJumpBanner() {
                         <Link 
                             href="/sizing" 
                             prefetch={false}
-                            className="group flex items-center justify-center gap-1.5 sm:gap-2 text-white hover:text-cyan-400 font-header font-bold text-xs sm:text-sm md:text-base uppercase tracking-wider transition-colors min-h-[42px] px-3 py-1.5 rounded bg-slate-800/40 sm:bg-transparent border border-white/5 sm:border-transparent"
+                            className="group shrink-0 flex items-center justify-center gap-1.5 sm:gap-2 text-white hover:text-cyan-400 font-header font-bold text-[11px] sm:text-sm md:text-base uppercase tracking-wider transition-colors min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800/50 sm:bg-transparent border border-white/10 sm:border-transparent"
                         >
                             <Calculator className="size-3.5 sm:size-4 text-cyan-500 group-hover:scale-110 transition-transform" />
                             <span>BTU Calculator</span>
@@ -77,7 +77,7 @@ export function QuickJumpBanner() {
                         <a 
                             href="#quick-estimate" 
                             onClick={(e) => handleScroll(e, 'quick-estimate')}
-                            className="group flex items-center justify-center gap-1.5 sm:gap-2 text-white hover:text-cyan-400 font-header font-bold text-xs sm:text-sm md:text-base uppercase tracking-wider transition-colors min-h-[42px] px-3 py-1.5 rounded bg-slate-800/40 sm:bg-transparent border border-white/5 sm:border-transparent cursor-pointer"
+                            className="group shrink-0 flex items-center justify-center gap-1.5 sm:gap-2 text-white hover:text-cyan-400 font-header font-bold text-[11px] sm:text-sm md:text-base uppercase tracking-wider transition-colors min-h-[38px] sm:min-h-[42px] px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800/50 sm:bg-transparent border border-white/10 sm:border-transparent cursor-pointer"
                         >
                             <ClipboardList className="size-3.5 sm:size-4 text-emerald-400 group-hover:scale-110 transition-transform" />
                             <span>$0 Free Estimate</span>

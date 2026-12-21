@@ -170,6 +170,11 @@ export async function startExpressPickupCheckout({
         }
 
         await new Promise((resolve) => setTimeout(resolve, 90));
+        if (typeof window !== 'undefined') {
+            window.setTimeout(() => {
+                expressCheckoutInFlight = false;
+            }, 8000);
+        }
         window.location.href = url;
     } catch (err: any) {
         expressCheckoutInFlight = false;

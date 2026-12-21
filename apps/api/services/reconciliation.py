@@ -147,7 +147,7 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: i
                     lower_desc = desc.lower()
                     # Resolve product ID from explicit metadata first (expanded price.product or mock product_data), then MPN map across all 16 catalog models
                     p_id = None
-                    if not (
+                    is_fee_or_tax_line = (
                         "general excise tax" in lower_desc
                         or "hawaii state tax" in lower_desc
                         or "island-wide delivery" in lower_desc
@@ -155,7 +155,8 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: i
                         or "flat-rate delivery" in lower_desc
                         or "flat-rate residential delivery" in lower_desc
                         or "standard-zone delivery" in lower_desc
-                    ):
+                    )
+                    if not is_fee_or_tax_line:
                         price_dict = _as_plain_dict(it.get('price'))
                         expanded_product = _as_plain_dict(price_dict.get('product'))
                         meta_pid = (
@@ -188,12 +189,12 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: i
                         'RAB26A': 16,
                     }
                     desc_upper = desc.upper()
-                    if p_id is None:
+                    if not is_fee_or_tax_line and p_id is None:
                         for code, mapped_id in mpn_map.items():
                             if code in desc_upper:
                                 p_id = mapped_id
                                 break
-                    if p_id is None:
+                    if not is_fee_or_tax_line and p_id is None:
                         if '6,000' in desc:
                             p_id = 1
                         elif '23,500' in desc:

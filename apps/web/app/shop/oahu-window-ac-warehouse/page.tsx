@@ -369,8 +369,29 @@ export default function OahuWindowAcWarehousePage() {
                 </div>
             </section>
 
+            {/* Interactive Live Inventory Showcase (Elevated Above Static Comparison Table for Immediate Frame-1/2 Purchasing) */}
+            <section id="warehouse-inventory" className="py-12 md:py-16 px-4 scroll-mt-28 md:scroll-mt-48">
+                <div className="max-w-7xl mx-auto">
+                    <div className="text-center max-w-3xl mx-auto mb-10">
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-3">
+                            <Warehouse className="w-3.5 h-3.5" />
+                            <span>Waipahu Warehouse Catalog</span>
+                        </div>
+                        <h2 className="text-3xl md:text-4xl font-black text-white">
+                            Current In-Stock LG &amp; GE Window AC Inventory ($395–$1,200)
+                        </h2>
+                        <p className="text-slate-400 text-sm md:text-base mt-2">
+                            Select your unit size across all 16 LG Dual Inverter, LG Universal Fit Cool+Heat, LG Standard, and GE 26&quot; Built-In models. Qualifying ENERGY STAR® inverter models include the $45 Hawaii Energy cash rebate form.
+                        </p>
+                    </div>
+
+                    {/* Client Component with Filters & Cart Mechanics */}
+                    <WarehouseInventoryGrid />
+                </div>
+            </section>
+
             {/* Why Local Oahu Warehouse Matters */}
-            <section className="py-14 px-4 bg-slate-900/40 border-b border-slate-800">
+            <section className="py-14 px-4 bg-slate-900/40 border-t border-b border-slate-800">
                 <div className="max-w-5xl mx-auto">
                     <div className="text-center mb-10">
                         <h2 className="text-2xl md:text-3xl font-extrabold text-white">
@@ -431,27 +452,6 @@ export default function OahuWindowAcWarehousePage() {
                             </tbody>
                         </table>
                     </div>
-                </div>
-            </section>
-
-            {/* Interactive Live Inventory Showcase */}
-            <section id="warehouse-inventory" className="py-16 px-4 scroll-mt-28 md:scroll-mt-48">
-                <div className="max-w-7xl mx-auto">
-                    <div className="text-center max-w-3xl mx-auto mb-12">
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold uppercase tracking-wider mb-3">
-                            <Warehouse className="w-3.5 h-3.5" />
-                            <span>Waipahu Warehouse Catalog</span>
-                        </div>
-                        <h2 className="text-3xl md:text-4xl font-black text-white">
-                            Current In-Stock LG &amp; GE Window AC Inventory ($395–$1,200)
-                        </h2>
-                        <p className="text-slate-400 text-sm md:text-base mt-2">
-                            Select your unit size across all 16 LG Dual Inverter, LG Universal Fit Cool+Heat, LG Standard, and GE 26&quot; Built-In models. Qualifying ENERGY STAR® inverter models include the $45 Hawaii Energy cash rebate form.
-                        </p>
-                    </div>
-
-                    {/* Client Component with Filters & Cart Mechanics */}
-                    <WarehouseInventoryGrid />
                 </div>
             </section>
 

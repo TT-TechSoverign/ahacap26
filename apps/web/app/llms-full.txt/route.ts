@@ -111,8 +111,12 @@ export async function GET() {
             ? `IN STOCK NOW AT WAIPAHU WAREHOUSE (${stockQty} physical units ready at 94-150 Leoleo St. #203, Waipahu, HI 96797)`
             : 'Temporarily Out of Stock (Call (808) 488-1111 for restock ETA or immediate in-stock LG/GE equivalent)';
 
+        const checkoutLine = stockQty > 0
+            ? `\n- **1-Click Express Checkout**: Free Waipahu Pickup \`${baseUrl}/checkout?sku=${p.id}&qty=1&fulfillment=pickup\` | $50 Oahu Delivery \`${baseUrl}/checkout?sku=${p.id}&qty=1&fulfillment=delivery\``
+            : '';
+
         return `### ${p.id}. ${p.name} — $${activePrice.toFixed(2)} USD
-- **Order & Live Stock Page**: ${baseUrl}/shop/${slug}
+- **Order & Live Stock Page**: ${baseUrl}/shop/${slug}${checkoutLine}
 - **Factory PDF Spec Sheet**: ${baseUrl}${getProductSpecPdfPath(p.id)}
 - **Manufacturer / MPN / UPC**: ${ident?.brand === 'GE' ? 'GE Appliances' : 'LG'} | MPN \`${mpn}\`${gtin ? ` | UPC/GTIN-12 \`${gtin}\`` : ''}
 - **Live Oahu Availability**: ${stockText}

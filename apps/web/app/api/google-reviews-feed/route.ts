@@ -64,11 +64,12 @@ export async function GET() {
     let products: Product[] = INITIAL_CATALOG_PRODUCTS;
     if (process.env.NEXT_PHASE !== 'phase-production-build') {
       try {
-        const response = await fetch(`${baseApi}/api/v1/products`, { next: { revalidate: 3600 } });
+        const response = await fetch(`${baseApi}/api/v1/products`, { next: { revalidate: 3600, tags: ['catalog-products'] } });
         if (response.ok) {
           const liveData = await response.json();
           if (Array.isArray(liveData) && liveData.length > 0) {
-            products = liveData;
+            const byId = new Map<number, Product>(liveData.map((p: Product) => [Number(p.id), p]));
+            products = INITIAL_CATALOG_PRODUCTS.map((seed) => ({ ...seed, ...(byId.get(seed.id) || {}) }));
           }
         }
       } catch {

@@ -580,35 +580,8 @@ export default function AcCleaningOahuPage() {
                                     </div>
 
                                     <div>
-                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Email Address (Optional)</label>
-                                        <input
-                                            type="email"
-                                            name="email"
-                                            autoComplete="email"
-                                            inputMode="email"
-                                            value={email}
-                                            onChange={e => setEmail(e.target.value)}
-                                            placeholder="name@email.com (optional)"
-                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Street Address (Optional)</label>
-                                        <input
-                                            type="text"
-                                            name="address"
-                                            autoComplete="off"
-                                            value={address}
-                                            onChange={e => setAddress(e.target.value)}
-                                            placeholder="Street address (for on-site service)"
-                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
-                                        />
-                                    </div>
-
-                                    <div>
                                         <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Selected Service</label>
-                                        <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-xs flex justify-between items-center">
+                                        <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-xs flex justify-between items-center">
                                             <span className="font-bold text-white">
                                                 {cleaningTier === 'premium' ? 'Deep Window AC Mold Purge' : 'Standard Window AC Cleaning'}
                                             </span>
@@ -618,16 +591,50 @@ export default function AcCleaningOahuPage() {
                                         </div>
                                     </div>
 
-                                    <div>
-                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Notes / Preferred Day</label>
-                                        <textarea
-                                            rows={2}
-                                            value={notes}
-                                            onChange={e => setNotes(e.target.value)}
-                                            placeholder="Preferred service timing, unit brand/BTU, number of window units..."
-                                            className="w-full px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
-                                        />
-                                    </div>
+                                    <details className="rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2">
+                                        <summary className="cursor-pointer text-[11px] font-mono text-cyan-300 hover:text-white select-none">
+                                            + Add Email, Street Address or Preferred Day (Optional)
+                                        </summary>
+                                        <div className="space-y-3 pt-3">
+                                            <div>
+                                                <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Email Address (Optional)</label>
+                                                <input
+                                                    type="email"
+                                                    name="email"
+                                                    autoComplete="email"
+                                                    inputMode="email"
+                                                    value={email}
+                                                    onChange={e => setEmail(e.target.value)}
+                                                    placeholder="name@email.com (optional)"
+                                                    className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                                />
+                                            </div>
+
+                                            <div>
+                                                <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Street Address (Optional)</label>
+                                                <input
+                                                    type="text"
+                                                    name="address"
+                                                    autoComplete="off"
+                                                    value={address}
+                                                    onChange={e => setAddress(e.target.value)}
+                                                    placeholder="Street address (for on-site service)"
+                                                    className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                                />
+                                            </div>
+
+                                            <div>
+                                                <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Notes / Preferred Day</label>
+                                                <textarea
+                                                    rows={2}
+                                                    value={notes}
+                                                    onChange={e => setNotes(e.target.value)}
+                                                    placeholder="Preferred service timing, unit brand/BTU, number of window units..."
+                                                    className="w-full px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                                />
+                                            </div>
+                                        </div>
+                                    </details>
 
                                     {submitError && (
                                         <div role="alert" className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs leading-relaxed">

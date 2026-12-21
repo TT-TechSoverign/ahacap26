@@ -467,7 +467,7 @@ export default function AcRepairOahuPage() {
                                     </div>
                                     <div className="text-sm text-white font-bold uppercase">Inquiry Received &mdash; We&apos;ll Be in Touch!</div>
                                     <p className="text-xs text-slate-300">
-                                        Mahalo! Our Oahu dispatch team has received your diagnostic inquiry for {city} and will contact you shortly to discuss next steps.
+                                        Mahalo! Our Oahu dispatch team has received your diagnostic inquiry for {city.trim() || 'Oahu'} and will contact you shortly to discuss next steps.
                                     </p>
                                     <div className="pt-4">
                                         <a 
@@ -479,8 +479,32 @@ export default function AcRepairOahuPage() {
                                     </div>
                                 </div>
                             ) : (
-                                <form onSubmit={handleSubmit} className="space-y-4">
+                                <form onSubmit={handleSubmit} className="space-y-3.5">
                                     <input type="text" name="ahac_fax_ext_confirm" value={websiteUrl} onChange={e => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="new-password" aria-hidden="true" style={{ display: 'none' }} />
+                                    <div className="lg:hidden space-y-1.5">
+                                        <label className="text-[10px] font-mono text-cyan-300 uppercase block">1-Tap Symptom:</label>
+                                        <div className="grid grid-cols-2 gap-1.5">
+                                            {[
+                                                { id: 'warm_air', short: 'Blowing Warm Air' },
+                                                { id: 'leaking', short: 'Leaking Water' },
+                                                { id: 'electrical', short: 'Won\'t Turn On' },
+                                                { id: 'noise', short: 'Loud Noise' },
+                                            ].map((sp) => (
+                                                <button
+                                                    key={sp.id}
+                                                    type="button"
+                                                    onClick={() => setSelectedSymptom(sp.id)}
+                                                    className={`py-2 px-2 rounded-lg text-[11px] font-header font-bold uppercase border transition-all ${
+                                                        selectedSymptom === sp.id
+                                                            ? 'bg-cyan-400 text-slate-950 border-cyan-300'
+                                                            : 'bg-white/5 text-slate-300 border-white/10'
+                                                    }`}
+                                                >
+                                                    {sp.short}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
                                     <div>
                                         <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Your Full Name *</label>
                                         <input
@@ -524,43 +548,50 @@ export default function AcRepairOahuPage() {
                                         </div>
                                     </div>
 
-                                    <div>
-                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Email Address (Optional)</label>
-                                        <input
-                                            type="email"
-                                            name="email"
-                                            autoComplete="email"
-                                            inputMode="email"
-                                            value={email}
-                                            onChange={e => setEmail(e.target.value)}
-                                            placeholder="name@email.com (optional)"
-                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
-                                        />
-                                    </div>
+                                    <details className="rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2">
+                                        <summary className="cursor-pointer text-[11px] font-mono text-cyan-300 hover:text-white select-none">
+                                            + Add Email, Street Address or Error Code Details (Optional)
+                                        </summary>
+                                        <div className="space-y-3 pt-3">
+                                            <div>
+                                                <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Email Address (Optional)</label>
+                                                <input
+                                                    type="email"
+                                                    name="email"
+                                                    autoComplete="email"
+                                                    inputMode="email"
+                                                    value={email}
+                                                    onChange={e => setEmail(e.target.value)}
+                                                    placeholder="name@email.com (optional)"
+                                                    className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                                />
+                                            </div>
 
-                                    <div>
-                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Street Address (Optional)</label>
-                                        <input
-                                            type="text"
-                                            name="address"
-                                            autoComplete="off"
-                                            value={address}
-                                            onChange={e => setAddress(e.target.value)}
-                                            placeholder="e.g. 94-150 Leoleo St. #203"
-                                            className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
-                                        />
-                                    </div>
+                                            <div>
+                                                <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Street Address (Optional)</label>
+                                                <input
+                                                    type="text"
+                                                    name="address"
+                                                    autoComplete="off"
+                                                    value={address}
+                                                    onChange={e => setAddress(e.target.value)}
+                                                    placeholder="e.g. 94-150 Leoleo St. #203"
+                                                    className="w-full px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                                />
+                                            </div>
 
-                                    <div>
-                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Describe Issue (Optional)</label>
-                                        <textarea
-                                            rows={2}
-                                            value={notes}
-                                            onChange={e => setNotes(e.target.value)}
-                                            placeholder="Unit makes a humming sound, error code CH05 on screen..."
-                                            className="w-full px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
-                                        />
-                                    </div>
+                                            <div>
+                                                <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Describe Issue (Optional)</label>
+                                                <textarea
+                                                    rows={2}
+                                                    value={notes}
+                                                    onChange={e => setNotes(e.target.value)}
+                                                    placeholder="Unit makes a humming sound, error code CH05 on screen..."
+                                                    className="w-full px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-base sm:text-xs placeholder:text-slate-600 focus:outline-none focus:border-cyan-400"
+                                                />
+                                            </div>
+                                        </div>
+                                    </details>
 
                                     {submitError && (
                                         <div role="alert" className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs leading-relaxed">

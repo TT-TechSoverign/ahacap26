@@ -264,7 +264,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             const timeoutId = setTimeout(() => controller.abort(), 5000);
 
             const res = await fetch(`${apiUrl}/products`, {
-                next: { revalidate: 86400 },
+                next: { revalidate: 86400, tags: ['catalog-products'] },
                 signal: controller.signal
             });
 

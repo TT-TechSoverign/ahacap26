@@ -377,6 +377,9 @@ export default function CartDrawer() {
             }
 
             await new Promise((resolve) => setTimeout(resolve, 90));
+            if (typeof window !== 'undefined') {
+                window.setTimeout(() => setLoading(false), 8000);
+            }
             window.location.href = url;
         } catch (err: any) {
             if (err.message === 'out_of_stock') {
@@ -896,7 +899,7 @@ export default function CartDrawer() {
                                                         value={holdFaxTrap}
                                                         onChange={(e) => setHoldFaxTrap(e.target.value)}
                                                         tabIndex={-1}
-                                                        autoComplete="off"
+                                                        autoComplete="new-password"
                                                         aria-hidden="true"
                                                         className="hidden"
                                                     />
@@ -926,7 +929,7 @@ export default function CartDrawer() {
                                                     {holdMode === 'install' && (
                                                         <input
                                                             type="text"
-                                                            name="city"
+                                                            name="oahu_neighborhood"
                                                             value={holdCity}
                                                             onChange={(e) => setHoldCity(e.target.value)}
                                                             placeholder="Oahu Neighborhood / Window Type (optional)"

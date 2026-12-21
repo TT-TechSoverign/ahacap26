@@ -69,12 +69,24 @@ export default function robots(): MetadataRoute.Robots {
         '/product-reviews-feed.xml',
     ];
 
+    const checkoutVerifierDisallows = sharedDisallows.filter((p) => !p.startsWith('/checkout'));
+    const checkoutVerifierAllows = [...allowedFeeds, '/checkout'];
+
     return {
         rules: [
             {
                 userAgent: '*',
                 allow: allowedFeeds,
                 disallow: sharedDisallows,
+            },
+            {
+                userAgent: [
+                    'Storebot-Google',
+                    'AdsBot-Google',
+                    'Google-InspectionTool',
+                ],
+                allow: checkoutVerifierAllows,
+                disallow: checkoutVerifierDisallows,
             },
             {
                 userAgent: [
@@ -99,8 +111,8 @@ export default function robots(): MetadataRoute.Robots {
                     'FacebookBot',
                     'meta-externalagent'
                 ],
-                allow: allowedFeeds,
-                disallow: sharedDisallows,
+                allow: checkoutVerifierAllows,
+                disallow: checkoutVerifierDisallows,
             },
             {
                 userAgent: [

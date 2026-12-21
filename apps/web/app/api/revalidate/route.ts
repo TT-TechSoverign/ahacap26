@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import crypto from "crypto";
 
 function safeCompare(a: string, b: string): boolean {
@@ -29,6 +29,12 @@ function revalidateSingleEntry(rawPath: unknown, rawType: unknown): string {
         revalidatePath("/api/openai-feed", "page");
     } else if (path === "/sitemap.xml") {
         revalidatePath("/api/sitemap-xml", "page");
+    } else if (path === "/.well-known/ucp" || path === "/.well-known/ucp.json") {
+        revalidatePath("/api/ucp", "page");
+    } else if (path === "/products.json") {
+        revalidatePath("/api/products-json", "page");
+    } else if (path === "/product-reviews-feed.xml") {
+        revalidatePath("/api/google-reviews-feed", "page");
     }
     return path;
 }
@@ -43,6 +49,8 @@ export async function POST(req: NextRequest) {
         if (!VALID_SECRET || !incomingSecret || !safeCompare(incomingSecret, VALID_SECRET)) {
             return NextResponse.json({ error: "Invalid token" }, { status: 401 });
         }
+
+        revalidateTag("catalog-products");
 
         if (Array.isArray(body?.paths) && body.paths.length > 0) {
             const revalidatedPaths: string[] = [];

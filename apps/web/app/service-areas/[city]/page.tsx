@@ -214,17 +214,36 @@ export default function LocalServiceAreaPage({ params }: Props) {
                             className="w-full sm:w-auto px-6 py-3 sm:py-4 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-white/15 text-white font-header font-bold text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
+
+                    {/* Zero-Scroll Frame-1 Instant $0 Callback Drawer for Mobile Service & Sizing Searchers */}
+                    <details className="w-full max-w-2xl rounded-2xl bg-slate-950/85 border border-cyan-500/30 backdrop-blur-md text-left overflow-hidden shadow-xl">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
+                            <span>⚡ Instant $0 {cityData.name} Callback (Install, Cleaning or Unit Hold — Enter Name &amp; Phone)</span>
+                            <span className="font-mono text-[11px] text-emerald-400 shrink-0">Open &darr;</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="city-hero-callback"
+                                compact
+                                defaultCity={cityData.name}
+                                heading={`Instant $0 Callback for ${cityData.name}`}
+                                subheading="By Appointment First • Enter your name & phone—our Oahu coordinator will call to confirm pricing, sizing, or availability."
+                                contextLabel={`City Hero Instant Callback: ${cityData.name}`}
+                            />
+                        </div>
+                    </details>
                 </div>
             </section>
 
             {/* 2. IN-STOCK WINDOW AC QUICK SHOP (Immediate Above-Fold Inventory Access) */}
             <div className="max-w-6xl mx-auto px-4 sm:px-6 w-full pt-4">
-                <WindowAcQuickShop cityName={cityData.name} />
+                <WindowAcQuickShop cityName={cityData.name} estimateHref="#quick-estimate" />
             </div>
 
             {/* 2a. INLINE $0 FREE ESTIMATE QUICK CAPTURE (Zero Multi-Page Bounce) */}
             <div className="max-w-5xl mx-auto px-4 sm:px-6 w-full">
                 <QuickEstimateCapture
+                    compact
                     defaultCity={cityData.name}
                     heading={`Request a $0 Free Window AC Estimate in ${cityData.name}`}
                     subheading={`By Appointment First • Serving ${cityData.name}${subAreaText ? ` (${subAreaText})` : ''} with custom jalousie & window AC installation, deep coil cleaning, and 26" condo sleeve replacements. Zero upfront deposit.`}

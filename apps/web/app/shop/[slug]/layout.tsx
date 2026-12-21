@@ -123,7 +123,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         isCampaignActive() && product.promo_price && product.promo_price > 0 && product.promo_price < product.price
     );
     const activePrice = isPromo ? product.promo_price! : product.price;
-    const priceText = activePrice.toFixed(0);
+    const priceText = Math.round(activePrice).toLocaleString('en-US');
     const specs = getProductSpecs(product.id);
     const identifier = PRODUCT_IDENTIFIERS[product.id];
     const mpn = identifier?.mpn || product.key_spec || '';
@@ -148,7 +148,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         const btuFull = specs.btu || `${product.btu?.toLocaleString() || ''} BTU`;
         const btuStr = btuFull.replace(',000', 'k').replace(',500', '.5k').replace(' BTU', '');
         const modelCode = mpn || (product.name.match(/\(([^)]+)\)/)?.[1] ?? '');
-        const netPriceText = Math.max(0, activePrice - 45).toFixed(0);
+        const netPriceText = Math.round(Math.max(0, activePrice - 45)).toLocaleString('en-US');
         
         title = isOutOfStock
             ? (product.id === 2
@@ -189,7 +189,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
             : `LG ${btuFull} Window AC (${modelCode}) — $${priceText} In-Stock Waipahu, Oahu`;
         description = isOutOfStock
             ? `LG ${btuStr} BTU Standard Window AC (${modelCode}, $${priceText}) — see in-stock LG Window ACs at Affordable Home A/C Waipahu • (808) 488-1111.`
-            : `In-Stock at Affordable Home A/C Waipahu! LG ${btuFull} Window AC (${modelCode}) — $${priceText}. 115V plug, $0 pickup or $50 delivery • (808) 488-1111.`;
+            : `In-Stock at Affordable Home A/C Waipahu! LG ${btuFull} Window AC (${modelCode}) — $${priceText}. 115V plug, $0 pickup, $50 delivery or $0 install est. • (808) 488-1111.`;
     } else if (product.name.toLowerCase().includes('ge ') || product.id >= 13) {
         const btuFull = specs.btu || `${product.btu?.toLocaleString() || ''} BTU`;
         const btuStr = btuFull.replace(',000', 'k').replace(',500', '.5k').replace(' BTU', '');
@@ -202,20 +202,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
                 ? `GE RAB26A 26" Through-the-Wall Sleeve ($${priceText}) for Oahu condos & built-in ACs. Call Affordable Home A/C at (808) 488-1111 for Waipahu restock.`
                 : `In-Stock at Affordable Home A/C Waipahu! GE RAB26A 26" Through-the-Wall Sleeve ($${priceText}) for Oahu condos. $0 pickup / $50 delivery • (808) 488-1111.`;
         } else if (product.id === 15) {
-            const netPriceText = Math.max(0, activePrice - 45).toFixed(0);
+            const netPriceText = Math.round(Math.max(0, activePrice - 45)).toLocaleString('en-US');
             title = isOutOfStock
                 ? `GE 12,000 BTU R-32 26" Wall AC (${modelCode}) • Oahu In-Stock Alts`
                 : `GE 12,000 BTU R-32 26" Wall AC (${modelCode}) $${priceText} ($${netPriceText} Net) | Oahu`;
             description = isOutOfStock
                 ? `GE 12,000 BTU R-32 Inverter 26" Wall AC (${modelCode}, $${priceText}) — see in-stock GE 26" Built-In & LG 12k ACs in Waipahu • (808) 488-1111.`
-                : `In-Stock Waipahu! GE 12,000 BTU 26" Built-In R-32 Inverter Wall AC (${modelCode}) $${priceText} ($${netPriceText} net after $45 Rebate), 115V • (808) 488-1111.`;
+                : `In-Stock Waipahu! GE 12,000 BTU 26" R-32 Inverter Wall AC (${modelCode}) $${priceText} ($${netPriceText} net after $45 Rebate). $0 pickup or $0 install est. • (808) 488-1111.`;
         } else {
             title = isOutOfStock
                 ? `GE ${btuFull} 26" Wall AC (${modelCode}) • Oahu In-Stock Upgrades Ready`
                 : `GE ${btuFull} 26" Built-In Wall AC (${modelCode}) — $${priceText} In-Stock Oahu`;
             description = isOutOfStock
                 ? `GE ${btuStr} BTU 26" Wall AC (${modelCode}, $${priceText}) — in-stock GE 12k Inverter AJCQ12AXXWA ($1,200) ready in Waipahu • (808) 488-1111.`
-                : `In-Stock at Affordable Home A/C Waipahu! GE ${btuFull} 26" Built-In Condo Wall AC (${modelCode}) — $${priceText}. $0 pickup / $50 delivery • (808) 488-1111.`;
+                : `In-Stock at Affordable Home A/C Waipahu! GE ${btuFull} 26" Built-In Wall AC (${modelCode}) — $${priceText}. $0 pickup, $50 delivery or $0 install est. • (808) 488-1111.`;
         }
     }
 
@@ -501,6 +501,7 @@ export default async function ProductLayout({ params, children }: Props) {
             "itemCondition": "https://schema.org/NewCondition",
             "availability": getSellableStock(product) > 0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
             ...(getSellableStock(product) > 0 ? {
+                "checkoutPageURLTemplate": `${domain}/checkout?sku=${product.id}&qty=1&fulfillment=pickup`,
                 "inventoryLevel": {
                     "@type": "QuantitativeValue",
                     "value": getSellableStock(product)
@@ -562,8 +563,8 @@ export default async function ProductLayout({ params, children }: Props) {
                         "@type": "ShippingDeliveryTime",
                         "handlingTime": {
                             "@type": "QuantitativeValue",
-                            "minValue": 1,
-                            "maxValue": 2,
+                            "minValue": 0,
+                            "maxValue": 1,
                             "unitCode": "DAY"
                         },
                         "transitTime": {
@@ -585,7 +586,6 @@ export default async function ProductLayout({ params, children }: Props) {
                     "shippingDestination": {
                         "@type": "DefinedRegion",
                         "addressCountry": "US",
-                        "addressRegion": "HI",
                         "postalCode": "96797"
                     },
                     "deliveryTime": {
@@ -599,7 +599,7 @@ export default async function ProductLayout({ params, children }: Props) {
                         "transitTime": {
                             "@type": "QuantitativeValue",
                             "minValue": 0,
-                            "maxValue": 0,
+                            "maxValue": 1,
                             "unitCode": "DAY"
                         }
                     }

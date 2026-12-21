@@ -359,8 +359,8 @@ async def process_stripe_event(event: dict, payload_data: dict):
                 pi_obj = await asyncio.to_thread(stripe.PaymentIntent.retrieve, stripe_pid, expand=['payment_method'])
                 pi = _as_plain_dict(pi_obj)
                 pi_meta = _as_plain_dict(pi.get('metadata'))
-                if pi_meta.get('source') == 'crm' or pi_meta.get('invoice_id'):
-                    print(f"Skipping CRM PaymentIntent ({stripe_pid}) in storefront webhook.")
+                if pi_meta.get('source') in ('crm', 'preorder_deposit', 'preorder_balance') or pi_meta.get('invoice_id') or pi_meta.get('preorder_id'):
+                    print(f"Skipping non-storefront PaymentIntent ({stripe_pid}) in storefront webhook.")
                     return
                 
                 if pi.get('payment_method'):
