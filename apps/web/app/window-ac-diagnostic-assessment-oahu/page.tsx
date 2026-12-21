@@ -259,7 +259,7 @@ export default function WindowAcDiagnosticAssessmentPage() {
 
 
                 <WindowAcQuickShop
-                    estimateHref="#repair-triage-form"
+                    estimateHref="#symptom-selector"
                     title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
                     subheading="Skip uneconomical compressor repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for free Waipahu pickup or $50 flat Oahu delivery."
                 />

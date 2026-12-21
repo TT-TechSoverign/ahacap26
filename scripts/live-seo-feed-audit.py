@@ -73,6 +73,8 @@ def main() -> int:
             "link": item.findtext("link", default=""),
             "canonical_link": item.findtext("g:canonical_link", default="", namespaces=ns_g),
         "gtin": item.findtext("g:gtin", default="", namespaces=ns_g),
+            "cert_names": [el.text or "" for el in item.findall("g:certification/g:certification_name", ns_g)],
+            "cert_codes": [el.text or "" for el in item.findall("g:certification/g:certification_code", ns_g)],
             "raw_xml": ET.tostring(item, encoding="unicode"),
         }
     print(f"[MERCHANT FEED] Items={len(feed_items)}")
@@ -106,9 +108,9 @@ def main() -> int:
                 feed_issues.append(f"Invalid GS1 GTIN-12 check digit on ID {pid}: {gtin_val}")
         else:
             feed_issues.append(f"Missing or non-12-digit GTIN on ID {pid}: '{gtin_val}'")
-        if (1 <= pid <= 7) and "<g:certification_name>ENERGY_STAR</g:certification_name>" not in fi["raw_xml"]:
+        if (1 <= pid <= 7) and ("ENERGY_STAR" not in fi["cert_names"] or not any(fi["cert_codes"])):
             feed_issues.append(f"EPA ENERGY STAR ID {pid} missing <g:certification> in /merchant-feed.xml")
-        if pid == 15 and "<g:certification_name>ENERGY_STAR</g:certification_name>" in fi["raw_xml"]:
+        if pid == 15 and "ENERGY_STAR" in fi["cert_names"]:
             feed_issues.append("ID 15 (GE AJCQ12AXXWA) must not emit EPA ENERGY_STAR <g:certification>")
 
     _, _, rev_xml = fetch(f"{base}/product-reviews-feed.xml")

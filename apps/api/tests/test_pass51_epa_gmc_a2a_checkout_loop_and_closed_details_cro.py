@@ -80,7 +80,7 @@ def test_pass51_epa_energystar_certifications_gmc_v24_reviews_and_a2a_agent_card
     assert "/.well-known/agent-card.json" in audit_py_src
     assert "/.well-known/ucp" in audit_py_src
     assert "/products.json" in audit_py_src
-    assert "<g:certification_name>ENERGY_STAR</g:certification_name>" in audit_py_src
+    assert "g:certification/g:certification_name" in audit_py_src
 
 
 def test_pass51_checkout_success_loop_guard_closed_details_lead_scroll_and_pdp_sticky_fulfillment():
