@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { EditableText } from './EditableText';
 import { QuickEstimateCapture } from './QuickEstimateCapture';
@@ -11,6 +11,24 @@ import { trackFunnelEvent } from '@/lib/tracking';
 export default function Section1HeroHomeV2() {
     const { inStockAcCount, minPrice, maxPrice } = useLiveInventorySummary();
     const [showHeroCallback, setShowHeroCallback] = useState(false);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const handleOpenHeroCallback = () => {
+            setShowHeroCallback(true);
+            window.setTimeout(() => {
+                const el = document.getElementById('hero-quick-callback');
+                el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                window.setTimeout(() => {
+                    el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({
+                        preventScroll: true,
+                    });
+                }, 260);
+            }, 70);
+        };
+        window.addEventListener('ahac:open-home-hero-callback', handleOpenHeroCallback);
+        return () => window.removeEventListener('ahac:open-home-hero-callback', handleOpenHeroCallback);
+    }, []);
 
     return (
         <section className="relative w-full md:min-h-[560px] flex items-center justify-center bg-transparent py-6 md:py-14">

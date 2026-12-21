@@ -10,6 +10,7 @@ import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
+import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 
 export default function ServiceAreasPage() {
     const { content } = useContent();
@@ -175,7 +176,12 @@ export default function ServiceAreasPage() {
                             <span>Order In-Stock Window ACs ($395+) &darr;</span>
                         </a>
                         <a
-                            href="#quick-estimate"
+                            href="#service-areas-hero-callback"
+                            onClick={(e) => {
+                                if (focusTopmostLeadCaptureForm({ explicitId: 'service-areas-hero-callback' })) {
+                                    e.preventDefault();
+                                }
+                            }}
                             className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs sm:text-sm uppercase tracking-wider transition-all"
                         >
                             <LucideIcons.Calendar className="size-4 text-emerald-400" />
@@ -189,6 +195,25 @@ export default function ServiceAreasPage() {
                             <span>Call (808) 488-1111</span>
                         </a>
                     </div>
+
+                    {/* Frame-1 Collapsible 2-Field Callback Capture Across All 22 Oahu Communities */}
+                    <details className="group w-full max-w-2xl mx-auto mt-3 rounded-2xl bg-slate-900/90 border border-cyan-500/30 p-3.5 sm:p-4 text-left shadow-xl">
+                        <summary className="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300">
+                            <span>⚡ Need an Oahu Window AC Quote or Unit Hold? Tap for 10-Second Callback ($0 Upfront)</span>
+                            <span className="text-[10px] font-mono text-emerald-300 group-open:hidden">Open &darr;</span>
+                            <span className="text-[10px] font-mono text-slate-400 hidden group-open:inline">Hide &uarr;</span>
+                        </summary>
+                        <div className="mt-3">
+                            <QuickEstimateCapture
+                                id="service-areas-hero-callback"
+                                compact
+                                defaultService="Window AC Installation"
+                                heading="Request $0 Island-Wide Estimate or Waipahu Unit Hold"
+                                subheading="By Appointment First • Enter your name & phone — our Waipahu team serves all 22 Oahu communities."
+                                contextLabel="Service Areas Hero Callback"
+                            />
+                        </div>
+                    </details>
                 </div>
 
                 {/* 22-City A–Z Instant Oahu Neighborhood Jump Bar */}

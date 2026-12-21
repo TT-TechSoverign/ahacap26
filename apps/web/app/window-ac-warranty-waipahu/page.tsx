@@ -136,8 +136,13 @@ export default function WindowAcWarrantyWaipahuPage() {
                             <p className="text-xs sm:text-sm text-slate-300 font-sans leading-relaxed">
                                 Ordering a heavy window air conditioner from an online mainland retailer might look convenient until something goes wrong. Returning an 80 lb unit via ocean freight can cost hundreds and take weeks. With Affordable Home A/C, you have a physical warehouse in Waipahu and local technicians you can talk to directly.
                             </p>
-                            <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 text-xs text-slate-300 font-sans">
-                                <strong>Clean Jobsite Standard:</strong> During installation, our technicians lay protective floor drop cloths under every unit and leave your home cleaner than when we arrived.
+                            <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 text-xs text-slate-300 font-sans space-y-2">
+                                <p>
+                                    <strong>Clean Jobsite Standard:</strong> During installation, our technicians lay protective floor drop cloths under every unit and leave your home cleaner than when we arrived.
+                                </p>
+                                <p>
+                                    <strong>Equipment Purchase &amp; Warranty Policy:</strong> All completed warehouse equipment sales are final (no refunds, returns, or exchanges). Every brand-new factory-sealed unit is covered by its full 1-Year LG or 2-Year GE manufacturer warranty with local Waipahu diagnostic support.
+                                </p>
                             </div>
                         </div>
 
@@ -145,7 +150,7 @@ export default function WindowAcWarrantyWaipahuPage() {
                             <Warehouse className="size-10 text-primary mx-auto" />
                             <h3 className="font-header font-bold text-lg uppercase text-white">Waipahu Warehouse Facility</h3>
                             <p className="text-xs text-slate-300">
-                                94-150 Leoleo St #203, Waipahu, HI 96797<br />Open Monday – Saturday by Appointment
+                                94-150 Leoleo St #203, Waipahu, HI 96797<br />Mon–Fri 8:00 AM – 5:00 PM HST &bull; Sat By Appointment (Pickups By Appointment)
                             </p>
                             <Link href="/shop" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
                                 View In-Stock AC Units

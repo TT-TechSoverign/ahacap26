@@ -171,7 +171,7 @@ export default function PetHairCleaningPage() {
                 />
 
                 <WindowAcQuickShop
-                    modelIds={[3, 4, 15, 6]}
+                    modelIds={[11, 1, 3, 5]}
                     title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
                     subheading="Ready for Free Waipahu Warehouse Pickup by appointment or $50 flat-rate Oahu delivery with $45 Hawaii Energy Rebate."
                 />

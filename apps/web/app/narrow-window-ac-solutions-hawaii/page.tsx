@@ -93,9 +93,9 @@ export default function NarrowWindowAcSolutionsPage() {
                 </section>
 
                 <WindowAcQuickShop
-                    modelIds={[13, 15, 8, 3]}
-                    title="In-Stock Condo, Wall Sleeve & Narrow Window ACs"
-                    subheading="Genuine GE 26-inch Built-In Thru-the-Wall units and whisper-quiet LG Dual Inverters in stock at our Waipahu warehouse."
+                    modelIds={[1, 11, 3, 8]}
+                    title="In-Stock Compact & Narrow Window ACs (19.57&quot; Slim Chassis)"
+                    subheading="Compact 19.57-inch LG 6,000 & 8,000 BTU slim-chassis window units and whisper-quiet Dual Inverters in stock at our Waipahu warehouse."
                 />
 
                 {/* Narrow Engineering Features */}

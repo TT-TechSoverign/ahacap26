@@ -178,7 +178,7 @@ export default function LivingRoomWindowAcPage() {
                 </section>
 
                 <WindowAcQuickShop
-                    modelIds={[5, 6, 7, 15]}
+                    modelIds={[5, 6, 7, 4]}
                     estimateHref="#quick-estimate"
                     title="Order Living Room Window ACs Online (12,000 – 23,500 BTU)"
                     subheading="Live Waipahu warehouse stock. 1-tap Express Pickup ($0) by appointment or $50 flat Oahu delivery."

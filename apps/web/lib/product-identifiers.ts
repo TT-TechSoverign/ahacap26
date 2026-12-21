@@ -6,6 +6,8 @@ export interface ProductIdentifier {
     catalystBadge: string;
     plugType: '115V' | '230V' | 'N/A';
     bestFor: string;
+    epaEnergyStarId?: string;
+    epaMostEfficient?: boolean;
 }
 
 export const PRODUCT_IDENTIFIERS: Record<number, ProductIdentifier> = {
@@ -16,7 +18,9 @@ export const PRODUCT_IDENTIFIERS: Record<number, ProductIdentifier> = {
         brand: 'LG',
         catalystBadge: '🏆 #1 Oahu Bestseller • Standard 115V Plug',
         plugType: '115V',
-        bestFor: 'Bedrooms & Home Offices (Up to 250 sq. ft. AHAM • 100–180 sq. ft. Island)'
+        bestFor: 'Bedrooms & Home Offices (Up to 250 sq. ft. AHAM • 100–180 sq. ft. Island)',
+        epaEnergyStarId: '2687059',
+        epaMostEfficient: true,
     },
     2: {
         id: 2,
@@ -25,16 +29,18 @@ export const PRODUCT_IDENTIFIERS: Record<number, ProductIdentifier> = {
         brand: 'LG',
         catalystBadge: '⚡ 8,000 BTU Dual Inverter • Whisper-Quiet 44 dB • 115V Plug',
         plugType: '115V',
-        bestFor: 'Master Bedrooms & Nurseries (Up to 350 sq. ft. AHAM • 150–250 sq. ft. Island)'
+        bestFor: 'Master Bedrooms & Nurseries (Up to 350 sq. ft. AHAM • 150–250 sq. ft. Island)',
+        epaEnergyStarId: '2668624',
     },
     3: {
         id: 3,
         gtin12: '048231605878',
         mpn: 'LW1022IVSM',
         brand: 'LG',
-        catalystBadge: '🌿 Energy Star® Most Efficient 2024 • Master Bedroom Champion',
+        catalystBadge: '🌿 ENERGY STAR® Certified 15.0 CEER • Master Bedroom Champion',
         plugType: '115V',
-        bestFor: 'Master Suites & Studios (Up to 450 sq. ft. AHAM • 200–320 sq. ft. Island)'
+        bestFor: 'Master Suites & Studios (Up to 450 sq. ft. AHAM • 200–320 sq. ft. Island)',
+        epaEnergyStarId: '2668629',
     },
     4: {
         id: 4,
@@ -43,7 +49,8 @@ export const PRODUCT_IDENTIFIERS: Record<number, ProductIdentifier> = {
         brand: 'LG',
         catalystBadge: '❄️ High-Yield Master Suite • 115V Plug • Gold Fin™ Salt Shield',
         plugType: '115V',
-        bestFor: 'Master Suites & Living Areas (Up to 550 sq. ft. AHAM • 250–380 sq. ft. Island)'
+        bestFor: 'Master Suites & Living Areas (Up to 550 sq. ft. AHAM • 250–380 sq. ft. Island)',
+        epaEnergyStarId: '2668630',
     },
     5: {
         id: 5,
@@ -52,7 +59,8 @@ export const PRODUCT_IDENTIFIERS: Record<number, ProductIdentifier> = {
         brand: 'LG',
         catalystBadge: '🚀 Highest 115V Capacity on Oahu • Max Airflow (No 230V Rewire!)',
         plugType: '115V',
-        bestFor: 'Living Rooms & Large Master Suites (Up to 700 sq. ft. AHAM • 350–500 sq. ft. Island)'
+        bestFor: 'Living Rooms & Large Master Suites (Up to 700 sq. ft. AHAM • 350–500 sq. ft. Island)',
+        epaEnergyStarId: '3360621',
     },
     6: {
         id: 6,
@@ -61,7 +69,8 @@ export const PRODUCT_IDENTIFIERS: Record<number, ProductIdentifier> = {
         brand: 'LG',
         catalystBadge: '⚡ Open-Concept Living Room Titan • 230V High-Torque Power',
         plugType: '230V',
-        bestFor: 'Vaulted Living Areas & Great Rooms (Up to 1,000 sq. ft. AHAM • 500–750 sq. ft. Island)'
+        bestFor: 'Vaulted Living Areas & Great Rooms (Up to 1,000 sq. ft. AHAM • 500–750 sq. ft. Island)',
+        epaEnergyStarId: '2687060',
     },
     7: {
         id: 7,
@@ -70,7 +79,9 @@ export const PRODUCT_IDENTIFIERS: Record<number, ProductIdentifier> = {
         brand: 'LG',
         catalystBadge: '🌊 Commercial & Whole-Floor Titan • 23,500 BTU Ice-Cold Output',
         plugType: '230V',
-        bestFor: 'Whole Floors & Commercial Open Plans (Up to 1,500 sq. ft. AHAM • 750–1,200 sq. ft. Island)'
+        bestFor: 'Whole Floors & Commercial Open Plans (Up to 1,500 sq. ft. AHAM • 750–1,200 sq. ft. Island)',
+        epaEnergyStarId: '2668626',
+        epaMostEfficient: true,
     },
     8: {
         id: 8,
@@ -121,7 +132,7 @@ export const PRODUCT_IDENTIFIERS: Record<number, ProductIdentifier> = {
         id: 13,
         gtin12: '084691845119',
         mpn: 'AJCQ08AWJ',
-        brand: 'GE',
+        brand: 'GE Appliances',
         catalystBadge: '🏢 Solid-Side Wall Sleeve Fit • High Reliability',
         plugType: '115V',
         bestFor: 'Apartment Wall Sleeves (Up to 350 sq. ft. AHAM • 150–250 sq. ft. Island)'
@@ -130,7 +141,7 @@ export const PRODUCT_IDENTIFIERS: Record<number, ProductIdentifier> = {
         id: 14,
         gtin12: '084691845126',
         mpn: 'AJCQ10AWJ',
-        brand: 'GE',
+        brand: 'GE Appliances',
         catalystBadge: '🏢 26" Wall Sleeve Universal Fit • High-Velocity Airflow',
         plugType: '115V',
         bestFor: 'Deep Room Wall Sleeves (Up to 450 sq. ft. AHAM • 220–320 sq. ft. Island)'
@@ -139,7 +150,7 @@ export const PRODUCT_IDENTIFIERS: Record<number, ProductIdentifier> = {
         id: 15,
         gtin12: '084691985242',
         mpn: 'AJCQ12AXXWA',
-        brand: 'GE',
+        brand: 'GE Appliances',
         catalystBadge: '🏢 26" Wall Sleeve Powerhouse • Variable Speed Inverter • SmartHQ™ WiFi',
         plugType: '115V',
         bestFor: 'Large Living Space Wall Sleeves (Up to 550 sq. ft. AHAM • 280–400 sq. ft. Island)'
@@ -148,7 +159,7 @@ export const PRODUCT_IDENTIFIERS: Record<number, ProductIdentifier> = {
         id: 16,
         gtin12: '084691147824',
         mpn: 'RAB26A',
-        brand: 'GE',
+        brand: 'GE Appliances',
         catalystBadge: '🛠️ Architect-Grade Galvanized Steel Wall Sleeve with Grille',
         plugType: 'N/A',
         bestFor: 'Universal 26" Wall Sleeve Standard (New Installations & Replacements)'

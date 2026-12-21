@@ -131,7 +131,8 @@ export async function GET(request: NextRequest) {
             available ? 'In Stock Oahu' : 'Out of Stock',
             ...(product.btu ? [`${product.btu} BTU`] : ['26-Inch Wall Sleeve']),
             ...(product.voltage ? [product.voltage] : []),
-            ...(isRebateEligible ? ['$45 Hawaii Energy Rebate Eligible', 'ENERGY STAR'] : []),
+            ...(isRebateEligible ? ['$45 Hawaii Energy Rebate Eligible'] : []),
+            ...(product.id >= 1 && product.id <= 7 ? ['ENERGY STAR'] : []),
         ];
 
         const bodyHtml = `<p>${product.name} (MPN: ${mpn}) — ${
@@ -142,7 +143,7 @@ export async function GET(request: NextRequest) {
             available
                 ? `Physically in stock at Affordable Home A/C Waipahu Warehouse (${stockQty} units at 94-150 Leoleo St. #203, Waipahu, HI 96797) for free pickup by appointment or $50 flat-rate Oahu delivery.`
                 : 'Currently awaiting next Waipahu container restock; call (808) 488-1111 for in-stock Oahu alternatives.'
-        }${isRebateEligible ? ' Qualifies for the $45 Hawaii Energy ENERGY STAR cash rebate.' : ''}</p>`;
+        }${isRebateEligible ? ` Qualifies for the $45 Hawaii Energy${product.id <= 7 ? ' ENERGY STAR' : ''} cash rebate.` : ''}</p>`;
 
         return {
             id: product.id,
@@ -180,7 +181,7 @@ export async function GET(request: NextRequest) {
                     grams,
                     weight: weightLbs,
                     weight_unit: 'lb',
-                    featured_image: null,
+                    featured_image: gallery[0]?.src || null,
                     position: 1,
                     created_at: '2026-01-15T00:00:00Z',
                     updated_at: nowIso,

@@ -11,6 +11,7 @@ Exits 0 (VERIFIED_CLEAN) when zero issues exist; exits 1 otherwise.
 
 import argparse
 import concurrent.futures
+from datetime import date, timedelta
 import html as html_lib
 import json
 import re
@@ -71,6 +72,7 @@ def main() -> int:
             "sale_price": item.findtext("g:sale_price", default="", namespaces=ns_g),
             "link": item.findtext("link", default=""),
             "canonical_link": item.findtext("g:canonical_link", default="", namespaces=ns_g),
+        "gtin": item.findtext("g:gtin", default="", namespaces=ns_g),
             "raw_xml": ET.tostring(item, encoding="unicode"),
         }
     print(f"[MERCHANT FEED] Items={len(feed_items)}")
@@ -96,6 +98,18 @@ def main() -> int:
                 feed_issues.append(f"Price mismatch ID {pid}: API={base_price} vs Feed={fi['price']}")
         if pid not in QUALIFYING_REBATE_IDS and "$45" in fi["raw_xml"]:
             feed_issues.append(f"Non-qualifying ID {pid} falsely claims $45 rebate in /merchant-feed.xml")
+        gtin_val = (fi.get("gtin") or "").strip()
+        if len(gtin_val) == 12 and gtin_val.isdigit():
+            digits = [int(ch) for ch in gtin_val]
+            chk = (10 - ((sum(digits[0:11:2]) * 3 + sum(digits[1:11:2])) % 10)) % 10
+            if chk != digits[11]:
+                feed_issues.append(f"Invalid GS1 GTIN-12 check digit on ID {pid}: {gtin_val}")
+        else:
+            feed_issues.append(f"Missing or non-12-digit GTIN on ID {pid}: '{gtin_val}'")
+        if (1 <= pid <= 7) and "<g:certification_name>ENERGY_STAR</g:certification_name>" not in fi["raw_xml"]:
+            feed_issues.append(f"EPA ENERGY STAR ID {pid} missing <g:certification> in /merchant-feed.xml")
+        if pid == 15 and "<g:certification_name>ENERGY_STAR</g:certification_name>" in fi["raw_xml"]:
+            feed_issues.append("ID 15 (GE AJCQ12AXXWA) must not emit EPA ENERGY_STAR <g:certification>")
 
     _, _, rev_xml = fetch(f"{base}/product-reviews-feed.xml")
     r_root = ET.fromstring(rev_xml)
@@ -136,6 +150,31 @@ def main() -> int:
         feed_issues.append("/llms.txt missing links to /llms-full.txt or /openai-product-feed.json")
     if "LW1222IVSM" not in llms_full_txt or "AJCQ12AXXWA" not in llms_full_txt:
         feed_issues.append("/llms-full.txt missing core LG/GE MPN specifications")
+
+    # 1c. Google UCP (/.well-known/ucp), Google A2A v1.0 (/.well-known/agent-card.json) & /products.json
+    _, _, ucp_raw = fetch(f"{base}/.well-known/ucp")
+    ucp_data = json.loads(ucp_raw)
+    ucp_items = {int(it["catalog_id"]): it for it in ucp_data.get("catalog_items", [])}
+    print(f"[UCP MANIFEST] Items={len(ucp_items)}")
+    if len(ucp_items) != 16:
+        feed_issues.append(f"Expected 16 catalog_items in /.well-known/ucp, got {len(ucp_items)}")
+    for pid, p in api_products.items():
+        uit = ucp_items.get(pid)
+        if not uit or int(uit.get("sellable_stock", -1)) != sellable_of(p):
+            feed_issues.append(f"UCP sellable_stock mismatch on ID {pid}")
+
+    _, _, a2a_raw = fetch(f"{base}/.well-known/agent-card.json")
+    a2a_data = json.loads(a2a_raw)
+    print(f"[A2A AGENT CARD] Skills={len(a2a_data.get('skills', []))}")
+    if not a2a_data.get("supportedInterfaces") or len(a2a_data.get("skills", [])) < 3:
+        feed_issues.append("/.well-known/agent-card.json missing A2A v1.0 supportedInterfaces or skills")
+
+    _, _, pjson_raw = fetch(f"{base}/products.json")
+    pjson_data = json.loads(pjson_raw)
+    pjson_items = {int(it["id"]): it for it in pjson_data.get("products", [])}
+    print(f"[PRODUCTS.JSON] Products={len(pjson_items)}")
+    if len(pjson_items) != 16:
+        feed_issues.append(f"Expected 16 products in /products.json, got {len(pjson_items)}")
 
     _, _, sm_xml = fetch(f"{base}/sitemap.xml")
     sm_root = ET.fromstring(sm_xml)
@@ -276,6 +315,17 @@ def main() -> int:
                 active_price = matched_p.get("promo_price") if matched_p.get("promo_price") else matched_p.get("price")
                 if float(offers.get("price", 0)) != float(active_price):
                     issues.append(f"PDP Schema price mismatch: live={active_price} vs schema={offers.get('price')}")
+                pvu = str(offers.get("priceValidUntil", "")).strip()
+                try:
+                    pvu_date = date.fromisoformat(pvu[:10])
+                    if pvu_date < date.today() + timedelta(days=45):
+                        issues.append(f"PDP Offer priceValidUntil expiring within 45 days or expired: {pvu}")
+                except ValueError:
+                    issues.append(f"PDP Offer missing/invalid ISO priceValidUntil: '{pvu}'")
+                if not offers.get("hasMerchantReturnPolicy"):
+                    issues.append("PDP Offer missing hasMerchantReturnPolicy")
+                if not offers.get("shippingDetails"):
+                    issues.append("PDP Offer missing shippingDetails")
         else:
             if len(prod_nodes) != 0:
                 issues.append(f"Non-PDP has {len(prod_nodes)} Product schema nodes")

@@ -446,7 +446,7 @@ export default function AcRepairOahuPage() {
                     </div>
 
                     {/* Dispatch Intake Form (Right 5 Cols — order-1 on mobile) */}
-                    <div id="repair-contact-fields" className="order-1 lg:order-2 lg:col-span-5 scroll-mt-28 md:scroll-mt-[192px]">
+                    <div id="repair-contact-fields" data-lead-capture="true" className="order-1 lg:order-2 lg:col-span-5 scroll-mt-28 md:scroll-mt-[192px]">
                         <div className="p-6 sm:p-8 rounded-3xl bg-slate-900/90 border border-white/10 shadow-2xl relative sticky top-24 md:top-[184px]">
                             <div className="border-b border-white/10 pb-4 mb-4">
                                 <div className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded mb-2">
@@ -620,6 +620,7 @@ export default function AcRepairOahuPage() {
                 <div id="in-stock-replacements" className="mb-16 scroll-mt-28 md:scroll-mt-[192px]">
                     <WindowAcQuickShop
                         modelIds={[11, 1, 3, 5]}
+                        estimateHref="#repair-contact-fields"
                         title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
                         subheading="Skip expensive compressor or sealed-system repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for Free Waipahu Pickup ($0) or $50 flat Oahu delivery."
                     />

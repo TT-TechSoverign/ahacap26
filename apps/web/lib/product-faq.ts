@@ -14,8 +14,11 @@ export function getProductFaqs(productName: string, productId?: number): FAQItem
         ? QUALIFYING_REBATE_IDS.has(productId)
         : /Dual Inverter|AJCQ12AXXWA/i.test(productName);
 
+    const isGeR32Inverter = productId === 15 || /AJCQ12AXXWA/i.test(productName);
     const rebateAnswer = isRebateEligible
-        ? `Yes! The ${productName} is an ENERGY STAR® certified variable-speed inverter model that qualifies for the $45 Hawaii Energy cash rebate on Oahu. We include our official pre-approved Hawaii Energy rebate application PDF and itemized receipt with your order.`
+        ? (isGeR32Inverter
+            ? `Yes! The ${productName} is a high-efficiency variable-speed R-32 inverter model that qualifies for the $45 Hawaii Energy cash rebate on Oahu. We include our official pre-approved Hawaii Energy rebate application PDF and itemized receipt with your order.`
+            : `Yes! The ${productName} is an ENERGY STAR® certified variable-speed Dual Inverter model that qualifies for the $45 Hawaii Energy cash rebate on Oahu. We include our official pre-approved Hawaii Energy rebate application PDF and itemized receipt with your order.`)
         : `No — the ${productName} is a non-inverter / standard SKU and is not eligible for the $45 inverter rebate. If you want the $45 Hawaii Energy cash rebate, see our 7 ENERGY STAR® LG Dual Inverter models ($560–$1,025) or the GE AJCQ12AXXWA 12,000 BTU R-32 Built-In Inverter ($1,200).`;
 
     const mountingQuestion = (isGeBuiltInAc || isSleeve)

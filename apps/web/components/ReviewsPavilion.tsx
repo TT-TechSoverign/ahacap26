@@ -515,7 +515,7 @@ export function ReviewsPavilionContent({
                             <select
                                 value={selectedCity}
                                 onChange={(e) => setSelectedCity(e.target.value)}
-                                className="appearance-none bg-slate-900 border border-slate-800 text-slate-200 text-xs rounded-xl px-3 py-2 pr-8 focus:outline-none focus:border-cyan-500 font-medium cursor-pointer"
+                                className="appearance-none bg-slate-900 border border-slate-800 text-slate-200 text-base sm:text-xs rounded-xl px-3 py-2 pr-8 focus:outline-none focus:border-cyan-500 font-medium cursor-pointer"
                                 aria-label="Filter by Oahu Neighborhood"
                             >
                                 <option value="ALL">All Oahu Neighborhoods</option>
@@ -534,7 +534,7 @@ export function ReviewsPavilionContent({
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 placeholder="Search quiet, Chris, condo..."
-                                className="w-full bg-slate-900 border border-slate-800 text-slate-200 placeholder-slate-500 text-xs rounded-xl pl-8 pr-3 py-2 focus:outline-none focus:border-cyan-500 font-sans"
+                                className="w-full bg-slate-900 border border-slate-800 text-slate-200 placeholder-slate-500 text-base sm:text-xs rounded-xl pl-8 pr-3 py-2 focus:outline-none focus:border-cyan-500 font-sans"
                             />
                             {searchQuery && (
                                 <button

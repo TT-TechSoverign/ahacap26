@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useCart } from '../context/CartContext';
+import { focusTopmostLeadCaptureForm } from '../lib/lead-scroll';
 import { isCampaignActive } from '../lib/utils';
 import { getProductImages } from '../lib/product-images';
 import { INITIAL_CATALOG_PRODUCTS } from '../lib/catalog-seed';
@@ -253,49 +254,20 @@ export default function CartDrawer() {
             .join(', ');
         closeCart();
         if (typeof window === 'undefined') return;
-        const inlineIds = [
-            'quick-estimate',
-            'install-contact-fields',
-            'install-form',
-            'cleaning-form',
-            'repair-contact-fields',
-            'repair-triage-form',
-            'diagnostic-form',
-            'error-form',
-            'leak-form',
-            'breaker-form',
-        ];
-        let target: HTMLElement | null = null;
-        for (const fid of inlineIds) {
-            const el = document.getElementById(fid);
-            if (el) {
-                target = el;
-                break;
+        const prefillPayload = {
+            service: holdMode === 'pickup' ? 'Waipahu Warehouse Pickup Inquiry' : 'Window AC Installation',
+            notes: modelSummary
+                ? `Quote request for ${modelSummary}`
+                : 'Window AC installation / sizing inquiry',
+        };
+        window.setTimeout(() => {
+            if (!focusTopmostLeadCaptureForm({ prefill: prefillPayload })) {
+                const firstModel = sourceItems[0]?.name || '';
+                const targetSvc = holdMode === 'pickup' ? 'pickup' : 'installation';
+                const notesParam = modelSummary ? `&notes=${encodeURIComponent(`Cart Quote: ${modelSummary}`)}` : '';
+                window.location.href = `/contact?service=${targetSvc}${firstModel ? `&model=${encodeURIComponent(firstModel)}` : ''}${notesParam}`;
             }
-        }
-        if (!target) {
-            target = document.querySelector<HTMLElement>('[data-lead-capture="true"]');
-        }
-        if (target) {
-            window.dispatchEvent(
-                new CustomEvent('ahac:prefill-estimate', {
-                    detail: {
-                        service: 'Window AC Installation',
-                        notes: modelSummary
-                            ? `Quote request for ${modelSummary}`
-                            : 'Window AC installation / sizing inquiry',
-                    },
-                })
-            );
-            window.setTimeout(() => {
-                target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, 120);
-        } else {
-            const firstModel = sourceItems[0]?.name || '';
-            const targetSvc = holdMode === 'pickup' ? 'pickup' : 'installation';
-            const notesParam = modelSummary ? `&notes=${encodeURIComponent(`Cart Quote: ${modelSummary}`)}` : '';
-            window.location.href = `/contact?service=${targetSvc}${firstModel ? `&model=${encodeURIComponent(firstModel)}` : ''}${notesParam}`;
-        }
+        }, 90);
     };
 
     const handleExpressStripeCheckout = async () => {

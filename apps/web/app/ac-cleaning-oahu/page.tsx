@@ -500,7 +500,7 @@ export default function AcCleaningOahuPage() {
                     </div>
 
                     {/* Right 5 Columns: Booking Intake (order-1 on mobile so Name + Phone appear immediately) */}
-                    <div id="cleaning-form" className="order-1 lg:order-2 lg:col-span-5 scroll-mt-28 md:scroll-mt-[192px]">
+                    <div id="cleaning-form" data-lead-capture="true" className="order-1 lg:order-2 lg:col-span-5 scroll-mt-28 md:scroll-mt-[192px]">
                         <div className="p-6 sm:p-8 rounded-3xl bg-slate-900/90 border border-white/10 shadow-2xl sticky top-24 md:top-[184px]">
                             <div className="border-b border-white/10 pb-4 mb-4">
                                 <div className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full mb-2">
@@ -663,6 +663,7 @@ export default function AcCleaningOahuPage() {
                 <div className="mb-16">
                     <WindowAcQuickShop
                         modelIds={[11, 1, 3, 5]}
+                        estimateHref="#cleaning-form"
                         title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
                         subheading="Old unit severely rusted or 5+ years old? Order a brand-new factory-sealed unit online for Free Waipahu Pickup ($0) or $50 flat-rate Oahu delivery (qualifying inverters earn $45 Hawaii Energy Rebate)."
                     />

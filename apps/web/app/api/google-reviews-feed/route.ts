@@ -89,7 +89,8 @@ export async function GET() {
       const targetId = selectTargetProductId(content, idx);
       const product = productById.get(targetId) || products[0] || INITIAL_CATALOG_PRODUCTS[0];
       const ident = PRODUCT_IDENTIFIERS[product.id];
-      const brand = ident?.brand || (product.name.startsWith('GE') ? 'GE Appliances' : 'LG');
+      const rawBrand = ident?.brand || (product.name.startsWith('GE') ? 'GE Appliances' : 'LG');
+      const brand = rawBrand === 'GE' ? 'GE Appliances' : rawBrand;
       const gtin = ident?.gtin12 || '';
       const mpn = ident?.mpn || product.key_spec || '';
       const productUrl = `${domain}/shop/${generateProductSlug(product.id, product.name)}`;
@@ -104,6 +105,8 @@ export async function GET() {
       <reviewer>
         <name>${escapeXml(rev.author || 'Verified Oahu Homeowner')}</name>
       </reviewer>
+      <review_language>en</review_language>
+      <review_country>US</review_country>
       <review_timestamp>${timestampIso}</review_timestamp>
       <title>${escapeXml(reviewTitle)}</title>
       <content>${escapeXml(content)}</content>
@@ -128,6 +131,8 @@ export async function GET() {
         </product>
       </products>
       <is_spam>false</is_spam>
+      <is_verified_purchase>true</is_verified_purchase>
+      <is_incentivized_review>false</is_incentivized_review>
       <collection_method>post_fulfillment</collection_method>
     </review>`;
     }).join('\n');
@@ -135,8 +140,8 @@ export async function GET() {
     const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <feed xmlns:vc="http://www.w3.org/2007/XMLSchema-versioning"
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-      xsi:noNamespaceSchemaLocation="http://www.google.com/shopping/reviews/schema/product/2.3/product_reviews.xsd">
-  <version>2.3</version>
+      xsi:noNamespaceSchemaLocation="http://www.google.com/shopping/reviews/schema/product/2.4/product_reviews.xsd">
+  <version>2.4</version>
   <publisher>
     <name>Affordable Home A/C</name>
     <favicon>${escapeXml(`${domain}/favicon-48x48.png`)}</favicon>

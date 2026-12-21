@@ -10,7 +10,7 @@ import { useCart } from '../../../context/CartContext';
 import { getProductImages } from '@/lib/product-images';
 import { getProductSpecs } from '@/lib/product-specs';
 import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
-import { trackEcommerceEvent, buildGa4EcommerceItem } from '@/lib/tracking';
+import { trackFunnelEvent, trackEcommerceEvent, buildGa4EcommerceItem } from '@/lib/tracking';
 import { Product } from '@/types/inventory';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
@@ -1120,6 +1120,19 @@ export default function ProductDetailPage() {
                                                     );
                                                 })}
                                         </div>
+                                        {showTopHoldDrawer && (
+                                            <div className="pt-2 border-t border-white/10 [&>section]:my-0 [&>section]:p-3.5">
+                                                <QuickEstimateCapture
+                                                    id="pdp-top-callback"
+                                                    compact
+                                                    defaultService={isWallSleeve ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation'}
+                                                    defaultNotes={`In-stock replacement / install callback for ${product.name}`}
+                                                    heading={`Request $0 Oahu Sizing or In-Stock Replacement Callback`}
+                                                    subheading="By Appointment First • Leave your phone number and our Waipahu coordinator will call you back before any charge."
+                                                    contextLabel={`PDP OOS Top Callback: ${product.name}`}
+                                                />
+                                            </div>
+                                        )}
                                     </div>
                                 )}
                                 {(product.id === 4 || product.id === 12) &&
@@ -2319,96 +2332,131 @@ export default function ProductDetailPage() {
                     <div
                         style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 10px)' }}
                         className={cn(
-                            "md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur-lg border-t border-cyan-500/20 px-3.5 pt-2.5 shadow-2xl flex items-center justify-between gap-2.5 transition-all duration-300",
+                            "md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-950/95 backdrop-blur-lg border-t border-cyan-500/20 px-3.5 pt-2 shadow-2xl flex flex-col gap-1.5 transition-all duration-300",
                             isPurchaseBarSticky
                                 ? "translate-y-0 opacity-100"
                                 : "translate-y-full opacity-0 pointer-events-none"
                         )}
                     >
-                        <div className="flex flex-col min-w-0 pr-1">
-                            <span className="text-[10px] font-mono text-slate-400 truncate max-w-[110px]">
-                                {product.name}
-                            </span>
-                            <span className="text-base font-header font-black text-cyan-400">
-                                ${((isPromo && product.promo_price) ? product.promo_price : product.price).toLocaleString()}
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-2 grow justify-end">
-                            {product.stock > 0 ? (
+                        {product.stock > 0 && (
+                            <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+                                <span className="text-slate-400 truncate">{product.name}</span>
+                                <div className="inline-flex rounded-lg bg-slate-900 border border-white/10 p-0.5 shrink-0">
+                                    <button
+                                        type="button"
+                                        onClick={() => setPdpFulfillmentMode('pickup')}
+                                        className={cn(
+                                            "px-2 py-0.5 rounded-md font-bold uppercase transition-colors",
+                                            pdpFulfillmentMode === 'pickup' ? "bg-emerald-500 text-slate-950" : "text-slate-400"
+                                        )}
+                                    >
+                                        Pickup $0
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setPdpFulfillmentMode('delivery')}
+                                        className={cn(
+                                            "px-2 py-0.5 rounded-md font-bold uppercase transition-colors",
+                                            pdpFulfillmentMode === 'delivery' ? "bg-cyan-400 text-slate-950" : "text-slate-400"
+                                        )}
+                                    >
+                                        +$50 Delivery
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex flex-col min-w-0 pr-1">
+                                {product.stock <= 0 && (
+                                    <span className="text-[10px] font-mono text-slate-400 truncate max-w-[110px]">
+                                        {product.name}
+                                    </span>
+                                )}
+                                <span className="text-base font-header font-black text-cyan-400 leading-tight">
+                                    ${((isPromo && product.promo_price) ? product.promo_price : product.price).toLocaleString()}
+                                </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 grow justify-end">
+                                {product.stock > 0 ? (
+                                    <button
+                                        type="button"
+                                        disabled={expressLoading}
+                                        onClick={handlePdpExpressCheckout}
+                                        className="h-11 px-3 bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider rounded-xl shadow-lg active:scale-95 flex items-center justify-center gap-1 grow max-w-[170px] disabled:opacity-60"
+                                    >
+                                        {expressLoading ? <Loader2 className="size-4 animate-spin shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
+                                        <span>
+                                            {expressLoading
+                                                ? 'Opening...'
+                                                : pdpFulfillmentMode === 'delivery'
+                                                    ? `Delivery ($${pdpEstimatedTotal.toFixed(0)})`
+                                                    : `Pickup ($${pdpEstimatedTotal.toFixed(0)})`}
+                                        </span>
+                                    </button>
+                                ) : (
+                                    (() => {
+                                        const candidateIds = isWallSleeve
+                                            ? [15, 13, 14, 8, 9]
+                                            : product.id === 2
+                                            ? [3, 1, 11]
+                                            : product.id === 10
+                                            ? [7, 9, 6]
+                                            : product.id === 7
+                                            ? [6, 9, 5]
+                                            : [4, 5, 3];
+                                        const primaryAlt = candidateIds
+                                            .filter((cid) => cid !== product.id)
+                                            .map((cid) => liveCatalog.find((p) => p.id === cid) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === cid))
+                                            .find((p): p is Product => Boolean(p && resolveSellableStock(p, p.stock || 0) > 0));
+                                        return primaryAlt ? (
+                                            <Link
+                                                href={`/shop/${generateProductSlug(primaryAlt.id, primaryAlt.name)}`}
+                                                className="h-11 px-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider rounded-xl shadow-lg active:scale-95 flex items-center justify-center gap-1 grow max-w-[155px]"
+                                            >
+                                                <span>In-Stock Alt (${primaryAlt.price}) &rarr;</span>
+                                            </Link>
+                                        ) : null;
+                                    })()
+                                )}
                                 <button
                                     type="button"
-                                    disabled={expressLoading}
-                                    onClick={handlePdpExpressCheckout}
-                                    className="h-11 px-3 bg-gradient-to-r from-emerald-500 to-cyan-500 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider rounded-xl shadow-lg active:scale-95 flex items-center justify-center gap-1 grow max-w-[165px] disabled:opacity-60"
+                                    onClick={() => {
+                                        if (product.stock <= 0) {
+                                            if (typeof window !== 'undefined') {
+                                                window.dispatchEvent(new CustomEvent('ahac:expand-preorder'));
+                                                document.getElementById('product-purchase-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                            }
+                                            return;
+                                        }
+                                        if (typeof window !== 'undefined') {
+                                            const prefillPayload = {
+                                                service: isWallSleeve ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                notes: `Hold / Quote request for ${product.name} ($${activeUnitPrice.toLocaleString()})`,
+                                            };
+                                            window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: prefillPayload }));
+                                            window.dispatchEvent(
+                                                new CustomEvent('ahac:open-pdp-callback', {
+                                                    detail: {
+                                                        mode: 'pickup',
+                                                        ...prefillPayload,
+                                                    },
+                                                })
+                                            );
+                                        }
+                                    }}
+                                    className="h-11 px-2.5 bg-slate-900 border border-cyan-500/40 text-cyan-300 font-header font-bold text-[11px] uppercase tracking-wider rounded-xl active:scale-95 flex items-center justify-center gap-1 shrink-0"
                                 >
-                                    {expressLoading ? <Loader2 className="size-4 animate-spin shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
-                                    <span>
-                                        {expressLoading
-                                            ? 'Opening...'
-                                            : pdpFulfillmentMode === 'delivery'
-                                                ? `Delivery ($${pdpEstimatedTotal.toFixed(0)})`
-                                                : `Pickup ($${pdpEstimatedTotal.toFixed(0)})`}
-                                    </span>
+                                    <span>{product.stock > 0 ? 'Hold / $0 Est.' : '$0 Waitlist'}</span>
                                 </button>
-                            ) : (
-                                (() => {
-                                    const candidateIds = isWallSleeve
-                                        ? [15, 13, 14, 8, 9]
-                                        : product.id === 2
-                                        ? [3, 1, 11]
-                                        : product.id === 10
-                                        ? [7, 9, 6]
-                                        : product.id === 7
-                                        ? [6, 9, 5]
-                                        : [4, 5, 3];
-                                    const primaryAlt = candidateIds
-                                        .filter((cid) => cid !== product.id)
-                                        .map((cid) => liveCatalog.find((p) => p.id === cid) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === cid))
-                                        .find((p): p is Product => Boolean(p && p.stock > 0));
-                                    return primaryAlt ? (
-                                        <Link
-                                            href={`/shop/${generateProductSlug(primaryAlt.id, primaryAlt.name)}`}
-                                            className="h-11 px-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider rounded-xl shadow-lg active:scale-95 flex items-center justify-center gap-1 grow max-w-[155px]"
-                                        >
-                                            <span>In-Stock Alt (${primaryAlt.price}) &rarr;</span>
-                                        </Link>
-                                    ) : null;
-                                })()
-                            )}
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setPdpHoldMode('install');
-                                    setShowPdpHoldDrawer(true);
-                                    if (typeof window !== 'undefined') {
-                                        window.dispatchEvent(
-                                            new CustomEvent('ahac:prefill-estimate', {
-                                                detail: {
-                                                    service: isWallSleeve ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
-                                                    notes: `Quote request for ${product.name} ($${activeUnitPrice.toLocaleString()})`,
-                                                },
-                                            })
-                                        );
-                                        window.setTimeout(() => {
-                                            const el = document.getElementById('pdp-buybox-callback') || document.getElementById('quick-estimate');
-                                            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                            window.setTimeout(() => {
-                                                el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
-                                            }, 300);
-                                        }, 70);
-                                    }
-                                }}
-                                className="h-11 px-3 bg-slate-900 border border-cyan-500/40 text-cyan-300 font-header font-bold text-xs uppercase tracking-wider rounded-xl active:scale-95 flex items-center justify-center gap-1 shrink-0"
-                            >
-                                <span>$0 Estimate</span>
-                            </button>
-                            <a
-                                href="tel:808-488-1111"
-                                className="h-11 w-11 shrink-0 bg-slate-800 border border-white/10 text-white rounded-xl flex items-center justify-center active:scale-95"
-                                aria-label="Call Waipahu Warehouse Dispatch"
-                            >
-                                <Phone className="size-4 text-cyan-400" />
-                            </a>
+                                <a
+                                    href="tel:808-488-1111"
+                                    onClick={() => trackFunnelEvent('click_to_call', { category: 'PDP Conversion', cta_location: 'pdp_mobile_sticky_dock', phone_number: '808-488-1111' })}
+                                    className="h-11 w-11 shrink-0 bg-slate-800 border border-white/10 text-white rounded-xl flex items-center justify-center active:scale-95"
+                                    aria-label="Call Waipahu Warehouse Dispatch"
+                                >
+                                    <Phone className="size-4 text-cyan-400" />
+                                </a>
+                            </div>
                         </div>
                     </div>
 
@@ -2453,9 +2501,33 @@ export default function ProductDetailPage() {
                                 </div>
                             </div>
 
-                            <div className="flex items-center gap-3 shrink-0">
-                                <div className="text-right pr-2">
-                                    <div className="text-[9px] font-mono uppercase tracking-widest text-slate-400">Waipahu LG &amp; GE Warehouse Direct</div>
+                            <div className="flex items-center gap-2.5 shrink-0">
+                                {product.stock > 0 && (
+                                    <div className="inline-flex rounded-xl bg-slate-900 border border-white/10 p-1 text-[10px] font-mono">
+                                        <button
+                                            type="button"
+                                            onClick={() => setPdpFulfillmentMode('pickup')}
+                                            className={cn(
+                                                "px-2.5 py-1.5 rounded-lg font-bold uppercase transition-colors",
+                                                pdpFulfillmentMode === 'pickup' ? "bg-emerald-500 text-slate-950" : "text-slate-400 hover:text-white"
+                                            )}
+                                        >
+                                            Pickup $0
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setPdpFulfillmentMode('delivery')}
+                                            className={cn(
+                                                "px-2.5 py-1.5 rounded-lg font-bold uppercase transition-colors",
+                                                pdpFulfillmentMode === 'delivery' ? "bg-cyan-400 text-slate-950" : "text-slate-400 hover:text-white"
+                                            )}
+                                        >
+                                            +$50 Delivery
+                                        </button>
+                                    </div>
+                                )}
+                                <div className="text-right pr-1">
+                                    <div className="text-[9px] font-mono uppercase tracking-widest text-slate-400">Waipahu Direct</div>
                                     <div className="text-2xl font-header font-black text-cyan-400 leading-none">
                                         ${((isPromo && product.promo_price) ? product.promo_price : product.price).toLocaleString()}
                                     </div>
@@ -2465,10 +2537,16 @@ export default function ProductDetailPage() {
                                         type="button"
                                         disabled={expressLoading}
                                         onClick={handlePdpExpressCheckout}
-                                        className="h-11 px-6 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider rounded-xl shadow-[0_0_25px_rgba(16,185,129,0.35)] active:scale-95 transition-all flex items-center gap-2 disabled:opacity-60"
+                                        className="h-11 px-5 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider rounded-xl shadow-[0_0_25px_rgba(16,185,129,0.35)] active:scale-95 transition-all flex items-center gap-2 disabled:opacity-60"
                                     >
                                         {expressLoading ? <Loader2 className="size-4 animate-spin shrink-0" /> : <Lock className="size-4 shrink-0" />}
-                                        <span>{expressLoading ? 'Opening Checkout...' : 'Buy Now • Apple Pay / Card'}</span>
+                                        <span>
+                                            {expressLoading
+                                                ? 'Opening Checkout...'
+                                                : pdpFulfillmentMode === 'delivery'
+                                                    ? `Delivery ($${pdpEstimatedTotal.toFixed(0)}) • Apple Pay / Card`
+                                                    : `Pickup ($${pdpEstimatedTotal.toFixed(0)}) • Apple Pay / Card`}
+                                        </span>
                                     </button>
                                 ) : (
                                     (() => {
@@ -2484,7 +2562,7 @@ export default function ProductDetailPage() {
                                         const primaryAlt = candidateIds
                                             .filter((cid) => cid !== product.id)
                                             .map((cid) => liveCatalog.find((p) => p.id === cid) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === cid))
-                                            .find((p): p is Product => Boolean(p && p.stock > 0));
+                                            .find((p): p is Product => Boolean(p && resolveSellableStock(p, p.stock || 0) > 0));
                                         return primaryAlt ? (
                                             <Link
                                                 href={`/shop/${generateProductSlug(primaryAlt.id, primaryAlt.name)}`}
@@ -2495,33 +2573,40 @@ export default function ProductDetailPage() {
                                         ) : null;
                                     })()
                                 )}
-                                <a
-                                    href="#quick-estimate"
-                                    onClick={(e) => {
-                                        const el = document.getElementById('quick-estimate');
-                                        if (el) {
-                                            e.preventDefault();
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (product.stock <= 0) {
+                                            if (typeof window !== 'undefined') {
+                                                window.dispatchEvent(new CustomEvent('ahac:expand-preorder'));
+                                                document.getElementById('product-purchase-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                                            }
+                                            return;
+                                        }
+                                        if (typeof window !== 'undefined') {
+                                            const prefillPayload = {
+                                                service: isWallSleeve ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                notes: `Hold / Quote request for ${product.name} ($${activeUnitPrice.toLocaleString()})`,
+                                            };
+                                            window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: prefillPayload }));
                                             window.dispatchEvent(
-                                                new CustomEvent('ahac:prefill-estimate', {
+                                                new CustomEvent('ahac:open-pdp-callback', {
                                                     detail: {
-                                                        service: isWallSleeve ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
-                                                        notes: `Quote request for ${product.name} ($${activeUnitPrice.toLocaleString()})`,
+                                                        mode: 'pickup',
+                                                        ...prefillPayload,
                                                     },
                                                 })
                                             );
-                                            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                                            window.setTimeout(() => {
-                                                el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
-                                            }, 420);
                                         }
                                     }}
                                     className="h-11 px-4 bg-slate-900 hover:bg-slate-800 border border-cyan-500/40 text-cyan-300 hover:text-white font-header font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center gap-1.5"
                                 >
                                     <Calendar className="size-3.5 text-cyan-400" />
-                                    <span>$0 Fit Estimate &darr;</span>
-                                </a>
+                                    <span>{product.stock > 0 ? 'Hold / $0 Fit Est.' : '$0 Priority Waitlist'}</span>
+                                </button>
                                 <a
                                     href="tel:808-488-1111"
+                                    onClick={() => trackFunnelEvent('click_to_call', { category: 'PDP Conversion', cta_location: 'pdp_desktop_sticky_dock', phone_number: '808-488-1111' })}
                                     className="h-11 px-4 bg-slate-800 hover:bg-slate-700 border border-white/10 text-white font-header font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center gap-1.5"
                                 >
                                     <Phone className="size-3.5 text-cyan-400" />

@@ -835,13 +835,16 @@ async def handle_preorder_stripe_webhook(event_type: str, obj: dict) -> None:
             <p><strong>{email_service.safe_html(entry.customer_name)}</strong> locked <strong>Tier-1 Spot #{pos}</strong> for <strong>{email_service.safe_html(entry.product_name)}</strong> (Qty {entry.quantity} • Ref <code>{html.escape(entry.public_code)}</code>).</p>
             <p>Remaining Balance at Arrival: <strong>${entry.balance_due_cents / 100:,.2f}</strong></p>
             </body></html>"""
-            await asyncio.to_thread(
-                _dispatch_staged_preorder_email,
-                alert_target,
-                f"[TIER-1 LOCKED #{pos}] ${amount_paid / 100:,.2f} Pre-Order Deposit Paid — {entry.public_code}",
-                alert_html,
-                alert_bcc_dev,
-            )
+            try:
+                await asyncio.to_thread(
+                    _dispatch_staged_preorder_email,
+                    alert_target,
+                    f"[TIER-1 LOCKED #{pos}] ${amount_paid / 100:,.2f} Pre-Order Deposit Paid — {entry.public_code}",
+                    alert_html,
+                    alert_bcc_dev,
+                )
+            except Exception as smtp_err:
+                logger.error(f"[PreOrder Webhook] Deposit alert SMTP dispatch error: {type(smtp_err).__name__}")
 
         elif source == "preorder_balance":
             if entry.status == "COMPLETED" and entry.stripe_balance_pi == stripe_pid:
@@ -855,10 +858,13 @@ async def handle_preorder_stripe_webhook(event_type: str, obj: dict) -> None:
             <h2 style="color:#059669;">Pre-Order Remaining Balance Paid (${amount_paid / 100:,.2f})</h2>
             <p><strong>{email_service.safe_html(entry.customer_name)}</strong> settled the remaining balance for <strong>{email_service.safe_html(entry.product_name)}</strong> (Ref <code>{html.escape(entry.public_code)}</code>).</p>
             </body></html>"""
-            await asyncio.to_thread(
-                _dispatch_staged_preorder_email,
-                alert_target,
-                f"[PRE-ORDER SETTLED] ${amount_paid / 100:,.2f} Balance Paid — {entry.public_code}",
-                alert_html,
-                alert_bcc_dev,
-            )
+            try:
+                await asyncio.to_thread(
+                    _dispatch_staged_preorder_email,
+                    alert_target,
+                    f"[PRE-ORDER SETTLED] ${amount_paid / 100:,.2f} Balance Paid — {entry.public_code}",
+                    alert_html,
+                    alert_bcc_dev,
+                )
+            except Exception as smtp_err:
+                logger.error(f"[PreOrder Webhook] Balance alert SMTP dispatch error: {type(smtp_err).__name__}")

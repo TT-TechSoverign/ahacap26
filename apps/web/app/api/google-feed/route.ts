@@ -89,21 +89,24 @@ export async function GET() {
       const cutawayRel = cutawayImageMap[product.id];
       const cutawayImgLink = cutawayRel ? `${domain}${cutawayRel}` : '';
 
-      const additionalImages = images.slice(1);
-      const allAdditionalImages = [...additionalImages];
-      if (cutawayImgLink && !allAdditionalImages.includes(cutawayImgLink)) {
-        allAdditionalImages.push(cutawayImgLink);
-      }
-      const additionalImagesXml = allAdditionalImages.map(img => {
+      const normalizedGallery = images.slice(1).map((img) => {
         const cleanImg = img.replace(/\.svg$/i, '.webp');
-        const fullImg = cleanImg.startsWith('http') ? cleanImg : `${domain}${cleanImg}`;
-        return `<g:additional_image_link>${escapeXml(fullImg)}</g:additional_image_link>`;
-      }).join('\n          ');
+        return cleanImg.startsWith('http') ? cleanImg : `${domain}${cleanImg}`;
+      });
+      const allAdditionalImages = Array.from(
+        new Set([...normalizedGallery, ...(cutawayImgLink ? [cutawayImgLink] : [])])
+      ).filter((u) => u !== imageLink);
+      const additionalImagesXml = allAdditionalImages
+        .map((fullImg) => `<g:additional_image_link>${escapeXml(fullImg)}</g:additional_image_link>`)
+        .join('\n          ');
 
-      // Brand, GTIN-12 UPC, & Manufacturer MPN Extraction
+      // Brand, GTIN-12 UPC, Manufacturer MPN & Official US EPA Certification Extraction
       const identifier = PRODUCT_IDENTIFIERS[product.id];
-      const brand = identifier?.brand || (product.name.startsWith('GE') ? 'GE Appliances' : 'LG');
+      const rawBrand = identifier?.brand || (product.name.startsWith('GE') ? 'GE Appliances' : 'LG');
+      const brand = rawBrand === 'GE' ? 'GE Appliances' : rawBrand;
       const gtin = identifier?.gtin12 || '';
+      const epaEnergyStarId = identifier?.epaEnergyStarId || '';
+      const epaMostEfficient = Boolean(identifier?.epaMostEfficient);
       let mpn = identifier?.mpn || product.key_spec || '';
       if (!mpn) {
         const matchInParens = product.name.match(/\(([^)]+)\)/);
@@ -130,9 +133,9 @@ export async function GET() {
       // Google Product Taxonomy & Type
       const isCasement = product.subcategory === 'casement' || product.name.toLowerCase().includes('casement');
       const googleCategory = isCasement ? '3900' : '2669'; // 2669 = Window Air Conditioners, 3900 = Air Conditioner Accessories
-      const productType = isCasement 
-        ? 'Home &gt; Heating, Cooling &amp; Air &gt; Air Conditioners &gt; Air Conditioner Accessories'
-        : 'Home &gt; Heating, Cooling &amp; Air &gt; Air Conditioners &gt; Window Air Conditioners';
+      const productType = isCasement
+        ? 'Home > Heating, Cooling & Air > Air Conditioners > Air Conditioner Accessories'
+        : 'Home > Heating, Cooling & Air > Air Conditioners > Window Air Conditioners';
 
       // Item Group ID for Variant Grouping (BTU capacities grouped under parent model family)
       let itemGroupId = '';
@@ -273,12 +276,28 @@ export async function GET() {
         : '0.00';
       const hasActivePromo = isCampaignActive() && typeof product.promo_price === 'number' && product.promo_price > 0 && product.promo_price < product.price;
       const salePriceXml = hasActivePromo ? `\n          <g:sale_price>${Number(product.promo_price).toFixed(2)} USD</g:sale_price>` : '';
+      const epaCertBlocks: string[] = [];
+      if (epaEnergyStarId) {
+        epaCertBlocks.push(`<g:certification>
+            <g:certification_authority>EPA</g:certification_authority>
+            <g:certification_name>ENERGY_STAR</g:certification_name>
+            <g:certification_code>${escapeXml(epaEnergyStarId)}</g:certification_code>
+          </g:certification>`);
+        if (epaMostEfficient) {
+          epaCertBlocks.push(`<g:certification>
+            <g:certification_authority>EPA</g:certification_authority>
+            <g:certification_name>ENERGY_STAR_MOST_EFFICIENT</g:certification_name>
+            <g:certification_code>${escapeXml(epaEnergyStarId)}</g:certification_code>
+          </g:certification>`);
+        }
+      }
+      const certificationXml = epaCertBlocks.join('\n          ');
 
       return `
         <item>
           <g:id>${escapeXml(product.id)}</g:id>
           <g:google_product_category>${googleCategory}</g:google_product_category>
-          <g:product_type>${productType}</g:product_type>
+          <g:product_type>${escapeXml(productType)}</g:product_type>
           <g:title>${escapeXml(richTitle)}</g:title>
           <g:description>${escapeXml(description)}</g:description>
           <g:link>${escapeXml(productLink)}</g:link>
@@ -298,6 +317,7 @@ export async function GET() {
           ${gtin ? `<g:gtin>${escapeXml(gtin)}</g:gtin>` : ''}
           ${mpn ? `<g:mpn>${escapeXml(mpn)}</g:mpn>` : ''}
           <g:identifier_exists>${(gtin || mpn) ? 'yes' : 'no'}</g:identifier_exists>
+          ${certificationXml}
           ${itemGroupIdXml}
           ${shippingWeight}
           <g:ships_from_country>US</g:ships_from_country>

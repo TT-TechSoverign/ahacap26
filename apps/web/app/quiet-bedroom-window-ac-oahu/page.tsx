@@ -353,7 +353,7 @@ export default function QuietBedroomWindowAcPage() {
                     </div>
 
                     <WindowAcQuickShop
-                        modelIds={[1, 3, 15, 11]}
+                        modelIds={[1, 3, 4, 11]}
                         estimateHref="#quick-estimate"
                         title="Live Waipahu Quiet Bedroom Inverter & Value Inventory"
                     />

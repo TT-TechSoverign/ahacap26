@@ -318,6 +318,10 @@ export function middleware(request: NextRequest) {
         '/pages/about-us': '/reviews',
         '/pages/our-story': '/reviews',
         '/pages/team': '/reviews',
+        '/pages/contact': '/contact',
+        '/pages/contact-us': '/contact',
+        '/testimonials': '/reviews',
+        '/customer-reviews': '/reviews',
         '/our-team': '/reviews',
         '/leadership': '/reviews',
         '/staff': '/reviews',
@@ -494,6 +498,13 @@ export function middleware(request: NextRequest) {
                 }
             }
         );
+    }
+
+    if (pathLower.startsWith('/catalogsearch')) {
+        return makePermanentRedirect('/shop');
+    }
+    if (pathLower.startsWith('/project-category')) {
+        return makePermanentRedirect('/reviews');
     }
 
     const legacyPrefixes = [

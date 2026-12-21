@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react';
 import { Phone, Calendar, ShoppingCart, Sparkles, Wrench } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { trackFunnelEvent } from '../lib/tracking';
+import { focusLeadFormElement, focusTopmostLeadCaptureForm } from '../lib/lead-scroll';
 
 export default function MobileStickyBottomBar() {
     const pathname = usePathname() || '';
@@ -163,60 +164,32 @@ export default function MobileStickyBottomBar() {
         trackFunnelEvent(cta.gaEvent, { category: 'Mobile Conversion', label: cta.gaLabel });
         if (typeof document === 'undefined') return;
 
-        if (isOnShopPage && typeof window !== 'undefined') {
+        if (isOnShopPage) {
             e.preventDefault();
-            window.dispatchEvent(
-                new CustomEvent('ahac:prefill-estimate', {
-                    detail: {
-                        service: 'Waipahu Warehouse Pickup Inquiry',
-                        notes: 'Mobile Sticky Bar Callback / Hold Unit Inquiry on /shop',
-                    },
-                })
-            );
-            window.setTimeout(() => {
-                const topForm = document.getElementById('shop-top-callback') || document.getElementById('quick-estimate');
-                topForm?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, 80);
+            focusTopmostLeadCaptureForm({
+                prefill: {
+                    service: 'Waipahu Warehouse Pickup Inquiry',
+                    notes: 'Mobile Sticky Bar Callback / Hold Unit Inquiry on /shop',
+                },
+            });
             return;
         }
 
-        const inlineFormIds = [
-            'hero-quick-callback',
-            'shop-top-callback',
-            'quick-estimate',
-            'install-contact-fields',
-            'install-form',
-            'cleaning-form',
-            'repair-contact-fields',
-            'repair-triage-form',
-            'diagnostic-form',
-            'error-form',
-            'leak-form',
-            'breaker-form',
-        ];
-
-        let targetEl: HTMLElement | null = null;
-        for (const id of inlineFormIds) {
-            const candidate = document.getElementById(id);
-            if (candidate) {
-                targetEl = candidate;
-                break;
-            }
-        }
-
-        if (!targetEl) {
-            targetEl = document.querySelector<HTMLElement>('[data-lead-capture="true"]');
-        }
-
-        if (targetEl) {
+        if (
+            focusTopmostLeadCaptureForm({
+                fallbackIds: [
+                    'hero-quick-callback',
+                    'pdp-top-callback',
+                    'shop-top-callback',
+                    'install-contact-fields',
+                    'cleaning-form',
+                    'repair-contact-fields',
+                    'quick-estimate',
+                ],
+            }) ||
+            focusLeadFormElement(document.querySelector<HTMLElement>('[data-lead-capture="true"]'))
+        ) {
             e.preventDefault();
-            targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            window.setTimeout(() => {
-                const firstInput = targetEl?.querySelector<HTMLInputElement>(
-                    'input[type="text"]:not([tabindex="-1"]), input[type="tel"]'
-                );
-                firstInput?.focus({ preventScroll: true });
-            }, 420);
         }
     };
 

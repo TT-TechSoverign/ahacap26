@@ -599,7 +599,7 @@ export default function WindowAcInstallationPage() {
                         </div>
 
                         {/* Booking Inquiry Form (order-1 on mobile so Name + Phone appear immediately) */}
-                        <div id="install-contact-fields" className="order-1 lg:order-2 scroll-mt-28 md:scroll-mt-[192px] lg:col-span-5 bg-black/50 border border-white/15 rounded-2xl p-4 sm:p-8 relative">
+                        <div id="install-contact-fields" data-lead-capture="true" className="order-1 lg:order-2 scroll-mt-28 md:scroll-mt-[192px] lg:col-span-5 bg-black/50 border border-white/15 rounded-2xl p-4 sm:p-8 relative">
                             {isSuccess ? (
                                 <div className="text-center py-10 space-y-4">
                                     <div className="size-14 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto">
@@ -1010,7 +1010,7 @@ export default function WindowAcInstallationPage() {
                         })}
                     </div>
 
-                    <WindowAcQuickShop title="Live Waipahu Window AC Inventory — Bundle & Save" />
+                    <WindowAcQuickShop estimateHref="#install-contact-fields" title="Live Waipahu Window AC Inventory — Bundle & Save" />
                 </section>
 
                 {/* Official Hawaii Energy Rebate Callout */}

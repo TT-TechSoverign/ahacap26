@@ -9,6 +9,8 @@ import { X, Phone, Store, Calendar, Sparkles, Wrench, Compass, ShieldCheck, MapP
 import { cn } from '@/lib/utils';
 import { sendGAEvent } from '@next/third-parties/google';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
+import { trackFunnelEvent } from '@/lib/tracking';
+import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 
 export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolean, setIsOpen: (val: boolean) => void }) {
     const router = useRouter();
@@ -191,29 +193,12 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
                                         );
                                         return;
                                     }
-                                    if (window.location.pathname === '/shop') {
-                                        e.preventDefault();
-                                        window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: {} }));
-                                        window.setTimeout(() => {
-                                            const topShopEl = document.getElementById('shop-top-callback');
-                                            topShopEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                            window.setTimeout(() => {
-                                                topShopEl?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[name="first_name"]')?.focus({ preventScroll: true });
-                                            }, 350);
-                                        }, 80);
-                                        return;
-                                    }
-                                    const inlineIds = ['pdp-top-callback', 'pdp-buybox-callback', 'shop-top-callback', 'quick-estimate', 'install-contact-fields', 'install-form', 'cleaning-form', 'repair-contact-fields', 'repair-triage-form', 'diagnostic-form', 'leak-form', 'error-form', 'breaker-form'];
-                                    const targetEl = inlineIds.map((fid) => document.getElementById(fid)).find(Boolean) || (document.querySelector('[data-lead-capture="true"]') as HTMLElement | null);
-                                    if (targetEl) {
-                                        e.preventDefault();
-                                        window.setTimeout(() => {
-                                            targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                            window.setTimeout(() => {
-                                                targetEl.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[name="first_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
-                                            }, 350);
-                                        }, 60);
-                                    }
+                                    e.preventDefault();
+                                    window.setTimeout(() => {
+                                        if (!focusTopmostLeadCaptureForm()) {
+                                            router.push('/contact');
+                                        }
+                                    }, 60);
                                 }}
                                 className="p-2.5 bg-slate-800 hover:bg-slate-700 border border-white/15 text-white font-header font-bold text-[11px] uppercase tracking-wider rounded-xl text-center flex items-center justify-center gap-1.5 active:scale-95"
                             >
@@ -317,7 +302,7 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
                         <a 
                             href="tel:808-488-1111" 
                             onClick={() => {
-                                sendGAEvent('event', 'click_to_call', { event_category: 'Mobile Conversion', event_label: 'Drawer Call Button' });
+                                trackFunnelEvent('click_to_call', { category: 'Mobile Conversion', cta_location: 'mobile_drawer_bottom', label: 'Drawer Call Button', phone_number: '808-488-1111' });
                                 setIsOpen(false);
                             }} 
                             className="bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 p-2.5 rounded-xl flex items-center justify-center gap-2 group transition-all"
@@ -341,29 +326,12 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
                                     );
                                     return;
                                 }
-                                if (window.location.pathname === '/shop') {
-                                    e.preventDefault();
-                                    window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: {} }));
-                                    window.setTimeout(() => {
-                                        const topShopEl = document.getElementById('shop-top-callback');
-                                        topShopEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                        window.setTimeout(() => {
-                                            topShopEl?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[name="first_name"]')?.focus({ preventScroll: true });
-                                        }, 350);
-                                    }, 80);
-                                    return;
-                                }
-                                const inlineIds = ['pdp-top-callback', 'pdp-buybox-callback', 'shop-top-callback', 'quick-estimate', 'install-contact-fields', 'install-form', 'cleaning-form', 'repair-contact-fields', 'repair-triage-form', 'diagnostic-form', 'leak-form', 'error-form', 'breaker-form'];
-                                const targetEl = inlineIds.map((fid) => document.getElementById(fid)).find(Boolean) || (document.querySelector('[data-lead-capture="true"]') as HTMLElement | null);
-                                if (targetEl) {
-                                    e.preventDefault();
-                                    window.setTimeout(() => {
-                                        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                        window.setTimeout(() => {
-                                            targetEl.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[name="first_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
-                                        }, 350);
-                                    }, 60);
-                                }
+                                e.preventDefault();
+                                window.setTimeout(() => {
+                                    if (!focusTopmostLeadCaptureForm()) {
+                                        router.push('/contact');
+                                    }
+                                }, 60);
                             }} 
                             className="bg-primary/10 border border-primary/30 hover:bg-primary/20 p-2.5 rounded-xl flex items-center justify-center gap-2 group transition-all"
                         >

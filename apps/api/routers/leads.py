@@ -485,7 +485,7 @@ async def create_lead(
 
         # Rate limit check (2-tier: per-phone burst + shared military/hotel/CGNAT IPv4 ceiling; only bypassed via authenticated X-Dev-OS-Key!)
         if not is_authenticated_master:
-            if clean_phone and not await check_rate_limit(clean_phone, "leads_phone", limit=4, period=600):
+            if clean_phone and not await check_rate_limit(clean_phone, "leads_phone", limit=8, period=600):
                 raise HTTPException(
                     status_code=429,
                     detail="We recently received multiple inquiries for this phone number. Please wait a few minutes or call (808) 488-1111.",

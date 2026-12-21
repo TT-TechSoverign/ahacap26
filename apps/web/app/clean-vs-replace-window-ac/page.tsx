@@ -40,6 +40,7 @@ import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import ACRepairFunnel from '@/components/ACRepairFunnel';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
+import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 
 export default function CleanVsReplacePage() {
     const { items: cartItems, addToCart, syncInventory } = useCart();
@@ -297,7 +298,12 @@ export default function CleanVsReplacePage() {
                     </p>
                     <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
                         <a
-                            href="#quick-estimate"
+                            href="#clean-replace-hero-callback"
+                            onClick={(e) => {
+                                if (focusTopmostLeadCaptureForm({ explicitId: 'clean-replace-hero-callback' })) {
+                                    e.preventDefault();
+                                }
+                            }}
                             className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-primary/20 transition-all"
                         >
                             <Calendar className="size-4" />
@@ -318,6 +324,25 @@ export default function CleanVsReplacePage() {
                             <span>(808) 488-1111</span>
                         </a>
                     </div>
+
+                    {/* Frame-1 Collapsible 2-Field Clean-vs-Replace Callback */}
+                    <details className="group max-w-2xl mx-auto mt-4 rounded-2xl bg-slate-900/90 border border-cyan-500/30 p-3.5 sm:p-4 text-left shadow-xl">
+                        <summary className="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300">
+                            <span>⚡ Unsure Whether to Deep-Clean or Replace? Request $0 Honest Callback (Name + Phone)</span>
+                            <span className="text-[10px] font-mono text-emerald-300 group-open:hidden">Open &darr;</span>
+                            <span className="text-[10px] font-mono text-slate-400 hidden group-open:inline">Hide &uarr;</span>
+                        </summary>
+                        <div className="mt-3">
+                            <QuickEstimateCapture
+                                id="clean-replace-hero-callback"
+                                compact
+                                defaultService="Window AC Clean-vs-Replace Assessment"
+                                heading="Request $0 On-Site Clean-vs-Replace Assessment"
+                                subheading="By Appointment First • Zero upfront charge. Enter your name & phone — our Oahu team inspects coil & compressor health or matches a Waipahu unit ($395–$1,200)."
+                                contextLabel="Clean vs Replace Hero Callback"
+                            />
+                        </div>
+                    </details>
                 </div>
 
                 {/* Interactive Diagnostic Calculator */}

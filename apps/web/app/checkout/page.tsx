@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { useState, useRef, Suspense } from 'react';
+import { useState, useRef, useMemo, Suspense } from 'react';
 import { EditableText } from '../../components/EditableText';
 import CheckoutWrapper from '../../components/CheckoutForm';
 import { QuickEstimateCapture } from '../../components/QuickEstimateCapture';
@@ -143,18 +143,24 @@ function CheckoutContent({
     const serverCatalog = useCheckoutServerCatalog();
     const { items, isCartHydrated, fulfillmentMode, setFulfillmentMode, addToCart, clearCart, removePurchasedItems, cartTotal, syncInventory, updateQuantity, removeFromCart } = useCart();
     const rawClientSearchParams = useSearchParams();
-    const searchParams = {
-        get: (k: string): string | null => {
-            const clientVal = rawClientSearchParams?.get(k);
-            if (clientVal !== null && clientVal !== undefined) return clientVal;
-            const srvVal = serverSearchParams?.[k];
-            if (Array.isArray(srvVal)) return srvVal[0] ?? null;
-            return typeof srvVal === 'string' ? srvVal : null;
-        },
-        toString: (): string => rawClientSearchParams?.toString() || '',
-    };
+    const clientSearchQueryString = rawClientSearchParams?.toString() || '';
+    const searchParams = useMemo(
+        () => ({
+            get: (k: string): string | null => {
+                const clientVal = rawClientSearchParams?.get(k);
+                if (clientVal !== null && clientVal !== undefined) return clientVal;
+                const srvVal = serverSearchParams?.[k];
+                if (Array.isArray(srvVal)) return srvVal[0] ?? null;
+                return typeof srvVal === 'string' ? srvVal : null;
+            },
+            toString: (): string => clientSearchQueryString,
+        }),
+        [rawClientSearchParams, clientSearchQueryString, serverSearchParams]
+    );
     const router = useRouter();
     const initialUrlFulfillment = searchParams.get('fulfillment');
+    const isSuccessReturn = searchParams.get('success') === 'true';
+    const urlSessionId = (searchParams.get('session_id') || '').trim();
     const [step, setStep] = useState<'shipping' | 'payment' | 'success'>('shipping');
     const [email, setEmail] = useState('');
     const [fulfillment, setFulfillmentState] = useState<'pickup' | 'delivery'>(
@@ -178,6 +184,7 @@ function CheckoutContent({
     const [addedDeepLinkIds, setAddedDeepLinkIds] = useState<number[]>([]);
     const hasTrackedBeginCheckoutRef = useRef(false);
     const hasInitialSyncedRef = useRef(false);
+    const handledSuccessSessionRef = useRef<string>('');
 
     const isCanceledReturn = searchParams.get('canceled') === 'true' || /^(?:true|1|yes)$/i.test(searchParams.get('canceled') || searchParams.get('cancelled') || '');
     const urlRequestedEntries = parseUrlCheckoutEntries(searchParams);
@@ -218,15 +225,14 @@ function CheckoutContent({
     }, [isCartHydrated]);
 
     useEffect(() => {
-        const urlFulfillment = searchParams.get('fulfillment');
-        if (urlFulfillment === 'delivery' || urlFulfillment === 'pickup') {
-            setFulfillmentState(urlFulfillment);
-            setFulfillmentMode(urlFulfillment);
+        if (initialUrlFulfillment === 'delivery' || initialUrlFulfillment === 'pickup') {
+            setFulfillmentState(initialUrlFulfillment);
+            setFulfillmentMode(initialUrlFulfillment);
         } else if (fulfillmentMode === 'delivery' || fulfillmentMode === 'pickup') {
             setFulfillmentState(fulfillmentMode);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [searchParams, fulfillmentMode]);
+    }, [initialUrlFulfillment, fulfillmentMode]);
 
     // Release soft-hold & hydrate Saved Order Rescue Card when returning from Stripe via Back / Cancel
     useEffect(() => {
@@ -323,6 +329,11 @@ function CheckoutContent({
             return;
         }
         const sessionId = rawSessionId;
+        if (handledSuccessSessionRef.current === sessionId) {
+            setStep('success');
+            return;
+        }
+        handledSuccessSessionRef.current = sessionId;
         const urlFulfillment = searchParams.get('fulfillment');
         if (urlFulfillment === 'delivery' || urlFulfillment === 'pickup') {
             setFulfillment(urlFulfillment);
@@ -505,7 +516,7 @@ function CheckoutContent({
     useEffect(() => {
         if (
             items.length > 0 &&
-            searchParams.get('success') !== 'true' &&
+            !isSuccessReturn &&
             !hasTrackedBeginCheckoutRef.current &&
             typeof window !== 'undefined'
         ) {
@@ -522,14 +533,15 @@ function CheckoutContent({
                 }),
             });
         }
-    }, [items, cartTotal, searchParams]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [items, cartTotal, isSuccessReturn]);
 
     useEffect(() => {
-        if (searchParams.get('success') === 'true') {
+        if (isSuccessReturn) {
             handleSuccess();
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [searchParams]);
+    }, [isSuccessReturn, urlSessionId]);
 
     if (step === 'success') {
         const displayRef =

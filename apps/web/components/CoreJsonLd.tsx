@@ -13,7 +13,7 @@ const GLOBAL_HVAC_BUSINESS_JSON = JSON.stringify({
         "https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp",
         "https://www.affordablehome-ac.com/assets/window-unit-images/ge-units/ge-performance-series-unit-photos-1600x1000/ge-AJCQ12AXXWA-115V-Front-1600x1000.webp",
         "https://www.affordablehome-ac.com/assets/window-unit-images/3d-fit/product_4_fit_cutaway.webp",
-        "https://www.affordablehome-ac.com/assets/hero-cards/ahac-hero-background-2.webp"
+        "https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp"
     ],
     "url": "https://www.affordablehome-ac.com",
     "logo": "https://www.affordablehome-ac.com/assets/AFORDABLE_LOGO_2026_500x500_blkblugrn.png",
@@ -52,6 +52,13 @@ const GLOBAL_HVAC_BUSINESS_JSON = JSON.stringify({
     "paymentAccepted": "Cash, Credit Card, Debit Card, Visa, Mastercard, American Express, Discover, Apple Pay, Google Pay",
     "currenciesAccepted": "USD",
     "priceRange": "$395 - $1,200",
+    "hasMerchantReturnPolicy": {
+        "@type": "MerchantReturnPolicy",
+        "applicableCountry": "US",
+        "returnPolicyCountry": "US",
+        "returnPolicyCategory": "https://schema.org/MerchantReturnNotPermitted",
+        "merchantReturnLink": "https://www.affordablehome-ac.com/window-ac-warranty-waipahu"
+    },
     "knowsAbout": [
         "In-Stock LG Window Air Conditioners on Oahu",
         "LG Dual Inverter Window Air Conditioners",

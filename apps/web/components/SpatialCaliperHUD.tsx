@@ -398,15 +398,19 @@ export function SpatialCaliperHUD({ productId, specs, compact = false, onExpand 
                                                 };
                                                 window.dispatchEvent(new CustomEvent('ahac:open-pdp-callback', { detail: prefillPayload }));
                                                 window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: prefillPayload }));
-                                                const target =
-                                                    document.getElementById('pdp-top-callback') ||
-                                                    document.getElementById('pdp-buybox-callback') ||
-                                                    document.getElementById('quick-estimate');
-                                                if (target) {
-                                                    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                                if (!/^\/shop\/\d+-/.test(window.location.pathname || '')) {
                                                     window.setTimeout(() => {
-                                                        target.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
-                                                    }, 350);
+                                                        const target =
+                                                            document.getElementById('pdp-top-callback') ||
+                                                            document.getElementById('pdp-buybox-callback') ||
+                                                            document.getElementById('quick-estimate');
+                                                        if (target) {
+                                                            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                                            window.setTimeout(() => {
+                                                                target.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+                                                            }, 350);
+                                                        }
+                                                    }, 80);
                                                 }
                                             }}
                                             className="inline-flex items-center gap-1 text-[10px] font-bold text-white underline hover:text-amber-300 pt-1"
@@ -444,15 +448,19 @@ export function SpatialCaliperHUD({ productId, specs, compact = false, onExpand 
                                     };
                                     window.dispatchEvent(new CustomEvent('ahac:open-pdp-callback', { detail: prefillPayload }));
                                     window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: prefillPayload }));
-                                    const target =
-                                        document.getElementById('pdp-top-callback') ||
-                                        document.getElementById('pdp-buybox-callback') ||
-                                        document.getElementById('quick-estimate');
-                                    if (target) {
-                                        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                    if (!/^\/shop\/\d+-/.test(window.location.pathname || '')) {
                                         window.setTimeout(() => {
-                                            target.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
-                                        }, 380);
+                                            const target =
+                                                document.getElementById('pdp-top-callback') ||
+                                                document.getElementById('pdp-buybox-callback') ||
+                                                document.getElementById('quick-estimate');
+                                            if (target) {
+                                                target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                                window.setTimeout(() => {
+                                                    target.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+                                                }, 380);
+                                            }
+                                        }, 80);
                                     }
                                 }}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-primary/20 hover:bg-primary/30 text-primary border border-primary/30 rounded-lg font-mono font-bold transition-all"

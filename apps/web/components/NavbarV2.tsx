@@ -8,6 +8,7 @@ import { cn, isCampaignActive } from '@/lib/utils';
 import { useCart } from '../context/CartContext';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { trackFunnelEvent } from '@/lib/tracking';
+import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 import { ProtectedEmailLink } from './ProtectedEmailLink';
 import { 
     ShoppingCart, 
@@ -292,44 +293,11 @@ export default function NavbarV2() {
                                     }
                                     if (pathname === '/shop') {
                                         e.preventDefault();
-                                        window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: {} }));
-                                        window.setTimeout(() => {
-                                            const topShopEl = document.getElementById('shop-top-callback');
-                                            topShopEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                            window.setTimeout(() => {
-                                                topShopEl?.querySelector<HTMLInputElement>(
-                                                    'input[name="name"], input[name="full_name"], input[name="first_name"]'
-                                                )?.focus({ preventScroll: true });
-                                            }, 350);
-                                        }, 60);
+                                        focusTopmostLeadCaptureForm();
                                         return;
                                     }
-                                    const inlineIds = [
-                                        'pdp-top-callback',
-                                        'pdp-buybox-callback',
-                                        'shop-top-callback',
-                                        'quick-estimate',
-                                        'install-contact-fields',
-                                        'install-form',
-                                        'cleaning-form',
-                                        'repair-contact-fields',
-                                        'repair-triage-form',
-                                        'diagnostic-form',
-                                        'leak-form',
-                                        'error-form',
-                                        'breaker-form',
-                                    ];
-                                    const targetEl =
-                                        inlineIds.map((fid) => document.getElementById(fid)).find(Boolean) ||
-                                        (document.querySelector('[data-lead-capture="true"]') as HTMLElement | null);
-                                    if (targetEl) {
+                                    if (focusTopmostLeadCaptureForm()) {
                                         e.preventDefault();
-                                        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                        window.setTimeout(() => {
-                                            targetEl.querySelector<HTMLInputElement>(
-                                                'input[name="name"], input[name="full_name"], input[name="first_name"], input[type="text"]:not([tabindex="-1"])'
-                                            )?.focus({ preventScroll: true });
-                                        }, 350);
                                     }
                                 }}
                                 className={cn(

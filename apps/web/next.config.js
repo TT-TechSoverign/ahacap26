@@ -211,6 +211,14 @@ const nextConfig = {
                     destination: '/api/ucp',
                 },
                 {
+                    source: '/.well-known/agent-card.json',
+                    destination: '/api/agent-card',
+                },
+                {
+                    source: '/.well-known/agent.json',
+                    destination: '/api/agent-card',
+                },
+                {
                     source: '/products.json',
                     destination: '/api/products-json',
                 },

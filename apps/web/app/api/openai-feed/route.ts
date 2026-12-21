@@ -118,7 +118,7 @@ export async function GET(request: NextRequest) {
             : 'Currently awaiting next Waipahu warehouse container restock; call (808) 488-1111 or see in-stock Oahu LG & GE alternatives.';
 
         const rebateSummary = isRebateEligible
-            ? ' Qualifies for the $45 Hawaii Energy ENERGY STAR cash rebate (official AHAC rebate PDF included).'
+            ? ` Qualifies for the $45 Hawaii Energy${product.id <= 7 ? ' ENERGY STAR' : ' variable-speed inverter'} cash rebate (official AHAC rebate PDF included).`
             : '';
 
         const specSummary = product.btu
@@ -236,6 +236,8 @@ export async function GET(request: NextRequest) {
             spec_sheet_pdf_url: `${domain}${getProductSpecPdfPath(product.id)}`,
             hawaii_energy_rebate_eligible: isRebateEligible,
             hawaii_energy_rebate_usd: rebateUsd,
+            epa_energy_star_certified: Boolean(ident?.epaEnergyStarId),
+            ...(ident?.epaEnergyStarId ? { epa_energy_star_id: ident.epaEnergyStarId } : {}),
             effective_price_after_rebate_usd: `${netAfterRebate.toFixed(2)} USD`,
             pickup_method: stockQty > 0 ? 'buy' : 'not_supported',
             pickup_sla: stockQty > 0 ? 'same_day' : 'out_of_stock',
@@ -330,6 +332,7 @@ export async function GET(request: NextRequest) {
             aggregate_rating: { rating_value: 4.9, review_count: 142, best_rating: 5 },
             machine_readable_endpoints: {
                 ucp_manifest: `${domain}/.well-known/ucp`,
+                a2a_agent_card: `${domain}/.well-known/agent-card.json`,
                 well_known_ai_catalog: `${domain}/.well-known/ai-catalog.json`,
                 shopify_products_json: `${domain}/products.json`,
                 llms_index: `${domain}/llms.txt`,
@@ -339,6 +342,14 @@ export async function GET(request: NextRequest) {
                 google_merchant_xml: `${domain}/merchant-feed.xml`,
                 google_product_reviews_xml: `${domain}/product-reviews-feed.xml`,
                 sitemap_xml: `${domain}/sitemap.xml`,
+            },
+            service_estimate_urls: {
+                installation: `${domain}/window-ac-installation`,
+                cleaning: `${domain}/ac-cleaning-oahu`,
+                clean_vs_replace: `${domain}/clean-vs-replace-window-ac`,
+                repair: `${domain}/ac-repair-oahu`,
+                sizing_wizard: `${domain}/sizing`,
+                contact: `${domain}/contact`,
             },
         },
         inventory_summary: {

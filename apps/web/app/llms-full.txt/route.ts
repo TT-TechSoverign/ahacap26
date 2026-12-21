@@ -148,7 +148,7 @@ export async function GET() {
    - Customers submit an appointment request online or call \`(808) 488-1111\`; our Oahu dispatch team confirms scope and scheduling before any charge or technician roll.
 3. **8-SKU $45 Hawaii Energy Cash Rebate & HECO ~44.2¢/kWh Savings**:
    - At Hawaiian Electric's ~44.2¢/kWh residential rate, variable-speed LG Dual Inverter (44 dB sleep mode, up to 15.5 CEER) and GE R-32 Inverter technology cut cooling electricity use by up to 40% (~$424.32/yr savings).
-   - Exactly **8 ENERGY STAR® inverter models** qualify for the **$45 Hawaii Energy Cash Rebate** (official pre-approved AHAC V4 rebate PDF provided with purchase): \`LW6023IVSM\`, \`LW8022IVSM\`, \`LW1022IVSM\`, \`LW1222IVSM\`, \`LW1522FVSM\`, \`LW1822IVSM\`, \`LW2422IVSM\`, and \`GE AJCQ12AXXWA\`.
+   - Exactly **8 variable-speed inverter models** (7 EPA ENERGY STAR® LG Dual Inverter models plus the GE AJCQ12AXXWA R-32 Built-In Variable-Speed Inverter) qualify for the **$45 Hawaii Energy Cash Rebate** (official pre-approved AHAC V4 rebate PDF provided with purchase): \`LW6023IVSM\`, \`LW8022IVSM\`, \`LW1022IVSM\`, \`LW1222IVSM\`, \`LW1522FVSM\`, \`LW1822IVSM\`, \`LW2422IVSM\`, and \`GE AJCQ12AXXWA\`.
 4. **Oahu Housing Architecture & Jobsite Protection Standards**:
    - Custom installation for **Hawaiian jalousie glass louver windows**, horizontal sliders, double-hung wood/vinyl sash windows, uninsulated single-wall redwood homes, and solid-side **26-inch concrete condo wall sleeves**.
    - Technicians lay protective **floor drop cloths** under every unit during installation and deep cleaning. Dedicated 208/230V (\`NEMA 6-15P\` / \`6-20P\`) circuit additions are coordinated with licensed electrical subcontractors.

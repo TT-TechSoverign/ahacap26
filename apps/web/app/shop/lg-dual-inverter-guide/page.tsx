@@ -843,8 +843,8 @@ export default function LgDualInverterGuidePage() {
                 </div>
                 <WindowAcQuickShop
                     sectionId="related-waipahu-models"
-                    modelIds={[3, 4, 15, 6]}
-                    title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
+                    modelIds={[1, 3, 5, 6]}
+                    title="In-Stock Waipahu LG Dual Inverter Window Air Conditioners ($560–$1,025)"
                     subheading="Ready for Free Waipahu Warehouse Pickup by appointment or $50 flat-rate Oahu delivery with $45 Hawaii Energy Rebate."
                 />
 

@@ -177,8 +177,8 @@ const PAGE_DATA: OahuPillarPageProps = {
     "quickShopModelIds": [
         8,
         9,
-        6,
-        15
+        5,
+        6
     ],
     "quickShopTitle": "Order In-Stock LG Cool+Heat & Universal Units Online ($650–$1,200)",
     "quickShopSubheading": "Warehoused locally at 94-150 Leoleo St #203, Waipahu. Free pickup by appointment or $50 Oahu delivery.",

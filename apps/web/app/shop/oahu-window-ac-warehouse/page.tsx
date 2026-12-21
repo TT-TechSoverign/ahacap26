@@ -314,8 +314,44 @@ export default function OahuWindowAcWarehousePage() {
 
                     <p className="mt-6 text-base md:text-lg text-slate-300 max-w-3xl mx-auto leading-relaxed">
                         Get dependable cooling on Oahu without waiting weeks on mainland transit. 
-                        We physically stock genuine factory-sealed <strong className="text-white">LG Dual Inverter</strong> window air conditioners right here in Waipahu.
+                        We physically stock genuine factory-sealed <strong className="text-white">LG Dual Inverter</strong> &amp; <strong className="text-white">GE 26&quot; Built-In</strong> window air conditioners ($395–$1,200) right here at Door #203 in Waipahu.
                     </p>
+
+                    <div className="mt-6 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
+                        <a
+                            href="#warehouse-inventory"
+                            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/20"
+                        >
+                            <ShoppingBag className="w-4 h-4" />
+                            <span>Order Live Waipahu Stock ($395+) &darr;</span>
+                        </a>
+                        <a
+                            href="tel:808-488-1111"
+                            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-mono text-xs sm:text-sm font-bold transition-all"
+                        >
+                            <PhoneCall className="w-4 h-4 text-cyan-400" />
+                            <span>Warehouse Desk: (808) 488-1111</span>
+                        </a>
+                    </div>
+
+                    {/* Frame-1 Collapsible 2-Field Waipahu Unit Hold & Pickup Callback */}
+                    <details className="group max-w-2xl mx-auto mt-4 rounded-2xl bg-slate-900/90 border border-emerald-500/30 p-3.5 sm:p-4 text-left shadow-xl">
+                        <summary className="cursor-pointer list-none flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-emerald-300">
+                            <span>⚡ Reserve a Unit for Waipahu Pickup or Ask Window Fit ($0 Upfront)</span>
+                            <span className="text-[10px] font-mono text-cyan-300 group-open:hidden">Open &darr;</span>
+                            <span className="text-[10px] font-mono text-slate-400 hidden group-open:inline">Hide &uarr;</span>
+                        </summary>
+                        <div className="mt-3">
+                            <QuickEstimateCapture
+                                id="warehouse-hero-callback"
+                                compact
+                                defaultService="Waipahu Warehouse Pickup Inquiry"
+                                heading="Hold a Waipahu Unit or Request $0 Installation Estimate"
+                                subheading="By Appointment First • Enter your name & phone — our Door #203 Waipahu team confirms live shelf availability & staging."
+                                contextLabel="Waipahu Warehouse Hero Callback"
+                            />
+                        </div>
+                    </details>
 
                     {/* Dual Fulfillment Pillars */}
                     <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mx-auto text-left">

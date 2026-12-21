@@ -31,7 +31,7 @@ export default function ContactPage() {
 
                 <div className="flex flex-col gap-6 lg:gap-8">
                     {/* Frame-1 Fast Callback & $0 Estimate Card */}
-                    <div className="w-full">
+                    <div id="contact-dispatch-form" data-lead-capture="true" className="w-full scroll-mt-28 md:scroll-mt-[192px]">
                         <div className="bg-slate-900/75 border border-cyan-500/25 p-4 sm:p-6 lg:p-7 rounded-2xl shadow-[0_0_80px_rgba(0,0,0,0.55)] relative overflow-hidden backdrop-blur-md max-w-5xl mx-auto">
                             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80%] h-[2px] bg-gradient-to-r from-transparent via-primary to-transparent"></div>
 
@@ -44,6 +44,7 @@ export default function ContactPage() {
                     </div>
 
                     <WindowAcQuickShop
+                        estimateHref="#contact-dispatch-form"
                         title="Want to Order a Replacement Unit Directly Online? ($395–$1,200)"
                         subheading="Skip the wait—order your factory-sealed LG Dual Inverter or GE 26-inch Built-In unit online for Free Waipahu Pickup by appointment or $50 flat-rate Oahu delivery."
                     />

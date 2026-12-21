@@ -515,7 +515,11 @@ export function HomeFeaturedInventory() {
                                                     })
                                                 );
                                                 window.setTimeout(() => {
-                                                    const el = document.getElementById(`home-card-hold-${product.id}`) || document.getElementById('home-featured-inline-hold-bar');
+                                                    const cardEl = document.getElementById(`home-card-hold-${product.id}`);
+                                                    const el =
+                                                        cardEl && cardEl.offsetParent !== null
+                                                            ? cardEl
+                                                            : document.getElementById('home-featured-inline-hold-bar');
                                                     el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                                                     window.setTimeout(() => {
                                                         el?.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });

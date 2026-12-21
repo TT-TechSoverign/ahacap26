@@ -90,6 +90,7 @@ export default function WindowAcDiagnosticAssessmentPage() {
                     </p>
 
                     <nav aria-label="Page Quick Jump" className="flex flex-wrap items-center justify-center gap-2 mb-8 text-[11px] font-mono">
+                        <a href="#symptom-selector" className="px-3 py-1 rounded-lg bg-white/5 hover:bg-primary/15 border border-white/10 text-cyan-400 transition-colors">Symptom Triage ($0)</a>
                         <a href="#diagnostic-bench-table" className="px-3 py-1 rounded-lg bg-white/5 hover:bg-primary/15 border border-white/10 text-cyan-400 transition-colors">Meter Benchmarks Table</a>
                         <a href="#4-step-protocol" className="px-3 py-1 rounded-lg bg-white/5 hover:bg-primary/15 border border-white/10 text-cyan-400 transition-colors">4-Point Field Test</a>
                         <a href="#diagnostic-faqs" className="px-3 py-1 rounded-lg bg-white/5 hover:bg-primary/15 border border-white/10 text-cyan-400 transition-colors">Diagnostic FAQs</a>
@@ -116,6 +117,17 @@ export default function WindowAcDiagnosticAssessmentPage() {
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
+                </section>
+
+                {/* Interactive Symptom Selector (Elevated directly below Hero for immediate Frame-1/2 triage) */}
+                <section id="symptom-selector" className="scroll-mt-28 md:scroll-mt-48 mb-16">
+                    <div className="text-center mb-6">
+                        <span className="font-mono text-xs text-primary uppercase font-bold tracking-wider block mb-2">INTERACTIVE SYMPTOM TRIAGE</span>
+                        <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight">
+                            Select Your Window AC Symptom for Pre-Filled $0 Dispatch
+                        </h2>
+                    </div>
+                    <ACRepairFunnel />
                 </section>
 
                 {/* Semantic Diagnostic Meter Table */}
@@ -200,17 +212,6 @@ export default function WindowAcDiagnosticAssessmentPage() {
                     </div>
                 </section>
 
-                {/* Interactive Symptom Selector */}
-                <section id="symptom-selector" className="scroll-mt-28 md:scroll-mt-48 mb-16">
-                    <div className="text-center mb-6">
-                        <span className="font-mono text-xs text-primary uppercase font-bold tracking-wider block mb-2">INTERACTIVE SYMPTOM TRIAGE</span>
-                        <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white tracking-tight">
-                            Select Your Window AC Symptom for Pre-Filled $0 Dispatch
-                        </h2>
-                    </div>
-                    <ACRepairFunnel />
-                </section>
-
                 {/* Honest Pricing Promise + Related Symptom Guides */}
                 <section className="mb-16 p-8 rounded-3xl bg-slate-900/80 border border-white/10">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
@@ -258,6 +259,7 @@ export default function WindowAcDiagnosticAssessmentPage() {
 
 
                 <WindowAcQuickShop
+                    estimateHref="#repair-triage-form"
                     title="Old AC Beyond Repair? Order an In-Stock Replacement Today ($395–$1,200)"
                     subheading="Skip uneconomical compressor repairs on older window units. Order a brand-new factory-sealed LG or GE Window AC online for free Waipahu pickup or $50 flat Oahu delivery."
                 />

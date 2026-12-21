@@ -15,6 +15,7 @@ import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
+import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 
@@ -211,6 +212,11 @@ export function OahuPillarPageBody({
                         <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3">
                             <a
                                 href={primaryInPageHref}
+                                onClick={(e) => {
+                                    if (primaryInPageHref === '#quick-estimate' && focusTopmostLeadCaptureForm({ explicitId: 'pillar-hero-callback' })) {
+                                        e.preventDefault();
+                                    }
+                                }}
                                 className="w-full sm:w-auto px-7 py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
                             >
                                 <span>{primaryCta.label}</span>
@@ -218,6 +224,11 @@ export function OahuPillarPageBody({
                             </a>
                             <a
                                 href={secondaryInPageHref}
+                                onClick={(e) => {
+                                    if (secondaryInPageHref === '#quick-estimate' && focusTopmostLeadCaptureForm({ explicitId: 'pillar-hero-callback' })) {
+                                        e.preventDefault();
+                                    }
+                                }}
                                 className="w-full sm:w-auto px-6 py-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                             >
                                 <span>{secondaryLabel}</span>

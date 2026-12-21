@@ -125,6 +125,8 @@ export async function GET() {
             regular_price_usd: basePrice,
             hawaii_energy_rebate_eligible: rebateEligible,
             hawaii_energy_rebate_usd: rebateEligible ? 45 : 0,
+            epa_energy_star_certified: Boolean(ident?.epaEnergyStarId),
+            epa_energy_star_id: ident?.epaEnergyStarId || null,
             sellable_stock: stockQty,
             availability: stockQty > 0 ? 'in_stock' : 'out_of_stock',
             pdp_url: `${domain}/shop/${slug}`,
@@ -189,6 +191,7 @@ export async function GET() {
             preorder_queue_api: `${domain}/api/v1/preorders`,
         },
         feeds: {
+            a2a_agent_card_json: `${domain}/.well-known/agent-card.json`,
             agentic_catalog_json: `${domain}/.well-known/ai-catalog.json`,
             openai_product_feed_json: `${domain}/openai-product-feed.json`,
             openai_product_feed_jsonl: `${domain}/openai-product-feed.jsonl`,

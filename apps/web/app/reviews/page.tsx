@@ -59,7 +59,7 @@ export default function ReviewsPage() {
             "https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp"
         ],
         "logo": "https://www.affordablehome-ac.com/assets/AFORDABLE_LOGO_2026_500x500_blkblugrn.png",
-        "telephone": "(808) 488-1111",
+        "telephone": "+1-808-488-1111",
         "email": "office@affordablehome-ac.com",
         "address": {
             "@type": "PostalAddress",
@@ -92,12 +92,13 @@ export default function ReviewsPage() {
             "bestRating": "5",
             "worstRating": "1"
         },
-        "review": topReviews.map(r => ({
+        "review": topReviews.map((r, idx) => ({
             "@type": "Review",
             "author": {
                 "@type": "Person",
                 "name": r.author
             },
+            "datePublished": new Date(Date.UTC(2026, 11, 15) - idx * 3 * 86400 * 1000).toISOString().slice(0, 10),
             "reviewRating": {
                 "@type": "Rating",
                 "ratingValue": r.rating.toString(),

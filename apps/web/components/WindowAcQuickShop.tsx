@@ -11,6 +11,7 @@ import { trackFunnelEvent, trackEcommerceEvent, buildGa4EcommerceItem, appendLea
 import { startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { getProductImages } from '@/lib/product-images';
+import { openAncestorDetails } from '@/lib/lead-scroll';
 
 interface WindowAcQuickShopProps {
     cityName?: string;
@@ -203,21 +204,28 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                         href={estimateHref}
                         onClick={(e) => {
                             if (typeof window === 'undefined') return;
+                            const isGenericHref =
+                                estimateHref === '#oahu-service-options-summary' ||
+                                estimateHref === '#quick-estimate';
                             const explicitTarget = estimateHref.startsWith('#')
                                 ? document.getElementById(estimateHref.slice(1))
                                 : null;
                             const fallbackTarget =
-                                explicitTarget ||
+                                (!isGenericHref ? explicitTarget : null) ||
+                                document.querySelector<HTMLElement>('[data-lead-capture="true"]') ||
                                 document.getElementById('quick-estimate') ||
-                                document.querySelector<HTMLElement>('[data-lead-capture="true"]');
+                                explicitTarget;
                             if (fallbackTarget) {
                                 e.preventDefault();
-                                fallbackTarget.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                                window.setTimeout(() => {
-                                    fallbackTarget
-                                        .querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')
-                                        ?.focus({ preventScroll: true });
-                                }, 320);
+                                openAncestorDetails(fallbackTarget);
+                                window.requestAnimationFrame(() => {
+                                    fallbackTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                    window.setTimeout(() => {
+                                        fallbackTarget
+                                            .querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[name="first_name"], input[type="tel"]')
+                                            ?.focus({ preventScroll: true });
+                                    }, 320);
+                                });
                             }
                         }}
                         className="px-2.5 py-1 rounded-lg bg-slate-950/90 hover:bg-primary/15 border border-white/10 text-cyan-400 hover:text-cyan-300 transition-colors"
@@ -433,7 +441,10 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                                                 })
                                             );
                                             window.setTimeout(() => {
-                                                const el = document.getElementById(`${sectionId}-card-hold-${unit.id}`) || document.getElementById(`${sectionId}-inline-hold-bar`);
+                                                const cardEl = document.getElementById(`${sectionId}-card-hold-${unit.id}`);
+                                                const el =
+                                                    (cardEl && cardEl.offsetParent !== null ? cardEl : null) ||
+                                                    document.getElementById(`${sectionId}-inline-hold-bar`);
                                                 el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
                                                 window.setTimeout(() => {
                                                     el?.querySelector<HTMLInputElement>('input[name="full_name"]')?.focus({ preventScroll: true });
