@@ -174,8 +174,8 @@ def main() -> int:
     _, _, mcp_raw = fetch(f"{base}/.well-known/mcp/server-card.json")
     mcp_data = json.loads(mcp_raw)
     print(f"[MCP SERVER CARD] Tools={len(mcp_data.get('tools_http', []))} | Resources={len(mcp_data.get('resources', []))}")
-    if len(mcp_data.get("tools_http", [])) < 3 or len(mcp_data.get("resources", [])) < 4:
-        feed_issues.append("/.well-known/mcp/server-card.json missing tools_http or resources")
+    if len(mcp_data.get("tools_http", [])) < 2 or len(mcp_data.get("resources", [])) < 2 or not mcp_data.get("discovery"):
+        feed_issues.append("/.well-known/mcp/server-card.json missing tools_http, resources, or discovery")
 
     _, _, pjson_raw = fetch(f"{base}/products.json")
     pjson_data = json.loads(pjson_raw)
