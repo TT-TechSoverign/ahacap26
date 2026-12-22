@@ -610,6 +610,11 @@ export default function CartDrawer() {
                                             <span>Oahu Delivery ($50)</span>
                                         </button>
                                     </div>
+                                    {fulfillmentMode === 'delivery' && (
+                                        <div className="px-2.5 py-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-[10px] text-slate-300 leading-snug">
+                                            <strong className="text-cyan-300">21 Oahu Communities Covered:</strong> Excludes <strong className="text-amber-300">Waikiki, Kahaluu, North Shore/Kahuku, Waianae &amp; Waimanalo</strong> (select Free Waipahu Pickup or $0 Install Est. for those areas; Oahu only).
+                                        </div>
+                                    )}
 
                                     {/* Live Itemized Breakdown */}
                                     <div className="space-y-1 bg-slate-950/60 border border-white/5 rounded-xl px-3.5 py-2">
@@ -725,7 +730,7 @@ export default function CartDrawer() {
                                                             onClick={() => handleSwapOosReplacement(oosWallSleeveItem.id, 13)}
                                                             className="py-2 px-2 bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded-lg font-header font-black uppercase tracking-wider text-[10px] transition-all"
                                                         >
-                                                            GE 8.2k 26&quot; ($895)
+                                                            GE 8.2k 26&quot; (${(liveCatalog.find((p) => p.id === 13)?.price ?? 1000).toLocaleString()})
                                                         </button>
                                                     )}
                                                 </div>
@@ -842,6 +847,11 @@ export default function CartDrawer() {
                                             <span>Hold / $0 Quote</span>
                                         </button>
                                     </div>
+                                    {fulfillmentMode === 'delivery' && (
+                                        <div className="px-2.5 py-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-[10px] text-slate-300 leading-snug">
+                                            <strong className="text-cyan-300">21 Oahu Communities Covered:</strong> Excludes <strong className="text-amber-300">Waikiki, Kahaluu, North Shore/Kahuku, Waianae &amp; Waimanalo</strong> (select Free Waipahu Pickup or $0 Install Est. for those areas; Oahu only).
+                                        </div>
+                                    )}
 
                                     {showHoldForm && (
                                         <div id="cart-drawer-hold-form" className="p-3 rounded-xl bg-slate-900/95 border border-cyan-500/35 space-y-2.5">
@@ -921,7 +931,7 @@ export default function CartDrawer() {
                                                             required
                                                             value={holdPhone}
                                                             onChange={(e) => setHoldPhone(e.target.value)}
-                                                            placeholder="(808) Phone *"
+                                                            placeholder="Phone (808 or US Mobile) *"
                                                             autoComplete="tel"
                                                             inputMode="tel"
                                                             className="w-full px-2.5 py-2 rounded-lg bg-slate-950 border border-white/15 text-base sm:text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
@@ -933,7 +943,7 @@ export default function CartDrawer() {
                                                             name="oahu_neighborhood"
                                                             value={holdCity}
                                                             onChange={(e) => setHoldCity(e.target.value)}
-                                                            placeholder="Oahu Neighborhood / Window Type (optional)"
+                                                            placeholder="Oahu Neighborhood (e.g. Honolulu, Kailua)"
                                                             autoComplete="off"
                                                             className="w-full px-2.5 py-2 rounded-lg bg-slate-950 border border-white/15 text-base sm:text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
                                                         />

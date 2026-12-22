@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { OahuPillarPageBody, OahuPillarPageProps } from '@/components/OahuPillarPageBody';
+import { HecoCostCalculatorWidget } from '@/components/HecoCostCalculatorWidget';
 
 const PAGE_DATA: OahuPillarPageProps = {
     "breadcrumbs": [
@@ -51,7 +52,7 @@ const PAGE_DATA: OahuPillarPageProps = {
                 "highlight": false
             },
             {
-                "rowHeader": "8,000 BTU (LG LW8022IVSM • $595)",
+                "rowHeader": "8,000 BTU (LG LW8022IVSM • $595 — Temp. OOS; 6k/10k In Stock)",
                 "cells": [
                     "~380W – 660W (15.5 CEER)",
                     "~$44 / mo",
@@ -224,6 +225,7 @@ const PAGE_DATA: OahuPillarPageProps = {
 export default function PillarRoutePage() {
     return (
         <main className="bg-[#0a0e14] text-white min-h-screen selection:bg-primary selection:text-white pt-[92px] md:pt-[180px] pb-36 lg:pb-24">
+            <HecoCostCalculatorWidget />
             <OahuPillarPageBody {...PAGE_DATA} />
         </main>
     );

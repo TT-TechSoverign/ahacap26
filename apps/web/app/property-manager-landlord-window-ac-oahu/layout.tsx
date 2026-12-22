@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Oahu Property Manager & Landlord Window ACs ($395+) | Affordable Home A/C',
+        absolute: 'Landlord & Condo Window ACs Oahu ($395+) | Affordable Home A/C',
     },
     description: "Fast tenant-turnover LG & GE Window ACs ($395–$1,200), 26\" condo wall sleeves ($275), custom install & coil cleaning for Oahu landlords • Call (808) 488-1111.",
     alternates: {
         canonical: "https://www.affordablehome-ac.com/property-manager-landlord-window-ac-oahu",
     },
     openGraph: {
-        title: 'Oahu Property Manager & Landlord Window ACs ($395+) | Affordable Home A/C',
+        title: 'Landlord & Condo Window ACs Oahu ($395+) | Affordable Home A/C',
         description: "Fast tenant-turnover LG & GE Window ACs ($395–$1,200), 26\" condo wall sleeves ($275), custom install & coil cleaning for Oahu landlords • Call (808) 488-1111.",
         url: "https://www.affordablehome-ac.com/property-manager-landlord-window-ac-oahu",
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Oahu Property Manager & Landlord Window ACs ($395+) | Affordable Home A/C',
+        title: 'Landlord & Condo Window ACs Oahu ($395+) | Affordable Home A/C',
         description: "Fast tenant-turnover LG & GE Window ACs ($395–$1,200), 26\" condo wall sleeves ($275), custom install & coil cleaning for Oahu landlords • Call (808) 488-1111.",
         images: ["https://www.affordablehome-ac.com/assets/window-unit-images/ge-units/ge-performance-series-unit-photos-1600x1000/ge-AJCQ12AXXWA-115V-Front-1600x1000.webp"],
     },

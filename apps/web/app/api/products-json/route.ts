@@ -141,7 +141,7 @@ export async function GET(request: NextRequest) {
                 : 'Heavy-gauge 26" W x 15.6" H x 16.9" D galvanized steel wall sleeve for Honolulu condos.'
         } ${
             available
-                ? `Physically in stock at Affordable Home A/C Waipahu Warehouse (${stockQty} units at 94-150 Leoleo St. #203, Waipahu, HI 96797) for free pickup by appointment or $50 flat-rate Oahu delivery.`
+                ? `Physically in stock at Affordable Home A/C Waipahu Warehouse (${stockQty} units at 94-150 Leoleo St. #203, Waipahu, HI 96797) for free pickup by appointment or $50 flat-rate Oahu residential delivery (21 Oahu communities; excludes Waikiki, Kahaluu, North Shore, Waianae & Waimanalo; no neighbor-island shipping).`
                 : 'Currently awaiting next Waipahu container restock; call (808) 488-1111 for in-stock Oahu alternatives.'
         }${isRebateEligible ? ` Qualifies for the $45 Hawaii Energy${product.id <= 7 ? ' ENERGY STAR' : ''} cash rebate.` : ''}</p>`;
 
@@ -153,6 +153,8 @@ export async function GET(request: NextRequest) {
             checkout_url: available ? `${domain}/checkout?sku=${product.id}&qty=1&fulfillment=pickup` : null,
             delivery_checkout_url: available ? `${domain}/checkout?sku=${product.id}&qty=1&fulfillment=delivery` : null,
             hawaii_energy_rebate_usd: isRebateEligible ? 45 : 0,
+            epa_energy_star_id: product.id >= 1 && product.id <= 7 ? ident?.epaEnergyStarId || null : null,
+            plug_type: ident?.plugType || null,
             pickup_method: available ? 'buy' : 'not_supported',
             pickup_sla: available ? 'same_day' : 'out_of_stock',
             body_html: bodyHtml,

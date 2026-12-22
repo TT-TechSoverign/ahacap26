@@ -81,6 +81,7 @@ html, body {
         './components/WindowAcQuickShop.tsx',
         './components/PreorderPriorityCard.tsx',
         './components/QuickEstimateCapture.tsx',
+        './components/GlobalLeadAnchorBridge.tsx',
     ];
 
     const sharedTheme = {
@@ -156,6 +157,9 @@ html, body {
                 './app/sizing/page.tsx',
                 './app/checkout/page.tsx',
                 './components/CheckoutForm.tsx',
+                './components/HecoCostCalculatorWidget.tsx',
+                './components/SpatialCaliperHUD.tsx',
+                './components/LocalServiceFunnel.tsx',
             ],
         },
     ];

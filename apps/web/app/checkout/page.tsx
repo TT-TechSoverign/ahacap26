@@ -31,6 +31,7 @@ import {
     extractGa4SessionIdentifiers,
     getActiveAiSearchSource,
     trackEcommerceEvent,
+    trackFunnelEvent,
     Ga4EcommerceItem,
 } from '../../lib/tracking';
 
@@ -182,9 +183,12 @@ function CheckoutContent({
     const [rescueLoading, setRescueLoading] = useState<boolean>(false);
     const [rescueError, setRescueError] = useState<string>('');
     const [addedDeepLinkIds, setAddedDeepLinkIds] = useState<number[]>([]);
+    const [deepLinkCleared, setDeepLinkCleared] = useState<boolean>(false);
+    const [deepLinkEditedEntries, setDeepLinkEditedEntries] = useState<Array<{ id: number; quantity: number }> | null>(null);
     const hasTrackedBeginCheckoutRef = useRef(false);
     const hasInitialSyncedRef = useRef(false);
     const handledSuccessSessionRef = useRef<string>('');
+    const appliedUrlFulfillmentRef = useRef<string | null>(null);
 
     const isCanceledReturn = searchParams.get('canceled') === 'true' || /^(?:true|1|yes)$/i.test(searchParams.get('canceled') || searchParams.get('cancelled') || '');
     const urlRequestedEntries = parseUrlCheckoutEntries(searchParams);
@@ -200,6 +204,15 @@ function CheckoutContent({
         const clean = next === 'delivery' ? 'delivery' : 'pickup';
         setFulfillmentState(clean);
         setFulfillmentMode(clean);
+        if (typeof window !== 'undefined' && window.location.search.includes('fulfillment=')) {
+            try {
+                const nextUrl = new URL(window.location.href);
+                nextUrl.searchParams.set('fulfillment', clean);
+                window.history.replaceState({}, '', `${nextUrl.pathname}${nextUrl.search}`);
+            } catch {
+                // ignore URL rewrite failure
+            }
+        }
     };
 
     useEffect(() => {
@@ -226,13 +239,16 @@ function CheckoutContent({
 
     useEffect(() => {
         if (initialUrlFulfillment === 'delivery' || initialUrlFulfillment === 'pickup') {
-            setFulfillmentState(initialUrlFulfillment);
-            setFulfillmentMode(initialUrlFulfillment);
-        } else if (fulfillmentMode === 'delivery' || fulfillmentMode === 'pickup') {
+            if (appliedUrlFulfillmentRef.current !== initialUrlFulfillment) {
+                appliedUrlFulfillmentRef.current = initialUrlFulfillment;
+                setFulfillmentState(initialUrlFulfillment);
+                setFulfillmentMode(initialUrlFulfillment);
+            }
+        } else if (appliedUrlFulfillmentRef.current === null && (fulfillmentMode === 'delivery' || fulfillmentMode === 'pickup')) {
             setFulfillmentState(fulfillmentMode);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [initialUrlFulfillment, fulfillmentMode]);
+    }, [initialUrlFulfillment]);
 
     // Release soft-hold & hydrate Saved Order Rescue Card when returning from Stripe via Back / Cancel
     useEffect(() => {
@@ -708,12 +724,64 @@ function CheckoutContent({
         );
     }
 
-    const effectiveRescuedEntries =
+    const baseRescuedEntries =
         !isCanceledReturn && urlRequestedEntries.length > 0
             ? urlRequestedEntries
             : rescuedEntries.length > 0
               ? rescuedEntries
               : urlRequestedEntries;
+
+    const effectiveRescuedEntries = deepLinkCleared
+        ? []
+        : deepLinkEditedEntries !== null
+          ? deepLinkEditedEntries
+          : baseRescuedEntries;
+
+    const syncDeepLinkUrlEntries = (nextEntries: Array<{ id: number; quantity: number }>) => {
+        if (typeof window === 'undefined') return;
+        try {
+            const nextUrl = new URL(window.location.href);
+            nextUrl.searchParams.delete('sku');
+            nextUrl.searchParams.delete('pid');
+            nextUrl.searchParams.delete('id');
+            nextUrl.searchParams.delete('model');
+            nextUrl.searchParams.delete('qty');
+            nextUrl.searchParams.delete('items');
+            if (nextEntries.length === 1) {
+                nextUrl.searchParams.set('sku', String(nextEntries[0].id));
+                nextUrl.searchParams.set('qty', String(nextEntries[0].quantity));
+            } else if (nextEntries.length > 1) {
+                nextUrl.searchParams.set('items', nextEntries.map((e) => `${e.id}:${e.quantity}`).join(','));
+            }
+            const qs = nextUrl.searchParams.toString();
+            window.history.replaceState({}, '', `${nextUrl.pathname}${qs ? `?${qs}` : ''}`);
+        } catch {
+            // ignore history update failure
+        }
+    };
+
+    const updateRescuedQuantity = (productId: number, nextQty: number, maxStock: number) => {
+        const clamped = Math.max(1, Math.min(nextQty, Math.max(1, maxStock)));
+        const nextList = effectiveRescuedEntries.map((entry) =>
+            entry.id === productId ? { ...entry, quantity: clamped } : entry
+        );
+        setDeepLinkEditedEntries(nextList);
+        setRescuedEntries(nextList);
+        syncDeepLinkUrlEntries(nextList);
+    };
+
+    const removeRescuedItem = (productId: number) => {
+        const nextList = effectiveRescuedEntries.filter((entry) => entry.id !== productId);
+        if (nextList.length === 0) {
+            setDeepLinkCleared(true);
+            setDeepLinkEditedEntries([]);
+            setRescuedEntries([]);
+        } else {
+            setDeepLinkEditedEntries(nextList);
+            setRescuedEntries(nextList);
+        }
+        syncDeepLinkUrlEntries(nextList);
+    };
 
     if (items.length === 0 && !searchParams.get('success')) {
         const rescuedProducts = effectiveRescuedEntries
@@ -822,8 +890,43 @@ function CheckoutContent({
                                                 </div>
                                             </div>
                                         </div>
-                                        <div className="text-right shrink-0 font-header font-black text-white text-sm">
-                                            ${(unitPrice * quantity).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                        <div className="flex flex-col items-end gap-1.5 shrink-0">
+                                            <div className="font-header font-black text-white text-sm">
+                                                ${(unitPrice * quantity).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                            </div>
+                                            <div className="inline-flex items-center gap-1">
+                                                {avail > 1 && (
+                                                    <div className="inline-flex items-center rounded-lg bg-slate-950 border border-white/15 text-[11px] font-mono">
+                                                        <button
+                                                            type="button"
+                                                            aria-label={`Decrease quantity for ${prod.name}`}
+                                                            disabled={quantity <= 1}
+                                                            onClick={() => updateRescuedQuantity(prod.id, quantity - 1, avail)}
+                                                            className="px-2 py-0.5 text-slate-300 hover:text-white disabled:opacity-35"
+                                                        >
+                                                            &minus;
+                                                        </button>
+                                                        <span className="px-1.5 text-white font-bold">{quantity}</span>
+                                                        <button
+                                                            type="button"
+                                                            aria-label={`Increase quantity for ${prod.name}`}
+                                                            disabled={quantity >= avail}
+                                                            onClick={() => updateRescuedQuantity(prod.id, quantity + 1, avail)}
+                                                            className="px-2 py-0.5 text-slate-300 hover:text-white disabled:opacity-35"
+                                                        >
+                                                            +
+                                                        </button>
+                                                    </div>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    aria-label={`Remove ${prod.name}`}
+                                                    onClick={() => removeRescuedItem(prod.id)}
+                                                    className="p-1 rounded-lg bg-white/5 hover:bg-red-500/20 border border-white/10 text-slate-400 hover:text-red-300 transition-colors"
+                                                >
+                                                    <Trash2 className="size-3.5" />
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
                                 );
@@ -858,6 +961,12 @@ function CheckoutContent({
                                         <span>Oahu Delivery ($50)</span>
                                     </button>
                                 </div>
+
+                                {fulfillment === 'delivery' && (
+                                    <div className="px-3 py-2 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-[11px] text-slate-200 leading-snug">
+                                        <strong className="text-cyan-300">Oahu Delivery Zone Coverage:</strong> Covers 21 primary Oahu communities (Honolulu, Waipahu, Kapolei, Ewa Beach, Mililani, Pearl City, Aiea, Kailua, Kaneohe, Hawaii Kai, Kaimuki, Manoa, Kahala &amp; more). <strong className="text-amber-300">Excludes Waikiki, Kahaluu, North Shore/Waialua/Kahuku, Waianae Coast &amp; Waimanalo</strong> — choose Free Waipahu Pickup ($0) or $0 Install Estimate for those areas (Oahu only).
+                                    </div>
+                                )}
 
                                 <div className="px-3.5 py-3 rounded-xl bg-black/35 border border-white/10 text-xs font-mono space-y-1.5">
                                     <div className="flex items-center justify-between text-slate-300">
@@ -1098,6 +1207,8 @@ function CheckoutContent({
                                         inStockRescued.forEach((r) =>
                                             addToCart(r.product, { openDrawer: false, quantity: r.quantity, fulfillmentMode: fulfillment })
                                         );
+                                        setDeepLinkCleared(true);
+                                        syncDeepLinkUrlEntries([]);
                                     }}
                                     className="py-2.5 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-header font-bold uppercase text-[11px] tracking-wider flex items-center justify-center gap-1.5"
                                 >
@@ -1115,6 +1226,7 @@ function CheckoutContent({
                             </button>
                             <a
                                 href="tel:8084881111"
+                                onClick={() => trackFunnelEvent('click_to_call', { category: 'Checkout Conversion', cta_location: 'checkout_deeplink_card', phone_number: '808-488-1111' })}
                                 className="py-2.5 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-mono font-bold text-[11px] flex items-center justify-center gap-1.5"
                             >
                                 <Phone className="size-3.5 text-emerald-400" />

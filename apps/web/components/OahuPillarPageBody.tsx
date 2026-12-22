@@ -277,15 +277,17 @@ export function OahuPillarPageBody({
                                     id="pillar-hero-callback"
                                     compact
                                     defaultService={
-                                        eeatTopicTitle.toLowerCase().includes('clean')
-                                            ? 'Window AC Deep Cleaning & Sanitization'
-                                            : eeatTopicTitle.toLowerCase().includes('repair') || eeatTopicTitle.toLowerCase().includes('diagnos') || eeatTopicTitle.toLowerCase().includes('troubleshoot')
-                                              ? 'Window AC Diagnosis/Repair'
-                                              : eeatTopicTitle.toLowerCase().includes('pickup') || eeatTopicTitle.toLowerCase().includes('warehouse')
-                                                ? 'Waipahu Warehouse Pickup Inquiry'
-                                                : eeatTopicTitle.toLowerCase().includes('sleeve') || eeatTopicTitle.toLowerCase().includes('26')
-                                                  ? '26" Thru-The-Wall AC Replacement'
-                                                  : 'Window AC Installation'
+                                        eeatTopicTitle.toLowerCase().includes('clean') && eeatTopicTitle.toLowerCase().includes('replace')
+                                            ? 'Window AC Clean-vs-Replace Assessment'
+                                            : eeatTopicTitle.toLowerCase().includes('clean')
+                                              ? 'Window AC Deep Cleaning & Sanitization'
+                                              : eeatTopicTitle.toLowerCase().includes('repair') || eeatTopicTitle.toLowerCase().includes('diagnos') || eeatTopicTitle.toLowerCase().includes('troubleshoot')
+                                                ? 'Window AC Diagnosis/Repair'
+                                                : eeatTopicTitle.toLowerCase().includes('pickup') || eeatTopicTitle.toLowerCase().includes('warehouse')
+                                                  ? 'Waipahu Warehouse Pickup Inquiry'
+                                                  : eeatTopicTitle.toLowerCase().includes('sleeve') || eeatTopicTitle.toLowerCase().includes('26')
+                                                    ? '26" Thru-The-Wall AC Replacement'
+                                                    : 'Window AC Installation'
                                     }
                                     heading="Request $0 Oahu Sizing, Hold or Estimate Callback"
                                     subheading="By Appointment First • Enter your name & phone—our Waipahu desk will call you back before any charge."
@@ -474,15 +476,17 @@ export function OahuPillarPageBody({
             <QuickEstimateCapture
                 compact
                 defaultService={
-                    eeatTopicTitle.toLowerCase().includes('clean')
-                        ? 'Window AC Deep Cleaning & Sanitization'
-                        : eeatTopicTitle.toLowerCase().includes('repair') || eeatTopicTitle.toLowerCase().includes('diagnos') || eeatTopicTitle.toLowerCase().includes('troubleshoot')
-                            ? 'Window AC Diagnosis/Repair'
-                            : eeatTopicTitle.toLowerCase().includes('pickup') || eeatTopicTitle.toLowerCase().includes('warehouse')
-                                ? 'Waipahu Warehouse Pickup Inquiry'
-                                : eeatTopicTitle.toLowerCase().includes('sleeve') || eeatTopicTitle.toLowerCase().includes('26')
-                                    ? '26" Thru-The-Wall AC Replacement'
-                                    : 'Window AC Installation'
+                    eeatTopicTitle.toLowerCase().includes('clean') && eeatTopicTitle.toLowerCase().includes('replace')
+                        ? 'Window AC Clean-vs-Replace Assessment'
+                        : eeatTopicTitle.toLowerCase().includes('clean')
+                          ? 'Window AC Deep Cleaning & Sanitization'
+                          : eeatTopicTitle.toLowerCase().includes('repair') || eeatTopicTitle.toLowerCase().includes('diagnos') || eeatTopicTitle.toLowerCase().includes('troubleshoot')
+                              ? 'Window AC Diagnosis/Repair'
+                              : eeatTopicTitle.toLowerCase().includes('pickup') || eeatTopicTitle.toLowerCase().includes('warehouse')
+                                  ? 'Waipahu Warehouse Pickup Inquiry'
+                                  : eeatTopicTitle.toLowerCase().includes('sleeve') || eeatTopicTitle.toLowerCase().includes('26')
+                                      ? '26" Thru-The-Wall AC Replacement'
+                                      : 'Window AC Installation'
                 }
                 contextLabel={`Pillar Guide: ${h1Main}`}
             />

@@ -223,7 +223,7 @@ export function ACSelectorWizard() {
         const PRIORITY_RANK: Record<number, number> =
             openingType === 'wall_sleeve'
                 ? { 15: 1, 14: 2, 13: 3, 8: 4, 9: 5 }
-                : { 1: 1, 5: 2, 3: 3, 11: 4, 6: 5, 7: 6, 8: 7, 9: 8, 12: 9, 4: 10 };
+                : { 1: 1, 5: 2, 3: 3, 4: 4, 11: 5, 6: 6, 7: 7, 8: 8, 9: 9, 12: 10 };
         
         // Filter out non-cooling sleeve accessories, out-of-stock units, and mismatched chassis types
         // (Side-vented LG window units overheat inside solid 26" condo sleeves; GE 26" built-ins are rear-breather wall units)
@@ -268,6 +268,10 @@ export function ACSelectorWizard() {
             .sort((a, b) => {
                 if (a.compatibility !== b.compatibility) {
                     return a.compatibility === 'PERFECT' ? -1 : 1;
+                }
+                const absDiffDelta = Math.abs(a.diffPercent) - Math.abs(b.diffPercent);
+                if (Math.abs(absDiffDelta) > 0.08) {
+                    return absDiffDelta;
                 }
                 return (PRIORITY_RANK[a.id] ?? 99) - (PRIORITY_RANK[b.id] ?? 99);
             });
@@ -453,17 +457,24 @@ export function ACSelectorWizard() {
                                 </button>
                                 <button
                                     type="button"
+                                    onClick={() => addToCart(topMatch, { openDrawer: true, fulfillmentMode: 'delivery' })}
+                                    className="px-3 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 font-header font-bold uppercase tracking-wider text-[10px] transition-all flex items-center gap-1"
+                                >
+                                    <ShoppingCart className="size-3 text-cyan-300" />
+                                    <span>+$50 Delivery</span>
+                                </button>
+                                <button
+                                    type="button"
                                     onClick={() => setStep(5)}
                                     className="px-3 py-2 rounded-xl bg-primary/15 hover:bg-primary/25 border border-primary/40 text-cyan-200 font-header font-bold uppercase tracking-wider text-[10px] transition-all"
                                 >
                                     See All {matches.length} Matches &rarr;
                                 </button>
-                                <a
-                                    href="#quick-estimate"
-                                    onClick={(e) => {
-                                        const el = document.getElementById('quick-estimate');
-                                        if (el) {
-                                            e.preventDefault();
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setStep(5);
+                                        window.setTimeout(() => {
                                             window.dispatchEvent(
                                                 new CustomEvent('ahac:prefill-estimate', {
                                                     detail: {
@@ -472,13 +483,17 @@ export function ACSelectorWizard() {
                                                     },
                                                 })
                                             );
-                                            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                                        }
+                                            const el = document.getElementById('sizing-step5-estimate') || document.getElementById('quick-estimate');
+                                            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                            window.setTimeout(() => {
+                                                el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
+                                            }, 300);
+                                        }, 120);
                                     }}
                                     className="px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-mono text-[9px] font-bold uppercase tracking-wider transition-all"
                                 >
                                     $0 Estimate &darr;
-                                </a>
+                                </button>
                             </div>
                         </div>
                         {expressError?.id === topMatch.id && (
@@ -1319,6 +1334,7 @@ export function ACSelectorWizard() {
                             <div className="text-left">
                                 <QuickEstimateCapture
                                     id="sizing-step5-estimate"
+                                    compact
                                     defaultService="Window AC Installation"
                                     defaultNotes={getDispatchNotes()}
                                     heading={`Request a $0 In-Home Window & Circuit Assessment (${calculation.recommendedBtu.toLocaleString()} BTU Load)`}

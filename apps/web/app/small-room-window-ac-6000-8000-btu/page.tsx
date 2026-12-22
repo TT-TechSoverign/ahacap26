@@ -171,7 +171,7 @@ export default function SmallRoomWindowAcPage() {
                         </ul>
                         <div className="pt-2">
                             <Link href="/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm" className="text-xs font-header font-bold uppercase tracking-wider text-primary hover:underline inline-flex items-center gap-1">
-                                View 6,000 BTU Specs &amp; Buy (${live6k?.price ?? 560}{(live6k?.stock ?? 15) > 0 ? ` • ${live6k?.stock ?? 15} In Stock` : ''}) &rarr;
+                                View 6,000 BTU Specs &amp; Buy (${live6k?.price ?? 560}{(live6k?.stock ?? 14) > 0 ? ` • ${live6k?.stock ?? 14} In Stock` : ''}) &rarr;
                             </Link>
                         </div>
                     </div>

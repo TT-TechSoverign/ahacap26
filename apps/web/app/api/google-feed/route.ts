@@ -249,6 +249,10 @@ export async function GET() {
       if (product.voltage && product.voltage !== 'N/A') {
         productDetails.push({ section: 'Efficiency & Electrical', attr: 'Electrical Requirement', val: String(product.voltage) });
       }
+      const plugType = (product as any).plug_type || '';
+      if (plugType && plugType !== 'N/A') {
+        productDetails.push({ section: 'Efficiency & Electrical', attr: 'Plug & Receptacle Type', val: String(plugType) });
+      }
       if (product.noise_level && product.noise_level !== 'N/A') {
         productDetails.push({ section: 'Acoustics & Fit', attr: 'Noise Level', val: String(product.noise_level) });
       }
@@ -311,6 +315,7 @@ export async function GET() {
           <g:sell_on_google_quantity>${stockQty}</g:sell_on_google_quantity>
           ${stockQty > 0 ? `<g:pickup_method>buy</g:pickup_method>\n          <g:pickup_sla>same day</g:pickup_sla>` : ''}
           <g:shipping_label>oahu_waipahu_local_only</g:shipping_label>
+          <g:return_policy_label>all_sales_final_factory_warranty</g:return_policy_label>
           <g:price>${formattedPrice} USD</g:price>${salePriceXml}
           <g:brand>${escapeXml(brand)}</g:brand>
           <g:color>White</g:color>

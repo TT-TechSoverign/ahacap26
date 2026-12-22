@@ -17,6 +17,11 @@ interface SEOBodyProps {
 export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
     const { items: cartItems, addToCart, syncInventory } = useCart();
     const { products: liveCatalog } = useLiveInventorySummary();
+    const isOuterPickupOnlyZone = [
+        'kahaluu', 'kaaawa', 'kaaaawa', 'hauula', 'laie', 'kahuku',
+        'waimanalo', 'waianae', 'nanakuli', 'makaha', 'haleiwa', 'waialua', 'north shore', 'north-shore', 'waikiki'
+    ].includes(city.toLowerCase());
+    const [tableFulfillment, setTableFulfillment] = useState<'pickup' | 'delivery'>('pickup');
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
     const [expressError, setExpressError] = useState<string>('');
     const campaignActive = isCampaignActive();
@@ -51,6 +56,7 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
             await startExpressPickupCheckout({
                 product: prod,
                 activePrice: prod.price,
+                fulfillmentMode: isOuterPickupOnlyZone ? 'pickup' : tableFulfillment,
                 cartItems,
                 addToCart,
                 syncInventory,
@@ -98,10 +104,6 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
     };
 
     const context = getRegionalContext();
-    const isOuterPickupOnlyZone = [
-        'kahaluu', 'kaaawa', 'kaaaawa', 'hauula', 'laie', 'kahuku',
-        'waimanalo', 'waianae', 'nanakuli', 'makaha', 'haleiwa', 'waialua', 'north shore', 'north-shore', 'waikiki'
-    ].includes(city.toLowerCase());
 
     return (
         <section data-version="v28.2" className="relative w-full bg-[#0F172A] py-20 px-6 border-t border-white/5">
@@ -261,7 +263,32 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                                     <th className="py-3 px-4">Oahu Single-Wall Sq. Ft.</th>
                                     <th className="py-3 px-4">Recommended LG / GE Model</th>
                                     <th className="py-3 px-4">Rebate &amp; HECO Impact</th>
-                                    <th className="py-3 pl-4 text-right">Instant Checkout</th>
+                                    <th className="py-3 pl-4 text-right">
+                                        {!isOuterPickupOnlyZone ? (
+                                            <div className="inline-flex rounded-lg bg-slate-950 border border-white/15 p-0.5 text-[9px] font-mono">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setTableFulfillment('pickup')}
+                                                    className={`px-2 py-1 rounded font-bold uppercase transition-colors ${
+                                                        tableFulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                                                    }`}
+                                                >
+                                                    Pickup $0
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setTableFulfillment('delivery')}
+                                                    className={`px-2 py-1 rounded font-bold uppercase transition-colors ${
+                                                        tableFulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'
+                                                    }`}
+                                                >
+                                                    +$50 Delivery
+                                                </button>
+                                            </div>
+                                        ) : (
+                                            <span>Instant Waipahu Pickup ($0)</span>
+                                        )}
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-800/70 text-slate-300">

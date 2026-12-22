@@ -90,6 +90,22 @@ export default function WindowAcReplacementPage() {
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
+                    <details className="mt-4 max-w-2xl mx-auto rounded-2xl bg-slate-900/85 border border-cyan-500/30 text-left overflow-hidden shadow-lg">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
+                            <span>⚡ Request $0 Old Unit Swap &amp; Haul-Away Callback (Name + Phone)</span>
+                            <span className="font-mono text-[11px] text-emerald-400 shrink-0">Open &darr;</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="replacement-hero-callback"
+                                compact
+                                defaultService="Window AC Clean-vs-Replace Assessment"
+                                heading="Request $0 Window AC Replacement & Haul-Away Quote"
+                                subheading="By Appointment First • Enter your name & phone — our Oahu team quotes replacing your dead unit over protective floor drop cloths."
+                                contextLabel="AC Replacement Hero Callback"
+                            />
+                        </div>
+                    </details>
                 </section>
 
                 <WindowAcQuickShop
@@ -196,7 +212,7 @@ export default function WindowAcReplacementPage() {
                             <Warehouse className="size-10 text-primary mx-auto" />
                             <h4 className="font-header font-bold text-base uppercase text-white">Waipahu Warehouse Ready</h4>
                             <p className="text-xs text-slate-300">
-                                Pick up your new unit today in Waipahu or choose flat $50 delivery across our 15-municipality Oahu zone with installation scheduling.
+                                Pick up your new unit today in Waipahu or choose flat $50 delivery across 21 Oahu communities with installation scheduling.
                             </p>
                             <Link href="/shop" className="inline-flex px-6 py-3 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider">
                                 Choose Replacement Model
@@ -204,6 +220,13 @@ export default function WindowAcReplacementPage() {
                         </div>
                     </div>
                 </section>
+
+                <QuickEstimateCapture
+                    compact
+                    defaultService='Window AC Clean-vs-Replace Assessment'
+                    heading='Request a $0 Old Window AC Removal & New LG/GE Replacement Quote'
+                    contextLabel='Service Hub: Window AC Replacement'
+                />
 
                 {/* FAQs */}
                 <section className="mb-16">
@@ -230,12 +253,6 @@ export default function WindowAcReplacementPage() {
                         ))}
                     </div>
                 </section>
-
-                <QuickEstimateCapture
-                    defaultService='Window AC Clean-vs-Replace Assessment'
-                    heading='Request a $0 Old Window AC Removal & New LG/GE Replacement Quote'
-                    contextLabel='Service Hub: Window AC Replacement'
-                />
 
                 <OahuEEATAuthorityBar topicTitle="Window AC Replacement Oahu — Oahu Technical & Buying Guide" />
 

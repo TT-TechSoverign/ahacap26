@@ -3,6 +3,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { Navigation, ArrowRight, Sun, Building2, Trees, Wind } from 'lucide-react';
+import { trackFunnelEvent } from '@/lib/tracking';
+import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 
 interface CityItem {
     name: string;
@@ -170,15 +172,21 @@ export function HomeServiceAreasHub() {
                     <div className="flex items-center gap-3 shrink-0">
                         <a
                             href="tel:808-488-1111"
+                            onClick={() => trackFunnelEvent('click_to_call', { category: 'Homepage Conversion', cta_location: 'home_service_areas_hub', phone_number: '808-488-1111' })}
                             className="px-6 py-3.5 bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-primary/20 hover:scale-[1.02]"
                         >
                             Call (808) 488-1111
                         </a>
                         <Link
                             href="/contact"
+                            onClick={(e) => {
+                                if (focusTopmostLeadCaptureForm()) {
+                                    e.preventDefault();
+                                }
+                            }}
                             className="px-5 py-3.5 bg-slate-800 hover:bg-slate-700 text-white font-header font-bold text-xs uppercase tracking-wider rounded-xl border border-white/10 transition-colors"
                         >
-                            Contact Form
+                            $0 Estimate Form
                         </Link>
                     </div>
                 </div>

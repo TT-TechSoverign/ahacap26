@@ -14,6 +14,25 @@ export default function ErrorBoundary({
     useEffect(() => {
         // Log the error for diagnostic tracking
         console.error('Next.js Client Boundary Captured Exception:', error);
+        const msg = String(error?.message || error || '');
+        if (
+            typeof window !== 'undefined' &&
+            (msg.includes('ChunkLoadError') ||
+                msg.includes('Loading chunk') ||
+                msg.includes('Failed to fetch dynamically imported module') ||
+                msg.includes('Importing a module script failed'))
+        ) {
+            try {
+                const now = Date.now();
+                const last = Number(window.sessionStorage.getItem('ahac_chunk_reload_ts') || '0');
+                if (now - last >= 15000) {
+                    window.sessionStorage.setItem('ahac_chunk_reload_ts', String(now));
+                    window.location.reload();
+                }
+            } catch {
+                // fall through to manual reload UI
+            }
+        }
     }, [error]);
 
     return (

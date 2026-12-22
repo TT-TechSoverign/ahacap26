@@ -274,9 +274,9 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
                         256-Bit Stripe SSL • US-Issued Cards (50 US States)
                     </span>
                 </div>
-                <span className="text-[10px] text-slate-500 text-center">
+                <span className="text-[10px] text-slate-400 text-center leading-relaxed">
                     {fulfillmentMode === 'delivery'
-                        ? 'US billing & Oahu residential street address collected securely on Stripe.'
+                        ? 'US billing & Oahu street address collected on Stripe (covers 21 Oahu communities; excludes Waikiki, Kahaluu, North Shore/Kahuku, Waianae & Waimanalo — use Free Pickup for those zones; Oahu only).'
                         : 'Fast mobile checkout — only card ZIP & callback phone required for Waipahu pickup (no street address typing).'}
                 </span>
             </div>

@@ -76,6 +76,7 @@ export default function CleanVsReplacePage() {
             await startExpressPickupCheckout({
                 product: { ...rawProd, stock: sellable },
                 activePrice,
+                fulfillmentMode: verdictFulfillment,
                 cartItems,
                 addToCart,
                 syncInventory,
@@ -93,6 +94,8 @@ export default function CleanVsReplacePage() {
     const [age, setAge] = useState<string>('3-5');
     const [condition, setCondition] = useState<string>('mold');
     const [techType, setTechType] = useState<string>('standard');
+    const [verdictFulfillment, setVerdictFulfillment] = useState<'pickup' | 'delivery'>('pickup');
+    const [verdictMountType, setVerdictMountType] = useState<'window' | 'wall_sleeve'>('window');
     const [activeFaq, setActiveFaq] = useState<number | null>(0);
 
     // Dynamic Decision Logic
@@ -507,6 +510,46 @@ export default function CleanVsReplacePage() {
                                         </div>
 
                                         <div className="space-y-2 pt-2">
+                                            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950 border border-white/10 text-[10px] font-mono">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setVerdictMountType('window')}
+                                                    className={`py-1.5 px-2 rounded-lg font-bold uppercase transition-colors ${
+                                                        verdictMountType === 'window' ? 'bg-primary text-slate-950' : 'text-slate-400 hover:text-white'
+                                                    }`}
+                                                >
+                                                    Window (Jalousie/Slider)
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setVerdictMountType('wall_sleeve')}
+                                                    className={`py-1.5 px-2 rounded-lg font-bold uppercase transition-colors ${
+                                                        verdictMountType === 'wall_sleeve' ? 'bg-primary text-slate-950' : 'text-slate-400 hover:text-white'
+                                                    }`}
+                                                >
+                                                    26&quot; Condo Wall Sleeve
+                                                </button>
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950 border border-white/10 text-[10px] font-mono">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setVerdictFulfillment('pickup')}
+                                                    className={`py-1.5 px-2 rounded-lg font-bold uppercase transition-colors ${
+                                                        verdictFulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                                                    }`}
+                                                >
+                                                    Free Pickup ($0)
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setVerdictFulfillment('delivery')}
+                                                    className={`py-1.5 px-2 rounded-lg font-bold uppercase transition-colors ${
+                                                        verdictFulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'
+                                                    }`}
+                                                >
+                                                    +$50 Oahu Delivery
+                                                </button>
+                                            </div>
                                             {expressError && (
                                                 <div role="alert" className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs font-sans">
                                                     {expressError}{' '}
@@ -515,47 +558,73 @@ export default function CleanVsReplacePage() {
                                                     </a>
                                                 </div>
                                             )}
-                                            <div className="grid grid-cols-3 gap-1.5">
-                                                <button
-                                                    type="button"
-                                                    disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 11)?.stock ?? 1) <= 0}
-                                                    onClick={() => handleQuickExpressPickup(11)}
-                                                    className="py-2.5 px-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-header font-black text-[10px] sm:text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1 transition-all disabled:opacity-60"
-                                                >
-                                                    {expressLoadingId === 11 ? <Loader2 className="size-3 animate-spin shrink-0" /> : <Lock className="size-3 shrink-0" />}
-                                                    <span>8k Std (${liveCatalogProducts.find((p) => p.id === 11)?.price ?? 395})</span>
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 1)?.stock ?? 1) <= 0}
-                                                    onClick={() => handleQuickExpressPickup(1)}
-                                                    className="py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] sm:text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all disabled:opacity-60"
-                                                >
-                                                    {expressLoadingId === 1 ? <Loader2 className="size-3 animate-spin shrink-0" /> : <Lock className="size-3 shrink-0" />}
-                                                    <span>6k (${liveCatalogProducts.find((p) => p.id === 1)?.price ?? 560})</span>
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 3)?.stock ?? 1) <= 0}
-                                                    onClick={() => handleQuickExpressPickup(3)}
-                                                    className="py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] sm:text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all disabled:opacity-60"
-                                                >
-                                                    {expressLoadingId === 3 ? <Loader2 className="size-3 animate-spin shrink-0" /> : <Lock className="size-3 shrink-0" />}
-                                                    <span>10k (${liveCatalogProducts.find((p) => p.id === 3)?.price ?? 650})</span>
-                                                </button>
-                                            </div>
-                                            <button
-                                                type="button"
-                                                disabled={expressLoadingId !== null || (live14kUnit !== undefined && live14kUnit.stock <= 0)}
-                                                onClick={() => handleQuickExpressPickup(5)}
-                                                className="w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs uppercase tracking-wider text-center flex items-center justify-center gap-1.5 transition-all disabled:opacity-60"
-                                            >
-                                                {expressLoadingId === 5 ? <Loader2 className="size-3.5 animate-spin shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
-                                                <span>
-                                                    14k Max 115V Pickup (${live14kUnit?.price ?? 785}
-                                                    {live14kUnit ? (live14kUnit.stock > 0 ? ` • ${live14kUnit.stock} In Stock` : ' • Sold Out') : ' • In Stock'})
-                                                </span>
-                                            </button>
+                                            {verdictMountType === 'wall_sleeve' ? (
+                                                <div className="grid grid-cols-2 gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 15)?.stock ?? 1) <= 0}
+                                                        onClick={() => handleQuickExpressPickup(15)}
+                                                        className="py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] sm:text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all disabled:opacity-60"
+                                                    >
+                                                        {expressLoadingId === 15 ? <Loader2 className="size-3 animate-spin shrink-0" /> : <Lock className="size-3 shrink-0" />}
+                                                        <span>GE 12k R-32 (${(liveCatalogProducts.find((p) => p.id === 15)?.price ?? 1200).toLocaleString()})</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 13)?.stock ?? 1) <= 0}
+                                                        onClick={() => handleQuickExpressPickup(13)}
+                                                        className="py-2.5 px-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-header font-black text-[10px] sm:text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1 transition-all disabled:opacity-60"
+                                                    >
+                                                        {expressLoadingId === 13 ? <Loader2 className="size-3 animate-spin shrink-0" /> : <Lock className="size-3 shrink-0" />}
+                                                        <span>GE 8.2k 26&quot; (${(liveCatalogProducts.find((p) => p.id === 13)?.price ?? 1000).toLocaleString()})</span>
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <>
+                                                    <div className="grid grid-cols-3 gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 11)?.stock ?? 1) <= 0}
+                                                            onClick={() => handleQuickExpressPickup(11)}
+                                                            className="py-2.5 px-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-header font-black text-[10px] sm:text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1 transition-all disabled:opacity-60"
+                                                        >
+                                                            {expressLoadingId === 11 ? <Loader2 className="size-3 animate-spin shrink-0" /> : <Lock className="size-3 shrink-0" />}
+                                                            <span>8k Std (${liveCatalogProducts.find((p) => p.id === 11)?.price ?? 395})</span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 1)?.stock ?? 1) <= 0}
+                                                            onClick={() => handleQuickExpressPickup(1)}
+                                                            className="py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] sm:text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all disabled:opacity-60"
+                                                        >
+                                                            {expressLoadingId === 1 ? <Loader2 className="size-3 animate-spin shrink-0" /> : <Lock className="size-3 shrink-0" />}
+                                                            <span>6k (${liveCatalogProducts.find((p) => p.id === 1)?.price ?? 560})</span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 3)?.stock ?? 1) <= 0}
+                                                            onClick={() => handleQuickExpressPickup(3)}
+                                                            className="py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] sm:text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all disabled:opacity-60"
+                                                        >
+                                                            {expressLoadingId === 3 ? <Loader2 className="size-3 animate-spin shrink-0" /> : <Lock className="size-3 shrink-0" />}
+                                                            <span>10k (${liveCatalogProducts.find((p) => p.id === 3)?.price ?? 650})</span>
+                                                        </button>
+                                                    </div>
+                                                    <button
+                                                        type="button"
+                                                        disabled={expressLoadingId !== null || (live14kUnit !== undefined && live14kUnit.stock <= 0)}
+                                                        onClick={() => handleQuickExpressPickup(5)}
+                                                        className="w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs uppercase tracking-wider text-center flex items-center justify-center gap-1.5 transition-all disabled:opacity-60"
+                                                    >
+                                                        {expressLoadingId === 5 ? <Loader2 className="size-3.5 animate-spin shrink-0" /> : <Lock className="size-3.5 shrink-0" />}
+                                                        <span>
+                                                            14k Max 115V {verdictFulfillment === 'delivery' ? 'Delivery' : 'Pickup'} (${live14kUnit?.price ?? 785}
+                                                            {verdictFulfillment === 'delivery' ? ' + $50' : ''}
+                                                            {live14kUnit ? (live14kUnit.stock > 0 ? ` • ${live14kUnit.stock} In Stock` : ' • Sold Out') : ' • In Stock'})
+                                                        </span>
+                                                    </button>
+                                                </>
+                                            )}
                                             <a
                                                 href="#quick-estimate"
                                                 onClick={() => {

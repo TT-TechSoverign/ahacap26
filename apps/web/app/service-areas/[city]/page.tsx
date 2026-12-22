@@ -124,7 +124,7 @@ export default function LocalServiceAreaPage({ params }: Props) {
     }
 
     const neighborhoodSubAreas: Record<string, string> = {
-        'honolulu': 'Waikiki, Ala Moana, Kakaako, Ward Village, Downtown, Nuuanu & Palolo',
+        'honolulu': 'Ala Moana, Kakaako, Ward Village, Downtown, Nuuanu & Palolo',
         'pearl-city': 'Momilani, Manana, Pearl City Peninsula, Palisades, Waiau & Pearl Highlands',
         'waipahu': 'Waipahu Town, Village Park, Waipahu Gardens & West Loch',
         'kunia': 'Royal Kunia, Kunia Camp & Central Oahu Foothills',
@@ -134,7 +134,7 @@ export default function LocalServiceAreaPage({ params }: Props) {
         'aiea': 'Aiea Heights, Halawa, Pearlridge, Newtown & Royal Summit',
         'mililani': 'Mililani Town, Mililani Mauka, Waipio Acres & Wahiawa Heights',
         'kailua': 'Lanikai, Enchanted Lake, Aikahi, Maunawili & Keolu Hills',
-        'kaneohe': 'Ahuimanu, Temple Valley, Haiku Plantations, Yacht Club & Kahaluu',
+        'kaneohe': 'Ahuimanu, Temple Valley, Haiku Plantations, Heeia & Yacht Club',
         'hawaii-kai': 'Portlock, Kalama Valley, Hahaione, Mariner’s Ridge & Kuliouou',
     };
     const subAreaText = neighborhoodSubAreas[cityData.slug];

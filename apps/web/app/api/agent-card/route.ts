@@ -102,7 +102,7 @@ export async function GET() {
                 id: 'window-ac-installation-estimate-request',
                 name: 'Request $0 Free In-Home Window AC Installation Estimate',
                 description:
-                    'Submits a zero-upfront-cost By-Appointment-First Oahu Window AC installation, Hawaiian jalousie glass louver retrofit, or 26-inch condo wall-sleeve replacement request via POST /api/v1/leads/.',
+                    'Submits a zero-upfront-cost By-Appointment-First Oahu Window AC installation, Hawaiian jalousie glass louver retrofit, or 26-inch condo wall-sleeve replacement request via POST /api/v1/leads/ (accepts 808 or any US 10-digit mobile area code).',
                 tags: ['window-ac-installation', 'jalousie-installation', 'free-estimate', 'oahu-service', 'lead-intake'],
                 examples: [
                     'Request a $0 free in-home jalousie window AC installation estimate in Kailua.',

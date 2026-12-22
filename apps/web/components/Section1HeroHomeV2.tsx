@@ -14,9 +14,13 @@ export default function Section1HeroHomeV2() {
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
-        const handleOpenHeroCallback = () => {
+        const handleOpenHeroCallback = (ev: Event) => {
+            const detail = (ev as CustomEvent<{ service?: string; notes?: string; city?: string }>).detail;
             setShowHeroCallback(true);
             window.setTimeout(() => {
+                if (detail && (detail.service || detail.notes || detail.city)) {
+                    window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail }));
+                }
                 const el = document.getElementById('hero-quick-callback');
                 el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 window.setTimeout(() => {
@@ -144,6 +148,7 @@ export default function Section1HeroHomeV2() {
                         <div className="w-full max-w-3xl mx-auto text-left [&>section]:my-2 [&>section]:p-4 sm:[&>section]:p-6">
                             <QuickEstimateCapture
                                 id="hero-quick-callback"
+                                compact
                                 defaultService="Window AC Installation"
                                 heading="60-Second $0 Oahu Window AC Callback — Install, Clean or Hold Unit"
                                 subheading="By Appointment First • Leave your name & (808) phone number and our Waipahu coordinator will call you back before any charge."

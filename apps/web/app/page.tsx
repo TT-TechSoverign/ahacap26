@@ -59,6 +59,7 @@ export default function Homepage() {
                 {/* 4. Direct Homepage Inline $0 Free Estimate Capture (Elevated Immediately Below Featured Inventory) */}
                 <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
                     <QuickEstimateCapture
+                        compact
                         defaultService="Window AC Installation"
                         heading="Request a $0 Free Oahu Window AC Estimate — Install, Clean or Replace"
                         subheading="By Appointment First • Serving Honolulu, Waipahu, Kapolei, Kailua, Kaneohe, Pearl City, Mililani & all 22 Oahu communities. Zero upfront payment or deposit — our Waipahu coordinator calls you directly."

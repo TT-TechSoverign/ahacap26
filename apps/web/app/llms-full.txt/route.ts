@@ -190,6 +190,8 @@ ${detailedProfiles.join('\n\n')}
 
 ## 5. Machine-Readable Feeds for AI Agents & Shopping Engines
 - **Universal Commerce Protocol Manifest (UCP)**: ${baseUrl}/.well-known/ucp
+- **Google Agent2Agent (A2A v1.0) Agent Card**: ${baseUrl}/.well-known/agent-card.json
+- **MCP Server Discovery Card (JSON)**: ${baseUrl}/.well-known/mcp/server-card.json
 - **Well-Known AI Catalog (JSON)**: ${baseUrl}/.well-known/ai-catalog.json
 - **Shopify-Compatible Product Catalog (JSON)**: ${baseUrl}/products.json
 - **LLM Directory Index (llmstxt.org)**: ${baseUrl}/llms.txt

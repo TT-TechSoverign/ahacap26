@@ -11,14 +11,14 @@ const CHECKOUT_OG_IMAGE =
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Checkout | Affordable Home A/C',
+        absolute: 'Express Waipahu Pickup & Oahu Delivery Checkout | Affordable Home A/C',
     },
     description:
-        'Secure Oahu checkout for in-stock LG Dual Inverter & GE 26" Built-In window air conditioners ($395–$1,200). Free Waipahu warehouse pickup or $50 flat Oahu delivery.',
+        'Factory-sealed LG & GE Window ACs physically in stock at 94-150 Leoleo St. #203, Waipahu ($395–$1,200). Free Pickup ($0) or $50 Oahu Delivery • (808) 488-1111.',
     openGraph: {
         title: 'Express Waipahu Pickup & Oahu Delivery Checkout | Affordable Home A/C',
         description:
-            'Factory-sealed LG & GE Window ACs physically in stock at 94-150 Leoleo St. #203, Waipahu. Free Pickup ($0), $50 Oahu Delivery, or $0 Hold Callback • (808) 488-1111.',
+            'Factory-sealed LG & GE Window ACs physically in stock at 94-150 Leoleo St. #203, Waipahu ($395–$1,200). Free Pickup ($0) or $50 Oahu Delivery • (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/checkout',
         siteName: 'Affordable Home A/C',
         images: [
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
         card: 'summary_large_image',
         title: 'Express Waipahu Pickup & Oahu Delivery Checkout | Affordable Home A/C',
         description:
-            'Factory-sealed LG & GE Window ACs physically in stock in Waipahu. Free Pickup ($0) or $50 Oahu Delivery • (808) 488-1111.',
+            'Factory-sealed LG & GE Window ACs physically in stock at 94-150 Leoleo St. #203, Waipahu ($395–$1,200). Free Pickup ($0) or $50 Oahu Delivery • (808) 488-1111.',
         images: [CHECKOUT_OG_IMAGE],
     },
     robots: {

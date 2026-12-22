@@ -61,6 +61,16 @@ _HAWAII_RESIDENCE_TOKENS = (
     "kaaawa", "kahaluu", "kunia", "aina haina", "kalihi", "makiki", "mccully",
     "waikele", "waipio", "ala moana", "kakaako", "moiliili", "kapahulu",
     "palolo", "nuuanu", "liliha", "waialua", "ko olina", "lanikai",
+    "makakilo", "halawa", "waimalu", "waiau", "manana", "ocean pointe",
+    "hoopili", "maili", "enchanted lake", "maunawili", "diamond head",
+    "niu valley", "kuliouou", "waialae", "wilhelmina", "st louis", "st. louis",
+    "portlock", "hahaione", "kalama valley", "aliamanu", "foster village",
+    "pearlridge", "kalauao", "palisades", "momilani", "crestview",
+    "village park", "kalaeloa", "barbers point", "honokai hale", "whitmore",
+    "mokuleia", "pupukea", "sunset beach", "punaluu", "waiahole", "waikane",
+    "heeia", "ahuimanu", "temple valley", "keolu", "olomana", "bellows",
+    "ward village", "punchbowl", "pauoa", "tantalus", "iwilei", "mapunapuna",
+    "sand island", "chinatown", "red hill", "radford", "iroquois point",
     "schofield", "wheeler", "hickam", "pearl harbor", "jbphh", "mcbh",
     "kaneohe bay", "tripler", "fort shafter", "camp smith", "967", "968",
 )
@@ -143,6 +153,23 @@ _ALLOWED_NOTE_URL_DOMAINS = (
     "touchstoneproperties-hawaii.com",
     "locationshawaii.com",
     "certifiedhawaii.com",
+    "islandpalmcommunities.com",
+    "ohananavycommunities.com",
+    "huntmilitarycommunities.com",
+    "hickamcommunities.com",
+    "hawaiianprop.com",
+    "hipacificpm.com",
+    "elitepacific.com",
+    "choiceadvisorshawaii.com",
+    "energystar.gov",
+    "hawaiianelectric.com",
+    "heco.com",
+    "ajmadison.com",
+    "ibb.co",
+    "imgbb.com",
+    "postimg.cc",
+    "loom.com",
+    "nextdoor.com",
 )
 _AC_PROPERTY_INTENT_RE = re.compile(
     r"\b(?:window|ac|a/c|jalousie|condo|aoao|hoa|sleeve|btu|install|installation|clean|cleaning|lg|ge|lw\d{4}|ajcq\d{2}|rab26a)\b",
@@ -159,7 +186,7 @@ _STRUCTURED_STOREFRONT_NOTE_RE = re.compile(
     re.IGNORECASE,
 )
 _CANONICAL_STOREFRONT_SERVICE_RE = re.compile(
-    r"(?:window\s+ac|26\"?\s*(?:thru|through|wall|built)|waipahu\s+warehouse\s+pickup|hawaiian\s+jalousie|clean-vs-replace)",
+    r"(?:window\s+ac|26\"?\s*(?:thru|through|wall|built)|waipahu\s+warehouse\s+pickup|hawaiian\s+jalousie|clean-vs-replace|ac\s+(?:install|cleaning|repair|diagnostic)|jalousie|wall[\s\-]+sleeve)",
     re.IGNORECASE,
 )
 
@@ -300,7 +327,7 @@ def _is_automated_spam_lead(
         and not has_unapproved_url
         and (
             _STRUCTURED_STOREFRONT_NOTE_RE.search(notes or "")
-            or (has_canonical_storefront_service and "location: new york" not in (notes or "").lower())
+            or ((has_canonical_storefront_service or has_ac_property_intent) and "location: new york" not in (notes or "").lower())
         )
     )
     is_verified_local_resident = (

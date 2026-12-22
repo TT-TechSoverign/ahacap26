@@ -35,7 +35,7 @@ interface SpatialCaliperHUDProps {
 }
 
 export function SpatialCaliperHUD({ productId, specs, compact = false, onExpand }: SpatialCaliperHUDProps) {
-    const { items: cartItems, syncInventory } = useCart();
+    const { items: cartItems, syncInventory, addToCart } = useCart();
     const [unitSystem, setUnitSystem] = useState<'in' | 'cm'>('in');
     const [userHeight, setUserHeight] = useState<string>('');
     const [userWidth, setUserWidth] = useState<string>('');
@@ -375,6 +375,15 @@ export function SpatialCaliperHUD({ productId, specs, compact = false, onExpand 
                                                         <Lock className="size-3" />
                                                     )}
                                                     <span>{caliperExpressId === alt.id ? 'Opening...' : `Pickup $${altPrice}`}</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        addToCart(alt as any, { openDrawer: true, fulfillmentMode: 'delivery' });
+                                                    }}
+                                                    className="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider shrink-0"
+                                                >
+                                                    +$50 Delivery
                                                 </button>
                                             </div>
                                             {caliperExpressError && (

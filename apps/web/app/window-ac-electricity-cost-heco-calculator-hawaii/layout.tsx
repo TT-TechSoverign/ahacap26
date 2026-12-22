@@ -2,14 +2,14 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'Window AC HECO Cost Calculator ($395+ • -$45 Rebate) | Affordable Home A/C',
+        absolute: 'HECO Window AC Cost Calculator ($395+) | Affordable Home A/C',
     },
     description: "Monthly Hawaiian Electric (HECO ~44.2¢/kWh) cost & wattage chart for 6,000–23,500 BTU Window ACs. Save ~$424/yr + $45 Rebate in Oahu • (808) 488-1111.",
     alternates: {
         canonical: "https://www.affordablehome-ac.com/window-ac-electricity-cost-heco-calculator-hawaii",
     },
     openGraph: {
-        title: 'Window AC HECO Cost Calculator ($395+ • -$45 Rebate) | Affordable Home A/C',
+        title: 'HECO Window AC Cost Calculator ($395+) | Affordable Home A/C',
         description: "Monthly Hawaiian Electric (HECO ~44.2¢/kWh) cost & wattage chart for 6,000–23,500 BTU Window ACs. Save ~$424/yr + $45 Rebate in Oahu • (808) 488-1111.",
         url: "https://www.affordablehome-ac.com/window-ac-electricity-cost-heco-calculator-hawaii",
         siteName: 'Affordable Home A/C',
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'Window AC HECO Cost Calculator ($395+ • -$45 Rebate) | Affordable Home A/C',
+        title: 'HECO Window AC Cost Calculator ($395+) | Affordable Home A/C',
         description: "Monthly Hawaiian Electric (HECO ~44.2¢/kWh) cost & wattage chart for 6,000–23,500 BTU Window ACs. Save ~$424/yr + $45 Rebate in Oahu • (808) 488-1111.",
         images: ["https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp"],
     },

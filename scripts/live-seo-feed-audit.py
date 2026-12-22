@@ -171,6 +171,12 @@ def main() -> int:
     if not a2a_data.get("supportedInterfaces") or len(a2a_data.get("skills", [])) < 3:
         feed_issues.append("/.well-known/agent-card.json missing A2A v1.0 supportedInterfaces or skills")
 
+    _, _, mcp_raw = fetch(f"{base}/.well-known/mcp/server-card.json")
+    mcp_data = json.loads(mcp_raw)
+    print(f"[MCP SERVER CARD] Tools={len(mcp_data.get('tools_http', []))} | Resources={len(mcp_data.get('resources', []))}")
+    if len(mcp_data.get("tools_http", [])) < 3 or len(mcp_data.get("resources", [])) < 4:
+        feed_issues.append("/.well-known/mcp/server-card.json missing tools_http or resources")
+
     _, _, pjson_raw = fetch(f"{base}/products.json")
     pjson_data = json.loads(pjson_raw)
     pjson_items = {int(it["id"]): it for it in pjson_data.get("products", [])}

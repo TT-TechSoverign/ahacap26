@@ -267,7 +267,7 @@ export async function GET(request: NextRequest) {
                 {
                     method: 'oahu_curbside_delivery',
                     price: '50.00 USD',
-                    description: 'Flat-rate $50 curbside delivery across 15 primary Oahu residential municipalities',
+                    description: 'Flat-rate $50 curbside delivery across 21 primary Oahu residential communities (excludes Waikiki, Kahaluu, North Shore/Waialua/Kahuku, Waianae Coast & Waimanalo — Free Waipahu Pickup available for all Oahu zones; no neighbor-island shipping)',
                 },
                 {
                     method: 'professional_oahu_installation',

@@ -351,13 +351,11 @@ export function QuickEstimateCapture({
                                     { value: 'Waipahu Warehouse Pickup Inquiry', label: 'Hold Unit ($0)' },
                                     { value: 'Window AC Installation', label: 'Window AC Install ($0)' },
                                     { value: 'Window AC Deep Cleaning & Sanitization', label: 'AC Cleaning ($0)' },
-                                    ...(serviceType === '26" Thru-The-Wall AC Replacement'
-                                        ? [{ value: '26" Thru-The-Wall AC Replacement', label: '26" Wall Fit ($0)' }]
-                                        : serviceType === 'Window AC Clean-vs-Replace Assessment'
-                                          ? [{ value: 'Window AC Clean-vs-Replace Assessment', label: 'Clean vs Replace ($0)' }]
-                                          : serviceType === 'Window AC Diagnosis/Repair'
-                                            ? [{ value: 'Window AC Diagnosis/Repair', label: 'AC Repair ($0)' }]
-                                            : []),
+                                    { value: 'Window AC Diagnosis/Repair', label: 'AC Repair ($0)' },
+                                    { value: '26" Thru-The-Wall AC Replacement', label: '26" Wall Fit ($0)' },
+                                    ...(serviceType === 'Window AC Clean-vs-Replace Assessment'
+                                        ? [{ value: 'Window AC Clean-vs-Replace Assessment', label: 'Clean vs Replace ($0)' }]
+                                        : []),
                                 ].map((pill) => {
                                     const active = serviceType === pill.value;
                                     return (

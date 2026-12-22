@@ -961,8 +961,8 @@ export default function ProductDetailPage() {
                                             </div>
                                         ) : (
                                             <div className="text-[11px] text-slate-300 bg-cyan-500/[0.07] border border-cyan-500/20 rounded-xl px-2.5 py-1.5 leading-snug">
-                                                <strong className="text-cyan-300 font-bold">$50 Flat Residential Delivery:</strong>{' '}
-                                                Honolulu, Waipahu, Kapolei, Ewa, Mililani, Pearl City, Kailua, Kaneohe &amp; Hawaii Kai (threshold drop-off).
+                                                <strong className="text-cyan-300 font-bold">$50 Flat Residential Delivery (21 Oahu Towns):</strong>{' '}
+                                                Honolulu, Waipahu, Kapolei, Ewa, Mililani, Pearl City, Kailua, Kaneohe &amp; Hawaii Kai (excludes Waikiki, Kahaluu, North Shore, Waianae &amp; Waimanalo — use $0 Pickup or $0 Install Est.).
                                             </div>
                                         )}
                                         <div className="text-[10px] text-slate-400 leading-snug px-1">

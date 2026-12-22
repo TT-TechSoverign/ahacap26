@@ -594,7 +594,13 @@ export function HomeFeaturedInventory() {
                                                                 });
                                                                 if (!res.ok) {
                                                                     const errJson = await res.json().catch(() => null);
-                                                                    throw new Error(typeof errJson?.detail === 'string' ? errJson.detail : 'Unable to send request right now.');
+                                                                    throw new Error(
+                                                                        typeof errJson?.detail === 'string'
+                                                                            ? errJson.detail
+                                                                            : Array.isArray(errJson?.detail)
+                                                                              ? 'Please enter a valid 7- to 10-digit phone number or call (808) 488-1111.'
+                                                                              : 'Unable to send request right now.'
+                                                                    );
                                                                 }
                                                                 trackFunnelEvent('generate_lead', {
                                                                     source: 'home_featured_inline_hold',
@@ -626,7 +632,7 @@ export function HomeFeaturedInventory() {
                                                             autoComplete="tel"
                                                             inputMode="tel"
                                                             required
-                                                            placeholder="(808) Phone Number *"
+                                                            placeholder="Phone (808 or US Mobile) *"
                                                             value={holdPhone}
                                                             onChange={(e) => setHoldPhone(e.target.value)}
                                                             className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-white text-base focus:border-cyan-400 focus:outline-none"
@@ -736,7 +742,13 @@ export function HomeFeaturedInventory() {
                                             });
                                             if (!res.ok) {
                                                 const errJson = await res.json().catch(() => null);
-                                                throw new Error(typeof errJson?.detail === 'string' ? errJson.detail : 'Unable to send request right now.');
+                                                throw new Error(
+                                                    typeof errJson?.detail === 'string'
+                                                        ? errJson.detail
+                                                        : Array.isArray(errJson?.detail)
+                                                          ? 'Please enter a valid 7- to 10-digit phone number or call (808) 488-1111.'
+                                                          : 'Unable to send request right now.'
+                                                );
                                             }
                                             trackFunnelEvent('generate_lead', {
                                                 source: 'home_featured_inline_hold',
@@ -779,7 +791,7 @@ export function HomeFeaturedInventory() {
                                             autoComplete="tel"
                                             inputMode="tel"
                                             required
-                                            placeholder="(808) Phone Number *"
+                                            placeholder="Phone (808 or US Mobile) *"
                                             value={holdPhone}
                                             onChange={(e) => setHoldPhone(e.target.value)}
                                             className="px-3 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-white text-base sm:text-xs focus:border-cyan-400 focus:outline-none"

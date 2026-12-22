@@ -45,7 +45,7 @@ const INITIAL_UNIT_14K: Product = {
     name: "LG Dual Inverter 14,000 BTU (LW1522FVSM)",
     price: 785,
     promo_price: null,
-    stock: 41,
+    stock: 40,
     category: "WINDOW_AC",
     subcategory: "dual_inverter",
     btu: 14000,
@@ -66,7 +66,7 @@ const INITIAL_UNIT_18K: Product = {
     name: "LG Dual Inverter 18,000 BTU (LW1822IVSM)",
     price: 925,
     promo_price: null,
-    stock: 7,
+    stock: 6,
     category: "WINDOW_AC",
     subcategory: "dual_inverter",
     btu: 18000,
@@ -701,10 +701,11 @@ export default function LargeRoomWindowAcPage() {
                     <h3 className="text-xl font-header font-black uppercase text-white mb-6">
                         High-Capacity LG Dual Inverter Specifications
                     </h3>
-                    <table className="w-full text-left text-xs font-mono border-collapse min-w-[600px]">
+                    <table className="w-full text-left text-xs font-mono border-collapse min-w-[680px]">
                         <thead>
                             <tr className="border-b border-white/10 text-slate-400 uppercase">
                                 <th className="py-3 px-4">Feature / Specification</th>
+                                <th className="py-3 px-4 text-emerald-400">14,000 BTU 115V (LW1522FVSM)</th>
                                 <th className="py-3 px-4 text-cyan-400">18,000 BTU (LW1822IVSM)</th>
                                 <th className="py-3 px-4 text-cyan-400">23,500 BTU (LW2422IVSM)</th>
                             </tr>
@@ -712,21 +713,25 @@ export default function LargeRoomWindowAcPage() {
                         <tbody className="divide-y divide-white/5 text-slate-300">
                             <tr>
                                 <td className="py-3 px-4 font-bold text-white">Cooling Square Footage</td>
+                                <td className="py-3 px-4">Up to 700 sq. ft. (450 sq. ft. Oahu)</td>
                                 <td className="py-3 px-4">Up to 1,000 sq. ft. (600 sq. ft. Oahu)</td>
                                 <td className="py-3 px-4">Up to 1,440 sq. ft. (800 sq. ft. Oahu)</td>
                             </tr>
                             <tr>
                                 <td className="py-3 px-4 font-bold text-white">Electrical Circuit</td>
-                                <td className="py-3 px-4 text-emerald-400">208/230V / 15 Amp (NEMA 6-15P)</td>
-                                <td className="py-3 px-4 text-emerald-400">208/230V / 15 Amp (NEMA 6-15P)</td>
+                                <td className="py-3 px-4 text-emerald-300 font-bold">Standard 115V / 15A (NEMA 5-15P)</td>
+                                <td className="py-3 px-4 text-cyan-300">208/230V / 15 Amp (NEMA 6-15P)</td>
+                                <td className="py-3 px-4 text-cyan-300">208/230V / 15 Amp (NEMA 6-15P)</td>
                             </tr>
                             <tr>
                                 <td className="py-3 px-4 font-bold text-white">Dehumidification Capacity</td>
+                                <td className="py-3 px-4">4.2 Pints / Hour</td>
                                 <td className="py-3 px-4">4.2 Pints / Hour</td>
                                 <td className="py-3 px-4">5.6 Pints / Hour</td>
                             </tr>
                             <tr>
                                 <td className="py-3 px-4 font-bold text-white">Unit Weight</td>
+                                <td className="py-3 px-4">85 lbs</td>
                                 <td className="py-3 px-4">112 lbs</td>
                                 <td className="py-3 px-4">112 lbs</td>
                             </tr>
@@ -734,14 +739,17 @@ export default function LargeRoomWindowAcPage() {
                                 <td className="py-3 px-4 font-bold text-white">Smart WiFi Control</td>
                                 <td className="py-3 px-4">LG ThinQ® &amp; Voice Compatible</td>
                                 <td className="py-3 px-4">LG ThinQ® &amp; Voice Compatible</td>
+                                <td className="py-3 px-4">LG ThinQ® &amp; Voice Compatible</td>
                             </tr>
                             <tr>
                                 <td className="py-3 px-4 font-bold text-white">Hawaii Energy Cash Rebate</td>
                                 <td className="py-3 px-4 text-emerald-400 font-bold">$45 Cash Rebate (PDF Included)</td>
                                 <td className="py-3 px-4 text-emerald-400 font-bold">$45 Cash Rebate (PDF Included)</td>
+                                <td className="py-3 px-4 text-emerald-400 font-bold">$45 Cash Rebate (PDF Included)</td>
                             </tr>
                             <tr>
                                 <td className="py-3 px-4 font-bold text-white">Waipahu Warehouse Stock</td>
+                                <td className="py-3 px-4 text-emerald-400 font-bold">{unit14k.stock > 0 ? `${unit14k.stock} Units Available` : 'Sold Out'}</td>
                                 <td className="py-3 px-4 text-emerald-400 font-bold">{unit18k.stock > 0 ? `${unit18k.stock} Units Available` : 'Sold Out'}</td>
                                 <td className={`py-3 px-4 font-bold ${unit23k.stock > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{unit23k.stock > 0 ? `${unit23k.stock} Units Available` : 'Sold Out (18k In Stock)'}</td>
                             </tr>
@@ -786,10 +794,10 @@ export default function LargeRoomWindowAcPage() {
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
                         <button
-                            onClick={() => handleBuyNow(unit18k)}
+                            onClick={() => handleBuyNow(activeUnit)}
                             className="px-8 py-3.5 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20"
                         >
-                            Order In-Stock 18,000 BTU (${(isPromo && unit18k.promo_price) ? unit18k.promo_price : unit18k.price})
+                            Order In-Stock {(activeUnit.btu || 14000).toLocaleString()} BTU (${(isPromo && activeUnit.promo_price) ? activeUnit.promo_price : activeUnit.price})
                         </button>
                         <a 
                             href="tel:808-488-1111"

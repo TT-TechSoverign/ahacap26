@@ -3,8 +3,9 @@
 import React from 'react';
 import Link from 'next/link';
 import { sendGAEvent } from '@next/third-parties/google';
-import { Store, Sparkles, Fan, RotateCcw } from 'lucide-react';
+import { Store, Sparkles, Fan, RotateCcw, Wrench } from 'lucide-react';
 import { trackFunnelEvent } from '@/lib/tracking';
+import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 
 interface LocalServiceFunnelProps {
     city: string;
@@ -87,9 +88,22 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
             inlineTargetId: 'quick-estimate',
             prefillService: 'Window AC Clean-vs-Replace Assessment',
             secondaryText: 'Run HECO Savings Calculator →',
-            route: `/clean-vs-replace-window-ac`,
+            route: `/clean-vs-replace-window-ac?city=${encodeURIComponent(city)}`,
             gaCategory: 'Clean vs Replace',
             ariaLabel: `Evaluate window AC clean vs replace in ${city}`
+        },
+        {
+            id: 'window-ac-repair',
+            title: 'Window AC Repair & Diagnostics',
+            description: `Blowing warm air, dripping water inside, or blinking CH error codes in ${city}? Request an honest $0 diagnostic vs. Waipahu replacement comparison.`,
+            icon: Wrench,
+            inlineCtaText: 'REQUEST $0 DIAGNOSTIC ↑',
+            inlineTargetId: 'quick-estimate',
+            prefillService: 'Window AC Diagnosis/Repair',
+            secondaryText: 'Troubleshooting & Repair Hub →',
+            route: `/ac-repair-oahu?city=${encodeURIComponent(city)}`,
+            gaCategory: 'Window AC Repair',
+            ariaLabel: `Request Window AC repair diagnostic in ${city}`
         }
     ];
 
@@ -138,24 +152,24 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
                                         type="button"
                                         onClick={() => {
                                             fireAnalytics(service.gaCategory);
+                                            if (service.inlineTargetId === 'quick-estimate') {
+                                                if (
+                                                    focusTopmostLeadCaptureForm({
+                                                        prefill: {
+                                                            service: service.prefillService || undefined,
+                                                            city,
+                                                        },
+                                                    })
+                                                ) {
+                                                    return;
+                                                }
+                                            }
                                             const el = document.getElementById(service.inlineTargetId);
                                             if (el) {
-                                                if (service.prefillService) {
-                                                    window.dispatchEvent(
-                                                        new CustomEvent('ahac:prefill-estimate', {
-                                                            detail: {
-                                                                service: service.prefillService,
-                                                                city,
-                                                            },
-                                                        })
-                                                    );
-                                                }
                                                 el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                                                if (service.inlineTargetId === 'quick-estimate') {
-                                                    window.setTimeout(() => {
-                                                        el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
-                                                    }, 420);
-                                                }
+                                                window.setTimeout(() => {
+                                                    el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
+                                                }, 450);
                                             } else {
                                                 window.location.href = service.route;
                                             }

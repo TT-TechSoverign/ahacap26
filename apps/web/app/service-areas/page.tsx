@@ -131,7 +131,7 @@ export default function ServiceAreasPage() {
                                         "name": "How much is island-wide Window AC delivery or Waipahu warehouse pickup?",
                                         "acceptedAnswer": {
                                             "@type": "Answer",
-                                            "text": "Waipahu warehouse pickup at 94-150 Leoleo St. #203 is $0 (free by appointment for all 22 Oahu communities), and flat-rate residential delivery across our primary Oahu delivery zones (Honolulu, Waipahu, Kapolei, Ewa Beach, Mililani, Pearl City, Aiea, Kailua, Kaneohe, Hawaii Kai, and Wahiawa) is $50."
+                                            "text": "Waipahu warehouse pickup at 94-150 Leoleo St. #203 is $0 (free by appointment for all 22 Oahu communities), and flat-rate residential delivery across 21 primary Oahu communities (Waipahu, Waikele, Waipio Gentry, Kapolei, Ewa Beach, Pearl City, Aiea, Mililani, Kunia, Salt Lake, Kalihi, Honolulu, McCully, Makiki, Manoa, Kaimuki, Kahala, Aina Haina, Hawaii Kai, Kailua, and Kaneohe) is $50. Kahaluu, North Shore, Waianae Coast, Waikiki, and Waimanalo use $0 Waipahu Pickup or full-service technician installation."
                                         }
                                     },
         {
@@ -376,7 +376,7 @@ export default function ServiceAreasPage() {
                                 <span className="text-cyan-400 text-xs font-mono group-open:rotate-180 transition-transform">▼</span>
                             </summary>
                             <p className="mt-3 pt-3 border-t border-slate-800/80 text-xs sm:text-sm text-slate-300 leading-relaxed">
-                                Waipahu warehouse pickup at 94-150 Leoleo St. #203 is $0 (free by appointment for all 22 Oahu communities), and flat-rate residential delivery across our primary Oahu delivery zones (Honolulu, Waipahu, Kapolei, Ewa Beach, Mililani, Pearl City, Aiea, Kailua, Kaneohe, Hawaii Kai, and Wahiawa) is $50.
+                                Waipahu warehouse pickup at 94-150 Leoleo St. #203 is $0 (free by appointment for all 22 Oahu communities), and flat-rate residential delivery across 21 primary Oahu communities (Waipahu, Waikele, Waipio Gentry, Kapolei, Ewa Beach, Pearl City, Aiea, Mililani, Kunia, Salt Lake, Kalihi, Honolulu, McCully, Makiki, Manoa, Kaimuki, Kahala, Aina Haina, Hawaii Kai, Kailua, and Kaneohe) is $50. Kahaluu, North Shore, Waianae Coast, Waikiki, and Waimanalo use $0 Waipahu Pickup or full-service technician installation.
                             </p>
                         </details>
                         <details className="group rounded-2xl bg-slate-900/75 border border-slate-800 p-5">

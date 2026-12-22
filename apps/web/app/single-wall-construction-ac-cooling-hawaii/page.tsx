@@ -90,6 +90,22 @@ export default function SingleWallConstructionAcPage() {
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
+                    <details className="mt-4 max-w-2xl mx-auto rounded-2xl bg-slate-900/85 border border-cyan-500/30 text-left overflow-hidden shadow-lg">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
+                            <span>⚡ Request $0 Single-Wall BTU &amp; Jalousie Fit Callback (Name + Phone)</span>
+                            <span className="font-mono text-[11px] text-emerald-400 shrink-0">Open &darr;</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="single-wall-hero-callback"
+                                compact
+                                defaultService="Window AC Installation"
+                                heading="Request $0 Single-Wall Home Sizing & Install Callback"
+                                subheading="By Appointment First • Enter your name & phone — our Oahu team sizes single-board plantation rooms for 15A circuits."
+                                contextLabel="Single Wall Hero Callback"
+                            />
+                        </div>
+                    </details>
                 </section>
 
                 <WindowAcQuickShop
@@ -213,6 +229,7 @@ export default function SingleWallConstructionAcPage() {
                 </section>
 
                 <QuickEstimateCapture
+                    compact
                     heading="Request a $0 Free Single-Wall Home BTU & Installation Estimate"
                     contextLabel="Install Silo: Single-Wall Construction"
                 />

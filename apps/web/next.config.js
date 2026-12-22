@@ -219,6 +219,14 @@ const nextConfig = {
                     destination: '/api/agent-card',
                 },
                 {
+                    source: '/.well-known/mcp/server-card.json',
+                    destination: '/api/mcp-server-card',
+                },
+                {
+                    source: '/.well-known/mcp.json',
+                    destination: '/api/mcp-server-card',
+                },
+                {
                     source: '/products.json',
                     destination: '/api/products-json',
                 },

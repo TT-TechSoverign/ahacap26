@@ -4,13 +4,13 @@ export const metadata: Metadata = {
     title: {
         absolute: '$50 Oahu Window AC Delivery ($395+ In-Stock) | Affordable Home A/C',
     },
-    description: 'Flat $50 Window AC delivery across 15 Oahu municipalities from our Waipahu warehouse ($395–$1,200 LG & GE units in stock). $0 Estimate • (808) 488-1111.',
+    description: 'Flat $50 Window AC delivery across 21 Oahu communities from our Waipahu warehouse ($395–$1,200 LG & GE units in stock). $0 Estimate • (808) 488-1111.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/window-ac-delivery-service-oahu',
     },
     openGraph: {
         title: '$50 Oahu Window AC Delivery ($395+ In-Stock) | Affordable Home A/C',
-        description: 'Flat $50 Window AC delivery across 15 Oahu municipalities from our Waipahu warehouse ($395–$1,200 LG & GE units in stock). $0 Estimate • (808) 488-1111.',
+        description: 'Flat $50 Window AC delivery across 21 Oahu communities from our Waipahu warehouse ($395–$1,200 LG & GE units in stock). $0 Estimate • (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/window-ac-delivery-service-oahu',
         siteName: 'Affordable Home A/C',
         type: 'website',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     twitter: {
         card: 'summary_large_image',
         title: '$50 Oahu Window AC Delivery ($395+ In-Stock) | Affordable Home A/C',
-        description: 'Flat $50 Window AC delivery across 15 Oahu municipalities from our Waipahu warehouse ($395–$1,200 LG & GE units in stock). $0 Estimate • (808) 488-1111.',
+        description: 'Flat $50 Window AC delivery across 21 Oahu communities from our Waipahu warehouse ($395–$1,200 LG & GE units in stock). $0 Estimate • (808) 488-1111.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp'],
     },
 };
@@ -40,7 +40,7 @@ const deliveryFaqSchema = {
             name: 'How much does window AC delivery cost on Oahu and which areas are covered?',
             acceptedAnswer: {
                 '@type': 'Answer',
-                text: 'We charge a flat $50 delivery fee across 15 primary Oahu residential municipalities — including Waipahu, Kapolei, Ewa Beach, Pearl City, Aiea, Mililani, Kunia, Salt Lake, Honolulu, Makiki, Manoa, Kaimuki, Hawaii Kai, Kailua, and Kaneohe. Standard $50 curbside delivery excludes North Shore, Waianae, Waikiki, and Waimanalo (customers in those areas can use Free Waipahu Warehouse Pickup by appointment at 94-150 Leoleo St #203).',
+                text: 'We charge a flat $50 delivery fee across 21 primary Oahu residential communities — including Waipahu, Waikele, Waipio Gentry, Kapolei, Ewa Beach, Pearl City, Aiea, Mililani, Kunia, Salt Lake, Kalihi, Honolulu, McCully, Makiki, Manoa, Kaimuki, Kahala, Aina Haina, Hawaii Kai, Kailua, and Kaneohe. Standard $50 curbside delivery excludes Kahaluu, North Shore (Haleiwa/Waialua/Kahuku/Laie/Hauula/Kaaawa), Waianae Coast, Waikiki Resort Zone, and Waimanalo (customers in those areas can use Free Waipahu Warehouse Pickup by appointment at 94-150 Leoleo St #203 or request a $0 Free In-Home Installation Estimate).',
             },
         },
         {

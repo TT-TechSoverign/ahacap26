@@ -90,6 +90,22 @@ export default function WindowAcWarehousePickupPage() {
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
+                    <details className="mt-4 max-w-2xl mx-auto rounded-2xl bg-slate-900/85 border border-emerald-500/30 text-left overflow-hidden shadow-lg">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-emerald-300 hover:text-white transition-colors">
+                            <span>⚡ Hold a Unit at Door #203 Waipahu ($0) or Ask Vehicle Fit (Name + Phone)</span>
+                            <span className="font-mono text-[11px] text-cyan-300 shrink-0">Open &darr;</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="pickup-hero-callback"
+                                compact
+                                defaultService="Waipahu Warehouse Pickup Inquiry"
+                                heading="Request $0 Door #203 Waipahu Pickup Hold or Install Estimate"
+                                subheading="By Appointment First • Enter your name & phone — our Waipahu coordinator confirms live shelf stock & 5-min staging."
+                                contextLabel="Warehouse Pickup Hero Callback"
+                            />
+                        </div>
+                    </details>
                 </section>
 
                 {/* Immediate Above-the-Fold Online Pickup Quick-Shop */}
@@ -213,6 +229,13 @@ export default function WindowAcWarehousePickupPage() {
                     </div>
                 </section>
 
+                <QuickEstimateCapture
+                    compact
+                    defaultService='Waipahu Warehouse Pickup Inquiry'
+                    heading='Need Same-Day Pickup Staging or Home Installation? ($0 Free Estimate)'
+                    contextLabel='Service Hub: Waipahu Warehouse Pickup'
+                />
+
                 {/* FAQs */}
                 <section className="mb-16">
                     <div className="text-center mb-8">
@@ -238,12 +261,6 @@ export default function WindowAcWarehousePickupPage() {
                         ))}
                     </div>
                 </section>
-
-                <QuickEstimateCapture
-                    defaultService='Waipahu Warehouse Pickup Inquiry'
-                    heading='Need Same-Day Pickup Staging or Home Installation? ($0 Free Estimate)'
-                    contextLabel='Service Hub: Waipahu Warehouse Pickup'
-                />
 
                 <OahuEEATAuthorityBar topicTitle="Waipahu Warehouse Pickup — Oahu Technical & Buying Guide" />
 

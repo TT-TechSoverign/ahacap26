@@ -17,6 +17,7 @@ import {
     Layers
 } from 'lucide-react';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
+import { trackFunnelEvent } from '@/lib/tracking';
 
 interface ServiceItem {
     title: string;
@@ -385,6 +386,7 @@ export function HomeServicesDivisions() {
                     <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto shrink-0">
                         <a
                             href="tel:808-488-1111"
+                            onClick={() => trackFunnelEvent('click_to_call', { location: 'home_services_divisions' })}
                             className="w-full sm:w-auto px-6 py-4 bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black uppercase text-xs tracking-wider rounded-xl transition-all shadow-[0_0_20px_rgba(0,174,239,0.3)] hover:scale-[1.02] flex items-center justify-center gap-2"
                         >
                             <Phone className="size-4 shrink-0" />

@@ -223,8 +223,15 @@ export async function GET() {
                     id: 'delivery',
                     label: 'Flat-Rate Oahu Residential Curbside Delivery',
                     price_usd: 50,
-                    region: 'US-HI (Oahu Standard Residential Zones)',
-                    sla: '1–3 business days across 15 primary Oahu residential municipalities; outer North Shore/Waianae/Waikiki/Waimanalo use free Waipahu pickup; Oahu-only (no neighbor-island or mainland shipping)',
+                    region: 'US-HI (21 Covered Oahu Residential Communities)',
+                    sla: '1–3 business days across 21 primary Oahu residential communities; excludes Waikiki Resort Zone, Kahaluu, North Shore (Haleiwa/Waialua/Kahuku/Laie/Hauula/Kaaawa), Waianae Coast & Waimanalo (use Free Waipahu Pickup or $0 Install Estimate); Oahu-only (no neighbor-island or mainland shipping)',
+                    excluded_delivery_zones: [
+                        'Waikiki Resort Zone',
+                        'Kahaluu',
+                        'Waimanalo',
+                        'North Shore (Haleiwa, Waialua, Kahuku, Laie, Hauula, Kaaawa)',
+                        'Waianae Coast (Waianae, Nanakuli, Maili, Makaha)',
+                    ],
                 },
             ],
             service_estimates: {
@@ -243,6 +250,7 @@ export async function GET() {
             endpoint: `${domain}/api/v1/leads/`,
             upfront_payment_required: false,
             required_fields: ['phone'],
+            phone_policy: 'Accepts 808 Hawaii numbers or any US 10-digit mobile area code for Oahu properties, military PCS families, and landlords.',
             recommended_fields: ['first_name', 'city', 'service_type', 'notes'],
             canonical_service_types: [
                 'Window AC Installation',

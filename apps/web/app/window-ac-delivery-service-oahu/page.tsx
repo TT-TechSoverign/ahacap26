@@ -23,7 +23,7 @@ import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 const FAQS = [
     {
         q: 'How much does window AC delivery cost on Oahu and which areas are covered?',
-        a: 'We charge a flat $50 delivery fee across 15 primary Oahu residential municipalities — including Waipahu, Kapolei, Ewa Beach, Pearl City, Aiea, Mililani, Kunia, Salt Lake, Honolulu, Makiki, Manoa, Kaimuki, Hawaii Kai, Kailua, and Kaneohe. Standard $50 curbside delivery excludes North Shore, Waianae, Waikiki, and Waimanalo (customers in those areas can use Free Waipahu Warehouse Pickup by appointment at 94-150 Leoleo St #203).',
+        a: 'We charge a flat $50 delivery fee across 21 primary Oahu residential communities — including Waipahu, Waikele, Waipio Gentry, Kapolei, Ewa Beach, Pearl City, Aiea, Mililani, Kunia, Salt Lake, Kalihi, Honolulu, McCully, Makiki, Manoa, Kaimuki, Kahala, Aina Haina, Hawaii Kai, Kailua, and Kaneohe. Standard $50 curbside delivery excludes Kahaluu, North Shore (Haleiwa/Waialua/Kahuku/Laie/Hauula/Kaaawa), Waianae Coast, Waikiki Resort Zone, and Waimanalo (customers in those areas can use Free Waipahu Warehouse Pickup by appointment at 94-150 Leoleo St #203 or request a $0 Free In-Home Installation Estimate).',
     },
     {
         q: 'How quickly is an in-stock LG or GE window AC delivered?',
@@ -61,12 +61,12 @@ export default function WindowAcDeliveryServicePage() {
                     </h1>
 
                     <p className="max-w-3xl mx-auto text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
-                        Don&apos;t have a pickup truck, cargo SUV, or help lifting a 72–154 lb air conditioner box? Order any in-stock LG Dual Inverter or GE 26&quot; Built-In Window AC ($395–$1,200) online and select <strong className="text-white">Flat $50 Oahu Curbside Delivery</strong> across 15 residential municipalities — transported strictly upright from our central Waipahu warehouse.
+                        Don&apos;t have a pickup truck, cargo SUV, or help lifting a 72–154 lb air conditioner box? Order any in-stock LG Dual Inverter or GE 26&quot; Built-In Window AC ($395–$1,200) online and select <strong className="text-white">Flat $50 Oahu Curbside Delivery</strong> across 21 Oahu residential communities — transported strictly upright from our central Waipahu warehouse.
                     </p>
 
                     <nav aria-label="Delivery Page Quick Jump" className="flex flex-wrap items-center justify-center gap-2 mb-8 text-[11px] font-mono">
                         <a href="#in-stock-waipahu-models" className="px-3 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-bold transition-colors">Order In-Stock Units ($395+) &darr;</a>
-                        <a href="#oahu-window-ac-delivery-zone-table" className="px-3 py-1 rounded-lg bg-white/5 hover:bg-primary/15 border border-white/10 text-cyan-400 transition-colors">15-Town Zone &amp; Carton Table</a>
+                        <a href="#oahu-window-ac-delivery-zone-table" className="px-3 py-1 rounded-lg bg-white/5 hover:bg-primary/15 border border-white/10 text-cyan-400 transition-colors">21-Town Zone &amp; Carton Table</a>
                         <a href="#upright-handling-protocol" className="px-3 py-1 rounded-lg bg-white/5 hover:bg-primary/15 border border-white/10 text-cyan-400 transition-colors">Upright Oil Protocol</a>
                         <a href="#delivery-faqs" className="px-3 py-1 rounded-lg bg-white/5 hover:bg-primary/15 border border-white/10 text-cyan-400 transition-colors">Delivery FAQs</a>
                         <a href="#quick-estimate" className="px-3 py-1 rounded-lg bg-white/5 hover:bg-primary/15 border border-white/10 text-cyan-300 transition-colors">$0 Install Estimate</a>
@@ -92,6 +92,23 @@ export default function WindowAcDeliveryServicePage() {
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
+
+                    <details className="mt-4 max-w-2xl mx-auto rounded-2xl bg-slate-900/85 border border-cyan-500/30 text-left overflow-hidden shadow-lg">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-cyan-300 hover:text-white transition-colors">
+                            <span>⚡ Need Delivery + Window Installation Quote or Zone Check? ($0 Upfront)</span>
+                            <span className="font-mono text-[11px] text-emerald-400 shrink-0">Open &darr;</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="delivery-hero-callback"
+                                compact
+                                defaultService="Window AC Installation"
+                                heading="Request $0 Oahu Delivery + Installation Quote or Unit Hold"
+                                subheading="By Appointment First • Enter your name & phone — our Waipahu desk confirms your street & live unit availability."
+                                contextLabel="Delivery Service Hero Callback"
+                            />
+                        </div>
+                    </details>
                 </section>
 
                 {/* Immediate Above-the-Fold Online Delivery & Pickup Quick-Shop */}
@@ -106,7 +123,7 @@ export default function WindowAcDeliveryServicePage() {
                         <div className="space-y-2 p-4 rounded-xl bg-white/[0.02]">
                             <DollarSign className="size-8 text-primary mx-auto" />
                             <div className="text-2xl font-header font-black text-white">Flat $50 Delivery</div>
-                            <p className="text-slate-300 font-sans text-xs">Single $50 checkout fee across 15 Oahu towns — zero per-mile surcharges.</p>
+                            <p className="text-slate-300 font-sans text-xs">Single $50 checkout fee across 21 Oahu communities — zero per-mile surcharges.</p>
                         </div>
 
                         <div className="space-y-2 p-4 rounded-xl bg-white/[0.02]">
@@ -154,13 +171,13 @@ export default function WindowAcDeliveryServicePage() {
                                 </tr>
                                 <tr>
                                     <th scope="row" className="py-3 px-4 font-bold text-white">Central &amp; Leeward Oahu</th>
-                                    <td className="py-3 px-4">Waipahu, Kapolei, Ewa Beach, Pearl City, Aiea, Mililani, Kunia</td>
+                                    <td className="py-3 px-4">Waipahu, Waikele, Waipio Gentry, Kapolei, Ewa Beach, Pearl City, Aiea, Mililani, Kunia</td>
                                     <td className="py-3 px-4 font-mono text-cyan-300 font-bold">$50 Flat Rate</td>
                                     <td className="py-3 px-4 font-mono">24–48 Hours</td>
                                 </tr>
                                 <tr>
                                     <th scope="row" className="py-3 px-4 font-bold text-white">Metro &amp; East Honolulu</th>
-                                    <td className="py-3 px-4">Honolulu (Ala Moana / Kakaako / Downtown / Nuuanu), Salt Lake, Makiki, Manoa, Kaimuki, Hawaii Kai</td>
+                                    <td className="py-3 px-4">Honolulu (Ala Moana / Kakaako / Downtown / Nuuanu), Kalihi, Salt Lake, McCully, Makiki, Manoa, Kaimuki, Kahala, Aina Haina, Hawaii Kai</td>
                                     <td className="py-3 px-4 font-mono text-cyan-300 font-bold">$50 Flat Rate</td>
                                     <td className="py-3 px-4 font-mono">24–48 Hours</td>
                                 </tr>
@@ -172,8 +189,8 @@ export default function WindowAcDeliveryServicePage() {
                                 </tr>
                                 <tr>
                                     <th scope="row" className="py-3 px-4 font-bold text-amber-300">Excluded Standard Delivery Zones</th>
-                                    <td className="py-3 px-4 text-slate-300">North Shore (Haleiwa/Waialua/Kahuku), Waianae Coast, Waikiki Resort Zone &amp; Waimanalo</td>
-                                    <td className="py-3 px-4 font-mono text-amber-300">Use $0 Waipahu Pickup</td>
+                                    <td className="py-3 px-4 text-slate-300">Kahaluu, North Shore (Haleiwa/Waialua/Kahuku/Laie/Hauula/Kaaawa), Waianae Coast, Waikiki Resort Zone &amp; Waimanalo</td>
+                                    <td className="py-3 px-4 font-mono text-amber-300">Use $0 Waipahu Pickup / $0 Est.</td>
                                     <td className="py-3 px-4 font-mono">Call (808) 488-1111</td>
                                 </tr>
                             </tbody>
@@ -214,6 +231,13 @@ export default function WindowAcDeliveryServicePage() {
                     </div>
                 </section>
 
+                <QuickEstimateCapture
+                    compact
+                    defaultService='Window AC Installation'
+                    heading='Need Custom Window or Condo Sleeve Installation Too? ($0 Free Estimate)'
+                    contextLabel='Service Hub: $50 Oahu Delivery'
+                />
+
                 {/* FAQs */}
                 <section id="delivery-faqs" className="scroll-mt-28 md:scroll-mt-48 mb-16">
                     <div className="text-center mb-8">
@@ -239,12 +263,6 @@ export default function WindowAcDeliveryServicePage() {
                         ))}
                     </div>
                 </section>
-
-                <QuickEstimateCapture
-                    defaultService='Window AC Installation'
-                    heading='Need Custom Window or Condo Sleeve Installation Too? ($0 Free Estimate)'
-                    contextLabel='Service Hub: $50 Oahu Delivery'
-                />
 
                 <OahuEEATAuthorityBar topicTitle="$50 Flat-Rate Oahu Window AC Delivery Service — Waipahu Warehouse Direct" />
 

@@ -90,6 +90,22 @@ export default function EnergyStarWindowAcPage() {
                             className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                         />
                     </div>
+                    <details className="mt-4 max-w-2xl mx-auto rounded-2xl bg-slate-900/85 border border-emerald-500/30 text-left overflow-hidden shadow-lg">
+                        <summary className="cursor-pointer list-none px-4 py-2.5 flex items-center justify-between gap-2 text-xs font-header font-bold uppercase tracking-wider text-emerald-300 hover:text-white transition-colors">
+                            <span>⚡ Hold an ENERGY STAR $45-Rebate AC ($0) or Request Install Quote</span>
+                            <span className="font-mono text-[11px] text-cyan-300 shrink-0">Open &darr;</span>
+                        </summary>
+                        <div className="px-3 pb-3 pt-1 border-t border-white/10">
+                            <QuickEstimateCapture
+                                id="energystar-hero-callback"
+                                compact
+                                defaultService="Window AC Installation"
+                                heading="Request $0 ENERGY STAR Unit Hold or Oahu Install Quote"
+                                subheading="By Appointment First • Enter your name & phone — our Waipahu desk confirms live stock & $45 Hawaii Energy rebate eligibility."
+                                contextLabel="Energy Star Hero Callback"
+                            />
+                        </div>
+                    </details>
                 </section>
 
                 <WindowAcQuickShop
@@ -178,6 +194,13 @@ export default function EnergyStarWindowAcPage() {
                     </div>
                 </section>
 
+                <QuickEstimateCapture
+                    compact
+                    defaultService='Window AC Installation'
+                    heading='Need an ENERGY STAR Inverter AC Installed? Request a $0 Estimate'
+                    contextLabel='Buyer Guide: Energy Star Window ACs'
+                />
+
                 {/* FAQs */}
                 <section className="mb-16">
                     <div className="text-center mb-8">
@@ -203,12 +226,6 @@ export default function EnergyStarWindowAcPage() {
                         ))}
                     </div>
                 </section>
-
-                <QuickEstimateCapture
-                    defaultService='Window AC Installation'
-                    heading='Need an ENERGY STAR Inverter AC Installed? Request a $0 Estimate'
-                    contextLabel='Buyer Guide: Energy Star Window ACs'
-                />
 
                 <OahuEEATAuthorityBar topicTitle="Energy Star Window AC Hawaii — Oahu Technical & Buying Guide" />
 
