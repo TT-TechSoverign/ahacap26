@@ -783,7 +783,7 @@ async def dev_os_auth_me(request: Request):
 # --- TELEMETRY & FUNNEL ANALYTICS ---
 
 _TELEMETRY_BOT_UA_RE = re.compile(
-    r"(?:bot|crawler|spider|slurp|meta-webindexer|facebookexternalhit|bingpreview|bytespider|gptbot|claudebot|perplexitybot|applebot|amazonbot|genericwebcrawler|ahac-audit|headlesschrome|playwright|puppeteer|lighthouse|storebot-google|google-inspectiontool|adsbot-google|oai-searchbot|chatgpt-user|python-requests|python-urllib|httpx|aiohttp|wget|curl|go-http-client)",
+    r"(?:bot|crawler|spider|slurp|meta-webindexer|facebookexternalhit|bingpreview|bytespider|gptbot|claudebot|perplexitybot|applebot|amazonbot|genericwebcrawler|ahac-audit|headlesschrome|playwright|puppeteer|lighthouse|storebot-google|google-inspectiontool|adsbot-google|oai-searchbot|chatgpt-user|sweekly|sitecheck|uptime|sentinel|pingdom|gtmetrix|pagespeed|statuscake|datadog|newrelic|python-requests|python-urllib|httpx|aiohttp|wget|curl|go-http-client)",
     re.IGNORECASE,
 )
 
@@ -825,6 +825,12 @@ AB_EXPERIMENTS_CATALOG: Dict[str, Dict[str, str]] = {
         "surface": "MobileStickyBottomBar (100+ routes)",
         "control": "Shop $395+ | Free $0 Estimate",
         "challenger": "In-Stock $395+ | $0 Quote / Hold",
+    },
+    "exp_quickshop_fulfillment": {
+        "name": "QuickShop & Calculator Pickup vs. $50 Delivery Framing",
+        "surface": "WindowAcQuickShop, LocalizedSEOBody & ACSelectorWizard (80+ routes)",
+        "control": "Free Waipahu Pickup ($0) Primary + $50 Delivery Toggle Pill",
+        "challenger": "Dual-Choice Pickup ($0) / $50 Curbside Delivery Pill + Covered-Town Reassurance",
     },
 }
 
@@ -984,13 +990,24 @@ async def compute_ab_scoreboard() -> Dict[str, Any]:
             hard_conv = row["paid_orders"] + row["verified_leads"]
             engaged = row["begin_checkout"] + row["verified_leads"] + row["paid_orders"] + row["click_to_call"]
             cr_pct = round((hard_conv / imps) * 100.0, 2) if imps > 0 else 0.0
+            ctr_pct = round((row["cta_clicks"] / imps) * 100.0, 2) if imps > 0 else 0.0
+            order_cr_pct = round((row["paid_orders"] / imps) * 100.0, 2) if imps > 0 else 0.0
+            lead_cr_pct = round((row["verified_leads"] / imps) * 100.0, 2) if imps > 0 else 0.0
+            revenue_usd = round(row["revenue_cents"] / 100.0, 2)
+            rpi_usd = round(revenue_usd / imps, 2) if imps > 0 else 0.0
+            aov_usd = round(revenue_usd / row["paid_orders"], 2) if row["paid_orders"] > 0 else 0.0
             micro_cr_pct = round((engaged / imps) * 100.0, 2) if imps > 0 else 0.0
             ci_low, ci_high = _wilson_ci_95(min(hard_conv, imps), imps)
             var_stats[var] = {
                 **row,
                 "total_conversions": hard_conv,
                 "engaged_actions": engaged,
-                "revenue_usd": round(row["revenue_cents"] / 100.0, 2),
+                "revenue_usd": revenue_usd,
+                "rpi_usd": rpi_usd,
+                "aov_usd": aov_usd,
+                "ctr_pct": ctr_pct,
+                "order_cr_pct": order_cr_pct,
+                "lead_cr_pct": lead_cr_pct,
                 "cr_pct": cr_pct,
                 "micro_cr_pct": micro_cr_pct,
                 "wilson_95_ci_pct": [ci_low, ci_high],
@@ -1029,6 +1046,15 @@ async def compute_ab_scoreboard() -> Dict[str, Any]:
             elif z_score <= -1.96:
                 recommendation = "WINNER_A"
 
+        def _pct_lift(val_a: float, val_b: float) -> float:
+            if val_a > 0:
+                return round(((val_b - val_a) / val_a) * 100.0, 1)
+            return 100.0 if val_b > 0 else 0.0
+
+        order_lift_pct = _pct_lift(var_stats["A"]["order_cr_pct"], var_stats["B"]["order_cr_pct"])
+        lead_lift_pct = _pct_lift(var_stats["A"]["lead_cr_pct"], var_stats["B"]["lead_cr_pct"])
+        rpi_lift_pct = _pct_lift(var_stats["A"]["rpi_usd"], var_stats["B"]["rpi_usd"])
+
         experiments_out.append({
             "experiment_id": exp_id,
             "name": meta["name"],
@@ -1038,6 +1064,9 @@ async def compute_ab_scoreboard() -> Dict[str, Any]:
             "active_mode": overrides.get(exp_id, "AUTO"),
             "variants": var_stats,
             "lift_b_vs_a_pct": lift_pct,
+            "order_lift_b_vs_a_pct": order_lift_pct,
+            "lead_lift_b_vs_a_pct": lead_lift_pct,
+            "rpi_lift_b_vs_a_pct": rpi_lift_pct,
             "z_score": z_score,
             "confidence_pct": confidence_pct,
             "signal_basis": "engaged_actions" if use_engaged else "verified_orders_and_leads",
@@ -1206,8 +1235,6 @@ async def receive_telemetry_event(event: TelemetryEventPayload, request: Request
 
     ab_metric_map = {
         "add_to_cart": "add_to_cart",
-        "add_to_cart_home_featured": "add_to_cart",
-        "add_to_cart_quick_shop": "add_to_cart",
         "begin_checkout": "begin_checkout",
         "click_to_call": "click_to_call",
         "generate_lead": "client_leads",

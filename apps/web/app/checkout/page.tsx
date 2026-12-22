@@ -7,6 +7,7 @@ import { EditableText } from '../../components/EditableText';
 import CheckoutWrapper from '../../components/CheckoutForm';
 import { QuickEstimateCapture } from '../../components/QuickEstimateCapture';
 import { PreorderPriorityCard } from '../../components/PreorderPriorityCard';
+import { OahuZipCheck } from '../../components/OahuZipCheck';
 import { useCart } from '../../context/CartContext';
 
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -359,6 +360,7 @@ function CheckoutContent({
 
         let pendingPurchasedIds: number[] = [];
         let pendingIsExpressSingle = false;
+        let pendingAbVariants = '';
         let localPurchaseItems: Ga4EcommerceItem[] = [];
         let localNetRevenue = payableSubtotal;
         let localShipping = urlFulfillment === 'delivery' ? 50 : (urlFulfillment === 'pickup' ? 0 : deliveryFee);
@@ -379,6 +381,9 @@ function CheckoutContent({
                         }
                     }
                     pendingIsExpressSingle = Boolean(parsed?.expressSingleItem);
+                    if (typeof parsed?.abVariants === 'string' && parsed.abVariants) {
+                        pendingAbVariants = parsed.abVariants;
+                    }
                     if (Array.isArray(parsed?.items) && parsed.items.length > 0) {
                         localPurchaseItems = parsed.items;
                         const localLabel = parsed.items
@@ -495,6 +500,7 @@ function CheckoutContent({
                             value: Number(netEquipmentValue.toFixed(2)),
                             tax: Number((typeof summary.tax === 'number' ? summary.tax : localTax).toFixed(2)),
                             shipping: Number((typeof summary.shipping === 'number' ? summary.shipping : localShipping).toFixed(2)),
+                            ab_variants: pendingAbVariants,
                             items: serverItems,
                         });
                         safeStorage.setItem(purchaseGuardKey, '1', 'local');
@@ -518,6 +524,7 @@ function CheckoutContent({
                             value: Number(localNetRevenue.toFixed(2)),
                             tax: Number(localTax.toFixed(2)),
                             shipping: Number(localShipping.toFixed(2)),
+                            ab_variants: pendingAbVariants,
                             items: localPurchaseItems,
                         });
                         safeStorage.setItem(purchaseGuardKey, '1', 'local');
@@ -1101,6 +1108,7 @@ function CheckoutContent({
                                                                 typeof data?.reservationId === 'string'
                                                                     ? data.reservationId
                                                                     : undefined,
+                        abVariants: getActiveAbVariantsString(),
                                                             netSubtotal: Number(rescueEquipSubtotal.toFixed(2)),
                                                             totalAmount: Number(rescueFinalTotal.toFixed(2)),
                                                             shippingFee,
@@ -1680,6 +1688,8 @@ function CheckoutContent({
                                             </p>
                                         </div>
                                     </div>
+
+                                    <OahuZipCheck onSwitchToPickup={() => setFulfillment('pickup')} />
 
                                     <div className="p-4 md:p-5 bg-amber-500/5 border border-amber-500/20 rounded-xl">
                                         <h4 className="text-amber-300 font-black uppercase text-[10px] tracking-[0.16em] mb-2 flex items-center gap-2.5">

@@ -147,6 +147,7 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
                         purchasedIds: payableItems.map((it) => Number(it.id)),
                         expressSingleItem: false,
                         reservationId: typeof reservationId === 'string' ? reservationId : undefined,
+                        abVariants: getActiveAbVariantsString(),
                         netSubtotal,
                         totalAmount: effectiveTotalAmount,
                         shippingFee,

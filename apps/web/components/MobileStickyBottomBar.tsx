@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Phone, Calendar, ShoppingCart, Sparkles, Wrench } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { useAbVariant } from '../lib/ab-testing';
+import { trackAbCtaClick, useAbVariant } from '../lib/ab-testing';
 import { trackFunnelEvent } from '../lib/tracking';
 import { focusLeadFormElement, focusTopmostLeadCaptureForm } from '../lib/lead-scroll';
 
@@ -148,6 +148,7 @@ export default function MobileStickyBottomBar() {
     const cta = getCtaConfig();
 
     const handleInlineShopJump = (e: React.MouseEvent<HTMLAnchorElement>) => {
+        trackAbCtaClick('exp_mobile_sticky_dock', dockAbVariant, 'sticky_shop');
         trackFunnelEvent('click_to_shop_sticky', { category: 'Mobile Conversion', label: 'Sticky Bottom Shop ACs' });
         if (typeof document === 'undefined') return;
         const modelsEl =
@@ -163,6 +164,7 @@ export default function MobileStickyBottomBar() {
     };
 
     const handleInlineEstimateJump = (e: React.MouseEvent<HTMLAnchorElement>) => {
+        trackAbCtaClick('exp_mobile_sticky_dock', dockAbVariant, 'sticky_estimate');
         trackFunnelEvent(cta.gaEvent, { category: 'Mobile Conversion', label: cta.gaLabel });
         if (typeof document === 'undefined') return;
 
@@ -240,6 +242,7 @@ export default function MobileStickyBottomBar() {
                         <button
                             type="button"
                             onClick={() => {
+                                trackAbCtaClick('exp_mobile_sticky_dock', dockAbVariant, 'sticky_cart');
                                 trackFunnelEvent('open_cart_sticky', { category: 'Mobile Conversion', label: 'Sticky Bottom Cart Accelerator' });
                                 openCart();
                             }}

@@ -7,7 +7,7 @@ import { Warehouse, Truck, ShoppingCart, Check, ArrowRight, Sparkles, Lock, Load
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
 import { generateProductSlug, isCampaignActive } from '@/lib/utils';
-import { useAbVariant } from '@/lib/ab-testing';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
 import { trackFunnelEvent, trackEcommerceEvent, buildGa4EcommerceItem, appendLeadAttribution } from '@/lib/tracking';
 import { startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
@@ -40,6 +40,7 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
     const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
     const [activeCategory, setActiveCategory] = useState<QuickShopCategory>('featured');
+    const [quickFulfillment, setQuickFulfillment] = useState<'pickup' | 'delivery'>('pickup');
     const [holdTargetUnit, setHoldTargetUnit] = useState<Product | null>(null);
     const [holdMode, setHoldMode] = useState<'pickup' | 'install'>('pickup');
     const [holdName, setHoldName] = useState('');
@@ -117,6 +118,8 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
         ].includes(cityName.toLowerCase())
     );
     const cardAbVariant = useAbVariant('exp_card_express_cta');
+    const fulfillAbVariant = useAbVariant('exp_quickshop_fulfillment');
+    const expressFulfillment: 'pickup' | 'delivery' = isPickupFirstOuterZone ? 'pickup' : quickFulfillment;
 
     const handleAdd = (product: Product) => {
         if (product.stock <= 0) return;
@@ -148,6 +151,8 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
         if (product.stock <= 0 || expressLoadingId !== null) return;
         setExpressLoadingId(product.id);
         setExpressError(null);
+        trackAbCtaClick('exp_card_express_cta', cardAbVariant, `quickshop_express_${expressFulfillment}`);
+        trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `quickshop_express_${expressFulfillment}`);
         try {
             const activePrice =
                 isPromo && product.promo_price && product.promo_price > 0 && product.promo_price < product.price
@@ -158,6 +163,7 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                 activePrice,
                 cartItems,
                 syncInventory,
+                fulfillmentMode: expressFulfillment,
             });
         } catch (err: any) {
             setExpressError({
@@ -286,6 +292,34 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                     ))}
                 </div>
 
+                {!isPickupFirstOuterZone && (
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 -mt-2">
+                        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-950 border border-white/10 text-[10px] font-header font-black uppercase tracking-wider sm:w-auto">
+                            <button
+                                type="button"
+                                aria-pressed={quickFulfillment === 'pickup'}
+                                onClick={() => setQuickFulfillment('pickup')}
+                                className={`py-1.5 px-3 rounded-lg transition-colors ${quickFulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
+                            >
+                                Free Waipahu Pickup ($0)
+                            </button>
+                            <button
+                                type="button"
+                                aria-pressed={quickFulfillment === 'delivery'}
+                                onClick={() => setQuickFulfillment('delivery')}
+                                className={`py-1.5 px-3 rounded-lg transition-colors ${quickFulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'}`}
+                            >
+                                +$50 {cityName || 'Oahu'} Delivery
+                            </button>
+                        </div>
+                        {fulfillAbVariant === 'B' && (
+                            <span className="text-[10px] font-mono text-slate-400">
+                                Covers 21 Oahu communities • same checkout, pick your fulfillment first
+                            </span>
+                        )}
+                    </div>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                     {units.map((unit) => {
                         const slug = generateProductSlug(unit.id, unit.name);
@@ -387,9 +421,11 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                                             <>
                                                 <Lock className="size-3 shrink-0" />
                                                 <span>
-                                                    {cardAbVariant === 'B'
-                                                        ? `Pickup Waipahu — $${(isPromo && unit.promo_price && unit.promo_price > 0 && unit.promo_price < unit.price ? unit.promo_price : unit.price).toLocaleString()}`
-                                                        : 'Express Pickup ($0)'}
+                                                    {expressFulfillment === 'delivery'
+                                                        ? `Express $50 Delivery — $${(isPromo && unit.promo_price && unit.promo_price > 0 && unit.promo_price < unit.price ? unit.promo_price : unit.price).toLocaleString()}`
+                                                        : cardAbVariant === 'B'
+                                                            ? `Pickup Waipahu — $${(isPromo && unit.promo_price && unit.promo_price > 0 && unit.promo_price < unit.price ? unit.promo_price : unit.price).toLocaleString()}`
+                                                            : 'Express Pickup ($0)'}
                                                 </span>
                                             </>
                                         )}

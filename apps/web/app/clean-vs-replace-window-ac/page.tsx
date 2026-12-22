@@ -659,9 +659,13 @@ export default function CleanVsReplacePage() {
                                                 <Sparkles className="size-6" />
                                             </div>
                                             <div>
-                                                <h3 className="text-2xl font-header font-black uppercase text-white">Keep &amp; Maintain Your Unit</h3>
+                                                <h3 className="text-2xl font-header font-black uppercase text-white">
+                                                    {condition === 'mold' ? 'Professional Deep Coil Cleaning Recommended' : 'Keep & Maintain Your Unit'}
+                                                </h3>
                                                 <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                                                    Your unit is in good mechanical health. Wash the slide-out mesh filter every 2–4 weeks with warm water, gently vacuum outer coil surfaces, and maintain clear airflow. If sour odors or loud buzzing develop later, consider upgrading to an LG Dual Inverter.
+                                                    {condition === 'mold'
+                                                        ? 'Your unit is young enough to be worth saving, but black fungus on the blower wheel and coils will not rinse out with a filter wash. A professional on-site coil and antimicrobial cleaning (drop cloth floor protection, $0 free estimate first) restores airflow and clears the musty odor.'
+                                                        : 'Your unit is in good mechanical health. Wash the slide-out mesh filter every 2–4 weeks with warm water, gently vacuum outer coil surfaces, and maintain clear airflow. If sour odors or loud buzzing develop later, consider upgrading to an LG Dual Inverter.'}
                                                 </p>
                                             </div>
                                         </div>
@@ -669,7 +673,9 @@ export default function CleanVsReplacePage() {
                                         <div className="bg-white/[0.03] border border-white/10 rounded-xl p-4 space-y-3">
                                             <div className="flex justify-between items-center text-xs">
                                                 <span className="text-slate-400">Routine Maintenance:</span>
-                                                <span className="text-emerald-400 font-mono font-bold text-sm">DIY Washable Filter Rinse (Free)</span>
+                                                <span className="text-emerald-400 font-mono font-bold text-sm">
+                                                    {condition === 'mold' ? 'Pro Deep Clean ($0 Estimate First)' : 'DIY Washable Filter Rinse (Free)'}
+                                                </span>
                                             </div>
                                             <div className="flex justify-between items-center text-xs">
                                                 <span className="text-slate-400">Facility / Warehouse:</span>
@@ -701,7 +707,7 @@ export default function CleanVsReplacePage() {
                                                 }}
                                                 className="w-full py-3.5 px-6 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(0,174,239,0.35)] transition-all"
                                             >
-                                                <span>Request $0 On-Site Cleaning / Inspection &darr;</span>
+                                                <span>{condition === 'mold' ? 'Request $0 Deep Cleaning Estimate ↓' : 'Request $0 On-Site Cleaning / Inspection ↓'}</span>
                                                 <ArrowRight className="size-4" />
                                             </a>
                                             <a

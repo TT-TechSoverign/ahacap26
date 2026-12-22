@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Clock, ShieldCheck, Sparkles, Truck, Warehouse } from 'lucide-react';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
+import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
 
 interface PreorderPriorityCardProps {
     productId: number;
@@ -58,6 +59,10 @@ export function PreorderPriorityCard({ productId, productName, unitPrice, defaul
             setErrorMsg('Please enter a valid 10-digit phone number (e.g. 808-222-3456) or call (808) 488-1111.');
             return;
         }
+        if (customerEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(customerEmail.trim())) {
+            setErrorMsg('Please enter a valid email address (e.g. name@email.com) or call (808) 488-1111.');
+            return;
+        }
         setSubmitting(true);
         try {
             const res = await fetch('/api/v1/preorders', {
@@ -69,7 +74,7 @@ export function PreorderPriorityCard({ productId, productName, unitPrice, defaul
                     customer_name: customerName.trim(),
                     customer_email: customerEmail.trim(),
                     customer_phone: customerPhone.trim(),
-                    city: city.trim() || 'Oahu',
+                    city: expandBareOahuZipToTown(city.trim()) || 'Oahu',
                     fulfillment_mode: fulfillmentMode,
                     preferred_tier: preferredTier,
                     notes: appendLeadAttribution(notes, 1150),
@@ -83,7 +88,7 @@ export function PreorderPriorityCard({ productId, productName, unitPrice, defaul
                     typeof data?.detail === 'string'
                         ? data.detail
                         : Array.isArray(data?.detail)
-                        ? 'Please verify your phone number and email address, or call (808) 488-1111.'
+                        ? String(data.detail[0]?.msg || 'Please verify your phone number and email address, or call (808) 488-1111.')
                         : 'Unable to register queue spot right now.';
                 setErrorMsg(safeDetail);
                 return;

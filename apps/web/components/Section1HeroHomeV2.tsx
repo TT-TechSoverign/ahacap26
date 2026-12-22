@@ -87,6 +87,7 @@ export default function Section1HeroHomeV2() {
                     <Link
                         href="/shop"
                         prefetch={false}
+                        onClick={() => trackFunnelEvent('ab_cta_click', { experiment_id: 'exp_home_hero_cta', variant: heroAbVariant, cta: 'hero_stock_pill' })}
                         className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-mono text-[11px] sm:text-xs font-bold uppercase tracking-wider shadow-lg transition-all"
                     >
                         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />

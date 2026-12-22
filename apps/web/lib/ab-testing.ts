@@ -11,7 +11,8 @@ export type AbExperimentId =
     | 'exp_card_express_cta'
     | 'exp_pdp_buybox_cta'
     | 'exp_lead_cta_copy'
-    | 'exp_mobile_sticky_dock';
+    | 'exp_mobile_sticky_dock'
+    | 'exp_quickshop_fulfillment';
 
 export interface AbExperimentMeta {
     id: AbExperimentId;
@@ -57,11 +58,20 @@ export const AB_EXPERIMENTS: Record<AbExperimentId, AbExperimentMeta> = {
         controlSummary: 'Shop $395+ | Free $0 Estimate',
         challengerSummary: 'In-Stock $395+ | $0 Quote / Hold',
     },
+    exp_quickshop_fulfillment: {
+        id: 'exp_quickshop_fulfillment',
+        name: 'QuickShop & Calculator Pickup vs. $50 Delivery Framing',
+        surface: 'WindowAcQuickShop, LocalizedSEOBody & ACSelectorWizard (80+ routes)',
+        controlSummary: 'Free Waipahu Pickup ($0) Primary + $50 Delivery Toggle Pill',
+        challengerSummary: 'Dual-Choice Pickup ($0) / $50 Curbside Delivery Pill + Covered-Town Reassurance',
+    },
 };
 
 const AB_STATE_STORAGE_KEY = 'ahac_ab_state_v1';
 const AB_URL_OVERRIDES_SESSION_KEY = 'ahac_ab_url_overrides_v1';
 const AB_EXPOSED_SESSION_KEY = 'ahac_ab_exposed_v1';
+const AB_EXPOSED_LOCAL_KEY = 'ahac_ab_exposed_local_v1';
+const AB_EXPOSED_LOCAL_TTL_MS = 2 * 60 * 60 * 1000;
 const AB_REMOTE_CACHE_SESSION_KEY = 'ahac_ab_remote_cfg_v1';
 const AB_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const AB_REMOTE_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -260,13 +270,27 @@ export function resolveLocalAbVariant(experimentId: AbExperimentId): AbVariant {
     return assigned;
 }
 
-function recordExperimentExposure(experimentId: AbExperimentId, variant: AbVariant): void {
+function seedExposedVariantMap(experimentId: AbExperimentId, variant: AbVariant): void {
     if (typeof window === 'undefined' || isAutomatedCrawlerBrowser()) return;
     try {
         const rawExposed = safeStorage.getItem(AB_EXPOSED_SESSION_KEY, 'session');
         const exposedMap: Record<string, AbVariant> = rawExposed ? JSON.parse(rawExposed) : {};
         exposedMap[experimentId] = variant;
         safeStorage.setItem(AB_EXPOSED_SESSION_KEY, JSON.stringify(exposedMap), 'session');
+        safeStorage.setItem(
+            AB_EXPOSED_LOCAL_KEY,
+            JSON.stringify({ ts: Date.now(), exposed: exposedMap }),
+            'local'
+        );
+    } catch {
+        // Ignore storage write errors on strict privacy browsers
+    }
+}
+
+function recordExperimentExposure(experimentId: AbExperimentId, variant: AbVariant): void {
+    if (typeof window === 'undefined' || isAutomatedCrawlerBrowser()) return;
+    try {
+        seedExposedVariantMap(experimentId, variant);
 
         const impKey = `ahac_ab_imp_${experimentId}_${variant}`;
         if (!safeStorage.getItem(impKey, 'session')) {
@@ -281,6 +305,16 @@ function recordExperimentExposure(experimentId: AbExperimentId, variant: AbVaria
     }
 }
 
+export function trackAbCtaClick(experimentId: AbExperimentId, variant: AbVariant, cta: string): void {
+    if (typeof window === 'undefined' || isAutomatedCrawlerBrowser()) return;
+    seedExposedVariantMap(experimentId, variant);
+    trackFunnelEvent('ab_cta_click', {
+        experiment_id: experimentId,
+        variant,
+        cta,
+    });
+}
+
 export function isValidAbVariantsString(val?: string | null): boolean {
     if (!val || typeof val !== 'string') return false;
     return val.length <= 240 && AB_VARIANTS_FORMAT_RE.test(val);
@@ -288,15 +322,30 @@ export function isValidAbVariantsString(val?: string | null): boolean {
 
 /**
  * Returns compact serialization of ONLY experiments the visitor has actually been exposed to
- * in the current session (e.g. `"exp_home_hero_cta:B,exp_card_express_cta:A"`), preserving
- * denominator purity for downstream lead, cart, and Stripe purchase attribution.
+ * in the current session (with 2-hour cross-tab localStorage fallback for new-tab / tape-measure returns),
+ * preserving denominator purity for downstream lead, cart, and Stripe purchase attribution.
  */
 export function getActiveAbVariantsString(): string {
     if (typeof window === 'undefined' || isAutomatedCrawlerBrowser()) return '';
     try {
+        let exposedMap: Record<string, string> | null = null;
         const rawExposed = safeStorage.getItem(AB_EXPOSED_SESSION_KEY, 'session');
-        if (!rawExposed) return '';
-        const exposedMap = JSON.parse(rawExposed) as Record<string, string>;
+        if (rawExposed) {
+            exposedMap = JSON.parse(rawExposed) as Record<string, string>;
+        } else {
+            const rawLocal = safeStorage.getItem(AB_EXPOSED_LOCAL_KEY, 'local');
+            if (rawLocal) {
+                const parsedLocal = JSON.parse(rawLocal) as { ts?: number; exposed?: Record<string, string> };
+                if (
+                    parsedLocal &&
+                    parsedLocal.exposed &&
+                    Date.now() - Number(parsedLocal.ts || 0) < AB_EXPOSED_LOCAL_TTL_MS
+                ) {
+                    exposedMap = parsedLocal.exposed;
+                }
+            }
+        }
+        if (!exposedMap) return '';
         const pairs: string[] = [];
         for (const [k, v] of Object.entries(exposedMap || {})) {
             if (k in AB_EXPERIMENTS && (v === 'A' || v === 'B')) {
@@ -314,6 +363,7 @@ export function getActiveAbVariantsString(): string {
 /**
  * Zero-CLS, Nginx-microcache-safe React hook for 50/50 A/B experiments:
  * - Always renders `'A'` during SSR and initial hydration (0 hydration mismatch, 0 Googlebot cloaking).
+ * - Immediately seeds session + 2h local exposure map on mount (eliminating the 0-1500ms fast-click race).
  * - Resolves sticky 30-day FNV-1a bucket (or URL / remote Redis winner override) after mount.
  */
 export function useAbVariant(experimentId: AbExperimentId): AbVariant {
@@ -326,19 +376,27 @@ export function useAbVariant(experimentId: AbExperimentId): AbVariant {
         let cancelled = false;
         const localChoice = resolveLocalAbVariant(experimentId);
         setVariant(localChoice);
+        seedExposedVariantMap(experimentId, localChoice);
+
+        if (remoteOverridesMemory !== null) {
+            const urlOverrides = readUrlAbOverrides();
+            const finalChoice: AbVariant = urlOverrides[experimentId] || remoteOverridesMemory[experimentId] || localChoice;
+            setVariant(finalChoice);
+            recordExperimentExposure(experimentId, finalChoice);
+            return;
+        }
 
         fetchRemoteAbOverrides()
             .then((remote) => {
-                if (cancelled) return;
                 const urlOverrides = readUrlAbOverrides();
                 const finalChoice: AbVariant = urlOverrides[experimentId] || remote[experimentId] || localChoice;
-                setVariant(finalChoice);
+                if (!cancelled) {
+                    setVariant(finalChoice);
+                }
                 recordExperimentExposure(experimentId, finalChoice);
             })
             .catch(() => {
-                if (!cancelled) {
-                    recordExperimentExposure(experimentId, localChoice);
-                }
+                recordExperimentExposure(experimentId, localChoice);
             });
 
         return () => {

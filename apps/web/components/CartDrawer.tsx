@@ -14,6 +14,7 @@ import { broadcastLiveInventoryRefresh, fetchLiveCatalogProducts, formatOutOfSto
 import { safeStorage } from '../lib/safe-storage';
 import { readPendingReservationId, resolveSellableStock } from '../lib/express-pickup';
 import { getActiveAbVariantsString } from '../lib/ab-testing';
+import { OahuZipCheck } from './OahuZipCheck';
 import { appendLeadAttribution, buildGa4EcommerceItem, extractGa4SessionIdentifiers, getActiveAiSearchSource, trackEcommerceEvent, trackFunnelEvent } from '../lib/tracking';
 import { ShoppingCart, X, Snowflake, AlertCircle, Warehouse, Truck, Trash2, AlertTriangle, Loader2, Lock, Phone, Calendar, ArrowRight, CheckCircle2 } from 'lucide-react';
 
@@ -346,6 +347,7 @@ export default function CartDrawer() {
                         purchasedIds: payableItems.map((it) => Number(it.id)),
                         expressSingleItem: false,
                         reservationId: typeof reservationId === 'string' ? reservationId : undefined,
+                        abVariants: getActiveAbVariantsString(),
                         netSubtotal: Number(validTotal.toFixed(2)),
                         totalAmount: Number(expressFinalTotal.toFixed(2)),
                         shippingFee,
@@ -612,6 +614,9 @@ export default function CartDrawer() {
                                             <span>Oahu Delivery ($50)</span>
                                         </button>
                                     </div>
+                                    {fulfillmentMode === 'delivery' && (
+                                        <OahuZipCheck onSwitchToPickup={() => setFulfillmentMode('pickup')} />
+                                    )}
                                     {fulfillmentMode === 'delivery' && (
                                         <div className="px-2.5 py-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-[10px] text-slate-300 leading-snug">
                                             <strong className="text-cyan-300">21 Oahu Communities Covered:</strong> Excludes <strong className="text-amber-300">Waikiki, Kahaluu, North Shore/Kahuku, Waianae &amp; Waimanalo</strong> (select Free Waipahu Pickup or $0 Install Est. for those areas; Oahu only).

@@ -2232,11 +2232,21 @@ export default function DevOsEagleEyePage() {
                                                                         </span>
                                                                     </div>
                                                                     <div className="grid grid-cols-2 gap-1.5 text-[8px] text-slate-300">
-                                                                        <div className="rounded bg-slate-950 px-1.5 py-1 border border-slate-800">
-                                                                            <span className="text-slate-400">A:</span> {vA.impressions || 0} imp &bull; {vA.total_conversions || 0} conv ({vA.cr_pct || 0}%) &bull; ${(vA.revenue_usd || 0).toLocaleString()}
+                                                                        <div className="rounded bg-slate-950 px-1.5 py-1 border border-slate-800 space-y-0.5">
+                                                                            <div>
+                                                                                <span className="text-slate-400">A:</span> {vA.impressions || 0} imp &bull; {vA.total_conversions || 0} conv ({vA.cr_pct || 0}%) &bull; ${(vA.revenue_usd || 0).toLocaleString()}
+                                                                            </div>
+                                                                            <div className="text-[7.5px] text-slate-400">
+                                                                                CTR {vA.ctr_pct || 0}% &bull; Ord {vA.order_cr_pct || 0}% &bull; Lead {vA.lead_cr_pct || 0}% &bull; RPI ${(vA.rpi_usd || 0).toFixed(2)}
+                                                                            </div>
                                                                         </div>
-                                                                        <div className="rounded bg-slate-950 px-1.5 py-1 border border-cyan-900/50">
-                                                                            <span className="text-cyan-300">B:</span> {vB.impressions || 0} imp &bull; {vB.total_conversions || 0} conv ({vB.cr_pct || 0}%) &bull; ${(vB.revenue_usd || 0).toLocaleString()}
+                                                                        <div className="rounded bg-slate-950 px-1.5 py-1 border border-cyan-900/50 space-y-0.5">
+                                                                            <div>
+                                                                                <span className="text-cyan-300">B:</span> {vB.impressions || 0} imp &bull; {vB.total_conversions || 0} conv ({vB.cr_pct || 0}%) &bull; ${(vB.revenue_usd || 0).toLocaleString()}
+                                                                            </div>
+                                                                            <div className="text-[7.5px] text-cyan-200/80">
+                                                                                CTR {vB.ctr_pct || 0}% &bull; Ord {vB.order_cr_pct || 0}% &bull; Lead {vB.lead_cr_pct || 0}% &bull; RPI ${(vB.rpi_usd || 0).toFixed(2)}
+                                                                            </div>
                                                                         </div>
                                                                     </div>
                                                                     <div className="flex items-center justify-between gap-1 pt-0.5">

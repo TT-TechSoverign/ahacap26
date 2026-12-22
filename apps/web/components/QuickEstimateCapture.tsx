@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock, Phone, ShieldCheck, Warehouse } from 'lucide-react';
-import { useAbVariant } from '@/lib/ab-testing';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 
 export interface QuickEstimateCaptureProps {
@@ -182,6 +183,8 @@ export function QuickEstimateCapture({
         }
         setIsSubmitting(true);
         setSubmitError(null);
+        trackAbCtaClick('exp_lead_cta_copy', leadAbVariant, 'quick_estimate_submit');
+        const normalizedCity = expandBareOahuZipToTown(city.trim());
 
         try {
             const parts = fullName.trim().split(/\s+/);
@@ -196,13 +199,13 @@ export function QuickEstimateCapture({
                     last_name: lastName,
                     email: email.trim(),
                     phone: phone.trim(),
-                    address: `${city.trim() || 'Oahu'}, HI`,
-                    city: city.trim() || 'Oahu',
-                    zip: '',
+                    address: `${normalizedCity || 'Oahu'}, HI`,
+                    city: normalizedCity || 'Oahu',
+                    zip: /^\d{5}$/.test(city.trim()) ? city.trim() : '',
                     service_type: serviceType,
                     urgency: 'standard',
                     notes: appendLeadAttribution(
-                        `Source: ${contextLabel} | Service: ${serviceType} | Neighborhood: ${city.trim() || 'Oahu'} | Details: ${notes.trim() || 'Callback requested'}`
+                        `Source: ${contextLabel} | Service: ${serviceType} | Neighborhood: ${normalizedCity || 'Oahu'} | Details: ${notes.trim() || 'Callback requested'}`
                     ),
                     ahac_fax_ext_confirm: faxTrap,
                 }),
@@ -439,7 +442,8 @@ export function QuickEstimateCapture({
                                 autoComplete="off"
                                 value={city}
                                 onChange={(e) => setCity(e.target.value)}
-                                placeholder="e.g. Waipahu, Honolulu, Kailua"
+                                onBlur={() => setCity((prev) => expandBareOahuZipToTown(prev))}
+                                placeholder="e.g. Waipahu, Honolulu, Kailua or 96734"
                                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
                             />
                         </div>

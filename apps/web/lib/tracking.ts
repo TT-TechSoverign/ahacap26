@@ -5,7 +5,7 @@ import { getActiveAbVariantsString } from './ab-testing';
 const AI_SOURCE_STORAGE_KEY = 'ahac_ai_discovery_source';
 
 const CRAWLER_UA_RE =
-    /(?:bot|crawler|spider|slurp|meta-webindexer|facebookexternalhit|bingpreview|bytespider|gptbot|claudebot|perplexitybot|applebot|amazonbot|genericwebcrawler|ahac-audit|headlesschrome|playwright|puppeteer|lighthouse|storebot-google|google-inspectiontool|adsbot-google|oai-searchbot|chatgpt-user)/i;
+    /(?:bot|crawler|spider|slurp|meta-webindexer|facebookexternalhit|bingpreview|bytespider|gptbot|claudebot|perplexitybot|applebot|amazonbot|genericwebcrawler|ahac-audit|headlesschrome|playwright|puppeteer|lighthouse|storebot-google|google-inspectiontool|adsbot-google|oai-searchbot|chatgpt-user|sweekly|sitecheck|uptime|sentinel|pingdom|gtmetrix|pagespeed|statuscake|datadog|newrelic)/i;
 
 export function isAutomatedCrawlerBrowser(): boolean {
     if (typeof navigator === 'undefined') return false;
@@ -192,6 +192,7 @@ export function trackEcommerceEvent(
         shipping_tier?: string;
         item_list_id?: string;
         item_list_name?: string;
+        ab_variants?: string;
         items: Ga4EcommerceItem[];
     }
 ): void {
@@ -199,7 +200,7 @@ export function trackEcommerceEvent(
 
     try {
         const aiSource = getActiveAiSearchSource();
-        const abVariants = getActiveAbVariantsString();
+        const abVariants = getActiveAbVariantsString() || ecommercePayload.ab_variants || '';
         const normalizedPayload = {
             currency: 'USD',
             ...(aiSource ? { ai_discovery_source: aiSource } : {}),

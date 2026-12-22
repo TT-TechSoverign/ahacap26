@@ -171,7 +171,8 @@ export async function GET() {
       const description = descParts.join('. ');
 
       const rawWeight = product.shipping_weight || (product.weight ? (/\blbs?\b/i.test(String(product.weight)) ? String(product.weight) : `${product.weight} lb`) : '');
-      const shippingWeight = rawWeight ? `<g:shipping_weight>${escapeXml(rawWeight)}</g:shipping_weight>` : '';
+      const gmcWeight = rawWeight ? String(rawWeight).replace(/\blbs?\.?\b/gi, 'lb').trim() : '';
+    const shippingWeight = gmcWeight ? `<g:shipping_weight>${escapeXml(gmcWeight)}</g:shipping_weight>` : '';
 
       // 2026 Google Shopping Product Highlights (Front-Loaded for Free Listing & Shopping CTR)
       const hasHighlightPromo =
@@ -313,7 +314,6 @@ export async function GET() {
           <g:condition>new</g:condition>
           <g:availability>${availability}</g:availability>
           <g:sell_on_google_quantity>${stockQty}</g:sell_on_google_quantity>
-          ${stockQty > 0 ? `<g:pickup_method>buy</g:pickup_method>\n          <g:pickup_sla>same day</g:pickup_sla>` : ''}
           <g:shipping_label>oahu_waipahu_local_only</g:shipping_label>
           <g:return_policy_label>all_sales_final_factory_warranty</g:return_policy_label>
           <g:price>${formattedPrice} USD</g:price>${salePriceXml}

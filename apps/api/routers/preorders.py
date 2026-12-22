@@ -321,6 +321,12 @@ async def create_preorder_request(
                 pass
         raise
 
+    try:
+        from routers.dev_os import record_ab_verified_lead
+        await record_ab_verified_lead(entry.notes)
+    except Exception:
+        pass
+
     active_list = await _ordered_active_for_product(db, product.id)
     pos = next((i + 1 for i, e in enumerate(active_list) if e.id == entry.id), len(active_list))
 

@@ -187,8 +187,9 @@ def test_pass44_spec_pdf_percent2b_encoding_feeds_middleware_and_start_prod():
 
     gfeed_src = (WEB_ROOT / "app" / "api" / "google-feed" / "route.ts").read_text(encoding="utf-8")
     assert "<g:sell_on_google_quantity>" in gfeed_src
-    assert "<g:pickup_method>buy</g:pickup_method>" in gfeed_src
-    assert "<g:pickup_sla>same day</g:pickup_sla>" in gfeed_src
+    # Pass 54: pickup_method/pickup_sla require a linked Local Inventory feed (store_code) and are rejected in primary online feeds
+    assert "<g:pickup_method>" not in gfeed_src
+    assert "<g:pickup_sla>" not in gfeed_src
     # Pickup shipping block uses postal_code 96797 without conflicting <g:region>HI</g:region>
     pickup_block = gfeed_src.split("<g:postal_code>96797</g:postal_code>")[0].rsplit("<g:shipping>", 1)[-1]
     assert "<g:region>" not in pickup_block

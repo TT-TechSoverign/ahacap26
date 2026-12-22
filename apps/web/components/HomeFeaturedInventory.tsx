@@ -11,7 +11,7 @@ import { startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { getProductImages } from '@/lib/product-images';
 import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
-import { useAbVariant } from '@/lib/ab-testing';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
 import { buildGa4EcommerceItem, trackEcommerceEvent, trackFunnelEvent, appendLeadAttribution } from '@/lib/tracking';
 
 type FeaturedTabId = 'bestsellers' | 'dual_inverter' | 'bedroom_115v' | 'large_wall';
@@ -194,6 +194,7 @@ export function HomeFeaturedInventory() {
     const handleExpressPickup = async (product: Product, e: React.MouseEvent) => {
         e.preventDefault();
         if (product.stock <= 0 || expressLoadingId !== null) return;
+        trackAbCtaClick('exp_card_express_cta', cardAbVariant, 'home_featured_express_pickup');
         const activePrice = resolveHomeActivePrice(product);
         setExpressLoadingId(product.id);
         setExpressError(null);
