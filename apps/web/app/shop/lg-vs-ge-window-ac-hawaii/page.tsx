@@ -82,7 +82,7 @@ const PAGE_DATA: OahuPillarPageProps = {
                 cells: [
                     'Jalousie, Slider & Sash Windows',
                     'Side + Top Louvers (Window Mount)',
-                    '52 dB • 12.0 CEER',
+                    '52 dB • 10.9–12.0 CEER',
                     '1-Yr Parts & Labor',
                     '$395–$625 (Best Budget 115V Value)',
                 ],

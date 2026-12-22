@@ -13,6 +13,7 @@ import { INITIAL_CATALOG_PRODUCTS } from '../lib/catalog-seed';
 import { broadcastLiveInventoryRefresh, fetchLiveCatalogProducts, formatOutOfStockConflict } from '../lib/use-live-inventory';
 import { safeStorage } from '../lib/safe-storage';
 import { readPendingReservationId, resolveSellableStock } from '../lib/express-pickup';
+import { getActiveAbVariantsString } from '../lib/ab-testing';
 import { appendLeadAttribution, buildGa4EcommerceItem, extractGa4SessionIdentifiers, getActiveAiSearchSource, trackEcommerceEvent, trackFunnelEvent } from '../lib/tracking';
 import { ShoppingCart, X, Snowflake, AlertCircle, Warehouse, Truck, Trash2, AlertTriangle, Loader2, Lock, Phone, Calendar, ArrowRight, CheckCircle2 } from 'lucide-react';
 
@@ -308,6 +309,7 @@ export default function CartDrawer() {
                     utmMedium,
                     utmCampaign,
                     aiSource,
+                    abVariants: getActiveAbVariantsString(),
                     previousReservationId,
                     cancelOrigin,
                 }),
@@ -843,15 +845,10 @@ export default function CartDrawer() {
                                                     : 'bg-slate-800 hover:bg-slate-700 text-cyan-200 border-cyan-500/30'
                                             }`}
                                         >
-                                            <Calendar className="size-3 text-cyan-400 shrink-0" />
-                                            <span>Hold / $0 Quote</span>
-                                        </button>
-                                    </div>
-                                    {fulfillmentMode === 'delivery' && (
-                                        <div className="px-2.5 py-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-[10px] text-slate-300 leading-snug">
-                                            <strong className="text-cyan-300">21 Oahu Communities Covered:</strong> Excludes <strong className="text-amber-300">Waikiki, Kahaluu, North Shore/Kahuku, Waianae &amp; Waimanalo</strong> (select Free Waipahu Pickup or $0 Install Est. for those areas; Oahu only).
+                                                <Calendar className="size-3 text-cyan-400 shrink-0" />
+                                                <span>Hold / $0 Quote</span>
+                                            </button>
                                         </div>
-                                    )}
 
                                     {showHoldForm && (
                                         <div id="cart-drawer-hold-form" className="p-3 rounded-xl bg-slate-900/95 border border-cyan-500/35 space-y-2.5">

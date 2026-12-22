@@ -99,7 +99,11 @@ export default function AcCleaningOahuPage() {
                 let errDetail = 'Unable to submit right now. Please check your phone number or call dispatch at (808) 488-1111.';
                 try {
                     const errBody = await res.json();
-                    if (typeof errBody?.detail === 'string') errDetail = errBody.detail;
+                    if (typeof errBody?.detail === 'string') {
+                        errDetail = errBody.detail;
+                    } else if (Array.isArray(errBody?.detail)) {
+                        errDetail = 'Please enter a valid 10-digit phone number or call Waipahu dispatch at (808) 488-1111.';
+                    }
                 } catch {
                     // Fallback message
                 }
@@ -524,10 +528,16 @@ export default function AcCleaningOahuPage() {
                                     <p className="text-xs text-slate-300 font-sans">
                                         Mahalo! Our Oahu dispatch team has received your window AC cleaning inquiry for {city.trim() || 'Oahu'} and will contact you shortly to discuss your unit and coordinate scheduling.
                                     </p>
-                                    <div className="pt-4">
+                                    <div className="pt-3 flex flex-col gap-2">
+                                        <a
+                                            href="/shop"
+                                            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-header font-black uppercase tracking-wider"
+                                        >
+                                            Browse In-Stock Waipahu Units ($395+) &rarr;
+                                        </a>
                                         <a 
                                             href="tel:808-488-1111" 
-                                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 text-cyan-400 hover:bg-white/15 text-xs font-bold font-sans"
+                                            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 text-cyan-400 hover:bg-white/15 text-xs font-bold font-sans"
                                         >
                                             <Phone className="size-3.5" /> Dispatch Phone: (808) 488-1111
                                         </a>
@@ -580,14 +590,33 @@ export default function AcCleaningOahuPage() {
                                     </div>
 
                                     <div>
-                                        <label className="text-[11px] font-mono text-slate-400 uppercase block mb-1">Selected Service</label>
-                                        <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-xs flex justify-between items-center">
-                                            <span className="font-bold text-white">
-                                                {cleaningTier === 'premium' ? 'Deep Window AC Mold Purge' : 'Standard Window AC Cleaning'}
-                                            </span>
-                                            <span className="text-emerald-400 font-mono font-bold">
-                                                $0 Deposit
-                                            </span>
+                                        <div className="flex items-center justify-between mb-1">
+                                            <label className="text-[11px] font-mono text-slate-400 uppercase">Tap Cleaning Scope</label>
+                                            <span className="text-[10px] font-mono text-emerald-400 font-bold">$0 Deposit</span>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => setCleaningTier('premium')}
+                                                className={`py-2 px-2.5 rounded-xl text-[11px] font-header font-bold uppercase border transition-colors ${
+                                                    cleaningTier === 'premium'
+                                                        ? 'bg-primary text-slate-950 border-primary'
+                                                        : 'bg-white/5 border-white/10 text-slate-300 hover:text-white'
+                                                }`}
+                                            >
+                                                Deep Mold Purge ★
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setCleaningTier('basic')}
+                                                className={`py-2 px-2.5 rounded-xl text-[11px] font-header font-bold uppercase border transition-colors ${
+                                                    cleaningTier === 'basic'
+                                                        ? 'bg-primary text-slate-950 border-primary'
+                                                        : 'bg-white/5 border-white/10 text-slate-300 hover:text-white'
+                                                }`}
+                                            >
+                                                Standard Clean
+                                            </button>
                                         </div>
                                     </div>
 

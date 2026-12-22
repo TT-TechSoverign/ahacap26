@@ -209,6 +209,7 @@ export async function POST(req: Request) {
             utmMedium,
             utmCampaign,
             aiSource,
+            abVariants,
             previousReservationId,
             cancelOrigin,
         } = body as Record<string, unknown>;
@@ -255,6 +256,12 @@ export async function POST(req: Request) {
         const safeUtmMedium = sanitizeMetaField(utmMedium, 120);
         const safeUtmCampaign = sanitizeMetaField(utmCampaign, 120);
         const safeAiSource = sanitizeMetaField(aiSource, 60);
+        const rawAbVariants = typeof abVariants === 'string' ? abVariants.trim() : '';
+        const safeAbVariants =
+            rawAbVariants.length <= 240 &&
+            /^[a-z0-9_]{2,40}:[AB](?:,[a-z0-9_]{2,40}:[AB]){0,11}$/.test(rawAbVariants)
+                ? rawAbVariants
+                : undefined;
         const safeCancelPath = sanitizeCancelOrigin(cancelOrigin);
 
         // 1. HARD GUARDRAIL: Atomic 30-Min Database Stock Reservation (`SELECT ... FOR UPDATE` prevents simultaneous last-unit oversells & refunds)
@@ -455,6 +462,7 @@ export async function POST(req: Request) {
             ...(safeUtmMedium ? { utm_medium: safeUtmMedium } : {}),
             ...(safeUtmCampaign ? { utm_campaign: safeUtmCampaign } : {}),
             ...(safeAiSource ? { discovery_source: safeAiSource } : {}),
+            ...(safeAbVariants ? { ab_variants: safeAbVariants } : {}),
         };
 
         const isDelivery = safeFulfillment === 'delivery';

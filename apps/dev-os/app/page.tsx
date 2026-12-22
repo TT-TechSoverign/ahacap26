@@ -2199,6 +2199,77 @@ export default function DevOsEagleEyePage() {
                                                 </div>
                                             )}
 
+                                            {/* Sovereign A/B Experimentation Scoreboard & 1-Click Winner Lock */}
+                                            {Array.isArray(funnelData?.ab_scoreboard?.experiments) && funnelData.ab_scoreboard.experiments.length > 0 && (
+                                                <div className="pt-1 space-y-1.5">
+                                                    <div className="flex items-center justify-between text-[10px] font-mono text-cyan-300 uppercase">
+                                                        <span>Live 50/50 A/B Scoreboard ({funnelData.ab_scoreboard.total_experiments} Active)</span>
+                                                        <button
+                                                            type="button"
+                                                            onClick={async () => {
+                                                                await fetch('/api/v1/dev-os/ab-override', {
+                                                                    method: 'POST',
+                                                                    headers: { 'Content-Type': 'application/json' },
+                                                                    body: JSON.stringify({ auto_apply_winners: true }),
+                                                                });
+                                                                fetchAllData();
+                                                            }}
+                                                            className="rounded bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 text-[8px] font-bold text-emerald-300 hover:bg-emerald-500 hover:text-slate-950 transition"
+                                                        >
+                                                            Auto-Lock &ge;95% Winners
+                                                        </button>
+                                                    </div>
+                                                    <div className="max-h-44 overflow-y-auto space-y-1.5 bg-slate-950/90 p-2 rounded-xl border border-slate-800">
+                                                        {funnelData.ab_scoreboard.experiments.map((exp: any) => {
+                                                            const vA = exp.variants?.A || {};
+                                                            const vB = exp.variants?.B || {};
+                                                            return (
+                                                                <div key={exp.experiment_id} className="rounded-lg border border-slate-800/90 bg-slate-900/60 p-2 space-y-1 font-mono text-[9px]">
+                                                                    <div className="flex items-center justify-between gap-2">
+                                                                        <span className="font-bold text-white truncate">{exp.name}</span>
+                                                                        <span className={`px-1.5 py-0.5 rounded text-[8px] font-bold ${exp.recommendation === 'WINNER_B' || exp.recommendation === 'WINNER_A' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-300'}`}>
+                                                                            {exp.recommendation} ({exp.confidence_pct}% conf)
+                                                                        </span>
+                                                                    </div>
+                                                                    <div className="grid grid-cols-2 gap-1.5 text-[8px] text-slate-300">
+                                                                        <div className="rounded bg-slate-950 px-1.5 py-1 border border-slate-800">
+                                                                            <span className="text-slate-400">A:</span> {vA.impressions || 0} imp &bull; {vA.total_conversions || 0} conv ({vA.cr_pct || 0}%) &bull; ${(vA.revenue_usd || 0).toLocaleString()}
+                                                                        </div>
+                                                                        <div className="rounded bg-slate-950 px-1.5 py-1 border border-cyan-900/50">
+                                                                            <span className="text-cyan-300">B:</span> {vB.impressions || 0} imp &bull; {vB.total_conversions || 0} conv ({vB.cr_pct || 0}%) &bull; ${(vB.revenue_usd || 0).toLocaleString()}
+                                                                        </div>
+                                                                    </div>
+                                                                    <div className="flex items-center justify-between gap-1 pt-0.5">
+                                                                        <span className="text-[8px] text-slate-400">
+                                                                            Lift B vs A: <strong className={exp.lift_b_vs_a_pct >= 0 ? 'text-emerald-400' : 'text-amber-400'}>{exp.lift_b_vs_a_pct >= 0 ? `+${exp.lift_b_vs_a_pct}%` : `${exp.lift_b_vs_a_pct}%`}</strong>
+                                                                        </span>
+                                                                        <div className="flex items-center gap-1">
+                                                                            {(['AUTO', 'A', 'B'] as const).map((m) => (
+                                                                                <button
+                                                                                    key={m}
+                                                                                    type="button"
+                                                                                    onClick={async () => {
+                                                                                        await fetch('/api/v1/dev-os/ab-override', {
+                                                                                            method: 'POST',
+                                                                                            headers: { 'Content-Type': 'application/json' },
+                                                                                            body: JSON.stringify({ experiment_id: exp.experiment_id, mode: m }),
+                                                                                        });
+                                                                                        fetchAllData();
+                                                                                    }}
+                                                                                    className={`px-1.5 py-0.5 rounded text-[8px] font-bold transition ${exp.active_mode === m ? 'bg-cyan-500 text-slate-950' : 'bg-slate-800 text-slate-400 hover:text-white'}`}
+                                                                                >
+                                                                                    {m === 'AUTO' ? '50/50' : `Lock ${m}`}
+                                                                                </button>
+                                                                            ))}
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            )}
+
                                             {/* Live Beacon Stream */}
                                             <div className="pt-1">
                                                 <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 uppercase">

@@ -249,7 +249,7 @@ export async function GET() {
       if (product.voltage && product.voltage !== 'N/A') {
         productDetails.push({ section: 'Efficiency & Electrical', attr: 'Electrical Requirement', val: String(product.voltage) });
       }
-      const plugType = (product as any).plug_type || '';
+      const plugType = identifier?.plugType || (product as any).plug_type || '';
       if (plugType && plugType !== 'N/A') {
         productDetails.push({ section: 'Efficiency & Electrical', attr: 'Plug & Receptacle Type', val: String(plugType) });
       }

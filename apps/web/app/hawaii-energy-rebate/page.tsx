@@ -24,6 +24,7 @@ import {
 import { useCart } from '@/context/CartContext';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
+import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { isCampaignActive } from '@/lib/utils';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { BackToTop } from '@/components/BackToTop';
@@ -145,38 +146,20 @@ const FAQS = [
 
 export default function HawaiiEnergyRebatePage() {
     const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
+    const { products: sharedLiveProducts } = useLiveInventorySummary();
     const [openFaq, setOpenFaq] = useState<number | null>(0);
-    const [liveCatalog, setLiveCatalog] = useState(INITIAL_CATALOG_PRODUCTS);
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
     const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
     const campaignActive = isCampaignActive();
+    const liveCatalog = (sharedLiveProducts.length > 0 ? sharedLiveProducts : INITIAL_CATALOG_PRODUCTS).map((p) => ({
+        ...p,
+        stock: resolveSellableStock(p as any, p.stock ?? 0),
+    }));
 
     React.useEffect(() => {
         const resetLoading = () => setExpressLoadingId(null);
         window.addEventListener('pageshow', resetLoading);
         return () => window.removeEventListener('pageshow', resetLoading);
-    }, []);
-
-    React.useEffect(() => {
-        let active = true;
-        fetch('/api/v1/products', { cache: 'no-store' })
-            .then((res) => (res.ok ? res.json() : null))
-            .then((data) => {
-                if (active && Array.isArray(data) && data.length > 0) {
-                    setLiveCatalog(
-                        data.map((p: any) => ({
-                            ...p,
-                            stock: resolveSellableStock(p, p.stock ?? 0),
-                        }))
-                    );
-                }
-            })
-            .catch(() => {
-                // Keep static fallback
-            });
-        return () => {
-            active = false;
-        };
     }, []);
 
     const handleDownloadPdf = () => {
@@ -386,25 +369,51 @@ export default function HawaiiEnergyRebatePage() {
                                             {alt6k && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => {
-                                                        addToCart(alt6k, { fulfillmentMode: 'delivery' });
-                                                        openCart();
+                                                    disabled={expressLoadingId !== null}
+                                                    onClick={async () => {
+                                                        setExpressLoadingId(1);
+                                                        setExpressError(null);
+                                                        try {
+                                                            await startExpressPickupCheckout({
+                                                                product: alt6k,
+                                                                activePrice: alt6k.price,
+                                                                cartItems,
+                                                                addToCart,
+                                                                syncInventory,
+                                                            });
+                                                        } catch (err: any) {
+                                                            setExpressError({ id: 2, message: err?.message || 'Unable to open Express Pickup.' });
+                                                            setExpressLoadingId(null);
+                                                        }
                                                     }}
-                                                    className="py-2.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all"
+                                                    className="py-2.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all disabled:opacity-60"
                                                 >
-                                                    Buy 6k (${alt6k.price})
+                                                    Pickup 6k (${alt6k.price})
                                                 </button>
                                             )}
                                             {alt10k && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => {
-                                                        addToCart(alt10k, { fulfillmentMode: 'delivery' });
-                                                        openCart();
+                                                    disabled={expressLoadingId !== null}
+                                                    onClick={async () => {
+                                                        setExpressLoadingId(3);
+                                                        setExpressError(null);
+                                                        try {
+                                                            await startExpressPickupCheckout({
+                                                                product: alt10k,
+                                                                activePrice: alt10k.price,
+                                                                cartItems,
+                                                                addToCart,
+                                                                syncInventory,
+                                                            });
+                                                        } catch (err: any) {
+                                                            setExpressError({ id: 2, message: err?.message || 'Unable to open Express Pickup.' });
+                                                            setExpressLoadingId(null);
+                                                        }
                                                     }}
-                                                    className="py-2.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all"
+                                                    className="py-2.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all disabled:opacity-60"
                                                 >
-                                                    Buy 10k (${alt10k.price})
+                                                    Pickup 10k (${alt10k.price})
                                                 </button>
                                             )}
                                         </div>

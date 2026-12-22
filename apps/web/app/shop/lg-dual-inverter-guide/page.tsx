@@ -32,6 +32,7 @@ import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
+import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 import { BackToTop } from '@/components/BackToTop';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive, generateProductSlug } from '@/lib/utils';
@@ -640,18 +641,62 @@ export default function LgDualInverterGuidePage() {
                                         product.id === 2 ? (
                                             <div className="space-y-1.5">
                                                 <div className="grid grid-cols-2 gap-2">
-                                                    <Link
-                                                        href="/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm"
-                                                        className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[11px] uppercase tracking-wider text-center transition-all"
+                                                    <button
+                                                        type="button"
+                                                        disabled={expressLoadingId !== null}
+                                                        onClick={async () => {
+                                                            const alt6k = allModels.find((m) => m.id === 1);
+                                                            if (!alt6k || resolveSellableStock(alt6k, alt6k.stock || 0) <= 0) {
+                                                                window.location.href = '/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm';
+                                                                return;
+                                                            }
+                                                            setExpressLoadingId(1);
+                                                            setExpressError(null);
+                                                            try {
+                                                                await startExpressPickupCheckout({
+                                                                    product: alt6k,
+                                                                    activePrice: alt6k.price,
+                                                                    cartItems,
+                                                                    addToCart,
+                                                                    syncInventory,
+                                                                });
+                                                            } catch (err: any) {
+                                                                setExpressError({ id: 2, message: err?.message || 'Unable to open Express Pickup.' });
+                                                                setExpressLoadingId(null);
+                                                            }
+                                                        }}
+                                                        className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[11px] uppercase tracking-wider text-center transition-all disabled:opacity-60"
                                                     >
                                                         Buy 6k ($560)
-                                                    </Link>
-                                                    <Link
-                                                        href="/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm"
-                                                        className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[11px] uppercase tracking-wider text-center transition-all"
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        disabled={expressLoadingId !== null}
+                                                        onClick={async () => {
+                                                            const alt10k = allModels.find((m) => m.id === 3);
+                                                            if (!alt10k || resolveSellableStock(alt10k, alt10k.stock || 0) <= 0) {
+                                                                window.location.href = '/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm';
+                                                                return;
+                                                            }
+                                                            setExpressLoadingId(3);
+                                                            setExpressError(null);
+                                                            try {
+                                                                await startExpressPickupCheckout({
+                                                                    product: alt10k,
+                                                                    activePrice: alt10k.price,
+                                                                    cartItems,
+                                                                    addToCart,
+                                                                    syncInventory,
+                                                                });
+                                                            } catch (err: any) {
+                                                                setExpressError({ id: 2, message: err?.message || 'Unable to open Express Pickup.' });
+                                                                setExpressLoadingId(null);
+                                                            }
+                                                        }}
+                                                        className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[11px] uppercase tracking-wider text-center transition-all disabled:opacity-60"
                                                     >
                                                         Buy 10k ($650)
-                                                    </Link>
+                                                    </button>
                                                 </div>
                                                 <Link
                                                     href="/shop/11-lg-8-000-btu-lw8024rd"
@@ -720,14 +765,14 @@ export default function LgDualInverterGuidePage() {
                                     <button
                                         type="button"
                                         onClick={() => {
-                                            window.dispatchEvent(
-                                                new CustomEvent('ahac:prefill-estimate', {
-                                                    detail: {
-                                                        service: 'Window AC Installation',
-                                                        notes: `Quote request for ${product.name} ($${activePrice.toLocaleString()})`,
-                                                    },
-                                                })
-                                            );
+                                            const prefill = {
+                                                service: 'Window AC Installation',
+                                                notes: `Quote request for ${product.name} ($${activePrice.toLocaleString()})`,
+                                            };
+                                            if (focusTopmostLeadCaptureForm({ prefill })) {
+                                                return;
+                                            }
+                                            window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: prefill }));
                                             const el = document.getElementById('quick-estimate');
                                             if (el) {
                                                 el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -738,7 +783,7 @@ export default function LgDualInverterGuidePage() {
                                         }}
                                         className="w-full text-center text-[11px] font-mono text-cyan-300/90 hover:text-cyan-200 transition-colors pt-0.5"
                                     >
-                                        + Need Oahu Install? $0 Free Estimate &darr;
+                                        + Hold Unit ($0) or Request Oahu Install Quote &uarr;
                                     </button>
                                 </div>
                             </div>
@@ -820,12 +865,17 @@ export default function LgDualInverterGuidePage() {
                         Visit our Waipahu warehouse by appointment, compare our GE 26&quot; Built-In Through-the-Wall models for condos, or call our dispatch team to confirm measurements.
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-                        <Link
-                            href="/window-ac-installation"
+                        <button
+                            type="button"
+                            onClick={() =>
+                                focusTopmostLeadCaptureForm({
+                                    prefill: { service: 'Window AC Installation' },
+                                })
+                            }
                             className="px-8 py-3.5 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20"
                         >
-                            Schedule Installation ($0 Upfront)
-                        </Link>
+                            Request $0 Install Estimate
+                        </button>
                         <Link
                             href="/shop/ge-built-in-wall-ac-oahu"
                             className="px-6 py-3.5 rounded-xl bg-white/5 border border-white/10 text-cyan-400 font-header font-bold text-xs uppercase tracking-wider hover:bg-white/10 transition-all"

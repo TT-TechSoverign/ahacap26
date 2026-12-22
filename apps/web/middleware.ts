@@ -369,6 +369,13 @@ export function middleware(request: NextRequest) {
     if (CONSOLIDATED_REDIRECTS[pathLower]) {
         return makePermanentRedirect(CONSOLIDATED_REDIRECTS[pathLower]);
     }
+    if (pathLower.startsWith('/pages/')) {
+        if (pathLower.includes('contact')) return makePermanentRedirect('/contact');
+        if (pathLower.includes('warranty') || pathLower.includes('return')) return makePermanentRedirect('/window-ac-warranty-waipahu');
+        if (pathLower.includes('ship') || pathLower.includes('deliver')) return makePermanentRedirect('/window-ac-delivery-service-oahu');
+        if (pathLower.includes('rebate')) return makePermanentRedirect('/hawaii-energy-rebate');
+        return makePermanentRedirect('/shop');
+    }
 
     // 4a-0. Non-canonical /shop/<mpn-or-partial-slug> -> 301 to canonical /shop/<id>-<slug> WITH query params (?utm_source=chatgpt.com, ?srsltid=, ?gclid=) preserved
     if (pathLower.startsWith('/shop/')) {
@@ -709,11 +716,13 @@ export function middleware(request: NextRequest) {
         'preorder_cancelled',
         'preorder_settled',
         'preorder_balance_pending',
+        'ab',
         '_t',
         '_rsc',
     ];
     const isPrivateRoute = noIndexPaths.some(path => pathLower === path || pathLower.startsWith(`${path}/`));
-    const hasNoIndexParam = noIndexParams.some(param => url.searchParams.has(param));
+    const hasAbParam = Array.from(url.searchParams.keys()).some(k => k === 'ab' || k.startsWith('ab_'));
+    const hasNoIndexParam = hasAbParam || noIndexParams.some(param => url.searchParams.has(param));
 
     if (isStagingHost || isPrivateRoute) {
         response.headers.set('X-Robots-Tag', 'noindex, nofollow');
@@ -737,8 +746,9 @@ export function middleware(request: NextRequest) {
         'preorder_cancelled',
         'preorder_settled',
         'preorder_balance_pending',
+        'ab',
     ];
-    const hasTransactionalParam = transactionalParams.some(param => url.searchParams.has(param));
+    const hasTransactionalParam = hasAbParam || transactionalParams.some(param => url.searchParams.has(param));
     const isShopInventoryRoute = pathLower === '/shop' || pathLower.startsWith('/shop/');
     const isLiveInventoryRoute = pathLower === '/';
     if (pathLower.startsWith('/assets/')) {

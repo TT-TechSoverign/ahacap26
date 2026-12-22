@@ -122,7 +122,9 @@ export default function JalousieWindowAcInstallationPage() {
                 throw new Error(
                     typeof errBody?.detail === 'string'
                         ? errBody.detail
-                        : 'Unable to submit online right now. Please call (808) 488-1111 directly for immediate assistance.'
+                        : Array.isArray(errBody?.detail)
+                            ? 'Please enter a valid 10-digit phone number or call (808) 488-1111.'
+                            : 'Unable to submit online right now. Please call (808) 488-1111 directly for immediate assistance.'
                 );
             }
             trackFunnelEvent('jalousie_install_lead', {
@@ -183,6 +185,12 @@ export default function JalousieWindowAcInstallationPage() {
                             <span>In-Stock Window ACs ($395+) &darr;</span>
                             <ArrowRight className="size-4" />
                         </a>
+                        <TrackedPhoneLink
+                            phone="808-488-1111"
+                            display="Call (808) 488-1111"
+                            eventLabel="jalousie_hero"
+                            className="w-full sm:w-auto px-6 py-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-mono font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
+                        />
                     </div>
                 </section>
 
@@ -257,43 +265,50 @@ export default function JalousieWindowAcInstallationPage() {
                                 </div>
                             </div>
 
-                            <div>
-                                <label className="block text-xs font-mono text-slate-300 mb-1">Email Address (Optional)</label>
-                                <input 
-                                    type="email"
-                                    name="email"
-                                    autoComplete="email"
-                                    inputMode="email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    placeholder="name@email.com (optional)"
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                />
-                            </div>
+                            <details className="rounded-xl bg-white/[0.03] border border-white/10 px-3.5 py-2.5 text-left">
+                                <summary className="cursor-pointer text-[11px] font-mono text-cyan-300 hover:text-white select-none font-bold">
+                                    + Add Bracket Preference, Email or Louver Measurements (Optional)
+                                </summary>
+                                <div className="space-y-3 pt-3 mt-2 border-t border-white/10">
+                                    <div>
+                                        <label className="block text-xs font-mono text-slate-300 mb-1">Email Address (Optional)</label>
+                                        <input 
+                                            type="email"
+                                            name="email"
+                                            autoComplete="email"
+                                            inputMode="email"
+                                            value={email}
+                                            onChange={(e) => setEmail(e.target.value)}
+                                            placeholder="name@email.com (optional)"
+                                            className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                        />
+                                    </div>
 
-                            <div>
-                                <label className="block text-xs font-mono text-slate-300 mb-1">Do You Need an Exterior Security Bracket?</label>
-                                <select 
-                                    value={bracketNeeded}
-                                    onChange={(e) => setBracketNeeded(e.target.value)}
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                >
-                                    <option value="yes">Yes, include security bracket evaluation (recommended for 10K+ BTU)</option>
-                                    <option value="unsure">Unsure / Let technician inspect on site</option>
-                                    <option value="no">No, standard sill mount only</option>
-                                </select>
-                            </div>
+                                    <div>
+                                        <label className="block text-xs font-mono text-slate-300 mb-1">Do You Need an Exterior Security Bracket?</label>
+                                        <select 
+                                            value={bracketNeeded}
+                                            onChange={(e) => setBracketNeeded(e.target.value)}
+                                            className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                        >
+                                            <option value="yes">Yes, include security bracket evaluation (recommended for 10K+ BTU)</option>
+                                            <option value="unsure">Unsure / Let technician inspect on site</option>
+                                            <option value="no">No, standard sill mount only</option>
+                                        </select>
+                                    </div>
 
-                            <div>
-                                <label className="block text-xs font-mono text-slate-300 mb-1">Window &amp; Home Details (Optional)</label>
-                                <textarea 
-                                    rows={2}
-                                    value={notes}
-                                    onChange={(e) => setNotes(e.target.value)}
-                                    placeholder="Window height/width, number of glass slats, or if you already own a unit."
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                />
-                            </div>
+                                    <div>
+                                        <label className="block text-xs font-mono text-slate-300 mb-1">Window &amp; Home Details (Optional)</label>
+                                        <textarea 
+                                            rows={2}
+                                            value={notes}
+                                            onChange={(e) => setNotes(e.target.value)}
+                                            placeholder="Window height/width, number of glass slats, or if you already own a unit."
+                                            className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                        />
+                                    </div>
+                                </div>
+                            </details>
 
                             {submitError && (
                                 <div role="alert" className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs font-sans text-center">
@@ -438,6 +453,7 @@ export default function JalousieWindowAcInstallationPage() {
 
                 <div className="mb-16">
                     <WindowAcQuickShop
+                        estimateHref="#install-form"
                         modelIds={[11, 1, 3, 5]}
                         title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
                         subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St #203). Free pickup by appointment ($0) or $50 flat Oahu delivery."

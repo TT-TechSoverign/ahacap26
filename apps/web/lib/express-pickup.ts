@@ -2,6 +2,7 @@
 
 import { CartItem, Product } from '@/types/inventory';
 import { getProductImages } from '@/lib/product-images';
+import { getActiveAbVariantsString } from '@/lib/ab-testing';
 import { safeStorage } from '@/lib/safe-storage';
 import { broadcastLiveInventoryRefresh, formatOutOfStockConflict } from '@/lib/use-live-inventory';
 import {
@@ -98,6 +99,7 @@ export async function startExpressPickupCheckout({
     const utmMedium = safeStorage.getItem('utm_medium', 'session') || safeStorage.getItem('utm_medium', 'local');
     const utmCampaign = safeStorage.getItem('utm_campaign', 'session') || safeStorage.getItem('utm_campaign', 'local');
     const aiSource = getActiveAiSearchSource();
+    const abVariants = getActiveAbVariantsString();
     const previousReservationId = readPendingReservationId();
     const resolvedCancelOrigin =
         cancelOrigin === '/shop' || cancelOrigin === '/checkout'
@@ -119,6 +121,7 @@ export async function startExpressPickupCheckout({
                 utmMedium,
                 utmCampaign,
                 aiSource,
+                abVariants,
                 previousReservationId,
                 cancelOrigin: resolvedCancelOrigin,
             }),
@@ -161,6 +164,7 @@ export async function startExpressPickupCheckout({
                     totalAmount: totalWithTax,
                     shippingFee,
                     fulfillmentMode,
+                    abVariants,
                     createdAt: Date.now(),
                 }),
                 'local'

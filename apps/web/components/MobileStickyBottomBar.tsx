@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { Phone, Calendar, ShoppingCart, Sparkles, Wrench } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { useAbVariant } from '../lib/ab-testing';
 import { trackFunnelEvent } from '../lib/tracking';
 import { focusLeadFormElement, focusTopmostLeadCaptureForm } from '../lib/lead-scroll';
 
@@ -12,6 +13,7 @@ export default function MobileStickyBottomBar() {
     const pathname = usePathname() || '';
     const [isVisible, setIsVisible] = useState(false);
     const { items, openCart } = useCart();
+    const dockAbVariant = useAbVariant('exp_mobile_sticky_dock');
 
     // Path-based UI Exclusion (also hide on /shop/[id-slug] PDPs where the dedicated product purchase bar is active)
     const excludedPaths = ['/contact', '/checkout', '/admin'];
@@ -209,7 +211,9 @@ export default function MobileStickyBottomBar() {
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
                     <span className="text-emerald-400 font-bold uppercase tracking-wider text-[9px]">Free Estimates</span>
                     <span className="text-slate-500">•</span>
-                    <span className="truncate text-slate-200">$0 Free Install &amp; Cleaning Estimates</span>
+                    <span className="truncate text-slate-200">
+                        {dockAbVariant === 'B' ? 'Waipahu Pickup ($0) or $50 Delivery • $0 Quotes' : '$0 Free Install & Cleaning Estimates'}
+                    </span>
                 </div>
                 <span className="text-cyan-400 font-mono text-[9px] uppercase tracking-wider shrink-0 pl-1">
                     Waipahu Direct
@@ -264,7 +268,7 @@ export default function MobileStickyBottomBar() {
                                 className="flex-1 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-black uppercase tracking-wider text-[11px] py-2 min-h-[48px] rounded-lg flex items-center justify-center gap-1.5 transition-colors active:scale-95"
                             >
                                 <ShoppingCart className="size-3.5 text-emerald-400 shrink-0" />
-                                <span className="truncate">Shop $395+</span>
+                                <span className="truncate">{dockAbVariant === 'B' ? 'In-Stock $395+' : 'Shop $395+'}</span>
                             </Link>
                         )}
                         <Link 
@@ -274,7 +278,9 @@ export default function MobileStickyBottomBar() {
                             className="flex-1 bg-primary hover:bg-cyan-300 text-slate-950 font-black uppercase tracking-wider text-[11px] py-2 min-h-[48px] rounded-lg flex items-center justify-center gap-1.5 transition-colors shadow-[0_0_15px_rgba(0,174,239,0.4)] active:scale-95"
                         >
                             <cta.icon className="size-3.5 shrink-0" />
-                            <span className="truncate">{cta.text}</span>
+                            <span className="truncate">
+                                {dockAbVariant === 'B' && cta.text === 'Free $0 Estimate' ? '$0 Quote / Hold' : cta.text}
+                            </span>
                         </Link>
                     </>
                 )}

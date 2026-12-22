@@ -7,6 +7,7 @@ import { Warehouse, Truck, ShoppingCart, Check, ArrowRight, Sparkles, Lock, Load
 import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
 import { generateProductSlug, isCampaignActive } from '@/lib/utils';
+import { useAbVariant } from '@/lib/ab-testing';
 import { trackFunnelEvent, trackEcommerceEvent, buildGa4EcommerceItem, appendLeadAttribution } from '@/lib/tracking';
 import { startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
@@ -115,6 +116,7 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
             'waimanalo', 'waianae', 'nanakuli', 'makaha', 'haleiwa', 'waialua', 'north shore', 'north-shore', 'waikiki'
         ].includes(cityName.toLowerCase())
     );
+    const cardAbVariant = useAbVariant('exp_card_express_cta');
 
     const handleAdd = (product: Product) => {
         if (product.stock <= 0) return;
@@ -384,7 +386,11 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                                         ) : (
                                             <>
                                                 <Lock className="size-3 shrink-0" />
-                                                <span>Express Pickup ($0)</span>
+                                                <span>
+                                                    {cardAbVariant === 'B'
+                                                        ? `Pickup Waipahu — $${(isPromo && unit.promo_price && unit.promo_price > 0 && unit.promo_price < unit.price ? unit.promo_price : unit.price).toLocaleString()}`
+                                                        : 'Express Pickup ($0)'}
+                                                </span>
                                             </>
                                         )}
                                     </button>

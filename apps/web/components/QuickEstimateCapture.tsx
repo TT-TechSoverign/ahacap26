@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock, Phone, ShieldCheck, Warehouse } from 'lucide-react';
+import { useAbVariant } from '@/lib/ab-testing';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 
 export interface QuickEstimateCaptureProps {
@@ -67,6 +68,12 @@ export function QuickEstimateCapture({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
+    const leadAbVariant = useAbVariant('exp_lead_cta_copy');
+    const isDefaultSubmitLabel = submitLabel === 'Request $0 Free Estimate Callback';
+    const effectiveSubmitLabel =
+        isDefaultSubmitLabel && leadAbVariant === 'B'
+            ? 'Get My $0 Oahu Quote / Hold Unit →'
+            : submitLabel;
 
     useEffect(() => {
         try {
@@ -516,14 +523,16 @@ export function QuickEstimateCapture({
 
                         <div className="sm:col-span-2 lg:col-span-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                             <p className="text-[11px] text-slate-400 font-sans">
-                                Zero auto-charge &bull; Our local Oahu coordinator calls you first to confirm scope &amp; appointment availability.
+                                {leadAbVariant === 'B'
+                                    ? 'No obligation & $0 upfront • Waipahu desk (808-488-1111) calls first to confirm fit, stock, or pricing.'
+                                    : 'Zero auto-charge • Our local Oahu coordinator calls you first to confirm scope & appointment availability.'}
                             </p>
                             <button
                                 type="submit"
                                 disabled={isSubmitting}
                                 className="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:opacity-60 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all shadow-lg shadow-cyan-500/20 shrink-0"
                             >
-                                <span>{isSubmitting ? 'Sending Inquiry...' : submitLabel}</span>
+                                <span>{isSubmitting ? 'Sending Inquiry...' : effectiveSubmitLabel}</span>
                                 <ArrowRight className="size-4" />
                             </button>
                         </div>

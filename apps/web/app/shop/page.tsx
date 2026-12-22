@@ -10,6 +10,7 @@ import { useCart } from '../../context/CartContext';
 import { getProductImages } from '../../lib/product-images';
 import { Product } from '../../types/inventory';
 import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
+import { useAbVariant } from '@/lib/ab-testing';
 import { appendLeadAttribution, buildGa4EcommerceItem, trackEcommerceEvent, trackFunnelEvent } from '@/lib/tracking';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
@@ -105,6 +106,7 @@ function ShopPageContent() {
     const [canceledSku, setCanceledSku] = useState<number | null>(null);
     const [canceledQty, setCanceledQty] = useState<number>(1);
     const [canceledItemsCount, setCanceledItemsCount] = useState<number>(1);
+    const [canceledItemsParam, setCanceledItemsParam] = useState<string>('');
     const [canceledFulfillment, setCanceledFulfillment] = useState<'pickup' | 'delivery'>('pickup');
     const [isTopCallbackOpen, setIsTopCallbackOpen] = useState<boolean>(false);
     const [topCallbackService, setTopCallbackService] = useState<string>('Waipahu Warehouse Pickup Inquiry');
@@ -215,6 +217,7 @@ function ShopPageContent() {
             setIsCheckoutCanceled(true);
             const itemsParam = (params.get('items') || '').trim();
             if (itemsParam) {
+                setCanceledItemsParam(itemsParam);
                 const allPairs = itemsParam.split(',').filter(Boolean);
                 setCanceledItemsCount(Math.max(1, allPairs.length));
                 const firstPair = allPairs[0] || '';
@@ -1136,7 +1139,7 @@ function ShopPageContent() {
                                                 onClick={async () => {
                                                     setResumeCheckoutError('');
                                                     if (isMultiItemCanceled) {
-                                                        window.location.href = '/checkout?canceled=true&fulfillment=pickup';
+                                                        window.location.href = `/checkout?canceled=true&fulfillment=pickup${canceledItemsParam ? `&items=${encodeURIComponent(canceledItemsParam)}` : ''}`;
                                                         return;
                                                     }
                                                     setResumePickupLoading('pickup');
@@ -1173,7 +1176,7 @@ function ShopPageContent() {
                                                 onClick={async () => {
                                                     setResumeCheckoutError('');
                                                     if (isMultiItemCanceled) {
-                                                        window.location.href = '/checkout?canceled=true&fulfillment=delivery';
+                                                        window.location.href = `/checkout?canceled=true&fulfillment=delivery${canceledItemsParam ? `&items=${encodeURIComponent(canceledItemsParam)}` : ''}`;
                                                         return;
                                                     }
                                                     setResumePickupLoading('delivery');
@@ -2998,6 +3001,8 @@ function ProductCard({
     const cutawayImage = cutawayImageMap[product.id] || `/assets/window-unit-images/3d-fit/product_${product.id}_fit_cutaway.webp`;
 
     const cardRef = useRef<HTMLDivElement>(null);
+    const cardAbVariant = useAbVariant('exp_card_express_cta');
+    const sellableQty = resolveSellableStock(product, Number(product.stock || 0));
     const isCampaignActive = isCampaignActiveChecker();
     const isPromo = isCampaignActive && product.promo_price !== undefined && product.promo_price !== null && product.promo_price > 0;
 
@@ -3183,14 +3188,14 @@ function ProductCard({
 
                 {/* Stock Badge */}
                 <div className="absolute bottom-0 right-0 z-20">
-                    {product.stock > 0 ? (
-                        product.stock <= 5 ? (
+                    {sellableQty > 0 ? (
+                        sellableQty <= 5 ? (
                             <div className="bg-amber-500/20 text-amber-300 border-t border-l border-amber-500/40 font-header font-black text-[8px] md:text-[9px] px-3.5 py-2 rounded-tl-2xl uppercase tracking-[0.16em] backdrop-blur-md">
-                                Only {product.stock} Left Waipahu
+                                Only {sellableQty} Left Waipahu
                             </div>
                         ) : (
                             <div className="bg-emerald-500/15 text-emerald-400 border-t border-l border-emerald-500/30 font-header font-black text-[8px] md:text-[9px] px-3.5 py-2 rounded-tl-2xl uppercase tracking-[0.16em] backdrop-blur-md">
-                                {product.stock} In Stock Waipahu
+                                {sellableQty} In Stock Waipahu
                             </div>
                         )
                     ) : (
@@ -3334,9 +3339,11 @@ function ProductCard({
                                 <div className="text-2xl md:text-3xl font-header font-black text-white tracking-tighter drop-shadow-[0_0_20px_rgba(255,255,255,0.1)] group-hover:text-primary transition-colors">
                                     ${product.price.toLocaleString()}
                                 </div>
-                                {(product.subcategory === 'dual_inverter' || product.id === 15) && product.stock > 0 && (
+                                {(product.subcategory === 'dual_inverter' || product.id === 15) && sellableQty > 0 && (
                                     <span className="text-[10px] font-mono font-bold text-emerald-400">
-                                        ${(product.price - 45).toLocaleString()} Net After $45 HECO Rebate
+                                        {cardAbVariant === 'B'
+                                            ? `$${(product.price - 45).toLocaleString()} After $45 Mail-In Rebate • Saves ~$35/mo HECO`
+                                            : `$${(product.price - 45).toLocaleString()} Net After $45 HECO Rebate`}
                                     </span>
                                 )}
                                 {product.stock <= 0 && product.id === 2 && (
@@ -3363,7 +3370,7 @@ function ProductCard({
                         </div>
                     )}
 
-                    {product.stock > 0 ? (
+                    {sellableQty > 0 ? (
                         <div className="space-y-1.5 w-full">
                             <button
                                 type="button"
@@ -3398,7 +3405,11 @@ function ProductCard({
                                 ) : (
                                     <>
                                         <Lock className="size-3.5 shrink-0" />
-                                        <span>Express Pickup ($0) • Apple Pay / Card</span>
+                                        <span>
+                                            {cardAbVariant === 'B'
+                                                ? `Buy Online — $${(isPromo ? (product.promo_price || product.price) : product.price).toLocaleString()} ($0 Pickup)`
+                                                : 'Express Pickup ($0) • Apple Pay / Card'}
+                                        </span>
                                     </>
                                 )}
                             </button>

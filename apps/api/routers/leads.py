@@ -562,6 +562,12 @@ async def create_lead(
         
         logger.info(f"Lead Created: {new_lead.id} | {email_service.mask_email(new_lead.email)} | Service: {new_lead.service_type}")
 
+        try:
+            from routers.dev_os import record_ab_verified_lead
+            await record_ab_verified_lead(new_lead.notes)
+        except Exception as ab_err:
+            logger.debug(f"A/B lead attribution skipped: {ab_err}")
+
         # 3. Dispatch CRM Sync & Email Notifications in Error-Isolated Detached Tasks
         # (Prevents Starlette BaseHTTPMiddleware task_group from holding HTTP connections open during SMTP handshakes
         #  and guarantees an SMTP glitch can never abort CRM lead synchronization.)

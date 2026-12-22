@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ShieldCheck, ShoppingBag, Calculator, ClipboardList, Warehouse } from 'lucide-react';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
+import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 import { trackFunnelEvent } from '@/lib/tracking';
 
 export function QuickJumpBanner() {
@@ -10,6 +11,9 @@ export function QuickJumpBanner() {
 
     const handleScroll = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
         e.preventDefault();
+        if (id === 'quick-estimate' && focusTopmostLeadCaptureForm({ explicitId: 'quick-estimate' })) {
+            return;
+        }
         const element = document.getElementById(id);
         if (element) {
             element.scrollIntoView({ behavior: 'smooth', block: 'start' });

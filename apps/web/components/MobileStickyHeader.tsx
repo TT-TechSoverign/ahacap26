@@ -91,10 +91,11 @@ export default function MobileStickyHeader() {
                                         path: pathname || '/',
                                     });
                                 }}
-                                className="text-emerald-400 hover:text-emerald-300 transition-colors p-2 min-w-[40px] min-h-[44px] flex items-center justify-center rounded-lg active:bg-white/5"
+                                className="text-emerald-400 hover:text-emerald-300 transition-colors px-2 py-1.5 min-h-[40px] flex items-center justify-center gap-1 rounded-xl bg-emerald-500/10 border border-emerald-500/25 active:bg-emerald-500/20"
                                 aria-label="Call Waipahu Warehouse (808) 488-1111"
                             >
-                                <Phone className="size-5" aria-hidden="true" />
+                                <Phone className="size-4 shrink-0" aria-hidden="true" />
+                                <span className="text-[10px] font-header font-black uppercase tracking-wider">Call</span>
                             </a>
                             <button
                                 onClick={handleOpenCart}
@@ -105,7 +106,7 @@ export default function MobileStickyHeader() {
                                 {cartCount > 0 && (
                                     <span aria-hidden="true" className={cn(
                                         "absolute top-1 right-0 min-w-[16px] h-4 px-1 text-black text-[9px] font-black flex items-center justify-center rounded-full shadow-sm",
-                                        (isCampaignActive() && items.some(item => item.promo_price && item.promo_price > 0))
+                                        (isCampaignActive() && items.some(item => item.promo_price && item.promo_price > 0 && item.promo_price < item.price))
                                             ? "cart-promo-badge-pulse text-white"
                                             : "bg-cyan-400 text-black"
                                     )}>

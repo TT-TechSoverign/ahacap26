@@ -6,10 +6,12 @@ import { EditableText } from './EditableText';
 import { QuickEstimateCapture } from './QuickEstimateCapture';
 import { ArrowRight, Calendar, Warehouse } from 'lucide-react';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
+import { useAbVariant } from '@/lib/ab-testing';
 import { trackFunnelEvent } from '@/lib/tracking';
 
 export default function Section1HeroHomeV2() {
     const { inStockAcCount, minPrice, maxPrice } = useLiveInventorySummary();
+    const heroAbVariant = useAbVariant('exp_home_hero_cta');
     const [showHeroCallback, setShowHeroCallback] = useState(false);
 
     useEffect(() => {
@@ -89,7 +91,9 @@ export default function Section1HeroHomeV2() {
                     >
                         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
                         <span>
-                            {inStockAcCount} Window AC Models In-Stock (${minPrice}–${maxPrice.toLocaleString()}) • Same-Day Waipahu Pickup or $50 Delivery
+                            {heroAbVariant === 'B'
+                                ? `Cut HECO Bills up to 40% • ${inStockAcCount} Models In Stock ($${minPrice}+) + $45 Rebate Eligible`
+                                : `${inStockAcCount} Window AC Models In-Stock ($${minPrice}–$${maxPrice.toLocaleString()}) • Same-Day Waipahu Pickup or $50 Delivery`}
                         </span>
                         <ArrowRight className="size-3.5 shrink-0" />
                     </Link>
@@ -98,17 +102,23 @@ export default function Section1HeroHomeV2() {
                     <div className="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-3.5 mt-1 sm:mt-3 w-full sm:w-auto justify-center items-center">
                         <a
                             href="#in-stock-waipahu-models"
+                            onClick={() => trackFunnelEvent('ab_cta_click', { experiment_id: 'exp_home_hero_cta', variant: heroAbVariant, cta: 'primary_shop' })}
                             className="w-full sm:w-auto group relative overflow-hidden bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-header font-black text-sm sm:text-lg uppercase tracking-wider py-3.5 px-6 sm:py-4 sm:px-8 rounded-xl shadow-[0_10px_30px_rgba(16,185,129,0.38)] transition-all transform hover:-translate-y-0.5 text-center"
                         >
                             <span className="relative z-10 flex items-center justify-center gap-2">
                                 <Warehouse className="size-4 sm:size-5 shrink-0" />
-                                <span>Buy In-Stock Units (${minPrice}+) &darr;</span>
+                                <span>
+                                    {heroAbVariant === 'B'
+                                        ? `Shop Waipahu ACs ($${minPrice}+ / $45 Rebate) ↓`
+                                        : `Buy In-Stock Units ($${minPrice}+) ↓`}
+                                </span>
                             </span>
                         </a>
 
                         <button
                             type="button"
                             onClick={() => {
+                                trackFunnelEvent('ab_cta_click', { experiment_id: 'exp_home_hero_cta', variant: heroAbVariant, cta: 'secondary_estimate' });
                                 setShowHeroCallback((prev) => {
                                     const next = !prev;
                                     if (next && typeof window !== 'undefined') {
@@ -128,7 +138,11 @@ export default function Section1HeroHomeV2() {
                         >
                             <span className="relative z-10 flex items-center justify-center gap-2">
                                 <Calendar className="size-4 sm:size-5 shrink-0" />
-                                <EditableText contentKey="home_v2.hero.cta_quote" defaultValue="Request $0 Free Estimate" />
+                                {heroAbVariant === 'B' ? (
+                                    <span>Hold Unit ($0) or Install Quote</span>
+                                ) : (
+                                    <EditableText contentKey="home_v2.hero.cta_quote" defaultValue="Request $0 Free Estimate" />
+                                )}
                             </span>
                         </button>
 

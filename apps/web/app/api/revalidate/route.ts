@@ -31,6 +31,10 @@ function revalidateSingleEntry(rawPath: unknown, rawType: unknown): string {
         revalidatePath("/api/sitemap-xml", "page");
     } else if (path === "/.well-known/ucp" || path === "/.well-known/ucp.json") {
         revalidatePath("/api/ucp", "page");
+    } else if (path === "/.well-known/agent-card.json" || path === "/.well-known/agent.json") {
+        revalidatePath("/api/agent-card", "page");
+    } else if (path === "/.well-known/mcp/server-card.json" || path === "/.well-known/mcp.json") {
+        revalidatePath("/api/mcp-server-card", "page");
     } else if (path === "/products.json") {
         revalidatePath("/api/products-json", "page");
     } else if (path === "/product-reviews-feed.xml") {

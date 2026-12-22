@@ -36,6 +36,7 @@ export default function AcRepairOahuPage() {
     const [address, setAddress] = useState('');
     const [notes, setNotes] = useState('');
     const [websiteUrl, setWebsiteUrl] = useState('');
+    const [urgency, setUrgency] = useState<'ASAP' | 'flexible'>('ASAP');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [submitError, setSubmitError] = useState<string | null>(null);
@@ -93,7 +94,7 @@ export default function AcRepairOahuPage() {
                 city: city.trim() || 'Oahu',
                 zip: '',
                 service_type: 'Window AC Diagnosis/Repair',
-                urgency: 'flexible',
+                urgency,
                 notes: appendLeadAttribution(
                     `Symptom: ${selectedSymptom.toUpperCase()} | Equipment: ${equipmentType.toUpperCase()} | Estimated Age: ${unitAge} Years | Customer Notes: ${notes.trim() || 'None'}`
                 ),
@@ -110,7 +111,11 @@ export default function AcRepairOahuPage() {
                 let errDetail = 'Unable to submit right now. Please check your phone number or call dispatch at (808) 488-1111.';
                 try {
                     const errBody = await res.json();
-                    if (typeof errBody?.detail === 'string') errDetail = errBody.detail;
+                    if (typeof errBody?.detail === 'string') {
+                        errDetail = errBody.detail;
+                    } else if (Array.isArray(errBody?.detail)) {
+                        errDetail = 'Please enter a valid 10-digit phone number or call Waipahu dispatch at (808) 488-1111.';
+                    }
                 } catch {
                     // Fallback message
                 }
@@ -439,7 +444,7 @@ export default function AcRepairOahuPage() {
                                     <RotateCcw className="size-3.5" /> Repair vs. Replace Advisory
                                 </div>
                                 <p className="text-xs text-slate-300 leading-relaxed">
-                                    Because your window AC is over 8 years old, compressor replacement or severe coil leak repairs often cost more than a brand-new unit. If our technician finds irreparable damage, you can apply your diagnostic towards an in-stock LG Dual Inverter ($45 Hawaii Energy rebate) or GE Built-In replacement.
+                                    Because your window AC is over 8 years old, compressor replacement or severe coil leak repairs often cost more than a brand-new unit. We provide an honest $0 Clean-vs-Replace recommendation and direct Waipahu warehouse pricing ($395–$1,200, plus $45 Hawaii Energy rebate on qualifying LG &amp; GE inverters) if replacement makes more sense.
                                 </p>
                             </div>
                         )}
@@ -453,10 +458,10 @@ export default function AcRepairOahuPage() {
                                     Zero Upfront Deposit
                                 </div>
                                 <h3 className="text-xl font-header font-black uppercase text-white">
-                                    Request Diagnostic Dispatch
+                                    Request $0 Diagnostic Callback
                                 </h3>
                                 <p className="text-slate-400 text-xs mt-1">
-                                    Pay technician only after on-site inspection. Fast priority routing.
+                                    $0 Free Assessment &bull; Zero upfront charge &bull; We call first to confirm scope.
                                 </p>
                             </div>
 
@@ -469,10 +474,16 @@ export default function AcRepairOahuPage() {
                                     <p className="text-xs text-slate-300">
                                         Mahalo! Our Oahu dispatch team has received your diagnostic inquiry for {city.trim() || 'Oahu'} and will contact you shortly to discuss next steps.
                                     </p>
-                                    <div className="pt-4">
+                                    <div className="pt-3 flex flex-col gap-2">
+                                        <Link
+                                            href="/shop"
+                                            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-header font-black uppercase tracking-wider"
+                                        >
+                                            Browse In-Stock Waipahu Units ($395+) &rarr;
+                                        </Link>
                                         <a 
                                             href="tel:808-488-1111" 
-                                            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 text-cyan-400 hover:bg-white/15 text-xs font-bold"
+                                            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 text-cyan-400 hover:bg-white/15 text-xs font-bold"
                                         >
                                             <Phone className="size-3.5" /> Call Dispatch Now: (808) 488-1111
                                         </a>
@@ -481,6 +492,26 @@ export default function AcRepairOahuPage() {
                             ) : (
                                 <form onSubmit={handleSubmit} className="space-y-3.5">
                                     <input type="text" name="ahac_fax_ext_confirm" value={websiteUrl} onChange={e => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="new-password" aria-hidden="true" style={{ display: 'none' }} />
+                                    <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950 border border-white/10 text-[10px] font-mono">
+                                        <button
+                                            type="button"
+                                            onClick={() => setUrgency('ASAP')}
+                                            className={`py-1.5 px-2 rounded-lg font-bold uppercase transition-colors ${
+                                                urgency === 'ASAP' ? 'bg-primary text-slate-950' : 'text-slate-400 hover:text-white'
+                                            }`}
+                                        >
+                                            ASAP — AC Down
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setUrgency('flexible')}
+                                            className={`py-1.5 px-2 rounded-lg font-bold uppercase transition-colors ${
+                                                urgency === 'flexible' ? 'bg-primary text-slate-950' : 'text-slate-400 hover:text-white'
+                                            }`}
+                                        >
+                                            Flexible This Week
+                                        </button>
+                                    </div>
                                     <div className="lg:hidden space-y-1.5">
                                         <label className="text-[10px] font-mono text-cyan-300 uppercase block">1-Tap Symptom:</label>
                                         <div className="grid grid-cols-2 gap-1.5">

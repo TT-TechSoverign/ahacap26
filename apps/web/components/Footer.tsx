@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation';
 import { useContent } from '@/lib/context/ContentContext';
 import { TrackedPhoneLink } from './TrackedPhoneLink';
 import { ProtectedEmailLink } from './ProtectedEmailLink';
+import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
+import { trackFunnelEvent } from '@/lib/tracking';
 import { MapPin, Phone, Mail, CheckCircle2, Shield } from 'lucide-react';
 
 export default function Footer() {
@@ -137,9 +139,19 @@ export default function Footer() {
 
                         {/* Line 3: CTA Button (Replaces old date range) */}
                         <div className="pt-2 w-full flex justify-center">
-                            <Link href="/contact" className="group" prefetch={false}>
+                            <Link
+                                href="/contact"
+                                className="group"
+                                prefetch={false}
+                                onClick={(e) => {
+                                    trackFunnelEvent('footer_estimate_click', { path: pathname || '/' });
+                                    if (typeof document !== 'undefined' && document.querySelector('[data-lead-capture="true"]') && focusTopmostLeadCaptureForm()) {
+                                        e.preventDefault();
+                                    }
+                                }}
+                            >
                                 <div className="bg-white/5 backdrop-blur-md border border-white/10 px-8 py-2 rounded-full group-hover:bg-primary/20 group-hover:border-primary/50 transition-all duration-300">
-                                    <p className="text-white font-bold uppercase tracking-[0.2em] text-[10px] md:text-xs group-hover:text-primary transition-colors">CONTACT US TO SET APPOINTMENT</p>
+                                    <p className="text-white font-bold uppercase tracking-[0.2em] text-[10px] md:text-xs group-hover:text-primary transition-colors">REQUEST $0 FREE ESTIMATE / CALLBACK</p>
                                 </div>
                             </Link>
                         </div>

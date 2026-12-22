@@ -106,6 +106,7 @@ Affordable Home A/C provides same-day/next-day free Waipahu warehouse pickup by 
 - [Full-Context AI & LLM Knowledge Base (llms-full.txt)](${baseUrl}/llms-full.txt): Complete single-file specification matrix, live Waipahu LG/GE stock counts, sizing rules & Oahu Q&A
 - [Universal Commerce Protocol Discovery (/.well-known/ucp)](${baseUrl}/.well-known/ucp): Live Agentic Commerce & Google UCP capability manifest
 - [Google Agent2Agent A2A v1.0 Agent Card (/.well-known/agent-card.json)](${baseUrl}/.well-known/agent-card.json): Live A2A v1.0 merchant & $0 Oahu service capability discovery card
+- [MCP Server Discovery Card (/.well-known/mcp/server-card.json)](${baseUrl}/.well-known/mcp/server-card.json): Live Model Context Protocol (MCP) catalog & $0 service booking manifest
 - [OpenAI ChatGPT Shopping & Agentic Feed (JSON)](${baseUrl}/openai-product-feed.json): Live 16-SKU OpenAI Agentic Commerce JSON catalog with Waipahu inventory quantities & geo-coordinates
 - [OpenAI ChatGPT Shopping Feed (NDJSON / JSONL)](${baseUrl}/openai-product-feed.jsonl): Line-delimited JSONL product stream for AI shopping ingestion
 - [Shopify-Compatible Live Product Catalog (/products.json)](${baseUrl}/products.json): Standard JSON product & variant availability feed

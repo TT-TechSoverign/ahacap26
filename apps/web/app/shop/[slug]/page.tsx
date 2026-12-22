@@ -10,6 +10,7 @@ import { useCart } from '../../../context/CartContext';
 import { getProductImages } from '@/lib/product-images';
 import { getProductSpecs } from '@/lib/product-specs';
 import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
+import { useAbVariant } from '@/lib/ab-testing';
 import { trackFunnelEvent, trackEcommerceEvent, buildGa4EcommerceItem } from '@/lib/tracking';
 import { Product } from '@/types/inventory';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
@@ -192,6 +193,7 @@ function TiltCard({ children, isPromo, isTouchDevice }: { children: React.ReactN
 export default function ProductDetailPage() {
     const params = useParams();
     const slug = params?.slug as string;
+    const pdpAbVariant = useAbVariant('exp_pdp_buybox_cta');
     
     // Extract ID (everything before the first hyphen) or resolve by MPN/model code
     const rawIdPart = slug ? slug.split('-')[0] : null;
@@ -905,7 +907,11 @@ export default function ProductDetailPage() {
                                                 ) : (
                                                     <>
                                                         <Lock className="size-3.5 shrink-0" />
-                                                        <span>Express Pay {effectivePdpQty > 1 ? `(${effectivePdpQty} Units) ` : ''}• Apple Pay / Card (${pdpEstimatedTotal.toFixed(2)})</span>
+                                                        <span>
+                                                            {pdpAbVariant === 'B'
+                                                                ? `${pdpFulfillmentMode === 'delivery' ? 'Order $50 Oahu Delivery' : 'Order Waipahu Pickup ($0)'} ${effectivePdpQty > 1 ? `(${effectivePdpQty}) ` : ''}• $${pdpEstimatedTotal.toFixed(2)}`
+                                                                : `Express Pay ${effectivePdpQty > 1 ? `(${effectivePdpQty} Units) ` : ''}• Apple Pay / Card ($${pdpEstimatedTotal.toFixed(2)})`}
+                                                        </span>
                                                     </>
                                                 )}
                                             </button>
@@ -944,7 +950,13 @@ export default function ProductDetailPage() {
                                                     }}
                                                     className="py-2.5 px-3 bg-slate-950 hover:bg-slate-900 border border-cyan-500/35 text-cyan-300 font-header font-bold uppercase tracking-wider text-[11px] rounded-xl flex items-center justify-center gap-1 transition-colors"
                                                 >
-                                                    <span>{showTopHoldDrawer ? 'Hide Quote Form' : 'Hold / $0 Install Est.'}</span>
+                                                    <span>
+                                                        {showTopHoldDrawer
+                                                            ? 'Hide Quote Form'
+                                                            : pdpAbVariant === 'B'
+                                                                ? 'Hold Unit ($0) / Fit Check'
+                                                                : 'Hold / $0 Install Est.'}
+                                                    </span>
                                                 </button>
                                             </div>
                                         </div>
@@ -1490,10 +1502,16 @@ export default function ProductDetailPage() {
                                             <>
                                                 <div className="flex items-center gap-2">
                                                     <Lock className="size-4 shrink-0" />
-                                                    <span>Express Pay • Apple Pay / Google Pay / Card</span>
+                                                    <span>
+                                                        {pdpAbVariant === 'B'
+                                                            ? `${pdpFulfillmentMode === 'delivery' ? 'Pay & Schedule $50 Delivery' : 'Pay & Lock Waipahu Pickup'} • $${pdpEstimatedTotal.toFixed(2)}`
+                                                            : 'Express Pay • Apple Pay / Google Pay / Card'}
+                                                    </span>
                                                 </div>
                                                 <span className="text-[10px] font-mono tracking-normal font-bold text-emerald-950 normal-case">
-                                                    Instant 1-Tap Checkout (${pdpEstimatedTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Incl. Tax) • Factory Warranty
+                                                    {pdpAbVariant === 'B'
+                                                        ? 'Apple Pay • Google Pay • US Card • Door #203 Stock Hold'
+                                                        : `Instant 1-Tap Checkout ($${pdpEstimatedTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Incl. Tax) • Factory Warranty`}
                                                 </span>
                                             </>
                                         )}

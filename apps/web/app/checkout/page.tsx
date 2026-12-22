@@ -15,6 +15,7 @@ import Image from 'next/image';
 import { getProductImages } from '../../lib/product-images';
 import { PRODUCT_IDENTIFIERS } from '../../lib/product-identifiers';
 import { generateProductSlug, isCampaignActive } from '../../lib/utils';
+import { getActiveAbVariantsString } from '../../lib/ab-testing';
 import { safeStorage } from '../../lib/safe-storage';
 import { INITIAL_CATALOG_PRODUCTS } from '../../lib/catalog-seed';
 import { useCheckoutServerCatalog } from '../../context/CheckoutCatalogContext';
@@ -1053,6 +1054,7 @@ function CheckoutContent({
                                                         utmMedium,
                                                         utmCampaign,
                                                         aiSource,
+                                                        abVariants: getActiveAbVariantsString(),
                                                         previousReservationId,
                                                         cancelOrigin: '/checkout',
                                                     }),
@@ -1362,6 +1364,7 @@ function CheckoutContent({
                                         type="button"
                                         disabled={rescueLoading}
                                         onClick={async () => {
+                                            setRescueError(null);
                                             setRescueLoading(true);
                                             try {
                                                 await startExpressPickupCheckout({
@@ -1373,8 +1376,11 @@ function CheckoutContent({
                                                     syncInventory,
                                                 });
                                                 window.setTimeout(() => setRescueLoading(false), 8000);
-                                            } catch {
+                                            } catch (err: any) {
                                                 setRescueLoading(false);
+                                                setRescueError(
+                                                    err?.message || 'Unable to start checkout right now. Please call (808) 488-1111.'
+                                                );
                                             }
                                         }}
                                         className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider transition-all"
@@ -1395,6 +1401,11 @@ function CheckoutContent({
                                     >
                                         + Add to Cart
                                     </button>
+                                    {rescueError && (
+                                        <p role="alert" className="w-full text-[11px] text-amber-200 font-semibold pt-1">
+                                            {rescueError}
+                                        </p>
+                                    )}
                                 </div>
                             )}
                         </div>
@@ -1527,13 +1538,32 @@ function CheckoutContent({
                             );
                         })}
                     </div>
+                    <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950 border border-white/10 text-[10px] font-mono">
+                        <button
+                            type="button"
+                            onClick={() => setFulfillment('pickup')}
+                            className={`py-1.5 px-2 rounded-lg font-bold uppercase transition-colors ${
+                                fulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                            }`}
+                        >
+                            Free Pickup ($0)
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setFulfillment('delivery')}
+                            className={`py-1.5 px-2 rounded-lg font-bold uppercase transition-colors ${
+                                fulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'
+                            }`}
+                        >
+                            +$50 Oahu Delivery
+                        </button>
+                    </div>
                     <div className="flex items-center justify-between gap-3 pt-1 border-t border-white/10">
                         <div>
                             <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-emerald-300 font-bold">
                                 <span>{fulfillment === 'delivery' ? '$50 Oahu Delivery' : 'Free Waipahu Pickup'}</span>
-                                <span className="text-slate-600">•</span>
-                                <a href="#checkout-payment-card" className="text-cyan-400 hover:underline">
-                                    Options &darr;
+                                <a href="#checkout-payment-card" className="underline text-cyan-300 hover:text-white">
+                                    Summary &darr;
                                 </a>
                             </div>
                             <div className="text-xl font-header font-black text-white">
@@ -1651,12 +1681,12 @@ function CheckoutContent({
                                         </div>
                                     </div>
 
-                                    <div className="p-4 md:p-5 bg-red-500/5 border border-red-500/10 rounded-xl">
-                                        <h4 className="text-red-400 font-black uppercase text-[10px] tracking-[0.2em] mb-2 md:mb-3 flex items-center gap-3">
-                                            <Ban className="size-4" />
+                                    <div className="p-4 md:p-5 bg-amber-500/5 border border-amber-500/20 rounded-xl">
+                                        <h4 className="text-amber-300 font-black uppercase text-[10px] tracking-[0.16em] mb-2 flex items-center gap-2.5">
+                                            <MapPin className="size-4 text-amber-400 shrink-0" />
                                             <span className="truncate"><EditableText contentKey="logistics.delivery.exclusions_label" /></span>
                                         </h4>
-                                        <p className="text-[9px] md:text-[10px] text-slate-500 font-bold uppercase tracking-widest leading-loose ml-1">
+                                        <p className="text-[10px] text-slate-300 font-semibold leading-relaxed ml-1">
                                             <EditableText contentKey="logistics.delivery.exclusions" />
                                         </p>
                                     </div>

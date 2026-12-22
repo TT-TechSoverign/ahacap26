@@ -19,6 +19,7 @@ import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
+import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 import { BackToTop } from '@/components/BackToTop';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive, generateProductSlug } from '@/lib/utils';
@@ -631,14 +632,14 @@ export default function GeBuiltInWallAcGuidePage() {
                                         <button
                                             type="button"
                                             onClick={() => {
-                                                window.dispatchEvent(
-                                                    new CustomEvent('ahac:prefill-estimate', {
-                                                        detail: {
-                                                            service: '26" Thru-The-Wall AC Replacement',
-                                                            notes: `Quote request for ${product.name} ($${activePrice.toLocaleString()})`,
-                                                        },
-                                                    })
-                                                );
+                                                const prefill = {
+                                                    service: '26" Thru-The-Wall AC Replacement',
+                                                    notes: `Quote request for ${product.name} ($${activePrice.toLocaleString()})`,
+                                                };
+                                                if (focusTopmostLeadCaptureForm({ prefill })) {
+                                                    return;
+                                                }
+                                                window.dispatchEvent(new CustomEvent('ahac:prefill-estimate', { detail: prefill }));
                                                 const el = document.getElementById('quick-estimate');
                                                 if (el) {
                                                     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -649,7 +650,7 @@ export default function GeBuiltInWallAcGuidePage() {
                                             }}
                                             className="w-full text-center text-[11px] font-mono text-cyan-300/90 hover:text-cyan-200 transition-colors pt-0.5"
                                         >
-                                            + Need 26&quot; Wall Install? $0 Free Estimate &darr;
+                                            + Hold Unit ($0) or Request 26&quot; Wall Install Quote &uarr;
                                         </button>
                                     )}
                                 </div>
@@ -732,12 +733,17 @@ export default function GeBuiltInWallAcGuidePage() {
                         Request a $0 Free In-Home Estimate or reserve your GE Built-In unit for Waipahu warehouse pickup or $50 flat-rate Oahu delivery.
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-                        <Link
-                            href="/window-ac-installation"
+                        <button
+                            type="button"
+                            onClick={() =>
+                                focusTopmostLeadCaptureForm({
+                                    prefill: { service: '26" Thru-The-Wall AC Replacement' },
+                                })
+                            }
                             className="px-8 py-3.5 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20"
                         >
-                            Request Installation ($0 Upfront)
-                        </Link>
+                            Request $0 26&quot; Sleeve Estimate
+                        </button>
                         <a
                             href="tel:808-488-1111"
                             className="px-6 py-3.5 rounded-xl bg-white/5 border border-white/10 text-white font-mono text-xs font-bold hover:bg-white/10 transition-all flex items-center gap-2"

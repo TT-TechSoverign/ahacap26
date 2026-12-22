@@ -1,12 +1,13 @@
 import { PRODUCT_IDENTIFIERS } from './product-identifiers';
 import { safeStorage } from './safe-storage';
+import { getActiveAbVariantsString } from './ab-testing';
 
 const AI_SOURCE_STORAGE_KEY = 'ahac_ai_discovery_source';
 
 const CRAWLER_UA_RE =
     /(?:bot|crawler|spider|slurp|meta-webindexer|facebookexternalhit|bingpreview|bytespider|gptbot|claudebot|perplexitybot|applebot|amazonbot|genericwebcrawler|ahac-audit|headlesschrome|playwright|puppeteer|lighthouse|storebot-google|google-inspectiontool|adsbot-google|oai-searchbot|chatgpt-user)/i;
 
-function isAutomatedCrawlerBrowser(): boolean {
+export function isAutomatedCrawlerBrowser(): boolean {
     if (typeof navigator === 'undefined') return false;
     return CRAWLER_UA_RE.test(navigator.userAgent || '');
 }
@@ -198,9 +199,11 @@ export function trackEcommerceEvent(
 
     try {
         const aiSource = getActiveAiSearchSource();
+        const abVariants = getActiveAbVariantsString();
         const normalizedPayload = {
             currency: 'USD',
             ...(aiSource ? { ai_discovery_source: aiSource } : {}),
+            ...(abVariants ? { ab_variants: abVariants } : {}),
             ...ecommercePayload,
         };
 
@@ -287,8 +290,10 @@ export function trackFunnelEvent(eventName: string, params: FunnelEventParams = 
         }
 
         const aiSource = getActiveAiSearchSource();
+        const abVariants = eventName === 'ab_impression' ? '' : getActiveAbVariantsString();
         const safeParams = sanitizeAnalyticsParams({
             ...(aiSource ? { ai_discovery_source: aiSource } : {}),
+            ...(abVariants ? { ab_variants: abVariants } : {}),
             ...params,
         });
         const payload = {
@@ -377,6 +382,7 @@ export function appendLeadAttribution(baseNotes: string, maxLength = 3900): stri
             safeStorage.getItem('ahac_click_id', 'session') || safeStorage.getItem('ahac_click_id', 'local'),
             90
         );
+        const ab = stripProtocolForSafeLeadTag(getActiveAbVariantsString(), 180);
 
         const parts: string[] = [];
         if (page) parts.push(`page=${page}`);
@@ -386,6 +392,7 @@ export function appendLeadAttribution(baseNotes: string, maxLength = 3900): stri
         if (camp) parts.push(`camp=${camp}`);
         if (ai) parts.push(`ai=${ai}`);
         if (click) parts.push(`click=${click}`);
+        if (ab) parts.push(`ab=${ab}`);
         if (parts.length === 0) return cleanBase.slice(0, maxLength);
 
         const tag = `[Attribution: ${parts.join(' | ')}]`;

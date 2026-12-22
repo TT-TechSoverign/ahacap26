@@ -303,11 +303,24 @@ export default function QuietBedroomWindowAcPage() {
                                                 {alt6k && (
                                                     <button
                                                         type="button"
-                                                        onClick={() => {
-                                                            addToCart(alt6k, { fulfillmentMode: 'delivery' });
-                                                            openCart();
+                                                        disabled={expressLoadingId !== null}
+                                                        onClick={async () => {
+                                                            setExpressLoadingId(1);
+                                                            setExpressError(null);
+                                                            try {
+                                                                await startExpressPickupCheckout({
+                                                                    product: alt6k,
+                                                                    activePrice: alt6k.price,
+                                                                    cartItems,
+                                                                    addToCart,
+                                                                    syncInventory,
+                                                                });
+                                                            } catch (err: any) {
+                                                                setExpressError({ id: 2, message: err?.message || 'Unable to open Express Pickup.' });
+                                                                setExpressLoadingId(null);
+                                                            }
                                                         }}
-                                                        className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all"
+                                                        className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all disabled:opacity-60"
                                                     >
                                                         Buy 6k (${alt6k.price})
                                                     </button>
@@ -315,11 +328,24 @@ export default function QuietBedroomWindowAcPage() {
                                                 {alt10k && (
                                                     <button
                                                         type="button"
-                                                        onClick={() => {
-                                                            addToCart(alt10k, { fulfillmentMode: 'delivery' });
-                                                            openCart();
+                                                        disabled={expressLoadingId !== null}
+                                                        onClick={async () => {
+                                                            setExpressLoadingId(3);
+                                                            setExpressError(null);
+                                                            try {
+                                                                await startExpressPickupCheckout({
+                                                                    product: alt10k,
+                                                                    activePrice: alt10k.price,
+                                                                    cartItems,
+                                                                    addToCart,
+                                                                    syncInventory,
+                                                                });
+                                                            } catch (err: any) {
+                                                                setExpressError({ id: 2, message: err?.message || 'Unable to open Express Pickup.' });
+                                                                setExpressLoadingId(null);
+                                                            }
                                                         }}
-                                                        className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all"
+                                                        className="py-2.5 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all disabled:opacity-60"
                                                     >
                                                         Buy 10k (${alt10k.price})
                                                     </button>
@@ -328,13 +354,26 @@ export default function QuietBedroomWindowAcPage() {
                                             {alt8kStd && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => {
-                                                        addToCart(alt8kStd, { fulfillmentMode: 'delivery' });
-                                                        openCart();
+                                                    disabled={expressLoadingId !== null}
+                                                    onClick={async () => {
+                                                        setExpressLoadingId(11);
+                                                        setExpressError(null);
+                                                        try {
+                                                            await startExpressPickupCheckout({
+                                                                product: alt8kStd,
+                                                                activePrice: alt8kStd.price,
+                                                                cartItems,
+                                                                addToCart,
+                                                                syncInventory,
+                                                            });
+                                                        } catch (err: any) {
+                                                            setExpressError({ id: 2, message: err?.message || 'Unable to open Express Pickup.' });
+                                                            setExpressLoadingId(null);
+                                                        }
                                                     }}
-                                                    className="w-full py-2 px-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-400 hover:text-slate-950 border border-cyan-500/35 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider transition-all"
+                                                    className="w-full py-2 px-2 rounded-xl bg-cyan-500/10 hover:bg-cyan-400 hover:text-slate-950 border border-cyan-500/35 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider transition-all disabled:opacity-60"
                                                 >
-                                                    Or 8k LG Standard (${alt8kStd.price})
+                                                    Or Pickup 8k Standard (${alt8kStd.price})
                                                 </button>
                                             )}
                                         </div>

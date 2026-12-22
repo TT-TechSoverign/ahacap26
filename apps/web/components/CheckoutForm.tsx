@@ -7,6 +7,7 @@ import { isCampaignActive } from '../lib/utils';
 import { safeStorage } from '../lib/safe-storage';
 import { readPendingReservationId, resolveSellableStock } from '../lib/express-pickup';
 import { broadcastLiveInventoryRefresh, formatOutOfStockConflict } from '../lib/use-live-inventory';
+import { getActiveAbVariantsString } from '../lib/ab-testing';
 import { buildGa4EcommerceItem, extractGa4SessionIdentifiers, getActiveAiSearchSource, trackEcommerceEvent, trackFunnelEvent } from '../lib/tracking';
 import { Loader2, Lock } from 'lucide-react';
 
@@ -103,6 +104,7 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
                     utmMedium,
                     utmCampaign,
                     aiSource,
+                    abVariants: getActiveAbVariantsString(),
                     previousReservationId,
                     cancelOrigin: '/checkout',
                 }),
@@ -250,17 +252,17 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
                 type="button"
                 onClick={handleCheckout}
                 disabled={loading || !hasPayableItems}
-                className="w-full py-5 px-4 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-header font-black uppercase tracking-[0.18em] text-sm rounded-xl shadow-[0_0_30px_rgba(16,185,129,0.3)] hover:scale-[1.02] active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-1 group disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full py-5 px-4 bg-gradient-to-r from-emerald-400 to-emerald-500 hover:from-emerald-300 hover:to-emerald-400 text-slate-950 font-header font-black uppercase tracking-[0.18em] text-sm rounded-xl shadow-[0_0_30px_rgba(16,185,129,0.35)] hover:scale-[1.02] active:scale-[0.98] transition-all flex flex-col items-center justify-center gap-1 group disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 {loading ? (
-                    <Loader2 className="size-5 animate-spin" />
+                    <Loader2 className="size-5 animate-spin text-slate-950" />
                 ) : (
                     <>
                         <div className="flex items-center gap-3">
                             <span>Pay Now • Apple Pay / Google Pay / Card</span>
                             <Lock className="size-4 group-hover:translate-x-1 transition-transform" />
                         </div>
-                        <span className="text-[10px] font-mono tracking-wider text-emerald-950 font-bold">
+                        <span className="text-[10px] font-mono tracking-wider text-slate-900 font-bold">
                             {fulfillmentMode === 'delivery' ? 'Oahu Curbside Delivery Included' : 'Free Waipahu Warehouse Pickup'} • Factory Warranty
                         </span>
                     </>

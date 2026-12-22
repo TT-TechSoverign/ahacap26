@@ -31,7 +31,7 @@ const NON_HTML_FEED_OR_ACTION_RE =
     /\.(?:xml|json|jsonl|txt|ico|png|webp|svg|jpg|jpeg|pdf|css|js|map|woff2?)$|^\/create-checkout-session(?:\?|$)/i;
 
 const NO_CACHE_DYNAMIC_URL_RE =
-    /^\/(?:checkout|shop|admin|dev-os|create-checkout-session)(?:\/|\?|$)|[?&](?:sku|items|qty|pid|session_id|canceled|cancelled|success|release_hold|preorder_confirmed|preorder_cancelled|preorder_settled|preorder_balance_pending)=/i;
+    /^\/(?:checkout|shop|admin|dev-os|create-checkout-session)(?:\/|\?|$)|[?&](?:sku|items|qty|pid|session_id|canceled|cancelled|success|release_hold|fulfillment|preorder_confirmed|preorder_cancelled|preorder_settled|preorder_balance_pending|ab(?:_[a-z0-9_]+)?)=/i;
 
 const origEmit = http.Server.prototype.emit;
 http.Server.prototype.emit = function (event, req, res) {

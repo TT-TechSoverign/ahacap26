@@ -335,7 +335,15 @@ export function ReviewsPavilionContent({
                     ))}
                 </div>
 
-                <div className="flex justify-center pt-2">
+                <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                    <Link
+                        href="/shop"
+                        prefetch={false}
+                        className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-header font-black uppercase tracking-wider transition-all"
+                    >
+                        <span>Shop In-Stock ACs ($395+)</span>
+                        <ArrowRight className="size-3.5" />
+                    </Link>
                     <Link
                         href="/reviews"
                         prefetch={false}
@@ -472,9 +480,12 @@ export function ReviewsPavilionContent({
                                     <ExternalLink className="size-3 text-slate-400" />
                                 </a>
 
-                                <span className="text-[11px] font-mono text-slate-400 self-center">
+                                <a
+                                    href="tel:8084881111"
+                                    className="text-[11px] font-mono text-cyan-300 hover:text-white underline underline-offset-2 self-center transition-colors"
+                                >
                                     Direct Dispatch: (808) 488-1111
-                                </span>
+                                </a>
                             </div>
                         )}
                     </div>
@@ -597,8 +608,16 @@ export function ReviewsPavilionContent({
                         <span className="text-slate-400 font-bold">{displayReviews.length} of {filteredReviews.length} shown</span>
                     </div>
 
-                    {/* Navigation Gateway: View All in Pavilion or Show More */}
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4 border-t border-slate-800/80">
+                    {/* Navigation Gateway: View All in Pavilion or Shop In-Stock */}
+                    <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3 pt-4 border-t border-slate-800/80">
+                        <Link
+                            href="/shop"
+                            prefetch={false}
+                            className="w-full sm:w-auto px-7 py-3.5 bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-header font-black uppercase text-xs sm:text-sm tracking-wider rounded-xl transition-all shadow-[0_0_25px_rgba(16,185,129,0.3)] hover:scale-[1.02] flex items-center justify-center gap-2"
+                        >
+                            <span>Shop In-Stock Waipahu ACs ($395+)</span>
+                            <ArrowRight className="size-4 shrink-0" />
+                        </Link>
                         <Link
                             href="/reviews"
                             prefetch={false}

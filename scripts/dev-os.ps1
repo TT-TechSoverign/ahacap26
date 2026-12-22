@@ -684,8 +684,31 @@ switch ($Command.ToLower()) {
         Write-Host "`n[PASS] All 6 Sovereign Gatekeepers Passed 100%!" -ForegroundColor Green
     }
 
+    "ab-scoreboard" {
+        Write-Host "[*] Querying Live Sovereign 50/50 A/B Experimentation Scoreboard..." -ForegroundColor Yellow
+        try {
+            $resp = Invoke-RestMethod -Uri "$ServerUrl/ab-scoreboard" -Method GET -Headers $headers
+            $resp | ConvertTo-Json -Depth 6 | Write-Host -ForegroundColor White
+        } catch {
+            Write-Host "[!] Error querying A/B scoreboard: $_" -ForegroundColor Red
+        }
+    }
+
+    "ab-auto-lock" {
+        Write-Host "[*] Auto-Locking Statistically Significant (>=95% Confidence) A/B Winners..." -ForegroundColor Yellow
+        try {
+            $body = @{ auto_apply_winners = $true } | ConvertTo-Json
+            $resp = Invoke-RestMethod -Uri "$ServerUrl/ab-override" -Method POST -Headers $headers -Body $body
+            $resp | ConvertTo-Json -Depth 6 | Write-Host -ForegroundColor Green
+        } catch {
+            Write-Host "[!] Error auto-locking A/B winners: $_" -ForegroundColor Red
+        }
+    }
+
     default {
         Write-Host "Available Commands:" -ForegroundColor Yellow
+        Write-Host "  ab-scoreboard              - Query live 50/50 A/B experiment conversions, revenue & Wilson 95% CIs"
+        Write-Host "  ab-auto-lock               - Auto-lock any >=95%-confidence A/B winners in Redis without rebuild"
         Write-Host "  brain                      - Query Master Projects Brain, synapses, and cognitive thought stream"
         Write-Host "  brain-knowledge            - Query grounded knowledge graph (architecture, Oahu economics, CRO)"
         Write-Host "  brain-timeline             - Display complete chronological history from inception to current"

@@ -11,6 +11,7 @@ import { startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { getProductImages } from '@/lib/product-images';
 import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
+import { useAbVariant } from '@/lib/ab-testing';
 import { buildGa4EcommerceItem, trackEcommerceEvent, trackFunnelEvent, appendLeadAttribution } from '@/lib/tracking';
 
 type FeaturedTabId = 'bestsellers' | 'dual_inverter' | 'bedroom_115v' | 'large_wall';
@@ -158,6 +159,7 @@ export function HomeFeaturedInventory() {
 
     const resolveHomeActivePrice = (p: Product) =>
         isPromo && p.promo_price && p.promo_price > 0 && p.promo_price < p.price ? p.promo_price : p.price;
+    const cardAbVariant = useAbVariant('exp_card_express_cta');
 
     const handleQuickAdd = (product: Product, e: React.MouseEvent) => {
         e.preventDefault();
@@ -458,7 +460,11 @@ export function HomeFeaturedInventory() {
                                             ) : (
                                                 <>
                                                     <Lock className="size-3.5 shrink-0" />
-                                                    <span>Express Pickup ($0)</span>
+                                                    <span>
+                                                        {cardAbVariant === 'B'
+                                                            ? `Pickup Waipahu — $${resolveHomeActivePrice(product).toLocaleString()}`
+                                                            : 'Express Pickup ($0)'}
+                                                    </span>
                                                 </>
                                             )}
                                         </button>

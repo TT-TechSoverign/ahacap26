@@ -90,6 +90,7 @@ export default function RootLayout({
                 <link rel="alternate" type="application/json" href="/openai-product-feed.json" title="Affordable Home A/C Live Oahu Window AC Catalog Feed (JSON)" />
                 <link rel="alternate" type="application/json" href="/.well-known/ucp" title="Affordable Home A/C Universal Commerce Protocol Manifest (UCP)" />
                 <link rel="alternate" type="application/json" href="/.well-known/agent-card.json" title="Affordable Home A/C Google A2A v1.0 Agent Card" />
+                <link rel="alternate" type="application/json" href="/.well-known/mcp/server-card.json" title="Affordable Home A/C MCP Server Discovery Card" />
                 <link rel="alternate" type="application/rss+xml" href="/merchant-feed.xml" title="Affordable Home A/C Google Merchant Product Feed (XML)" />
                 <link rel="alternate" type="application/xml" href="/product-reviews-feed.xml" title="Affordable Home A/C Google Product Ratings Feed v2.4 (XML)" />
                 {/* Global GA/GTM queueing stub & Google Consent Mode V2 */}

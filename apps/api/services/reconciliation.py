@@ -383,6 +383,15 @@ async def reconcile_unrecorded_stripe_orders(limit: int = 25, min_age_seconds: i
 
                 if did_deduct_inventory and not is_email_only_recovery:
                     try:
+                        from routers.dev_os import record_ab_paid_order_once
+                        await record_ab_paid_order_once(
+                            order_key=str(recovered_order.stripe_pid or getattr(s, "id", "") or order_id),
+                            ab_variants_raw=metadata.get("ab_variants"),
+                            amount_cents=int(amount_received or recovered_order.total_cents or 0),
+                        )
+                    except Exception as ab_err:
+                        logger.warning(f"A/B paid order attribution skipped during reconciliation for {order_id}: {ab_err}")
+                    try:
                         from services import crm_bridge
                         asyncio.create_task(
                             crm_bridge.sync_paid_order_to_crm(

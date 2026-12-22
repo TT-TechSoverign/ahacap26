@@ -74,10 +74,13 @@ export default function WindowAcInstallationPage() {
         const unitParam = params.get('unit');
         const notesParam = params.get('notes');
         if (cityParam) setCity(cityParam);
-        if (btuParam && ['6000', '8000', '10000', '12000', '14000', '18000', '24000'].includes(btuParam)) {
-            setSelectedBtu(btuParam);
+        if (btuParam) {
+            const normalizedParam = btuParam === '24000' || btuParam === '23000' ? '23500' : btuParam;
+            if (['6000', '8000', '10000', '12000', '14000', '18000', '23500', '12000-ge-wall'].includes(normalizedParam)) {
+                setSelectedBtu(normalizedParam);
+            }
         }
-        if (windowParam && ['jalousie', 'hung', 'slider'].includes(windowParam)) {
+        if (windowParam && ['jalousie', 'hung', 'slider', 'sleeve'].includes(windowParam)) {
             setWindowType(windowParam);
         }
         if (unitParam === 'already_own' || unitParam === 'purchased' || unitParam === 'own_unit') {
@@ -92,20 +95,30 @@ export default function WindowAcInstallationPage() {
             if (!detail) return;
             if (detail.city) setCity(detail.city);
             if (detail.btu) {
-                const rawBtu = String(detail.btu).replace(/\D/g, '');
-                const mappedBtu = rawBtu === '23500' || rawBtu === '23000' ? '24000' : rawBtu;
-                if (['6000', '8000', '10000', '12000', '14000', '18000', '24000'].includes(mappedBtu)) {
-                    setSelectedBtu(mappedBtu);
+                const rawStr = String(detail.btu).toLowerCase();
+                if (rawStr.includes('ge') || rawStr.includes('sleeve')) {
+                    setSelectedBtu('12000-ge-wall');
+                    setWindowType('sleeve');
                     setUnitStatus('need_unit');
+                } else {
+                    const rawBtu = rawStr.replace(/\D/g, '');
+                    const mappedBtu = rawBtu === '24000' || rawBtu === '23000' ? '23500' : rawBtu;
+                    if (['6000', '8000', '10000', '12000', '14000', '18000', '23500'].includes(mappedBtu)) {
+                        setSelectedBtu(mappedBtu);
+                        setUnitStatus('need_unit');
+                    }
                 }
             }
             if (detail.notes) {
                 setNotes(detail.notes);
+                if (/\b(?:ajcq|rab26a|26["\s-]*inch|wall\s+sleeve)\b/i.test(detail.notes)) {
+                    setWindowType('sleeve');
+                }
                 const m = detail.notes.match(/\b(6,000|8,000|10,000|12,000|14,000|18,000|23,500|24,000)\s*BTU/i);
                 if (m) {
                     const parsedBtu = m[1].replace(/,/g, '');
-                    const mappedBtu = parsedBtu === '23500' ? '24000' : parsedBtu;
-                    setSelectedBtu(mappedBtu);
+                    const mappedBtu = parsedBtu === '24000' ? '23500' : parsedBtu;
+                    setSelectedBtu(/\b(?:ge|ajcq)\b/i.test(detail.notes) && mappedBtu === '12000' ? '12000-ge-wall' : mappedBtu);
                     setUnitStatus('need_unit');
                 }
             }
@@ -417,11 +430,12 @@ export default function WindowAcInstallationPage() {
                                     </label>
                                     <span className="text-[10px] font-mono text-cyan-400 font-bold uppercase">Custom Precision Fit</span>
                                 </div>
-                                <div className="grid grid-cols-3 gap-2">
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                     {[
                                         { id: 'jalousie', label: 'Jalousie Slat', desc: 'Custom acrylic baffle' },
                                         { id: 'hung', label: 'Single/Double Hung', desc: 'Standard sash mount' },
                                         { id: 'slider', label: 'Horizontal Slider', desc: 'Vertical plate seal' },
+                                        { id: 'sleeve', label: '26" Wall Sleeve', desc: 'Condo thru-the-wall' },
                                     ].map((t) => (
                                         <button
                                             key={t.id}
@@ -632,13 +646,57 @@ export default function WindowAcInstallationPage() {
                                         <p className="text-slate-400 text-xs">By Appointment First • Zero upfront deposit. Pay technician only after completion &amp; cold-air test.</p>
                                     </div>
 
-                                    {/* Summary Pill (Compact 1-Line on Mobile so Name + Phone Stay in Frame 1) */}
-                                    <div className="p-2.5 bg-cyan-500/10 border border-cyan-500/20 rounded-xl text-[11px] flex flex-wrap items-center justify-between gap-2">
-                                        <span className="text-slate-300">
-                                            Window: <strong className="text-white font-mono uppercase">{windowType}</strong> &bull;{' '}
-                                            <span className="text-cyan-300 font-mono">{includeBracket ? 'Cantilever Bracket' : 'Sill Mount'}</span>
-                                        </span>
-                                        <span className="text-emerald-400 font-mono font-bold">$0.00 Upfront Deposit</span>
+                                    {/* Interactive 1-Tap Window & Unit Chips (Mobile + Desktop) */}
+                                    <div className="p-2.5 bg-cyan-500/10 border border-cyan-500/20 rounded-xl text-[11px] space-y-2">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-[10px] font-mono uppercase text-cyan-300 font-bold">Tap Window Type:</span>
+                                            <span className="text-emerald-400 font-mono font-bold text-[10px]">$0.00 Upfront Deposit</span>
+                                        </div>
+                                        <div className="grid grid-cols-4 gap-1">
+                                            {[
+                                                { id: 'jalousie', label: 'Jalousie' },
+                                                { id: 'slider', label: 'Slider' },
+                                                { id: 'hung', label: 'Hung' },
+                                                { id: 'sleeve', label: '26" Wall' },
+                                            ].map((wt) => (
+                                                <button
+                                                    key={wt.id}
+                                                    type="button"
+                                                    onClick={() => setWindowType(wt.id)}
+                                                    className={`py-1.5 px-1 rounded-lg font-header font-bold text-[10px] uppercase transition-colors border ${
+                                                        windowType === wt.id
+                                                            ? 'bg-primary text-slate-950 border-primary'
+                                                            : 'bg-slate-950/70 border-white/10 text-slate-300 hover:text-white'
+                                                    }`}
+                                                >
+                                                    {wt.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-1">
+                                            <button
+                                                type="button"
+                                                onClick={() => setUnitStatus('need_unit')}
+                                                className={`py-1.5 px-2 rounded-lg font-mono font-bold text-[10px] uppercase transition-colors border ${
+                                                    unitStatus === 'need_unit'
+                                                        ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                                                        : 'bg-slate-950/70 border-white/10 text-slate-300 hover:text-white'
+                                                }`}
+                                            >
+                                                Need Unit + Install
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => setUnitStatus('own_unit')}
+                                                className={`py-1.5 px-2 rounded-lg font-mono font-bold text-[10px] uppercase transition-colors border ${
+                                                    unitStatus === 'own_unit'
+                                                        ? 'bg-cyan-400 text-slate-950 border-cyan-300'
+                                                        : 'bg-slate-950/70 border-white/10 text-slate-300 hover:text-white'
+                                                }`}
+                                            >
+                                                Already Own Unit
+                                            </button>
+                                        </div>
                                     </div>
 
                                     <div>

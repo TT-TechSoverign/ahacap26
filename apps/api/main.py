@@ -531,6 +531,15 @@ async def process_stripe_event(event: dict, payload_data: dict):
                         )
 
                     if should_dispatch_notifications:
+                        try:
+                            from routers.dev_os import record_ab_paid_order_once
+                            await record_ab_paid_order_once(
+                                order_key=str(order.stripe_pid or obj.get("id") or order.id),
+                                ab_variants_raw=metadata.get("ab_variants"),
+                                amount_cents=int(amount_received or order.total_cents or 0),
+                            )
+                        except Exception as ab_err:
+                            print(f"A/B paid order attribution warning: {ab_err}")
                         from services import crm_bridge
                         asyncio.create_task(
                             crm_bridge.sync_paid_order_to_crm(

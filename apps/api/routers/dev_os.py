@@ -6,6 +6,7 @@ import logging
 import asyncio
 import hashlib
 import hmac
+import math
 import subprocess
 import aiohttp
 from datetime import datetime, timedelta, timezone
@@ -91,6 +92,12 @@ class ReportGenerateRequest(BaseModel):
     month: str
     year: str = "2026"
     source_dir: Optional[str] = None
+
+class AbOverrideRequest(BaseModel):
+    experiment_id: Optional[str] = Field(default=None, max_length=64)
+    mode: Optional[str] = Field(default="AUTO", max_length=16)
+    reset_metrics: bool = False
+    auto_apply_winners: bool = False
 
 # --- MASTER PROJECTS BRAIN STATE & MEMORY STORE ---
 MASTER_BRAIN_STATE: Dict[str, Any] = {
@@ -781,6 +788,364 @@ _TELEMETRY_BOT_UA_RE = re.compile(
 )
 
 _TELEMETRY_PII_KEYS = {"email", "phone", "name", "first_name", "last_name", "full_name", "address"}
+_VALID_TELEMETRY_EVENT_NAME_RE = re.compile(r"^[a-z][a-z0-9_]{2,48}$")
+_AB_PAIR_RE = re.compile(r"^([a-z0-9_]{2,40}):([ABab])$")
+_AB_IN_NOTES_RE = re.compile(r"\[Attribution:[^\]]*\bab=([A-Za-z0-9_:,]+)")
+
+AB_OVERRIDES_REDIS_KEY = "dev_os:ab:overrides"
+AB_METRICS_REDIS_KEY = "dev_os:ab:metrics"
+
+AB_EXPERIMENTS_CATALOG: Dict[str, Dict[str, str]] = {
+    "exp_home_hero_cta": {
+        "name": "Homepage Hero Framing & Primary CTAs",
+        "surface": "/ (Section1HeroHomeV2)",
+        "control": "In-Stock Waipahu Availability + Request $0 Free Estimate",
+        "challenger": "Cut HECO Bills up to 40% + $45 Rebate + Hold Unit ($0) or Install Quote",
+    },
+    "exp_card_express_cta": {
+        "name": "Product Card Primary Buy CTA & Rebate Caption",
+        "surface": "/shop, HomeFeaturedInventory & WindowAcQuickShop (80+ routes)",
+        "control": "Express Pickup ($0) + Net After $45 HECO Rebate",
+        "challenger": "Explicit Unit Price ($0 Pickup) + Monthly HECO Savings Context",
+    },
+    "exp_pdp_buybox_cta": {
+        "name": "PDP Frame-1 & Main Buy-Box Fulfillment Lock Framing",
+        "surface": "/shop/[slug] (16 PDPs)",
+        "control": "Express Pay • Apple Pay / Card + Hold / $0 Install Est.",
+        "challenger": "Mode-Specific Order Waipahu Pickup ($0) / $50 Delivery + Hold Unit ($0) / Fit Check",
+    },
+    "exp_lead_cta_copy": {
+        "name": "QuickEstimateCapture Submit CTA & Reassurance Copy",
+        "surface": "QuickEstimateCapture (110+ routes)",
+        "control": "Request $0 Free Estimate Callback",
+        "challenger": "Get My $0 Oahu Quote / Hold Unit → + Waipahu Desk Fit/Stock Check",
+    },
+    "exp_mobile_sticky_dock": {
+        "name": "Global Mobile Sticky Thumb-Zone Dock Framing",
+        "surface": "MobileStickyBottomBar (100+ routes)",
+        "control": "Shop $395+ | Free $0 Estimate",
+        "challenger": "In-Stock $395+ | $0 Quote / Hold",
+    },
+}
+
+_LOCAL_AB_OVERRIDES: Dict[str, str] = {}
+_LOCAL_AB_METRICS: Dict[str, int] = {}
+_LOCAL_AB_COUNTED_ORDERS: set[str] = set()
+
+
+def parse_ab_variants_string(raw: Optional[str]) -> List[tuple[str, str]]:
+    if not raw or not isinstance(raw, str) or len(raw) > 260:
+        return []
+    pairs: List[tuple[str, str]] = []
+    seen: set[str] = set()
+    for token in raw.split(","):
+        m = _AB_PAIR_RE.match(token.strip())
+        if not m:
+            continue
+        exp_id, var = m.group(1), m.group(2).upper()
+        if exp_id in AB_EXPERIMENTS_CATALOG and exp_id not in seen:
+            seen.add(exp_id)
+            pairs.append((exp_id, var))
+    return pairs
+
+
+def extract_ab_variants_from_notes(notes: Optional[str]) -> str:
+    if not notes or not isinstance(notes, str):
+        return ""
+    m = _AB_IN_NOTES_RE.search(notes)
+    return m.group(1) if m else ""
+
+
+async def _incr_ab_metric(exp_id: str, variant: str, metric: str, amount: int = 1) -> None:
+    if exp_id not in AB_EXPERIMENTS_CATALOG or variant not in ("A", "B") or amount == 0:
+        return
+    field = f"{exp_id}:{variant}:{metric}"
+    _LOCAL_AB_METRICS[field] = _LOCAL_AB_METRICS.get(field, 0) + int(amount)
+    try:
+        from cache import redis_client
+        if redis_client:
+            await redis_client.hincrby(AB_METRICS_REDIS_KEY, field, int(amount))
+    except Exception:
+        pass
+
+
+async def record_ab_verified_lead(notes: Optional[str]) -> None:
+    raw_ab = extract_ab_variants_from_notes(notes)
+    for exp_id, variant in parse_ab_variants_string(raw_ab):
+        await _incr_ab_metric(exp_id, variant, "verified_leads", 1)
+
+
+async def record_ab_paid_order_once(order_key: str, ab_variants_raw: Optional[str], amount_cents: int) -> bool:
+    pairs = parse_ab_variants_string(ab_variants_raw)
+    clean_key = (order_key or "").strip()[:120]
+    if not pairs or not clean_key:
+        return False
+    claimed = False
+    try:
+        from cache import redis_client
+        if redis_client:
+            res = await redis_client.set(f"dev_os:ab:counted_order:{clean_key}", "1", nx=True, ex=2592000)
+            claimed = bool(res)
+        else:
+            if clean_key not in _LOCAL_AB_COUNTED_ORDERS:
+                _LOCAL_AB_COUNTED_ORDERS.add(clean_key)
+                if len(_LOCAL_AB_COUNTED_ORDERS) > 2000:
+                    _LOCAL_AB_COUNTED_ORDERS.pop()
+                claimed = True
+    except Exception:
+        if clean_key not in _LOCAL_AB_COUNTED_ORDERS:
+            _LOCAL_AB_COUNTED_ORDERS.add(clean_key)
+            claimed = True
+
+    if not claimed:
+        return False
+
+    safe_cents = max(0, int(amount_cents or 0))
+    for exp_id, variant in pairs:
+        await _incr_ab_metric(exp_id, variant, "paid_orders", 1)
+        if safe_cents > 0:
+            await _incr_ab_metric(exp_id, variant, "revenue_cents", safe_cents)
+    return True
+
+
+def _wilson_ci_95(conversions: int, impressions: int) -> tuple[float, float]:
+    if impressions <= 0:
+        return (0.0, 0.0)
+    z = 1.959963984540054
+    n = float(impressions)
+    p = min(1.0, max(0.0, float(conversions) / n))
+    denom = 1.0 + (z * z) / n
+    center = p + (z * z) / (2.0 * n)
+    spread = z * math.sqrt((p * (1.0 - p)) / n + (z * z) / (4.0 * n * n))
+    low = max(0.0, (center - spread) / denom) * 100.0
+    high = min(1.0, (center + spread) / denom) * 100.0
+    return (round(low, 2), round(high, 2))
+
+
+async def _read_ab_overrides_map() -> Dict[str, str]:
+    merged = dict(_LOCAL_AB_OVERRIDES)
+    try:
+        from cache import redis_client
+        if redis_client:
+            raw = await redis_client.hgetall(AB_OVERRIDES_REDIS_KEY)
+            if raw:
+                for k, v in raw.items():
+                    ks = k.decode() if isinstance(k, bytes) else str(k)
+                    vs = (v.decode() if isinstance(v, bytes) else str(v)).upper()
+                    if ks in AB_EXPERIMENTS_CATALOG and vs in ("A", "B"):
+                        merged[ks] = vs
+    except Exception:
+        pass
+    return {k: v for k, v in merged.items() if k in AB_EXPERIMENTS_CATALOG and v in ("A", "B")}
+
+
+async def _read_ab_metrics_map() -> Dict[str, int]:
+    merged = dict(_LOCAL_AB_METRICS)
+    try:
+        from cache import redis_client
+        if redis_client:
+            raw = await redis_client.hgetall(AB_METRICS_REDIS_KEY)
+            if raw:
+                merged = {}
+                for k, v in raw.items():
+                    ks = k.decode() if isinstance(k, bytes) else str(k)
+                    try:
+                        merged[ks] = int(v.decode() if isinstance(v, bytes) else v)
+                    except (TypeError, ValueError):
+                        pass
+    except Exception:
+        pass
+    return merged
+
+
+async def compute_ab_scoreboard() -> Dict[str, Any]:
+    overrides = await _read_ab_overrides_map()
+    metrics = await _read_ab_metrics_map()
+    metric_names = (
+        "impressions",
+        "cta_clicks",
+        "add_to_cart",
+        "begin_checkout",
+        "click_to_call",
+        "client_leads",
+        "verified_leads",
+        "paid_orders",
+        "revenue_cents",
+    )
+    experiments_out: List[Dict[str, Any]] = []
+    total_impressions = 0
+
+    for exp_id, meta in AB_EXPERIMENTS_CATALOG.items():
+        var_stats: Dict[str, Dict[str, Any]] = {}
+        for var in ("A", "B"):
+            row = {m: int(metrics.get(f"{exp_id}:{var}:{m}", 0)) for m in metric_names}
+            imps = max(0, row["impressions"])
+            total_impressions += imps
+            hard_conv = row["paid_orders"] + row["verified_leads"]
+            engaged = row["begin_checkout"] + row["verified_leads"] + row["paid_orders"] + row["click_to_call"]
+            cr_pct = round((hard_conv / imps) * 100.0, 2) if imps > 0 else 0.0
+            micro_cr_pct = round((engaged / imps) * 100.0, 2) if imps > 0 else 0.0
+            ci_low, ci_high = _wilson_ci_95(min(hard_conv, imps), imps)
+            var_stats[var] = {
+                **row,
+                "total_conversions": hard_conv,
+                "engaged_actions": engaged,
+                "revenue_usd": round(row["revenue_cents"] / 100.0, 2),
+                "cr_pct": cr_pct,
+                "micro_cr_pct": micro_cr_pct,
+                "wilson_95_ci_pct": [ci_low, ci_high],
+            }
+
+        n_a = var_stats["A"]["impressions"]
+        n_b = var_stats["B"]["impressions"]
+        c_a = min(var_stats["A"]["total_conversions"], n_a)
+        c_b = min(var_stats["B"]["total_conversions"], n_b)
+        # Fall back to engaged_actions z-score only when hard conversions are 0 so early traffic shows directional signal
+        use_engaged = (c_a + c_b) == 0
+        s_a = min(var_stats["A"]["engaged_actions"], n_a) if use_engaged else c_a
+        s_b = min(var_stats["B"]["engaged_actions"], n_b) if use_engaged else c_b
+
+        z_score = 0.0
+        confidence_pct = 0.0
+        lift_pct = 0.0
+        if n_a > 0 and n_b > 0:
+            p_a = s_a / float(n_a)
+            p_b = s_b / float(n_b)
+            if p_a > 0:
+                lift_pct = round(((p_b - p_a) / p_a) * 100.0, 1)
+            elif p_b > 0:
+                lift_pct = 100.0
+            p_pool = (s_a + s_b) / float(n_a + n_b)
+            if 0.0 < p_pool < 1.0:
+                se = math.sqrt(p_pool * (1.0 - p_pool) * (1.0 / n_a + 1.0 / n_b))
+                if se > 0:
+                    z_score = round((p_b - p_a) / se, 3)
+                    confidence_pct = round(math.erf(abs(z_score) / math.sqrt(2.0)) * 100.0, 1)
+
+        recommendation = "KEEP_TESTING"
+        if n_a >= 30 and n_b >= 30 and (c_a + c_b) >= 5 and not use_engaged:
+            if z_score >= 1.96:
+                recommendation = "WINNER_B"
+            elif z_score <= -1.96:
+                recommendation = "WINNER_A"
+
+        experiments_out.append({
+            "experiment_id": exp_id,
+            "name": meta["name"],
+            "surface": meta["surface"],
+            "control_summary": meta["control"],
+            "challenger_summary": meta["challenger"],
+            "active_mode": overrides.get(exp_id, "AUTO"),
+            "variants": var_stats,
+            "lift_b_vs_a_pct": lift_pct,
+            "z_score": z_score,
+            "confidence_pct": confidence_pct,
+            "signal_basis": "engaged_actions" if use_engaged else "verified_orders_and_leads",
+            "recommendation": recommendation,
+        })
+
+    return {
+        "engine_status": "ACTIVE_ZERO_CLS_MICROCACHE_SAFE",
+        "total_experiments": len(experiments_out),
+        "total_impressions": total_impressions,
+        "overrides": overrides,
+        "experiments": experiments_out,
+    }
+
+
+@router.get("/ab-config")
+async def get_public_ab_config(request: Request, response: Response):
+    ip = get_client_ip(request)
+    if not await check_rate_limit(ip, "ab_config", limit=600, period=60):
+        raise HTTPException(status_code=429, detail="Rate limit exceeded")
+    response.headers["Cache-Control"] = "public, max-age=15, stale-while-revalidate=60"
+    overrides = await _read_ab_overrides_map()
+    return {
+        "overrides": overrides,
+        "mode": "locked_overrides" if overrides else "default_50_50",
+        "experiments": list(AB_EXPERIMENTS_CATALOG.keys()),
+    }
+
+
+@router.get("/ab-scoreboard", dependencies=[Depends(verify_dev_os_session)])
+async def get_ab_scoreboard_endpoint():
+    return await compute_ab_scoreboard()
+
+
+@router.post("/ab-override", dependencies=[Depends(verify_dev_os_session)])
+async def set_ab_override_endpoint(payload: AbOverrideRequest):
+    if payload.auto_apply_winners:
+        board = await compute_ab_scoreboard()
+        locked: Dict[str, str] = {}
+        for exp in board["experiments"]:
+            eid = exp["experiment_id"]
+            rec = exp["recommendation"]
+            if rec in ("WINNER_A", "WINNER_B"):
+                winner = "A" if rec == "WINNER_A" else "B"
+                _LOCAL_AB_OVERRIDES[eid] = winner
+                locked[eid] = winner
+                try:
+                    from cache import redis_client
+                    if redis_client:
+                        await redis_client.hset(AB_OVERRIDES_REDIS_KEY, eid, winner)
+                except Exception:
+                    pass
+        record_brain_cognitive_event(
+            source="agent_cro_optimizer",
+            thought=f"Auto-locked {len(locked)} >=95%-confidence A/B winners: {locked or 'none reached threshold yet'}.",
+            event_type="CRO_AB_LOCK",
+        )
+        return {"status": "ok", "auto_locked": locked, "scoreboard": await compute_ab_scoreboard()}
+
+    exp_id = (payload.experiment_id or "").strip()
+    if exp_id not in AB_EXPERIMENTS_CATALOG:
+        raise HTTPException(status_code=400, detail=f"Unknown experiment_id: {exp_id}")
+
+    mode = (payload.mode or "AUTO").strip().upper()
+    if mode not in ("AUTO", "A", "B"):
+        raise HTTPException(status_code=400, detail="mode must be AUTO, A, or B")
+
+    if mode == "AUTO":
+        _LOCAL_AB_OVERRIDES.pop(exp_id, None)
+        try:
+            from cache import redis_client
+            if redis_client:
+                await redis_client.hdel(AB_OVERRIDES_REDIS_KEY, exp_id)
+        except Exception:
+            pass
+    else:
+        _LOCAL_AB_OVERRIDES[exp_id] = mode
+        try:
+            from cache import redis_client
+            if redis_client:
+                await redis_client.hset(AB_OVERRIDES_REDIS_KEY, exp_id, mode)
+        except Exception:
+            pass
+
+    if payload.reset_metrics:
+        prefix = f"{exp_id}:"
+        for k in [k for k in list(_LOCAL_AB_METRICS.keys()) if k.startswith(prefix)]:
+            _LOCAL_AB_METRICS.pop(k, None)
+        try:
+            from cache import redis_client
+            if redis_client:
+                raw = await redis_client.hgetall(AB_METRICS_REDIS_KEY)
+                to_del = [
+                    (k.decode() if isinstance(k, bytes) else str(k))
+                    for k in (raw or {}).keys()
+                    if (k.decode() if isinstance(k, bytes) else str(k)).startswith(prefix)
+                ]
+                if to_del:
+                    await redis_client.hdel(AB_METRICS_REDIS_KEY, *to_del)
+        except Exception:
+            pass
+
+    record_brain_cognitive_event(
+        source="agent_cro_optimizer",
+        thought=f"Updated A/B experiment '{exp_id}' override mode -> {mode} (reset_metrics={payload.reset_metrics}).",
+        event_type="CRO_AB_LOCK",
+    )
+    return {"status": "ok", "experiment_id": exp_id, "mode": mode, "scoreboard": await compute_ab_scoreboard()}
 
 
 def _strip_telemetry_pii(obj: Any, depth: int = 0) -> Any:
@@ -818,12 +1183,42 @@ async def receive_telemetry_event(event: TelemetryEventPayload, request: Request
     if not await check_rate_limit(ip, "telemetry_event", limit=300, period=60):
         raise HTTPException(status_code=429, detail="Telemetry rate limit exceeded")
 
+    clean_event_name = (event.event_name or "").strip()
+    if not _VALID_TELEMETRY_EVENT_NAME_RE.match(clean_event_name):
+        return {"status": "ignored_invalid_event"}
+
     safe_payload = _strip_telemetry_pii(event.payload or {})
     if len(json.dumps(safe_payload, default=str)) > 4096:
         safe_payload = {"truncated": True}
 
+    if clean_event_name == "ab_impression":
+        exp_id = str(safe_payload.get("experiment_id") or "").strip()
+        variant = str(safe_payload.get("variant") or "").strip().upper()
+        if exp_id in AB_EXPERIMENTS_CATALOG and variant in ("A", "B"):
+            await _incr_ab_metric(exp_id, variant, "impressions", 1)
+        return {"status": "recorded_ab_impression"}
+
+    if clean_event_name == "ab_cta_click":
+        exp_id = str(safe_payload.get("experiment_id") or "").strip()
+        variant = str(safe_payload.get("variant") or "").strip().upper()
+        if exp_id in AB_EXPERIMENTS_CATALOG and variant in ("A", "B"):
+            await _incr_ab_metric(exp_id, variant, "cta_clicks", 1)
+
+    ab_metric_map = {
+        "add_to_cart": "add_to_cart",
+        "add_to_cart_home_featured": "add_to_cart",
+        "add_to_cart_quick_shop": "add_to_cart",
+        "begin_checkout": "begin_checkout",
+        "click_to_call": "click_to_call",
+        "generate_lead": "client_leads",
+    }
+    mapped_ab_metric = ab_metric_map.get(clean_event_name)
+    if mapped_ab_metric and isinstance(safe_payload, dict):
+        for exp_id, variant in parse_ab_variants_string(safe_payload.get("ab_variants")):
+            await _incr_ab_metric(exp_id, variant, mapped_ab_metric, 1)
+
     event_entry = {
-        "event_name": event.event_name[:120],
+        "event_name": clean_event_name,
         "payload": safe_payload,
         "path": (event.path or "")[:300],
         "timestamp": (event.timestamp or _utcnow_naive().isoformat())[:64],
@@ -1046,12 +1441,15 @@ async def get_analytics_overview(db: AsyncSession = Depends(get_db)):
         }
     ]
 
+    ab_scoreboard = await compute_ab_scoreboard()
+
     return {
         "tallies": tallies,
         "funnels": funnels,
         "waterfall": waterfall,
         "efficiency": efficiency,
         "cro_playbook": cro_playbook,
+        "ab_scoreboard": ab_scoreboard,
         "total_leads_scheduled": leads_count,
         "total_paid_orders": paid_count,
         "confirmed_conversions_total": confirmed_total,
@@ -1918,6 +2316,7 @@ async def run_agent_funnel_telemetry() -> Dict[str, Any]:
     for ev in events_list:
         name = ev.get("event_name", "unknown")
         events_by_type[name] = events_by_type.get(name, 0) + 1
+    ab_board = await compute_ab_scoreboard()
 
     return {
         "status": "STREAMING",
@@ -1925,6 +2324,8 @@ async def run_agent_funnel_telemetry() -> Dict[str, Any]:
         "self_maintenance": "COMPLETED_AND_UPGRADED",
         "maintenance_version": "2.8.0-NOV12-OMNISCIENT-SWARM",
         "buffered_events_count": recent,
+        "ab_experiments_active": ab_board["total_experiments"],
+        "ab_total_impressions": ab_board["total_impressions"],
         "active_funnels": [
             "Window AC Cleaning & Sanitization (/ac-cleaning-oahu)",
             "Window AC Clean vs Replace Decision Tool (/clean-vs-replace-window-ac)",
@@ -1934,7 +2335,7 @@ async def run_agent_funnel_telemetry() -> Dict[str, Any]:
         ],
         "embedded_quick_shop": "<WindowAcQuickShop /> active across 22 city pages, 6 symptom pages, and topical silos",
         "top_events": events_by_type,
-        "details": f"Telemetry beacon ingestion active with {recent} micro-conversion events across all 5 Window AC funnels."
+        "details": f"Telemetry beacon ingestion active with {recent} micro-conversion events across all 5 Window AC funnels ({ab_board['total_experiments']} live zero-CLS A/B experiments, {ab_board['total_impressions']} tracked impressions)."
     }
 
 async def run_agent_cro_optimizer(db: AsyncSession) -> Dict[str, Any]:
@@ -1944,6 +2345,7 @@ async def run_agent_cro_optimizer(db: AsyncSession) -> Dict[str, Any]:
     
     pickup_orders = [o for o in paid if (o.fulfillment_mode or "").lower() == "pickup"]
     pickup_share = round((len(pickup_orders) / max(len(paid), 1)) * 100, 1)
+    ab_board = await compute_ab_scoreboard()
 
     return {
         "status": "ACTIVE_OPTIMIZING",
@@ -1955,8 +2357,15 @@ async def run_agent_cro_optimizer(db: AsyncSession) -> Dict[str, Any]:
         "bracket_option_architecture": "Cantilever bracket and mounting hardware evaluated via complimentary on-site structural assessment ($0 deposit)",
         "fulfillment_matrix": {
             "warehouse_pickup": "Free at Waipahu Central Warehouse (94-150 Leoleo St #203, by appointment)",
-            "island_delivery": "$50 flat residential delivery across 15 primary Oahu municipalities",
+            "island_delivery": "$50 flat residential delivery across 21 covered Oahu residential communities",
             "installation_funnel_bridge": "Strict Anti-Upsell checkout + standalone $0 Free In-Home Installation Estimate funnel (/window-ac-installation, backed by Insured Oahu Cooling Specialists)"
+        },
+        "ab_experimentation": {
+            "engine": ab_board["engine_status"],
+            "active_experiments": ab_board["total_experiments"],
+            "total_impressions": ab_board["total_impressions"],
+            "locked_overrides": ab_board["overrides"],
+            "recommendations": {e["experiment_id"]: e["recommendation"] for e in ab_board["experiments"]},
         },
         "grounded_playbook": [
             {

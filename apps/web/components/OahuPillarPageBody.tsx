@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
     ArrowRight,
     CheckCircle2,
     ChevronDown,
+    Loader2,
+    Lock,
     ShieldCheck,
     Warehouse,
     Wrench,
@@ -16,6 +18,10 @@ import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
+import { useCart } from '@/context/CartContext';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
+import { useLiveInventorySummary } from '@/lib/use-live-inventory';
+import { isCampaignActive } from '@/lib/utils';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 
@@ -66,6 +72,13 @@ function resolvePillarRowPdpHref(rowHeader: string, explicitHref?: string): stri
         if (upper.includes(mpn)) return href;
     }
     return null;
+}
+
+function resolvePillarRowProductId(rowHeader: string, explicitHref?: string): number | null {
+    const href = resolvePillarRowPdpHref(rowHeader, explicitHref);
+    if (!href) return null;
+    const m = href.match(/\/shop\/(\d+)-/);
+    return m ? Number(m[1]) : null;
 }
 
 export interface PillarSectionCard {
@@ -136,6 +149,18 @@ export function OahuPillarPageBody({
     reviewsSubtitle,
 }: OahuPillarPageProps) {
     const [openFaq, setOpenFaq] = useState<number | null>(0);
+    const { items: cartItems, addToCart, syncInventory } = useCart();
+    const { products: liveProducts } = useLiveInventorySummary();
+    const [tableExpressId, setTableExpressId] = useState<number | null>(null);
+    const [tableExpressError, setTableExpressError] = useState<string | null>(null);
+    const hasBuyableTableRows = table.rows.some((r) => resolvePillarRowProductId(r.rowHeader, r.rowHref) !== null);
+    const campaignActive = isCampaignActive();
+
+    useEffect(() => {
+        const onPageShow = () => setTableExpressId(null);
+        window.addEventListener('pageshow', onPageShow);
+        return () => window.removeEventListener('pageshow', onPageShow);
+    }, []);
 
     return (
         <div className="max-w-5xl mx-auto px-4 sm:px-6">
@@ -320,6 +345,14 @@ export function OahuPillarPageBody({
                     {table.intro}
                 </p>
 
+                {tableExpressError && (
+                    <div role="alert" className="mb-3 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs">
+                        {tableExpressError}{' '}
+                        <a href="tel:8084881111" className="underline font-bold text-white">
+                            Call (808) 488-1111
+                        </a>
+                    </div>
+                )}
                 <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/90">
                     <table id={table.id} className="scroll-mt-28 md:scroll-mt-48 w-full text-left border-collapse text-xs">
                         <caption className="sr-only">{table.caption}</caption>
@@ -330,10 +363,24 @@ export function OahuPillarPageBody({
                                         {col}
                                     </th>
                                 ))}
+                                {hasBuyableTableRows && (
+                                    <th scope="col" className="py-3 px-4 whitespace-nowrap">
+                                        1-Tap Order / Hold
+                                    </th>
+                                )}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-white/5 text-slate-200">
-                            {table.rows.map((row, rIdx) => (
+                            {table.rows.map((row, rIdx) => {
+                                const rowPid = resolvePillarRowProductId(row.rowHeader, row.rowHref);
+                                const rowProd = rowPid ? liveProducts.find((p) => p.id === rowPid) : undefined;
+                                const rowSellable = rowProd ? resolveSellableStock(rowProd as any, Number(rowProd.stock || 0)) : 0;
+                                const rowPrice = rowProd
+                                    ? campaignActive && rowProd.promo_price && rowProd.promo_price > 0 && rowProd.promo_price < rowProd.price
+                                        ? rowProd.promo_price
+                                        : rowProd.price
+                                    : 0;
+                                return (
                                 <tr
                                     key={rIdx}
                                     className={row.highlight ? 'bg-cyan-500/[0.06]' : 'hover:bg-white/[0.02]'}
@@ -360,8 +407,73 @@ export function OahuPillarPageBody({
                                             {cell}
                                         </td>
                                     ))}
+                                    {hasBuyableTableRows && (
+                                        <td className="py-2.5 px-4 whitespace-nowrap">
+                                            {rowProd && rowSellable > 0 ? (
+                                                <div className="flex items-center gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        disabled={tableExpressId !== null}
+                                                        onClick={async () => {
+                                                            setTableExpressError(null);
+                                                            setTableExpressId(rowProd.id);
+                                                            try {
+                                                                await startExpressPickupCheckout({
+                                                                    product: rowProd,
+                                                                    activePrice: rowPrice,
+                                                                    cartItems,
+                                                                    addToCart,
+                                                                    syncInventory,
+                                                                });
+                                                            } catch (err: any) {
+                                                                setTableExpressError(
+                                                                    err?.message || 'Unable to open Express Pickup. Call (808) 488-1111.'
+                                                                );
+                                                                setTableExpressId(null);
+                                                            }
+                                                        }}
+                                                        className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider inline-flex items-center gap-1 disabled:opacity-60"
+                                                    >
+                                                        {tableExpressId === rowProd.id ? (
+                                                            <Loader2 className="size-3 animate-spin" />
+                                                        ) : (
+                                                            <Lock className="size-3" />
+                                                        )}
+                                                        <span>Pickup ${rowPrice.toLocaleString()}</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            addToCart(rowProd, { openDrawer: true, fulfillmentMode: 'delivery' })
+                                                        }
+                                                        className="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider"
+                                                    >
+                                                        +$50 Deliv.
+                                                    </button>
+                                                </div>
+                                            ) : rowPid ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        focusTopmostLeadCaptureForm({
+                                                            prefill: {
+                                                                service: 'Waipahu Warehouse Pickup Inquiry',
+                                                                notes: `Restock / in-stock alternative request for ${row.rowHeader}`,
+                                                            },
+                                                        })
+                                                    }
+                                                    className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-header font-bold text-[10px] uppercase tracking-wider"
+                                                >
+                                                    $0 Stock Alert
+                                                </button>
+                                            ) : (
+                                                <span className="text-slate-500 text-[10px] font-mono">—</span>
+                                            )}
+                                        </td>
+                                    )}
                                 </tr>
-                            ))}
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>
