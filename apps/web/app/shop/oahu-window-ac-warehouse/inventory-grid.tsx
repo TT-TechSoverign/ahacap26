@@ -23,6 +23,7 @@ import { startExpressPickupCheckout } from '@/lib/express-pickup';
 import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive } from '@/lib/utils';
+import { hasValidPromoPrice } from '@/lib/quick-find';
 
 interface WarehouseProduct extends Product {
     slug: string;
@@ -517,6 +518,7 @@ export function WarehouseInventoryGrid() {
     const [addedId, setAddedId] = useState<number | null>(null);
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
     const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
+    const [fulfillmentMode, setFulfillmentMode] = useState<'pickup' | 'delivery'>('pickup');
     const [inventory, setInventory] = useState<WarehouseProduct[]>(WAREHOUSE_INVENTORY);
     const isPromo = isCampaignActive();
 
@@ -585,7 +587,7 @@ export function WarehouseInventoryGrid() {
 
     const handleAddToCart = (product: WarehouseProduct) => {
         if (product.stock <= 0) return;
-        const activePrice = (isPromo && product.promo_price) ? product.promo_price : product.price;
+        const activePrice = (isPromo && hasValidPromoPrice(product.price, product.promo_price)) ? Number(product.promo_price) : product.price;
         trackFunnelEvent('add_to_cart_warehouse', {
             product_id: product.id,
             model: product.modelNumber,
@@ -625,10 +627,11 @@ export function WarehouseInventoryGrid() {
         setExpressLoadingId(product.id);
         setExpressError(null);
         try {
-            const activePrice = (isPromo && product.promo_price) ? product.promo_price : product.price;
+            const activePrice = (isPromo && hasValidPromoPrice(product.price, product.promo_price)) ? Number(product.promo_price) : product.price;
             await startExpressPickupCheckout({
                 product,
                 activePrice,
+                fulfillmentMode,
                 cartItems,
                 syncInventory: () => {
                     syncInventory();
@@ -684,8 +687,30 @@ export function WarehouseInventoryGrid() {
 
     return (
         <div className="space-y-8">
-            {/* Filter Tabs - Mobile Horizontal Scroll Track & Desktop Centered */}
-            <div className="w-full max-w-4xl mx-auto">
+            {/* Filter Tabs + Global Fulfillment Toggle (Pickup $0 / +$50 Oahu Delivery) */}
+            <div className="w-full max-w-4xl mx-auto space-y-3">
+                <div className="flex justify-center">
+                    <div className="inline-flex rounded-xl bg-slate-950 border border-white/15 p-1 text-xs font-mono">
+                        <button
+                            type="button"
+                            onClick={() => setFulfillmentMode('pickup')}
+                            className={`px-3.5 py-1.5 rounded-lg font-bold uppercase transition-colors ${
+                                fulfillmentMode === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                            }`}
+                        >
+                            Free Waipahu Pickup ($0)
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setFulfillmentMode('delivery')}
+                            className={`px-3.5 py-1.5 rounded-lg font-bold uppercase transition-colors ${
+                                fulfillmentMode === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'
+                            }`}
+                        >
+                            +$50 Oahu Delivery
+                        </button>
+                    </div>
+                </div>
                 <div className="flex items-center gap-2 overflow-x-auto pb-2 px-2 scrollbar-none snap-x sm:justify-center">
                     {[
                         { id: 'all', label: 'All 16 Warehouse Models' },
@@ -713,7 +738,7 @@ export function WarehouseInventoryGrid() {
             {/* Inventory Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filtered.map(product => {
-                    const price = (isPromo && product.promo_price) ? product.promo_price : product.price;
+                    const price = (isPromo && hasValidPromoPrice(product.price, product.promo_price)) ? Number(product.promo_price) : product.price;
                     const netAfterRebate = price - product.rebateAmount;
                     const isOutOfStock = product.stock <= 0;
 
@@ -876,16 +901,17 @@ export function WarehouseInventoryGrid() {
                                                         {[1, 3].map((altId) => {
                                                             const alt = inventory.find((item) => item.id === altId && item.stock > 0);
                                                             if (!alt) return null;
-                                                            const altPrice = (isPromo && alt.promo_price) ? alt.promo_price : alt.price;
+                                                            const altPrice = (isPromo && hasValidPromoPrice(alt.price, alt.promo_price)) ? Number(alt.promo_price) : alt.price;
                                                             return (
                                                                 <button
                                                                     key={alt.id}
                                                                     type="button"
-                                                                    onClick={() => handleAddToCart(alt)}
-                                                                    className="py-2.5 px-2 rounded-xl font-black text-[11px] uppercase tracking-wide transition-all bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/35 flex items-center justify-center gap-1"
+                                                                    disabled={expressLoadingId !== null}
+                                                                    onClick={() => handleExpressPickup(alt)}
+                                                                    className="py-2.5 px-2 rounded-xl font-black text-[11px] uppercase tracking-wide transition-all bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/35 flex items-center justify-center gap-1 disabled:opacity-50"
                                                                 >
-                                                                    <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
-                                                                    <span>{alt.id === 1 ? '6k' : '10k'} (${altPrice})</span>
+                                                                    {expressLoadingId === alt.id ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <Lock className="w-3.5 h-3.5 shrink-0" />}
+                                                                    <span>{alt.id === 1 ? '6k' : '10k'} (${fulfillmentMode === 'delivery' ? altPrice + 50 : altPrice})</span>
                                                                 </button>
                                                             );
                                                         })}
@@ -893,15 +919,16 @@ export function WarehouseInventoryGrid() {
                                                     {(() => {
                                                         const altStd = inventory.find((item) => item.id === 11 && item.stock > 0);
                                                         if (!altStd) return null;
-                                                        const stdPrice = (isPromo && altStd.promo_price) ? altStd.promo_price : altStd.price;
+                                                        const stdPrice = (isPromo && hasValidPromoPrice(altStd.price, altStd.promo_price)) ? Number(altStd.promo_price) : altStd.price;
                                                         return (
                                                             <button
                                                                 type="button"
-                                                                onClick={() => handleAddToCart(altStd)}
-                                                                className="w-full py-2 px-2.5 rounded-xl font-bold text-[10px] uppercase tracking-wide transition-all bg-cyan-500/10 hover:bg-cyan-400 hover:text-slate-950 text-cyan-200 border border-cyan-500/35 flex items-center justify-center gap-1"
+                                                                disabled={expressLoadingId !== null}
+                                                                onClick={() => handleExpressPickup(altStd)}
+                                                                className="w-full py-2 px-2.5 rounded-xl font-bold text-[10px] uppercase tracking-wide transition-all bg-cyan-500/10 hover:bg-cyan-400 hover:text-slate-950 text-cyan-200 border border-cyan-500/35 flex items-center justify-center gap-1 disabled:opacity-50"
                                                             >
-                                                                <ShoppingCart className="w-3 h-3 shrink-0" />
-                                                                <span>Or 8k LG Standard (${stdPrice})</span>
+                                                                {expressLoadingId === altStd.id ? <Loader2 className="w-3 h-3 animate-spin shrink-0" /> : <Lock className="w-3 h-3 shrink-0" />}
+                                                                <span>Or 8k LG Standard (${fulfillmentMode === 'delivery' ? stdPrice + 50 : stdPrice})</span>
                                                             </button>
                                                         );
                                                     })()}
@@ -915,16 +942,18 @@ export function WarehouseInventoryGrid() {
                                                     return alts.length > 0 ? (
                                                         <div className={alts.length > 1 ? 'grid grid-cols-2 gap-1.5' : ''}>
                                                             {alts.map((alt) => {
-                                                                const altPrice = (isPromo && alt.promo_price) ? alt.promo_price : alt.price;
+                                                                const altPrice = (isPromo && hasValidPromoPrice(alt.price, alt.promo_price)) ? Number(alt.promo_price) : alt.price;
+                                                                const shown = fulfillmentMode === 'delivery' ? altPrice + 50 : altPrice;
                                                                 return (
                                                                     <button
                                                                         key={`wh-alt-${alt.id}`}
                                                                         type="button"
-                                                                        onClick={() => handleAddToCart(alt)}
-                                                                        className="w-full py-2.5 px-2.5 rounded-xl font-black text-[11px] uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5 bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/40 shadow-md"
+                                                                        disabled={expressLoadingId !== null}
+                                                                        onClick={() => handleExpressPickup(alt)}
+                                                                        className="w-full py-2.5 px-2.5 rounded-xl font-black text-[11px] uppercase tracking-wider transition-all duration-200 flex items-center justify-center gap-1.5 bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-300 border border-emerald-500/40 shadow-md disabled:opacity-50"
                                                                     >
-                                                                        <ShoppingCart className="w-3.5 h-3.5 shrink-0" />
-                                                                        <span>{alt.id === 7 ? `Buy 23.5k ($${altPrice})` : alt.id === 9 ? `Buy 18k Heat ($${altPrice})` : `${alt.modelNumber} ($${altPrice})`}</span>
+                                                                        {expressLoadingId === alt.id ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <Lock className="w-3.5 h-3.5 shrink-0" />}
+                                                                        <span>{alt.id === 7 ? `Buy 23.5k ($${shown})` : alt.id === 9 ? `Buy 18k Heat ($${shown})` : `${alt.modelNumber} ($${shown})`}</span>
                                                                     </button>
                                                                 );
                                                             })}
@@ -963,7 +992,11 @@ export function WarehouseInventoryGrid() {
                                                 ) : (
                                                     <>
                                                         <Lock className="w-3.5 h-3.5 shrink-0" />
-                                                        <span>Express Pickup ($0) • Apple Pay / Card</span>
+                                                        <span>
+                                                            {fulfillmentMode === 'delivery'
+                                                                ? `+$50 Delivery ($${(price + 50).toLocaleString()}) • Apple Pay / Card`
+                                                                : 'Express Pickup ($0) • Apple Pay / Card'}
+                                                        </span>
                                                     </>
                                                 )}
                                             </button>

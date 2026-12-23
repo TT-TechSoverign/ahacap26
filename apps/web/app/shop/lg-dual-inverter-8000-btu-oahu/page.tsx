@@ -29,6 +29,7 @@ import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-
 import { BackToTop } from '@/components/BackToTop';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive, generateProductSlug } from '@/lib/utils';
+import { hasValidPromoPrice } from '@/lib/quick-find';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
@@ -63,6 +64,7 @@ export default function Lg8000BtuOahuPage() {
     const [liveCatalog, setLiveCatalog] = useState<Product[]>(INITIAL_CATALOG_PRODUCTS);
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
     const [expressError, setExpressError] = useState<string>('');
+    const [fulfillmentMode, setFulfillmentMode] = useState<'pickup' | 'delivery'>('pickup');
     const isPromo = isCampaignActive();
 
     useEffect(() => {
@@ -98,12 +100,12 @@ export default function Lg8000BtuOahuPage() {
         };
     }, []);
 
-    const activePrice = (isPromo && product8k.promo_price) ? product8k.promo_price : product8k.price;
+    const activePrice = (isPromo && hasValidPromoPrice(product8k.price, product8k.promo_price)) ? Number(product8k.promo_price) : product8k.price;
     const isOutOfStock = product8k.stock <= 0;
 
     const handleBuyNow = (targetProduct: Product = product8k) => {
         if (targetProduct.stock <= 0) return;
-        const unitPrice = (isPromo && targetProduct.promo_price) ? targetProduct.promo_price : targetProduct.price;
+        const unitPrice = (isPromo && hasValidPromoPrice(targetProduct.price, targetProduct.promo_price)) ? Number(targetProduct.promo_price) : targetProduct.price;
         trackFunnelEvent('add_to_cart_8k_upgrade', {
             product_id: targetProduct.id,
             product_name: targetProduct.name,
@@ -314,13 +316,14 @@ export default function Lg8000BtuOahuPage() {
                                     <span className="text-xs font-header font-black uppercase tracking-wider text-emerald-300">
                                         ⚡ LW8022IVSM Temporarily Sold Out — Order These In-Stock Oahu Bedroom Units Today:
                                     </span>
-                                    <a href="#quick-estimate" className="text-[11px] font-mono text-cyan-300 hover:underline">
-                                        Or Request $0 Bedroom Install Estimate &darr;
-                                    </a>
+                                    <div className="inline-flex rounded-lg bg-slate-950 border border-white/15 p-0.5 text-[10px] font-mono">
+                                        <button type="button" onClick={() => setFulfillmentMode('pickup')} className={`px-2 py-0.5 rounded font-bold uppercase ${fulfillmentMode === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'}`}>Pickup $0</button>
+                                        <button type="button" onClick={() => setFulfillmentMode('delivery')} className={`px-2 py-0.5 rounded font-bold uppercase ${fulfillmentMode === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400'}`}>+$50 Deliv.</button>
+                                    </div>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                     {altBedroomUnits.slice(0, 3).map((alt) => {
-                                        const altUnitPrice = isPromo && alt.promo_price ? alt.promo_price : alt.price;
+                                        const altUnitPrice = isPromo && hasValidPromoPrice(alt.price, alt.promo_price) ? Number(alt.promo_price) : alt.price;
                                         return (
                                             <div key={alt.id} className="p-2.5 rounded-xl bg-slate-950/90 border border-emerald-500/30 flex flex-col justify-between gap-2">
                                                 <div>
@@ -341,12 +344,13 @@ export default function Lg8000BtuOahuPage() {
                                                                 await startExpressPickupCheckout({
                                                                     product: alt,
                                                                     activePrice: altUnitPrice,
+                                                                    fulfillmentMode,
                                                                     cartItems,
                                                                     addToCart,
                                                                     syncInventory,
                                                                 });
                                                             } catch (err: any) {
-                                                                setExpressError(err?.message || 'Unable to open Express Pickup.');
+                                                                setExpressError(err?.message || 'Unable to open Express Checkout.');
                                                                 setExpressLoadingId(null);
                                                             }
                                                         }}
@@ -357,7 +361,7 @@ export default function Lg8000BtuOahuPage() {
                                                         ) : (
                                                             <Lock className="size-3" />
                                                         )}
-                                                        <span>Express Pickup (${altUnitPrice})</span>
+                                                        <span>{fulfillmentMode === 'delivery' ? `+$50 Deliv. ($${altUnitPrice + 50})` : `Express Pickup ($${altUnitPrice})`}</span>
                                                     </button>
                                                     <button
                                                         type="button"
@@ -547,7 +551,7 @@ export default function Lg8000BtuOahuPage() {
                                         </div>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                             {altBedroomUnits.map((alt) => {
-                                                const altPrice = (isPromo && alt.promo_price) ? alt.promo_price : alt.price;
+                                                const altPrice = (isPromo && hasValidPromoPrice(alt.price, alt.promo_price)) ? Number(alt.promo_price) : alt.price;
                                                 const altSlug = generateProductSlug(alt.id, alt.name);
                                                 return (
                                                     <div
@@ -583,6 +587,7 @@ export default function Lg8000BtuOahuPage() {
                                                                         await startExpressPickupCheckout({
                                                                             product: alt,
                                                                             activePrice: altPrice,
+                                                                            fulfillmentMode,
                                                                             cartItems,
                                                                             addToCart,
                                                                             syncInventory,
@@ -819,20 +824,61 @@ export default function Lg8000BtuOahuPage() {
                         {isOutOfStock ? (
                             <button
                                 type="button"
-                                onClick={() => {
+                                disabled={expressLoadingId !== null}
+                                onClick={async () => {
                                     const primaryAlt = altBedroomUnits[0];
-                                    if (primaryAlt) handleBuyNow(primaryAlt);
+                                    if (!primaryAlt || expressLoadingId !== null) return;
+                                    const pAltPrice = isPromo && hasValidPromoPrice(primaryAlt.price, primaryAlt.promo_price) ? Number(primaryAlt.promo_price) : primaryAlt.price;
+                                    setExpressLoadingId(primaryAlt.id);
+                                    setExpressError('');
+                                    try {
+                                        await startExpressPickupCheckout({
+                                            product: primaryAlt,
+                                            activePrice: pAltPrice,
+                                            fulfillmentMode,
+                                            cartItems,
+                                            addToCart,
+                                            syncInventory,
+                                        });
+                                    } catch (err: any) {
+                                        setExpressError(err?.message || 'Unable to open Express Checkout.');
+                                        setExpressLoadingId(null);
+                                    }
                                 }}
-                                className="px-8 py-3.5 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20"
+                                className="px-8 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/20 inline-flex items-center gap-2 disabled:opacity-60"
                             >
-                                Buy In-Stock {altBedroomUnits[0]?.name || 'Bedroom Dual Inverter'} (${altBedroomUnits[0]?.price || 560})
+                                <Lock className="size-3.5" />
+                                <span>
+                                    Buy In-Stock {altBedroomUnits[0]?.name || 'Bedroom Dual Inverter'} ($
+                                    {(altBedroomUnits[0]?.price || 560) + (fulfillmentMode === 'delivery' ? 50 : 0)})
+                                </span>
                             </button>
                         ) : (
                             <button
-                                onClick={() => handleBuyNow(product8k)}
-                                className="px-8 py-3.5 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20"
+                                type="button"
+                                disabled={expressLoadingId !== null}
+                                onClick={async () => {
+                                    if (expressLoadingId !== null) return;
+                                    setExpressLoadingId(product8k.id);
+                                    setExpressError('');
+                                    try {
+                                        await startExpressPickupCheckout({
+                                            product: product8k,
+                                            activePrice,
+                                            fulfillmentMode,
+                                            cartItems,
+                                            addToCart,
+                                            syncInventory,
+                                        });
+                                    } catch (err: any) {
+                                        setExpressError(err?.message || 'Unable to open Express Checkout.');
+                                        setExpressLoadingId(null);
+                                    }
+                                }}
+                                className="px-8 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/20 inline-flex items-center gap-2 disabled:opacity-60"
                             >
-                                Buy LG 8,000 BTU (${activePrice})
+                                <Lock className="size-3.5" />
+                                <span>Buy LG 8,000 BTU (${activePrice + (fulfillmentMode === 'delivery' ? 50 : 0)})</span>
                             </button>
                         )}
                         <a 

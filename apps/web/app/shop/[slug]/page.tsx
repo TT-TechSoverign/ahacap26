@@ -530,7 +530,12 @@ export default function ProductDetailPage() {
     );
 
     const isCampaignActive = mounted && isCampaignActiveChecker();
-    const isPromo = isCampaignActive && !!product && !!product.promo_price && product.promo_price > 0;
+    const isPromo =
+        isCampaignActive &&
+        !!product &&
+        !!product.promo_price &&
+        product.promo_price > 0 &&
+        product.promo_price < product.price;
     const isWallSleeve = product.subcategory === 'ge' || product.subcategory === 'casement';
     const activeUnitPrice = (isPromo && product.promo_price) ? product.promo_price : product.price;
     const isRebateEligible = product.subcategory === 'dual_inverter' || product.id === 15;
@@ -1093,7 +1098,7 @@ export default function ProductDetailPage() {
                                                 .slice(0, product.id === 2 ? 3 : 2)
                                                 .map((alt) => {
                                                     const altPrice =
-                                                        isCampaignActiveChecker() && alt.promo_price && alt.promo_price > 0
+                                                        isCampaignActiveChecker() && alt.promo_price && alt.promo_price > 0 && alt.promo_price < alt.price
                                                             ? alt.promo_price
                                                             : alt.price;
                                                     return (
@@ -1772,7 +1777,7 @@ export default function ProductDetailPage() {
                                                 )}
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                                     {alternatives.map(alt => {
-                                                        const altPrice = (isCampaignActiveChecker() && alt.promo_price && alt.promo_price > 0) ? alt.promo_price : alt.price;
+                                                        const altPrice = (isCampaignActiveChecker() && alt.promo_price && alt.promo_price > 0 && alt.promo_price < alt.price) ? alt.promo_price : alt.price;
                                                         const altImg = getProductImages(alt.id)[0] || alt.image_url;
                                                         return (
                                                             <div
@@ -1862,7 +1867,7 @@ export default function ProductDetailPage() {
                                     <PreorderPriorityCard
                                         productId={product.id}
                                         productName={product.name}
-                                        unitPrice={(isCampaignActiveChecker() && product.promo_price && product.promo_price > 0) ? product.promo_price : product.price}
+                                        unitPrice={(isCampaignActiveChecker() && product.promo_price && product.promo_price > 0 && product.promo_price < product.price) ? product.promo_price : product.price}
                                     />
                                     <a 
                                         href="tel:808-488-1111"

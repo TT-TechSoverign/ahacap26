@@ -192,6 +192,7 @@ export async function GET() {
         },
         feeds: {
             a2a_agent_card_json: `${domain}/.well-known/agent-card.json`,
+            mcp_server_card: `${domain}/.well-known/mcp/server-card.json`,
             agentic_catalog_json: `${domain}/.well-known/ai-catalog.json`,
             openai_product_feed_json: `${domain}/openai-product-feed.json`,
             openai_product_feed_jsonl: `${domain}/openai-product-feed.jsonl`,

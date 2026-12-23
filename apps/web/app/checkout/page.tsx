@@ -178,6 +178,11 @@ function CheckoutContent({
     const [confirmedPurchasedItemsLabel, setConfirmedPurchasedItemsLabel] = useState<string>('');
     const [confirmedHasWallSleeveSku, setConfirmedHasWallSleeveSku] = useState<boolean>(false);
     const [postOrderWindowType, setPostOrderWindowType] = useState<'jalousie' | 'slider' | 'wall_sleeve'>('jalousie');
+    const [postOrderScopeFlags, setPostOrderScopeFlags] = useState<string[]>([]);
+    const [postOrderOneTapLoading, setPostOrderOneTapLoading] = useState<boolean>(false);
+    const [postOrderOneTapError, setPostOrderOneTapError] = useState<string>('');
+    const [postOrderOneTapSuccess, setPostOrderOneTapSuccess] = useState<{ leadId?: number; orderId?: string; alreadyRequested?: boolean } | null>(null);
+    const [useManualPostOrderPhone, setUseManualPostOrderPhone] = useState<boolean>(false);
     const [hasRebateEligibleOrder, setHasRebateEligibleOrder] = useState<boolean>(false);
     const [showPostOrderInstallForm, setShowPostOrderInstallForm] = useState<boolean>(true);
     const [liveCatalog, setLiveCatalog] = useState<Product[]>(serverCatalog);
@@ -668,46 +673,188 @@ function CheckoutContent({
 
                     {showPostOrderInstallForm && (
                         <div className="text-left space-y-2.5">
-                            <div className="p-3 rounded-xl bg-slate-950/80 border border-cyan-500/25 space-y-2">
-                                <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-300 font-bold">
-                                    1-Tap Opening Type (Optional — Helps Dispatch Prepare Brackets/Sleeve):
+                            {postOrderOneTapSuccess ? (
+                                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/35 text-center space-y-2">
+                                    <CheckCircle className="size-6 text-emerald-400 mx-auto" />
+                                    <div className="text-xs font-header font-black uppercase tracking-wider text-emerald-300">
+                                        {postOrderOneTapSuccess.alreadyRequested
+                                            ? '$0 Installation Callback Already Requested'
+                                            : '$0 Installation Callback Requested — Zero Typing Needed!'}
+                                    </div>
+                                    <p className="text-[11px] text-slate-200 leading-relaxed">
+                                        Mahalo! We matched your verified order info (<strong className="text-white">{postOrderOneTapSuccess.orderId || displayRef}</strong>
+                                        {postOrderOneTapSuccess.leadId ? ` • Ref #${postOrderOneTapSuccess.leadId}` : ''}) and our Waipahu coordinator will call with installation estimate availability.
+                                    </p>
                                 </div>
-                                <div className="grid grid-cols-3 gap-1.5">
-                                    {([
-                                        { id: 'jalousie', label: 'Jalousie Louvers' },
-                                        { id: 'slider', label: 'Slider / Hung' },
-                                        { id: 'wall_sleeve', label: '26" Wall Sleeve' },
-                                    ] as const).map((opt) => (
-                                        <button
-                                            key={opt.id}
-                                            type="button"
-                                            onClick={() => setPostOrderWindowType(opt.id)}
-                                            className={`py-2 px-2 rounded-lg text-[10px] font-mono font-bold uppercase transition-all ${
-                                                postOrderWindowType === opt.id
-                                                    ? 'bg-cyan-400 text-slate-950 shadow-sm'
-                                                    : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/10'
-                                            }`}
-                                        >
-                                            {opt.label}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                            <QuickEstimateCapture
-                                id="post-order-install-estimate"
-                                compact
-                                hideServiceSelector
-                                submitLabel="Request $0 Installation Estimate"
-                                defaultService={
-                                    postOrderWindowType === 'wall_sleeve' || confirmedHasWallSleeveSku
-                                        ? '26" Thru-The-Wall AC Replacement'
-                                        : 'Window AC Installation'
-                                }
-                                defaultNotes={`[Post-Order Install Request] Paid Online Order (${displayRef}${confirmedPurchasedItemsLabel ? ` — Units: ${confirmedPurchasedItemsLabel}` : ''}) | Opening: ${postOrderWindowType === 'wall_sleeve' ? '26-Inch Condo Wall Sleeve' : postOrderWindowType === 'jalousie' ? 'Hawaiian Jalousie Louvers' : 'Slider / Double-Hung Window'} — Requesting $0 Free In-Home Installation Estimate`}
-                                heading="Request $0 Free Installation Estimate for Your New Unit"
-                                subheading="By Appointment First • Enter only your name & phone—our coordinator will match your paid order and call with installation availability."
-                                contextLabel="Post-Purchase Order Confirmed Receipt"
-                            />
+                            ) : (
+                                <>
+                                    <div className="p-3 rounded-xl bg-slate-950/80 border border-cyan-500/25 space-y-2.5">
+                                        <div className="space-y-1.5">
+                                            <div className="text-[10px] font-mono uppercase tracking-wider text-cyan-300 font-bold">
+                                                1-Tap Opening Type (Optional — Helps Dispatch Prepare Brackets/Sleeve):
+                                            </div>
+                                            <div className="grid grid-cols-3 gap-1.5">
+                                                {([
+                                                    { id: 'jalousie', label: 'Jalousie Louvers' },
+                                                    { id: 'slider', label: 'Slider / Hung' },
+                                                    { id: 'wall_sleeve', label: '26" Wall Sleeve' },
+                                                ] as const).map((opt) => (
+                                                    <button
+                                                        key={opt.id}
+                                                        type="button"
+                                                        onClick={() => setPostOrderWindowType(opt.id)}
+                                                        className={`py-2 px-2 rounded-lg text-[10px] font-mono font-bold uppercase transition-all ${
+                                                            postOrderWindowType === opt.id
+                                                                ? 'bg-cyan-400 text-slate-950 shadow-sm'
+                                                                : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/10'
+                                                        }`}
+                                                    >
+                                                        {opt.label}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-1.5">
+                                            <div className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">
+                                                Scope Chips (Optional — Tap All That Apply):
+                                            </div>
+                                            <div className="flex flex-wrap gap-1.5">
+                                                {(['Replacing Old AC', 'Condo / AOAO', 'Upstairs / 2nd+ Floor'] as const).map((flag) => {
+                                                    const active = postOrderScopeFlags.includes(flag);
+                                                    return (
+                                                        <button
+                                                            key={flag}
+                                                            type="button"
+                                                            aria-pressed={active}
+                                                            onClick={() =>
+                                                                setPostOrderScopeFlags((prev) =>
+                                                                    prev.includes(flag) ? prev.filter((x) => x !== flag) : [...prev, flag]
+                                                                )
+                                                            }
+                                                            className={`px-2.5 py-1.5 rounded-lg text-[10px] font-mono font-bold transition-all border ${
+                                                                active
+                                                                    ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                                                                    : 'bg-white/5 border-white/10 text-slate-300 hover:border-white/25'
+                                                            }`}
+                                                        >
+                                                            {active ? '✓ ' : '+ '}{flag}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
+
+                                        {(confirmedSessionId || urlSessionId) && !useManualPostOrderPhone && (
+                                            <div className="space-y-2 pt-1">
+                                                {postOrderOneTapError && (
+                                                    <div role="alert" className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-200">
+                                                        {postOrderOneTapError}{' '}
+                                                        <a href="tel:8084881111" className="underline font-bold text-white">(808) 488-1111</a>
+                                                    </div>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    disabled={postOrderOneTapLoading}
+                                                    onClick={async () => {
+                                                        const sid = (confirmedSessionId || urlSessionId || '').trim();
+                                                        if (!sid || postOrderOneTapLoading) return;
+                                                        setPostOrderOneTapLoading(true);
+                                                        setPostOrderOneTapError('');
+                                                        try {
+                                                            const res = await fetch('/api/v1/orders/post-purchase-install', {
+                                                                method: 'POST',
+                                                                headers: { 'Content-Type': 'application/json' },
+                                                                body: JSON.stringify({
+                                                                    session_id: sid,
+                                                                    opening_type: postOrderWindowType,
+                                                                    scope_flags: postOrderScopeFlags,
+                                                                    ab_tag: getActiveAbVariantsString(),
+                                                                }),
+                                                            });
+                                                            const body = await res.json().catch(() => ({}));
+                                                            if (res.status === 422) {
+                                                                setUseManualPostOrderPhone(true);
+                                                                setPostOrderOneTapError(
+                                                                    typeof body?.detail === 'string'
+                                                                        ? body.detail
+                                                                        : 'Please enter your best Oahu phone number below so dispatch can reach you.'
+                                                                );
+                                                                return;
+                                                            }
+                                                            if (!res.ok) {
+                                                                setPostOrderOneTapError(
+                                                                    typeof body?.detail === 'string'
+                                                                        ? body.detail
+                                                                        : 'Unable to submit right now. Call Waipahu dispatch at (808) 488-1111.'
+                                                                );
+                                                                return;
+                                                            }
+                                                            setPostOrderOneTapSuccess({
+                                                                leadId: body?.lead_id,
+                                                                orderId: body?.order_id,
+                                                                alreadyRequested: Boolean(body?.already_requested),
+                                                            });
+                                                            trackFunnelEvent('generate_lead', {
+                                                                lead_type: body?.service_type || 'Window AC Installation',
+                                                                form_name: 'Post-Order 1-Tap Install Callback',
+                                                                currency: 'USD',
+                                                                value: 0,
+                                                            });
+                                                        } catch {
+                                                            setPostOrderOneTapError('Network error — please try again or call (808) 488-1111.');
+                                                        } finally {
+                                                            setPostOrderOneTapLoading(false);
+                                                        }
+                                                    }}
+                                                    className="w-full py-3.5 px-4 rounded-xl bg-cyan-400 hover:bg-cyan-300 disabled:opacity-60 text-slate-950 font-header font-black uppercase text-xs tracking-wider shadow-lg transition-all flex items-center justify-center gap-2"
+                                                >
+                                                    {postOrderOneTapLoading ? (
+                                                        <>
+                                                            <Loader2 className="size-4 animate-spin" />
+                                                            <span>Submitting Request...</span>
+                                                        </>
+                                                    ) : (
+                                                        <span>Request $0 Installation Callback Using My Order Info &rarr;</span>
+                                                    )}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setUseManualPostOrderPhone(true)}
+                                                    className="w-full text-center text-[10px] font-mono text-slate-400 hover:text-cyan-300 underline"
+                                                >
+                                                    Use a different callback phone number
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {(!(confirmedSessionId || urlSessionId) || useManualPostOrderPhone) && (
+                                        <>
+                                            {postOrderOneTapError && useManualPostOrderPhone && (
+                                                <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200">
+                                                    {postOrderOneTapError}
+                                                </div>
+                                            )}
+                                            <QuickEstimateCapture
+                                                id="post-order-install-estimate"
+                                                compact
+                                                hideServiceSelector
+                                                submitLabel="Request $0 Installation Estimate"
+                                                defaultService={
+                                                    postOrderWindowType === 'wall_sleeve' || confirmedHasWallSleeveSku
+                                                        ? '26" Thru-The-Wall AC Replacement'
+                                                        : 'Window AC Installation'
+                                                }
+                                                defaultNotes={`[Post-Order Install Request] Paid Online Order (${displayRef}${confirmedPurchasedItemsLabel ? ` — Units: ${confirmedPurchasedItemsLabel}` : ''}) | Opening: ${postOrderWindowType === 'wall_sleeve' ? '26-Inch Condo Wall Sleeve' : postOrderWindowType === 'jalousie' ? 'Hawaiian Jalousie Louvers' : 'Slider / Double-Hung Window'} | Scope: ${postOrderScopeFlags.join(', ') || 'None specified'} — Requesting $0 Free In-Home Installation Estimate`}
+                                                heading="Request $0 Free Installation Estimate for Your New Unit"
+                                                subheading="By Appointment First • Enter only your name & phone—our coordinator will match your paid order and call with installation availability."
+                                                contextLabel="Post-Purchase Order Confirmed Receipt"
+                                            />
+                                        </>
+                                    )}
+                                </>
+                            )}
                             <div className="text-center mt-1">
                                 <Link
                                     href="/window-ac-installation?unit=purchased"

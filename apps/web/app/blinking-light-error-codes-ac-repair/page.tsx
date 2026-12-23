@@ -22,6 +22,8 @@ import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
+import { getActiveAbVariantsString, trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
@@ -57,6 +59,7 @@ const FAQS = [
 ];
 
 export default function BlinkingLightErrorCodesPage() {
+    const leadAbVariant = useAbVariant('exp_lead_cta_copy');
     const [openFaq, setOpenFaq] = useState<number | null>(0);
 
     // Form state
@@ -97,8 +100,10 @@ export default function BlinkingLightErrorCodesPage() {
             return;
         }
         setIsSubmitting(true);
+        trackAbCtaClick('exp_lead_cta_copy', leadAbVariant, 'error_codes_form_submit');
         try {
-            const resolvedCity = city.trim() || 'Oahu';
+            const resolvedCity = expandBareOahuZipToTown(city.trim()) || 'Oahu';
+            const abTag = getActiveAbVariantsString();
             const nameParts = fullName.trim().split(/\s+/);
             const payload = {
                 first_name: nameParts[0] || 'Customer',
@@ -111,7 +116,7 @@ export default function BlinkingLightErrorCodesPage() {
                 service_type: 'Window AC Error Code Diagnostic',
                 urgency: 'high',
                 notes: appendLeadAttribution(
-                    `Symptom: BLINKING ERROR CODES | Brand: ${brand.toUpperCase()} | Code Notes: ${notes.trim() || 'None'}`
+                    `Symptom: BLINKING ERROR CODES | Brand: ${brand.toUpperCase()} | Code Notes: ${notes.trim() || 'None'}${abTag ? ` | [AB:${abTag}]` : ''}`
                 ),
                 ahac_fax_ext_confirm: websiteUrl,
             };
@@ -126,7 +131,9 @@ export default function BlinkingLightErrorCodesPage() {
                 throw new Error(
                     typeof errBody?.detail === 'string'
                         ? errBody.detail
-                        : 'Unable to submit online right now. Please call (808) 488-1111 directly for immediate assistance.'
+                        : Array.isArray(errBody?.detail)
+                          ? String(errBody.detail[0]?.msg || 'Please verify your name and phone number, or call (808) 488-1111.')
+                          : 'Unable to submit online right now. Please call (808) 488-1111 directly for immediate assistance.'
                 );
             }
             trackFunnelEvent('symptom_blinking_code_lead', {
@@ -240,9 +247,14 @@ export default function BlinkingLightErrorCodesPage() {
                             <p className="text-xs text-slate-300 leading-relaxed mb-4">
                                 Mahalo! Our Oahu dispatch coordinator has received your error-code inquiry and will reach out shortly.
                             </p>
-                            <a href="tel:8084881111" className="font-mono text-[11px] text-emerald-400 hover:underline">
-                                Call (808) 488-1111 for urgent phone triage.
-                            </a>
+                            <div className="flex flex-col gap-2.5 items-center">
+                                <Link href="/shop" className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider">
+                                    Browse In-Stock Waipahu Units ($395+) &rarr;
+                                </Link>
+                                <a href="tel:8084881111" className="font-mono text-[11px] text-emerald-400 hover:underline">
+                                    Call (808) 488-1111 for urgent phone triage.
+                                </a>
+                            </div>
                         </div>
                     ) : (
                         <form onSubmit={handleSubmit} className="max-w-xl mx-auto space-y-3.5">
@@ -289,6 +301,25 @@ export default function BlinkingLightErrorCodesPage() {
                                 </div>
                             </div>
 
+                            {submitError && (
+                                <div role="alert" className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs font-sans text-center">
+                                    {submitError}{' '}
+                                    <a href="tel:8084881111" className="underline font-bold text-white">Call (808) 488-1111</a>
+                                </div>
+                            )}
+
+                            <button
+                                type="submit"
+                                disabled={isSubmitting}
+                                className="w-full py-3.5 rounded-xl bg-primary text-slate-950 font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
+                            >
+                                {isSubmitting
+                                    ? 'Submitting...'
+                                    : leadAbVariant === 'B'
+                                      ? 'Get My $0 Oahu Quote →'
+                                      : 'Request $0 Free Estimate (Clean, Fix or Swap)'}
+                            </button>
+
                             <details className="rounded-xl bg-slate-900/70 border border-white/10 px-3.5 py-2.5 text-left">
                                 <summary className="cursor-pointer list-none text-[11px] font-mono text-cyan-300 hover:text-white flex items-center justify-between">
                                     <span>+ Add AC Brand, Error Code (CH01/F1) or Email (Optional)</span>
@@ -334,21 +365,6 @@ export default function BlinkingLightErrorCodesPage() {
                                     </div>
                                 </div>
                             </details>
-
-                            {submitError && (
-                                <div role="alert" className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs font-sans text-center">
-                                    {submitError}{' '}
-                                    <a href="tel:8084881111" className="underline font-bold text-white">Call (808) 488-1111</a>
-                                </div>
-                            )}
-
-                            <button
-                                type="submit"
-                                disabled={isSubmitting}
-                                className="w-full py-3.5 rounded-xl bg-primary text-slate-950 font-header font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
-                            >
-                                {isSubmitting ? 'Submitting...' : 'Request $0 Free Estimate (Clean, Fix or Swap)'}
-                            </button>
 
                             <p className="text-[10px] font-mono text-slate-400 text-center">
                                 Upfront Estimates &bull; Insured Oahu Specialists &bull; Drop-Cloth Protection Standard

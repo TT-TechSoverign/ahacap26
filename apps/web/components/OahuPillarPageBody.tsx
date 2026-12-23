@@ -22,6 +22,7 @@ import { useCart } from '@/context/CartContext';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { isCampaignActive } from '@/lib/utils';
+import { hasValidPromoPrice } from '@/lib/quick-find';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 
@@ -40,6 +41,7 @@ export interface PillarTableData {
     rows: {
         rowHeader: string;
         rowHref?: string;
+        productIds?: number[];
         cells: string[];
         highlight?: boolean;
     }[];
@@ -79,6 +81,31 @@ function resolvePillarRowProductId(rowHeader: string, explicitHref?: string): nu
     if (!href) return null;
     const m = href.match(/\/shop\/(\d+)-/);
     return m ? Number(m[1]) : null;
+}
+
+function resolvePillarRowProductIds(row: {
+    rowHeader: string;
+    rowHref?: string;
+    productIds?: number[];
+    cells: string[];
+}): number[] {
+    if (Array.isArray(row.productIds) && row.productIds.length > 0) {
+        return row.productIds.filter((id) => Number.isInteger(id) && id >= 1 && id <= 16);
+    }
+    const single = resolvePillarRowProductId(row.rowHeader, row.rowHref);
+    if (single !== null) return [single];
+    const joinedCells = (row.cells || []).join(' ').toUpperCase();
+    const found: number[] = [];
+    for (const [mpn, href] of PILLAR_MPN_TO_PDP_SLUG) {
+        if (joinedCells.includes(mpn)) {
+            const m = href.match(/\/shop\/(\d+)-/);
+            if (m) {
+                const pid = Number(m[1]);
+                if (!found.includes(pid)) found.push(pid);
+            }
+        }
+    }
+    return found.slice(0, 2);
 }
 
 export interface PillarSectionCard {
@@ -153,7 +180,8 @@ export function OahuPillarPageBody({
     const { products: liveProducts } = useLiveInventorySummary();
     const [tableExpressId, setTableExpressId] = useState<number | null>(null);
     const [tableExpressError, setTableExpressError] = useState<string | null>(null);
-    const hasBuyableTableRows = table.rows.some((r) => resolvePillarRowProductId(r.rowHeader, r.rowHref) !== null);
+    const [tableFulfillment, setTableFulfillment] = useState<'pickup' | 'delivery'>('pickup');
+    const hasBuyableTableRows = table.rows.some((r) => resolvePillarRowProductIds(r).length > 0);
     const campaignActive = isCampaignActive();
 
     useEffect(() => {
@@ -345,6 +373,34 @@ export function OahuPillarPageBody({
                     {table.intro}
                 </p>
 
+                {hasBuyableTableRows && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+                            1-Tap Stripe Checkout (Apple Pay / Google Pay / Card):
+                        </span>
+                        <div className="inline-flex rounded-lg bg-slate-950 border border-white/15 p-0.5 text-[10px] font-mono">
+                            <button
+                                type="button"
+                                onClick={() => setTableFulfillment('pickup')}
+                                className={`px-2.5 py-1 rounded font-bold uppercase transition-colors ${
+                                    tableFulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                                }`}
+                            >
+                                Free Waipahu Pickup ($0)
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setTableFulfillment('delivery')}
+                                className={`px-2.5 py-1 rounded font-bold uppercase transition-colors ${
+                                    tableFulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'
+                                }`}
+                            >
+                                +$50 Oahu Delivery
+                            </button>
+                        </div>
+                    </div>
+                )}
+
                 {tableExpressError && (
                     <div role="alert" className="mb-3 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs">
                         {tableExpressError}{' '}
@@ -372,14 +428,17 @@ export function OahuPillarPageBody({
                         </thead>
                         <tbody className="divide-y divide-white/5 text-slate-200">
                             {table.rows.map((row, rIdx) => {
-                                const rowPid = resolvePillarRowProductId(row.rowHeader, row.rowHref);
-                                const rowProd = rowPid ? liveProducts.find((p) => p.id === rowPid) : undefined;
-                                const rowSellable = rowProd ? resolveSellableStock(rowProd as any, Number(rowProd.stock || 0)) : 0;
-                                const rowPrice = rowProd
-                                    ? campaignActive && rowProd.promo_price && rowProd.promo_price > 0 && rowProd.promo_price < rowProd.price
-                                        ? rowProd.promo_price
-                                        : rowProd.price
-                                    : 0;
+                                const rowPids = resolvePillarRowProductIds(row);
+                                const rowPid = rowPids[0] ?? null;
+                                const rowProds = rowPids
+                                    .map((pid) => liveProducts.find((p) => p.id === pid))
+                                    .filter((p): p is NonNullable<typeof p> => Boolean(p))
+                                    .map((p) => ({
+                                        prod: p,
+                                        sellable: resolveSellableStock(p as any, Number(p.stock || 0)),
+                                        price: campaignActive && hasValidPromoPrice(p.price, p.promo_price) ? Number(p.promo_price) : Number(p.price),
+                                    }));
+                                const buyableRowProds = rowProds.filter((x) => x.sellable > 0);
                                 return (
                                 <tr
                                     key={rIdx}
@@ -409,47 +468,48 @@ export function OahuPillarPageBody({
                                     ))}
                                     {hasBuyableTableRows && (
                                         <td className="py-2.5 px-4 whitespace-nowrap">
-                                            {rowProd && rowSellable > 0 ? (
-                                                <div className="flex items-center gap-1.5">
-                                                    <button
-                                                        type="button"
-                                                        disabled={tableExpressId !== null}
-                                                        onClick={async () => {
-                                                            setTableExpressError(null);
-                                                            setTableExpressId(rowProd.id);
-                                                            try {
-                                                                await startExpressPickupCheckout({
-                                                                    product: rowProd,
-                                                                    activePrice: rowPrice,
-                                                                    cartItems,
-                                                                    addToCart,
-                                                                    syncInventory,
-                                                                });
-                                                            } catch (err: any) {
-                                                                setTableExpressError(
-                                                                    err?.message || 'Unable to open Express Pickup. Call (808) 488-1111.'
-                                                                );
-                                                                setTableExpressId(null);
-                                                            }
-                                                        }}
-                                                        className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider inline-flex items-center gap-1 disabled:opacity-60"
-                                                    >
-                                                        {tableExpressId === rowProd.id ? (
-                                                            <Loader2 className="size-3 animate-spin" />
-                                                        ) : (
-                                                            <Lock className="size-3" />
-                                                        )}
-                                                        <span>Pickup ${rowPrice.toLocaleString()}</span>
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            addToCart(rowProd, { openDrawer: true, fulfillmentMode: 'delivery' })
-                                                        }
-                                                        className="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/15 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider"
-                                                    >
-                                                        +$50 Deliv.
-                                                    </button>
+                                            {buyableRowProds.length > 0 ? (
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    {buyableRowProds.map(({ prod: rp, price: rPrice }) => (
+                                                        <button
+                                                            key={rp.id}
+                                                            type="button"
+                                                            disabled={tableExpressId !== null}
+                                                            onClick={async () => {
+                                                                setTableExpressError(null);
+                                                                setTableExpressId(rp.id);
+                                                                try {
+                                                                    await startExpressPickupCheckout({
+                                                                        product: rp,
+                                                                        activePrice: rPrice,
+                                                                        fulfillmentMode: tableFulfillment,
+                                                                        cartItems,
+                                                                        addToCart,
+                                                                        syncInventory,
+                                                                    });
+                                                                } catch (err: any) {
+                                                                    setTableExpressError(
+                                                                        err?.message || 'Unable to open Express Checkout. Call (808) 488-1111.'
+                                                                    );
+                                                                    setTableExpressId(null);
+                                                                }
+                                                            }}
+                                                            className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider inline-flex items-center gap-1 disabled:opacity-60"
+                                                        >
+                                                            {tableExpressId === rp.id ? (
+                                                                <Loader2 className="size-3 animate-spin" />
+                                                            ) : (
+                                                                <Lock className="size-3" />
+                                                            )}
+                                                            <span>
+                                                                {buyableRowProds.length > 1
+                                                                    ? `${rp.key_spec || `${Math.round((rp.btu || 0) / 1000)}k`} $${tableFulfillment === 'delivery' ? (rPrice + 50).toLocaleString() : rPrice.toLocaleString()}`
+                                                                    : tableFulfillment === 'delivery'
+                                                                      ? `+$50 Deliv. $${(rPrice + 50).toLocaleString()}`
+                                                                      : `Pickup $${rPrice.toLocaleString()}`}
+                                                            </span>
+                                                        </button>
+                                                    ))}
                                                 </div>
                                             ) : rowPid ? (
                                                 <button

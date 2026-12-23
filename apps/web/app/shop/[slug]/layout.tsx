@@ -330,7 +330,7 @@ export default async function ProductLayout({ params, children }: Props) {
         "sku": String(product.id), // 1:1 parity with Google Merchant <g:id> & GA4 item_id ("1".."16")
         "productID": String(product.id),
         "mpn": manufacturerMpn, // Real manufacturer MPN for Google Shopping matching
-        ...(gtin12 ? { "gtin12": gtin12 } : {}),
+        ...(gtin12 ? { "gtin": gtin12, "gtin12": gtin12 } : {}),
         "brand": {
             "@type": "Brand",
             "name": brandName

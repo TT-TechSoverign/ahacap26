@@ -38,11 +38,14 @@ import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { isCampaignActive } from '@/lib/utils';
 import { ShoppingCart } from 'lucide-react';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
+import { getActiveAbVariantsString, trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 
 export default function WindowAcInstallationPage() {
+    const leadAbVariant = useAbVariant('exp_lead_cta_copy');
     const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const { products: liveProducts } = useLiveInventorySummary();
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
@@ -141,23 +144,26 @@ export default function WindowAcInstallationPage() {
             return;
         }
         setIsSubmitting(true);
+        trackAbCtaClick('exp_lead_cta_copy', leadAbVariant, 'window_ac_install_form_submit');
         try {
             const nameParts = fullName.trim().split(/\s+/);
             const firstName = nameParts[0] || 'Customer';
             const lastName = nameParts.slice(1).join(' ') || 'Oahu';
+            const resolvedCity = expandBareOahuZipToTown(city.trim()) || 'Oahu';
+            const abTag = getActiveAbVariantsString();
 
             const payload = {
                 first_name: firstName,
                 last_name: lastName,
                 email: email.trim(),
                 phone: phone.trim(),
-                address: address.trim() || 'Oahu, HI',
-                city: city.trim() || 'Oahu',
+                address: address.trim() || `${resolvedCity}, HI`,
+                city: resolvedCity,
                 zip: '',
                 service_type: 'Window AC Installation',
                 urgency: 'standard',
                 notes: appendLeadAttribution(
-                    `Window Style: ${windowType.toUpperCase()} | Bracket: ${includeBracket ? 'Cantilever Bracket Requested (Tech Assessed)' : 'Standard Sill Mount (No Bracket Needed)'} | Equipment: ${unitStatus === 'need_unit' ? `Bundle In-Stock LG Unit (${selectedBtu} BTU)` : 'Customer Already Owns Unit'} | Notes: ${notes.trim() || 'None'}`
+                    `Window Style: ${windowType.toUpperCase()} | Bracket: ${includeBracket ? 'Cantilever Bracket Requested (Tech Assessed)' : 'Standard Sill Mount (No Bracket Needed)'} | Equipment: ${unitStatus === 'need_unit' ? `Bundle In-Stock LG Unit (${selectedBtu} BTU)` : 'Customer Already Owns Unit'} | Notes: ${notes.trim() || 'None'}${abTag ? ` | [AB:${abTag}]` : ''}`
                 ),
                 ahac_fax_ext_confirm: websiteUrl,
             };
@@ -172,7 +178,11 @@ export default function WindowAcInstallationPage() {
                 let errDetail = 'Unable to submit right now. Please check your phone number or call dispatch at (808) 488-1111.';
                 try {
                     const errBody = await res.json();
-                    if (typeof errBody?.detail === 'string') errDetail = errBody.detail;
+                    if (typeof errBody?.detail === 'string') {
+                        errDetail = errBody.detail;
+                    } else if (Array.isArray(errBody?.detail)) {
+                        errDetail = String(errBody.detail[0]?.msg || 'Please enter a valid 10-digit phone number or call Waipahu dispatch at (808) 488-1111.');
+                    }
                 } catch {
                     // Fallback message
                 }
@@ -629,7 +639,13 @@ export default function WindowAcInstallationPage() {
                                         <div className="text-slate-400">Consultation: <span className="text-emerald-400 font-bold">Free Structural Assessment</span></div>
                                         <div className="text-slate-400">Deposit Due: <span className="text-emerald-400 font-bold">$0.00 (Zero Upfront)</span></div>
                                     </div>
-                                    <div className="pt-4">
+                                    <div className="pt-4 flex flex-col gap-2.5 items-center">
+                                        <Link
+                                            href="/shop"
+                                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider"
+                                        >
+                                            Browse In-Stock Waipahu Units ($395+) &rarr;
+                                        </Link>
                                         <a
                                             href="tel:808-488-1111"
                                             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase"
@@ -743,6 +759,26 @@ export default function WindowAcInstallationPage() {
                                         </div>
                                     </div>
 
+                                    {submitError && (
+                                        <div role="alert" className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs leading-relaxed">
+                                            {submitError}{' '}
+                                            <a href="tel:8084881111" className="underline font-bold text-white">Call (808) 488-1111</a>
+                                        </div>
+                                    )}
+
+                                    <button
+                                        type="submit"
+                                        disabled={isSubmitting}
+                                        className="w-full py-3.5 px-6 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,174,239,0.35)] transition-all"
+                                    >
+                                        {isSubmitting
+                                            ? 'Transmitting...'
+                                            : leadAbVariant === 'B'
+                                              ? 'Get My $0 Oahu Quote →'
+                                              : 'Request Free Installation Estimate ($0 Upfront)'}
+                                        <Send className="size-3.5" />
+                                    </button>
+
                                     <details className="rounded-xl bg-slate-950/70 border border-white/10 px-3 py-2">
                                         <summary className="cursor-pointer text-[11px] font-mono text-cyan-300 hover:text-white select-none">
                                             + Add Email, Street Address or Window Notes (Optional)
@@ -787,22 +823,6 @@ export default function WindowAcInstallationPage() {
                                             </div>
                                         </div>
                                     </details>
-
-                                    {submitError && (
-                                        <div role="alert" className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs leading-relaxed">
-                                            {submitError}{' '}
-                                            <a href="tel:8084881111" className="underline font-bold text-white">Call (808) 488-1111</a>
-                                        </div>
-                                    )}
-
-                                    <button
-                                        type="submit"
-                                        disabled={isSubmitting}
-                                        className="w-full py-3.5 px-6 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,174,239,0.35)] transition-all"
-                                    >
-                                        {isSubmitting ? 'Transmitting...' : 'Request Free Installation Estimate ($0 Upfront)'}
-                                        <Send className="size-3.5" />
-                                    </button>
 
                                     <div className="text-center pt-2">
                                         <span className="text-[10px] text-slate-500">

@@ -897,6 +897,245 @@ async def get_checkout_return_summary(
         "items": ga_items,
     }
 
+
+_POST_ORDER_INSTALL_CACHE: dict[str, dict] = {}
+_ALLOWED_POST_ORDER_SCOPES = {
+    "Replacing Old AC",
+    "Condo / AOAO",
+    "Upstairs / 2nd+ Floor",
+}
+_ALLOWED_POST_ORDER_OPENINGS = {
+    "jalousie": "Hawaiian Jalousie Louvers",
+    "slider": "Slider / Double-Hung Window",
+    "wall_sleeve": '26" Condo Wall Sleeve',
+}
+
+
+class PostPurchaseInstallRequest(BaseModel):
+    session_id: str
+    opening_type: str = "slider"
+    scope_flags: list[str] = []
+    ab_tag: str = ""
+
+
+@app.post("/api/v1/orders/post-purchase-install")
+async def create_post_purchase_install_lead(
+    payload: PostPurchaseInstallRequest,
+    request: Request,
+):
+    """
+    Zero-typing post-purchase $0 installation estimate callback endpoint.
+    Reads verified customer name/phone/email/city server-side from the PAID Stripe Checkout Session
+    (or persisted models.Order), creates an idempotent models.Lead, dispatches CRM sync + staff email
+    (tagging [TEST SESSION] on cs_test_ sessions so CEO is never emailed on test runs), and returns ZERO PII.
+    """
+    import json as _json
+    from routers.leads import _DAST_INJECTION_RE
+
+    ip = get_client_ip(request)
+    if not await check_rate_limit(ip, "post_order_install", limit=10, period=600):
+        raise HTTPException(status_code=429, detail="Too many requests. Please call (808) 488-1111.")
+
+    clean_sid = (payload.session_id or "").strip()
+    if not _STRIPE_CHECKOUT_SESSION_RE.match(clean_sid):
+        raise HTTPException(status_code=400, detail="Invalid checkout session identifier.")
+
+    raw_opening = (payload.opening_type or "slider").strip().lower()
+    raw_ab = (payload.ab_tag or "").strip()[:120]
+    if any(v and _DAST_INJECTION_RE.search(v) for v in (clean_sid, raw_opening, raw_ab)):
+        raise HTTPException(status_code=400, detail="Invalid request parameters.")
+
+    clean_scopes: list[str] = []
+    for s in (payload.scope_flags or [])[:6]:
+        if isinstance(s, str) and s.strip() in _ALLOWED_POST_ORDER_SCOPES:
+            if s.strip() not in clean_scopes:
+                clean_scopes.append(s.strip())
+
+    # 1. Idempotency check (Redis cross-worker + local process fallback)
+    redis_key = f"post_order_install_lead:{clean_sid}"
+    from cache import redis_client
+    if redis_client:
+        try:
+            cached_raw = await redis_client.get(redis_key)
+            if cached_raw:
+                cached = _json.loads(cached_raw)
+                return {
+                    "status": "ok",
+                    "lead_id": cached.get("lead_id"),
+                    "order_id": cached.get("order_id", ""),
+                    "service_type": cached.get("service_type", "Window AC Installation"),
+                    "already_requested": True,
+                }
+        except Exception:
+            pass
+    if clean_sid in _POST_ORDER_INSTALL_CACHE:
+        cached = _POST_ORDER_INSTALL_CACHE[clean_sid]
+        return {
+            "status": "ok",
+            "lead_id": cached.get("lead_id"),
+            "order_id": cached.get("order_id", ""),
+            "service_type": cached.get("service_type", "Window AC Installation"),
+            "already_requested": True,
+        }
+
+    # 2. Verify paid storefront Stripe Checkout Session server-side
+    stripe_key = os.getenv("STRIPE_SECRET_KEY", "").strip()
+    if not stripe_key:
+        raise HTTPException(status_code=503, detail="Order verification unavailable.")
+
+    stripe.api_key = stripe_key
+    try:
+        sess = await asyncio.to_thread(
+            stripe.checkout.Session.retrieve,
+            clean_sid,
+            expand=["line_items.data.price.product"],
+        )
+    except stripe.error.InvalidRequestError:
+        raise HTTPException(status_code=404, detail="Checkout session not found.")
+    except Exception:
+        raise HTTPException(status_code=503, detail="Temporary checkout verification delay. Please retry or call (808) 488-1111.")
+
+    if getattr(sess, "payment_status", None) != "paid":
+        raise HTTPException(status_code=409, detail="Checkout session is not paid.")
+
+    from services.stripe_telemetry import _as_plain_dict
+    meta = _as_plain_dict(getattr(sess, "metadata", None))
+    if str(meta.get("source") or "").strip().lower() in ("crm", "preorder_deposit", "preorder_balance") or meta.get("invoice_id") or meta.get("preorder_id"):
+        raise HTTPException(status_code=400, detail="Not a storefront Window AC order session.")
+
+    cust = _as_plain_dict(getattr(sess, "customer_details", None))
+    ship = _as_plain_dict(getattr(sess, "shipping_details", None))
+    cust_addr = _as_plain_dict(cust.get("address"))
+    ship_addr = _as_plain_dict(ship.get("address"))
+
+    sess_pi = getattr(sess, "payment_intent", None)
+    pi_str = sess_pi.get("id") if isinstance(sess_pi, dict) else (str(sess_pi) if sess_pi else "")
+    resolved_order_id = f"ORD-{pi_str[-6:].upper()}" if len(pi_str) >= 6 else clean_sid[-12:].upper()
+    db_order = None
+    if pi_str:
+        try:
+            async with AsyncSessionLocal() as db_sess:
+                db_order = (
+                    await db_sess.execute(select(models.Order).where(models.Order.stripe_pid == pi_str))
+                ).scalar_one_or_none()
+                if db_order and db_order.id:
+                    resolved_order_id = str(db_order.id)
+        except Exception:
+            pass
+
+    verified_name = str(cust.get("name") or ship.get("name") or (db_order.customer_name if db_order else "") or "Valued Customer").strip()
+    verified_phone = str(cust.get("phone") or (db_order.customer_phone if db_order else "") or "").strip()
+    verified_email = str(cust.get("email") or (db_order.customer_email if db_order else "") or "").strip()
+    verified_city = str(ship_addr.get("city") or cust_addr.get("city") or "Oahu").strip() or "Oahu"
+    verified_zip = str(ship_addr.get("postal_code") or cust_addr.get("postal_code") or "").strip()
+    verified_street = str(ship_addr.get("line1") or cust_addr.get("line1") or f"{verified_city}, HI").strip()
+
+    phone_digits = re.sub(r"\D", "", verified_phone)
+    if len(phone_digits) < 7:
+        raise HTTPException(
+            status_code=422,
+            detail="No callback phone number was found on this order. Please enter your best Oahu phone number below.",
+        )
+
+    # Extract concise purchased units summary
+    li_container = getattr(sess, "line_items", None)
+    raw_line_items = getattr(li_container, "data", None) or []
+    item_labels: list[str] = []
+    has_wall_sleeve = raw_opening == "wall_sleeve"
+    for li_obj in raw_line_items:
+        li = _as_plain_dict(li_obj)
+        desc = str(li.get("description") or "").strip()
+        low = desc.lower()
+        if not desc or "general excise tax" in low or "hawaii state tax" in low or "delivery" in low:
+            continue
+        qty = max(1, int(li.get("quantity") or 1))
+        if any(tok in low for tok in ("ajcq", "rab26a", "wall sleeve", "built-in")):
+            has_wall_sleeve = True
+        item_labels.append(f"{qty}x {desc[:60]}")
+    items_summary = ", ".join(item_labels[:4]) or "Paid Online Order Unit"
+
+    opening_label = _ALLOWED_POST_ORDER_OPENINGS.get(raw_opening, "Slider / Double-Hung Window")
+    scope_str = ", ".join(clean_scopes) if clean_scopes else "None specified"
+    service_type = '26" Thru-The-Wall AC Replacement' if has_wall_sleeve else "Window AC Installation"
+    name_parts = verified_name.split(None, 1)
+    first_name = (name_parts[0] if name_parts else "Valued")[:120]
+    last_name = (name_parts[1] if len(name_parts) > 1 else "Customer")[:120]
+
+    # Prefix [TEST SESSION] on Stripe cs_test_ sessions so email_service.is_explicit_test_submission
+    # routes exclusively to DEV_TEST_EMAIL and NEVER emails brian@affordablehome-ac.com.
+    test_prefix = "[TEST SESSION] " if clean_sid.startswith("cs_test_") else ""
+    ab_suffix = f" | [AB:{raw_ab}]" if raw_ab and re.fullmatch(r"[a-z0-9_:,AB]{3,120}", raw_ab) else ""
+    note_text = (
+        f"{test_prefix}[Post-Order 1-Tap Install Request] Order: {resolved_order_id} | "
+        f"Opening: {opening_label} | Scope: {scope_str} | Units: {items_summary}{ab_suffix}"
+    )[:4000]
+
+    new_lead = models.Lead(
+        first_name=first_name,
+        last_name=last_name,
+        email=verified_email[:254],
+        phone=verified_phone[:40],
+        address=verified_street[:300],
+        city=verified_city[:120],
+        zip=verified_zip[:20],
+        service_type=service_type,
+        urgency="ASAP",
+        notes=note_text,
+        status=models.LeadStatus.NEW,
+        created_at=models.utcnow_naive(),
+    )
+
+    async with AsyncSessionLocal() as db_sess:
+        db_sess.add(new_lead)
+        await db_sess.commit()
+        await db_sess.refresh(new_lead)
+
+    cache_payload = {
+        "lead_id": new_lead.id,
+        "order_id": resolved_order_id,
+        "service_type": service_type,
+    }
+    _POST_ORDER_INSTALL_CACHE[clean_sid] = cache_payload
+    if redis_client:
+        try:
+            await redis_client.set(redis_key, _json.dumps(cache_payload), ex=604800)
+        except Exception:
+            pass
+
+    if ab_suffix:
+        try:
+            from routers.dev_os import record_ab_verified_lead
+            await record_ab_verified_lead(new_lead.notes)
+        except Exception:
+            pass
+
+    from services import crm_bridge
+    _spawn_detached_webhook_task(
+        crm_bridge.sync_lead_to_crm(
+            lead_id=new_lead.id,
+            first_name=new_lead.first_name,
+            last_name=new_lead.last_name,
+            email=new_lead.email,
+            phone=new_lead.phone,
+            address=new_lead.address,
+            city=new_lead.city,
+            zip_code=new_lead.zip,
+            service_type=new_lead.service_type,
+            urgency=new_lead.urgency,
+            notes=new_lead.notes,
+        )
+    )
+    _spawn_detached_webhook_task(email_service.send_inquiry_notification(lead=new_lead))
+
+    # Return ZERO PII (no name, phone, email, or address echoed back)
+    return {
+        "status": "ok",
+        "lead_id": new_lead.id,
+        "order_id": resolved_order_id,
+        "service_type": service_type,
+        "already_requested": False,
+    }
+
 @app.post("/api/v1/admin/login")
 async def admin_login(payload: dict, request: Request, db: AsyncSession = Depends(get_db)):
     ip = get_client_ip(request)

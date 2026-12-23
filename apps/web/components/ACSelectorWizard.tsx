@@ -10,7 +10,10 @@ import { getProductImages } from '@/lib/product-images';
 import { useCart } from '@/context/CartContext';
 import { Button } from '@/components/ui/Button';
 import { sendGAEvent } from '@next/third-parties/google';
-import { trackFunnelEvent, trackEcommerceEvent, buildGa4EcommerceItem } from '@/lib/tracking';
+import { appendLeadAttribution, trackFunnelEvent, trackEcommerceEvent, buildGa4EcommerceItem } from '@/lib/tracking';
+import { getActiveAbVariantsString, trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
+import { hasValidPromoPrice } from '@/lib/quick-find';
 import Link from 'next/link';
 import { ProtectedEmailLink } from './ProtectedEmailLink';
 import { QuickEstimateCapture } from './QuickEstimateCapture';
@@ -75,10 +78,28 @@ interface Product {
 export function ACSelectorWizard() {
     const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const wizardTopRef = useRef<HTMLDivElement>(null);
+    const hasFiredWizardStartRef = useRef(false);
+    const fulfillmentAbVariant = useAbVariant('exp_quickshop_fulfillment');
+    const cardExpressAbVariant = useAbVariant('exp_card_express_cta');
+    const leadAbVariant = useAbVariant('exp_lead_cta_copy');
+    const [sizingFulfillment, setSizingFulfillment] = useState<'pickup' | 'delivery'>('pickup');
+    const [userChoseFulfillment, setUserChoseFulfillment] = useState(false);
+
     // Step state
     const [step, setStep] = useState(1);
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
     const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
+
+    // In-card 2-field $0 Hold / Install Estimate Drawer state (Step 5 cards)
+    const [openLeadUnitId, setOpenLeadUnitId] = useState<number | null>(null);
+    const [cardLeadMode, setCardLeadMode] = useState<'hold' | 'install'>('install');
+    const [cardLeadName, setCardLeadName] = useState('');
+    const [cardLeadPhone, setCardLeadPhone] = useState('');
+    const [cardLeadCity, setCardLeadCity] = useState('');
+    const [cardLeadTrap, setCardLeadTrap] = useState('');
+    const [cardLeadSubmitting, setCardLeadSubmitting] = useState(false);
+    const [cardLeadError, setCardLeadError] = useState('');
+    const [cardLeadSuccessId, setCardLeadSuccessId] = useState<number | null>(null);
     
     // Core parameters (Defaults matching typical rooms)
     const [width, setWidth] = useState<number>(12);
@@ -124,8 +145,15 @@ export function ACSelectorWizard() {
         const onRefresh = () => loadProducts(true);
         window.addEventListener('ahac:inventory-refresh', onRefresh);
         
-        // Track wizard start event in GA4
+        // Track wizard start event in GA4 + Dev OS funnel beacon (once per mount)
         sendGAEvent('event', 'sizing_wizard_start', { event_category: 'Sizing', event_label: 'AC Sizing Wizard Opened' });
+        if (!hasFiredWizardStartRef.current) {
+            hasFiredWizardStartRef.current = true;
+            trackFunnelEvent('sizing_wizard_start', {
+                opening_type: openingType,
+                default_area: width * length,
+            });
+        }
         return () => {
             active = false;
             window.removeEventListener('ahac:inventory-refresh', onRefresh);
@@ -342,6 +370,85 @@ export function ACSelectorWizard() {
         });
     };
 
+    useEffect(() => {
+        if (!userChoseFulfillment && fulfillmentAbVariant === 'B') {
+            setSizingFulfillment('delivery');
+        }
+    }, [fulfillmentAbVariant, userChoseFulfillment]);
+
+    const handleCardLeadSubmit = async (e: React.FormEvent, product: Product, activePrice: number) => {
+        e.preventDefault();
+        if (cardLeadSubmitting) return;
+        setCardLeadError('');
+        if (cardLeadName.trim().length < 2) {
+            setCardLeadError('Please enter your name so dispatch knows who to ask for.');
+            return;
+        }
+        if (cardLeadPhone.replace(/\D/g, '').length < 7) {
+            setCardLeadError('Please enter a valid 10-digit Oahu phone number (e.g. 808-222-3456).');
+            return;
+        }
+        setCardLeadSubmitting(true);
+        trackAbCtaClick('exp_lead_cta_copy', leadAbVariant, 'sizing_step5_card_submit');
+        try {
+            const parts = cardLeadName.trim().split(/\s+/);
+            const firstName = parts[0] || 'Valued';
+            const lastName = parts.slice(1).join(' ') || 'Customer';
+            const resolvedTown = expandBareOahuZipToTown(cardLeadCity.trim()) || 'Oahu';
+            const modeLabel = cardLeadMode === 'hold' ? 'Hold for Waipahu Pickup ($0)' : 'Unit + Installation Estimate ($0)';
+            const serviceType =
+                cardLeadMode === 'hold'
+                    ? 'Waipahu Warehouse Unit Hold'
+                    : product.subcategory === 'ge'
+                      ? '26" Thru-The-Wall AC Replacement'
+                      : 'Window AC Installation';
+            const abTag = getActiveAbVariantsString();
+            const rawNotes = `[Sizing Step 5 Card] ${modeLabel} | Unit: ${product.name} ($${activePrice}) | ${getDispatchNotes()}${abTag ? ` | [AB:${abTag}]` : ''}`;
+
+            const res = await fetch('/api/v1/leads/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    first_name: firstName,
+                    last_name: lastName,
+                    email: '',
+                    phone: cardLeadPhone.trim(),
+                    address: `${resolvedTown}, HI`,
+                    city: resolvedTown,
+                    zip: '',
+                    service_type: serviceType,
+                    urgency: 'ASAP',
+                    notes: appendLeadAttribution(rawNotes),
+                    ahac_fax_ext_confirm: cardLeadTrap,
+                }),
+            });
+            if (!res.ok) {
+                const errBody = await res.json().catch(() => ({}));
+                const safeDetail =
+                    typeof errBody?.detail === 'string'
+                        ? errBody.detail
+                        : Array.isArray(errBody?.detail)
+                          ? String(errBody.detail[0]?.msg || 'Please verify your name and phone number, or call (808) 488-1111.')
+                          : 'Could not send request. Please call Waipahu Dispatch at (808) 488-1111.';
+                setCardLeadError(safeDetail);
+                return;
+            }
+            trackFunnelEvent('generate_lead', {
+                lead_type: serviceType,
+                form_name: 'ACSelectorWizard Step 5 Card Drawer',
+                product_id: product.id,
+                city: resolvedTown,
+                currency: 'USD',
+                value: 0,
+            });
+            setCardLeadSuccessId(product.id);
+        } catch {
+            setCardLeadError('Network interruption. Please call Waipahu Dispatch directly at (808) 488-1111.');
+        } finally {
+            setCardLeadSubmitting(false);
+        }
+    };
+
     // Helper text formatting for the dispatch notes
     const getDispatchNotes = () => {
         const activeRegionLabel = 
@@ -394,11 +501,11 @@ export function ACSelectorWizard() {
             {step < 5 && matches.length > 0 && (() => {
                 const topMatch = matches[0];
                 const topIsPromo =
-                    isCampaignActive() &&
-                    Boolean(topMatch.promo_price && topMatch.promo_price > 0 && topMatch.promo_price < topMatch.price);
+                    isCampaignActive() && hasValidPromoPrice(topMatch.price, topMatch.promo_price);
                 const topPrice = topIsPromo ? topMatch.promo_price! : topMatch.price;
+                const fulfillmentLabel = sizingFulfillment === 'delivery' ? '+$50 Oahu Delivery' : 'Express Pickup ($0)';
                 return (
-                    <div className="max-w-2xl mx-auto mb-7 rounded-2xl bg-[#0b1324] border border-emerald-500/25 p-3.5 sm:p-4 shadow-lg">
+                    <div className="max-w-2xl mx-auto mb-7 rounded-2xl bg-[#0b1324] border border-emerald-500/25 p-3.5 sm:p-4 shadow-lg space-y-2.5">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                             <div className="space-y-1 text-left">
                                 <div className="flex flex-wrap items-center gap-2">
@@ -417,84 +524,105 @@ export function ACSelectorWizard() {
                                     </span>
                                 </p>
                             </div>
-                            <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <div className="inline-flex rounded-lg bg-slate-950 border border-white/15 p-0.5 text-[9px] font-mono shrink-0 self-start sm:self-center">
                                 <button
                                     type="button"
-                                    disabled={expressLoadingId !== null}
-                                    onClick={async () => {
-                                        if (expressLoadingId !== null) return;
-                                        setExpressLoadingId(topMatch.id);
-                                        setExpressError(null);
-                                        try {
-                                            await startExpressPickupCheckout({
-                                                product: topMatch,
-                                                activePrice: topPrice,
-                                                cartItems,
-                                                addToCart,
-                                                syncInventory,
-                                            });
-                                        } catch (err: any) {
-                                            setExpressError({
-                                                id: topMatch.id,
-                                                message: err?.message || 'Unable to open Express Pickup.',
-                                            });
-                                            setExpressLoadingId(null);
-                                        }
+                                    onClick={() => {
+                                        setUserChoseFulfillment(true);
+                                        setSizingFulfillment('pickup');
                                     }}
-                                    className="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black uppercase tracking-wider text-[10px] transition-all flex items-center gap-1.5 disabled:opacity-60"
+                                    className={`px-2 py-1 rounded font-bold uppercase transition-colors ${
+                                        sizingFulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                                    }`}
                                 >
-                                    {expressLoadingId === topMatch.id ? (
-                                        <>
-                                            <Loader2 className="size-3 animate-spin" />
-                                            <span>Opening...</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Lock className="size-3" />
-                                            <span>Express Pickup ($0)</span>
-                                        </>
-                                    )}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => addToCart(topMatch, { openDrawer: true, fulfillmentMode: 'delivery' })}
-                                    className="px-3 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 font-header font-bold uppercase tracking-wider text-[10px] transition-all flex items-center gap-1"
-                                >
-                                    <ShoppingCart className="size-3 text-cyan-300" />
-                                    <span>+$50 Delivery</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setStep(5)}
-                                    className="px-3 py-2 rounded-xl bg-primary/15 hover:bg-primary/25 border border-primary/40 text-cyan-200 font-header font-bold uppercase tracking-wider text-[10px] transition-all"
-                                >
-                                    See All {matches.length} Matches &rarr;
+                                    Pickup ($0)
                                 </button>
                                 <button
                                     type="button"
                                     onClick={() => {
-                                        setStep(5);
-                                        window.setTimeout(() => {
-                                            window.dispatchEvent(
-                                                new CustomEvent('ahac:prefill-estimate', {
-                                                    detail: {
-                                                        service: topMatch.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
-                                                        notes: `${getDispatchNotes()} | Live Match: ${topMatch.name} ($${topPrice})`,
-                                                    },
-                                                })
-                                            );
-                                            const el = document.getElementById('sizing-step5-estimate') || document.getElementById('quick-estimate');
-                                            el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                            window.setTimeout(() => {
-                                                el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
-                                            }, 300);
-                                        }, 120);
+                                        setUserChoseFulfillment(true);
+                                        setSizingFulfillment('delivery');
                                     }}
-                                    className="px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-mono text-[9px] font-bold uppercase tracking-wider transition-all"
+                                    className={`px-2 py-1 rounded font-bold uppercase transition-colors ${
+                                        sizingFulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'
+                                    }`}
                                 >
-                                    $0 Estimate &darr;
+                                    +$50 Delivery
                                 </button>
                             </div>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <button
+                                type="button"
+                                disabled={expressLoadingId !== null}
+                                onClick={async () => {
+                                    if (expressLoadingId !== null) return;
+                                    trackAbCtaClick('exp_card_express_cta', cardExpressAbVariant, `sizing_live_bar_${sizingFulfillment}`);
+                                    trackAbCtaClick('exp_quickshop_fulfillment', fulfillmentAbVariant, `sizing_live_bar_${sizingFulfillment}`);
+                                    setExpressLoadingId(topMatch.id);
+                                    setExpressError(null);
+                                    try {
+                                        await startExpressPickupCheckout({
+                                            product: topMatch,
+                                            activePrice: topPrice,
+                                            fulfillmentMode: sizingFulfillment,
+                                            cartItems,
+                                            addToCart,
+                                            syncInventory,
+                                        });
+                                    } catch (err: any) {
+                                        setExpressError({
+                                            id: topMatch.id,
+                                            message: err?.message || 'Unable to open Express Checkout.',
+                                        });
+                                        setExpressLoadingId(null);
+                                    }
+                                }}
+                                className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black uppercase tracking-wider text-[10px] transition-all flex items-center gap-1.5 disabled:opacity-60"
+                            >
+                                {expressLoadingId === topMatch.id ? (
+                                    <>
+                                        <Loader2 className="size-3 animate-spin" />
+                                        <span>Opening Stripe...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Lock className="size-3" />
+                                        <span>{cardExpressAbVariant === 'B' ? `Buy $${topPrice} (${sizingFulfillment === 'delivery' ? '+$50 Deliv.' : '$0 Pickup'})` : fulfillmentLabel}</span>
+                                    </>
+                                )}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setStep(5)}
+                                className="px-3 py-2 rounded-xl bg-primary/15 hover:bg-primary/25 border border-primary/40 text-cyan-200 font-header font-bold uppercase tracking-wider text-[10px] transition-all"
+                            >
+                                See All {matches.length} Matches &rarr;
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setStep(5);
+                                    window.setTimeout(() => {
+                                        window.dispatchEvent(
+                                            new CustomEvent('ahac:prefill-estimate', {
+                                                detail: {
+                                                    service: topMatch.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
+                                                    notes: `${getDispatchNotes()} | Live Match: ${topMatch.name} ($${topPrice})`,
+                                                },
+                                            })
+                                        );
+                                        const el = document.getElementById('sizing-step5-estimate') || document.getElementById('quick-estimate');
+                                        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                        window.setTimeout(() => {
+                                            el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
+                                        }, 300);
+                                    }, 120);
+                                }}
+                                className="px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-mono text-[9px] font-bold uppercase tracking-wider transition-all"
+                            >
+                                $0 Estimate &darr;
+                            </button>
                         </div>
                         {expressError?.id === topMatch.id && (
                             <div role="alert" className="mt-2 p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-300">
@@ -1000,19 +1128,46 @@ export function ACSelectorWizard() {
                                 ) : (
                                     /* Recommendations list */
                                     <div className="space-y-6">
-                                        <div className="bg-primary/10 border border-primary/20 rounded-2xl p-4 flex items-start gap-3">
-                                            <Shield className="size-5 text-primary shrink-0 mt-0.5" />
-                                            <div className="text-left text-xs">
-                                                <span className="font-header font-black text-white uppercase tracking-wider block">Zero Cost Sizing & Installation Estimates • By Appointment First</span>
-                                                <span className="text-slate-300 text-[11px] leading-relaxed">It is $0 to request an in-home estimate for new or replacement LG &amp; GE window AC installations. Submit your room details below, email <ProtectedEmailLink className="text-primary font-bold hover:underline" eventLabel="SizingWizard Email" />, or call our office at <a href="tel:808-488-1111" className="text-primary font-bold hover:underline">(808) 488-1111</a> to schedule your free estimate appointment window.</span>
+                                        <div className="bg-primary/10 border border-primary/20 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                            <div className="flex items-start gap-3">
+                                                <Shield className="size-5 text-primary shrink-0 mt-0.5" />
+                                                <div className="text-left text-xs">
+                                                    <span className="font-header font-black text-white uppercase tracking-wider block">Zero Cost Sizing &amp; Installation Estimates • By Appointment First</span>
+                                                    <span className="text-slate-300 text-[11px] leading-relaxed">It is $0 to request an in-home estimate for new or replacement LG &amp; GE window AC installations. Toggle 1-tap Waipahu Pickup ($0) or +$50 Oahu Delivery below, or call <a href="tel:808-488-1111" className="text-primary font-bold hover:underline">(808) 488-1111</a>.</span>
+                                                </div>
+                                            </div>
+                                            <div className="inline-flex rounded-xl bg-slate-950 border border-white/15 p-1 text-[10px] font-mono shrink-0 self-start sm:self-center">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setUserChoseFulfillment(true);
+                                                        setSizingFulfillment('pickup');
+                                                    }}
+                                                    className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-colors ${
+                                                        sizingFulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                                                    }`}
+                                                >
+                                                    Free Pickup ($0)
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setUserChoseFulfillment(true);
+                                                        setSizingFulfillment('delivery');
+                                                    }}
+                                                    className={`px-3 py-1.5 rounded-lg font-bold uppercase transition-colors ${
+                                                        sizingFulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'
+                                                    }`}
+                                                >
+                                                    +$50 Oahu Delivery
+                                                </button>
                                             </div>
                                         </div>
 
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                         {matches.map((product) => {
                                             const isPromo =
-                                                isCampaignActive() &&
-                                                Boolean(product.promo_price && product.promo_price > 0 && product.promo_price < product.price);
+                                                isCampaignActive() && hasValidPromoPrice(product.price, product.promo_price);
                                             const activePrice = isPromo ? product.promo_price! : product.price;
                                             const unitImage = getProductImages(product.id)[0] || product.image_url || '/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp';
                                             const productSlug = generateProductSlug(product.id, product.name);
@@ -1121,12 +1276,15 @@ export function ACSelectorWizard() {
                                                             disabled={expressLoadingId !== null}
                                                             onClick={async () => {
                                                                 if (expressLoadingId !== null) return;
+                                                                trackAbCtaClick('exp_card_express_cta', cardExpressAbVariant, `sizing_step5_${sizingFulfillment}`);
+                                                                trackAbCtaClick('exp_quickshop_fulfillment', fulfillmentAbVariant, `sizing_step5_${sizingFulfillment}`);
                                                                 setExpressLoadingId(product.id);
                                                                 setExpressError(null);
                                                                 try {
                                                                     await startExpressPickupCheckout({
                                                                         product,
                                                                         activePrice,
+                                                                        fulfillmentMode: sizingFulfillment,
                                                                         cartItems,
                                                                         addToCart,
                                                                         syncInventory,
@@ -1134,7 +1292,7 @@ export function ACSelectorWizard() {
                                                                 } catch (err: any) {
                                                                     setExpressError({
                                                                         id: product.id,
-                                                                        message: err?.message || 'Unable to open Express Pickup.',
+                                                                        message: err?.message || 'Unable to open Express Checkout.',
                                                                     });
                                                                     setExpressLoadingId(null);
                                                                 }
@@ -1144,12 +1302,18 @@ export function ACSelectorWizard() {
                                                             {expressLoadingId === product.id ? (
                                                                 <>
                                                                     <Loader2 className="size-3.5 animate-spin shrink-0" />
-                                                                    <span>Opening Stripe Pickup...</span>
+                                                                    <span>Opening Stripe Checkout...</span>
                                                                 </>
                                                             ) : (
                                                                 <>
                                                                     <Lock className="size-3.5 shrink-0" />
-                                                                    <span>Express Pickup ($0) • Apple Pay / Card</span>
+                                                                    <span>
+                                                                        {sizingFulfillment === 'delivery'
+                                                                            ? `1-Tap Delivery (+$50) • $${(activePrice + 50).toLocaleString()} + GET`
+                                                                            : cardExpressAbVariant === 'B'
+                                                                              ? `Buy $${activePrice.toLocaleString()} ($0 Pickup) • Apple Pay`
+                                                                              : 'Express Pickup ($0) • Apple Pay / Card'}
+                                                                    </span>
                                                                 </>
                                                             )}
                                                         </button>
@@ -1164,7 +1328,7 @@ export function ACSelectorWizard() {
                                                                             promo_price: isPromo ? product.promo_price! : undefined,
                                                                             image_url: unitImage,
                                                                         },
-                                                                        { fulfillmentMode: 'delivery' }
+                                                                        { fulfillmentMode: sizingFulfillment }
                                                                     );
                                                                     trackFunnelEvent('sizing_add_to_cart', {
                                                                         product_id: product.id,
@@ -1177,40 +1341,30 @@ export function ACSelectorWizard() {
                                                                 className="py-2.5 px-2 bg-primary/20 hover:bg-primary hover:text-slate-950 border border-primary/45 text-cyan-200 font-header font-black uppercase text-[10px] tracking-wider rounded-xl transition-all flex items-center justify-center gap-1 text-center"
                                                             >
                                                                 <ShoppingCart className="size-3 shrink-0" />
-                                                                <span>Cart / Deliv.</span>
+                                                                <span>Add to Cart</span>
                                                             </button>
-                                                            <a
-                                                                href="#sizing-step5-estimate"
-                                                                onClick={(e) => {
+                                                            <button
+                                                                type="button"
+                                                                aria-expanded={openLeadUnitId === product.id}
+                                                                onClick={() => {
                                                                     trackFunnelEvent('sizing_appointment_intent', {
                                                                         product_id: product.id,
                                                                         name: product.name,
                                                                         price: activePrice,
                                                                         btu: product.btu
                                                                     });
-                                                                    const el =
-                                                                        document.getElementById('sizing-step5-estimate') ||
-                                                                        document.getElementById('quick-estimate');
-                                                                    if (el) {
-                                                                        e.preventDefault();
-                                                                        window.dispatchEvent(
-                                                                            new CustomEvent('ahac:prefill-estimate', {
-                                                                                detail: {
-                                                                                    service: product.subcategory === 'ge' ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
-                                                                                    notes: `${getDispatchNotes()} | Selected Unit: ${product.name} ($${activePrice})`,
-                                                                                },
-                                                                            })
-                                                                        );
-                                                                        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                                                                        window.setTimeout(() => {
-                                                                            el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
-                                                                        }, 420);
-                                                                    }
+                                                                    setCardLeadError('');
+                                                                    setCardLeadSuccessId(null);
+                                                                    setOpenLeadUnitId((prev) => (prev === product.id ? null : product.id));
                                                                 }}
-                                                                className="py-2.5 px-2 bg-white/5 border border-white/10 hover:border-primary/40 hover:bg-white/10 text-white font-header font-bold uppercase text-[10px] tracking-wider rounded-xl transition-all flex items-center justify-center text-center"
+                                                                className={`py-2.5 px-2 border font-header font-bold uppercase text-[10px] tracking-wider rounded-xl transition-all flex items-center justify-center text-center ${
+                                                                    openLeadUnitId === product.id
+                                                                        ? 'bg-cyan-400 text-slate-950 border-cyan-300'
+                                                                        : 'bg-white/5 border-white/10 hover:border-primary/40 hover:bg-white/10 text-white'
+                                                                }`}
                                                             >
-                                                                $0 Install Est.
-                                                            </a>
+                                                                {openLeadUnitId === product.id ? 'Close $0 Form' : '$0 Hold / Est.'}
+                                                            </button>
                                                             <Link
                                                                 href={`/shop/${productSlug}`}
                                                                 className="py-2.5 px-2 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-mono text-[9px] uppercase tracking-widest rounded-xl transition-all flex items-center justify-center"
@@ -1218,6 +1372,109 @@ export function ACSelectorWizard() {
                                                                 3D Fit &amp; Specs
                                                             </Link>
                                                         </div>
+
+                                                        {openLeadUnitId === product.id && (
+                                                            <div className="mt-2 p-3.5 rounded-2xl bg-slate-950/90 border border-cyan-500/35 text-left space-y-2.5">
+                                                                {cardLeadSuccessId === product.id ? (
+                                                                    <div className="space-y-2 text-center py-1">
+                                                                        <p className="text-xs font-header font-black uppercase text-emerald-400">
+                                                                            Request Received — We&apos;ll Call Shortly ($0 Upfront)
+                                                                        </p>
+                                                                        <p className="text-[11px] text-slate-300">
+                                                                            Our Waipahu coordinator will confirm {product.name} fit &amp; availability at <strong className="text-white">{cardLeadPhone}</strong>.
+                                                                        </p>
+                                                                        <Link
+                                                                            href="/shop"
+                                                                            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-500 text-slate-950 font-header font-black text-[10px] uppercase"
+                                                                        >
+                                                                            Browse All In-Stock Units &rarr;
+                                                                        </Link>
+                                                                    </div>
+                                                                ) : (
+                                                                    <form onSubmit={(e) => handleCardLeadSubmit(e, product, activePrice)} className="space-y-2.5">
+                                                                        <input
+                                                                            type="text"
+                                                                            name="ahac_fax_ext_confirm"
+                                                                            value={cardLeadTrap}
+                                                                            onChange={(e) => setCardLeadTrap(e.target.value)}
+                                                                            tabIndex={-1}
+                                                                            autoComplete="new-password"
+                                                                            aria-hidden="true"
+                                                                            style={{ display: 'none' }}
+                                                                        />
+                                                                        <div className="grid grid-cols-2 gap-1.5">
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => setCardLeadMode('hold')}
+                                                                                className={`py-1.5 px-2 rounded-lg text-[10px] font-mono font-bold uppercase border transition-colors ${
+                                                                                    cardLeadMode === 'hold'
+                                                                                        ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                                                                                        : 'bg-slate-900 border-white/10 text-slate-400'
+                                                                                }`}
+                                                                            >
+                                                                                Hold Pickup ($0)
+                                                                            </button>
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => setCardLeadMode('install')}
+                                                                                className={`py-1.5 px-2 rounded-lg text-[10px] font-mono font-bold uppercase border transition-colors ${
+                                                                                    cardLeadMode === 'install'
+                                                                                        ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300'
+                                                                                        : 'bg-slate-900 border-white/10 text-slate-400'
+                                                                                }`}
+                                                                            >
+                                                                                Unit + Install ($0)
+                                                                            </button>
+                                                                        </div>
+                                                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                                            <input
+                                                                                type="text"
+                                                                                required
+                                                                                autoComplete="name"
+                                                                                value={cardLeadName}
+                                                                                onChange={(e) => setCardLeadName(e.target.value)}
+                                                                                placeholder="Your Name *"
+                                                                                className="w-full rounded-lg bg-slate-900 border border-white/15 px-3 py-2 text-base sm:text-xs text-white placeholder:text-slate-500 focus:border-cyan-400 outline-none"
+                                                                            />
+                                                                            <input
+                                                                                type="tel"
+                                                                                required
+                                                                                inputMode="tel"
+                                                                                autoComplete="tel"
+                                                                                value={cardLeadPhone}
+                                                                                onChange={(e) => setCardLeadPhone(e.target.value)}
+                                                                                placeholder="Phone: (808) 222-3456 *"
+                                                                                className="w-full rounded-lg bg-slate-900 border border-white/15 px-3 py-2 text-base sm:text-xs text-white placeholder:text-slate-500 focus:border-cyan-400 outline-none"
+                                                                            />
+                                                                        </div>
+                                                                        <input
+                                                                            type="text"
+                                                                            value={cardLeadCity}
+                                                                            onChange={(e) => setCardLeadCity(e.target.value)}
+                                                                            placeholder="Oahu Town or ZIP (Optional)"
+                                                                            className="w-full rounded-lg bg-slate-900 border border-white/15 px-3 py-2 text-base sm:text-xs text-white placeholder:text-slate-500 focus:border-cyan-400 outline-none"
+                                                                        />
+                                                                        {cardLeadError && (
+                                                                            <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-200">
+                                                                                {cardLeadError}{' '}
+                                                                                <a href="tel:8084881111" className="underline font-bold text-white">(808) 488-1111</a>
+                                                                            </div>
+                                                                        )}
+                                                                        <button
+                                                                            type="submit"
+                                                                            disabled={cardLeadSubmitting}
+                                                                            className="w-full py-2.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-header font-black uppercase text-[11px] tracking-wider disabled:opacity-50"
+                                                                        >
+                                                                            {cardLeadSubmitting
+                                                                                ? 'Sending...'
+                                                                                : leadAbVariant === 'B'
+                                                                                  ? 'Get My $0 Oahu Quote / Hold Unit →'
+                                                                                  : 'Request $0 Free Callback'}
+                                                                        </button>
+                                                                    </form>
+                                                                )}
+                                                            </div>
+                                                        )}
                                                         <div className="flex items-center justify-between text-[9px] text-slate-400 px-1 pt-1">
                                                             <span className="text-emerald-400 font-semibold flex items-center gap-1">
                                                                 <Check className="size-2.5" /> 1-Yr LG / 2-Yr GE Factory Warranty • Door #203 Waipahu
@@ -1241,8 +1498,7 @@ export function ACSelectorWizard() {
                                             const max115v = products.find((p) => p.id === 5 && p.stock > 0);
                                             if (!max115v || matches.some((m) => m.id === 5)) return null;
                                             const max115vPromo =
-                                                isCampaignActive() &&
-                                                Boolean(max115v.promo_price && max115v.promo_price > 0 && max115v.promo_price < max115v.price);
+                                                isCampaignActive() && hasValidPromoPrice(max115v.price, max115v.promo_price);
                                             const max115vPrice = max115vPromo ? max115v.promo_price! : max115v.price;
                                             const max115vSlug = generateProductSlug(max115v.id, max115v.name);
                                             const max115vImg =
@@ -1273,12 +1529,14 @@ export function ACSelectorWizard() {
                                                             disabled={expressLoadingId !== null}
                                                             onClick={async () => {
                                                                 if (expressLoadingId !== null) return;
+                                                                trackAbCtaClick('exp_card_express_cta', cardExpressAbVariant, `sizing_14k_bridge_${sizingFulfillment}`);
                                                                 setExpressLoadingId(max115v.id);
                                                                 setExpressError(null);
                                                                 try {
                                                                     await startExpressPickupCheckout({
                                                                         product: max115v,
                                                                         activePrice: max115vPrice,
+                                                                        fulfillmentMode: sizingFulfillment,
                                                                         cartItems,
                                                                         addToCart,
                                                                         syncInventory,
@@ -1286,7 +1544,7 @@ export function ACSelectorWizard() {
                                                                 } catch (err: any) {
                                                                     setExpressError({
                                                                         id: max115v.id,
-                                                                        message: err?.message || 'Unable to open Express Pickup.',
+                                                                        message: err?.message || 'Unable to open Express Checkout.',
                                                                     });
                                                                     setExpressLoadingId(null);
                                                                 }
@@ -1294,7 +1552,11 @@ export function ACSelectorWizard() {
                                                             className="py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black uppercase text-[11px] tracking-wider flex items-center justify-center gap-1.5 transition-all disabled:opacity-60"
                                                         >
                                                             <Lock className="size-3.5 shrink-0" />
-                                                            <span>14k 115V Express Pickup (${max115vPrice})</span>
+                                                            <span>
+                                                                {sizingFulfillment === 'delivery'
+                                                                    ? `14k 115V +$50 Delivery ($${(max115vPrice + 50).toLocaleString()})`
+                                                                    : `14k 115V Express Pickup ($${max115vPrice})`}
+                                                            </span>
                                                         </button>
                                                         <button
                                                             type="button"

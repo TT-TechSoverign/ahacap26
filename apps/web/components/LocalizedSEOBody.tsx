@@ -255,6 +255,82 @@ export default function LocalizedSEOBody({ city, regionId }: SEOBodyProps) {
                         </div>
                     )}
 
+                    {/* Mobile Quick-Buy Strip (md:hidden) — avoids hidden column-5 buy buttons inside horizontal table scroll */}
+                    <div className="md:hidden mb-5 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-mono uppercase tracking-wider text-cyan-300 font-bold">
+                                1-Tap In-Stock {city} Buy
+                            </span>
+                            {!isOuterPickupOnlyZone ? (
+                                <div className="inline-flex rounded-lg bg-slate-950 border border-white/15 p-0.5 text-[9px] font-mono">
+                                    <button
+                                        type="button"
+                                        onClick={() => setTableFulfillment('pickup')}
+                                        className={`px-2 py-1 rounded font-bold uppercase transition-colors ${
+                                            tableFulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'
+                                        }`}
+                                    >
+                                        Pickup $0
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setTableFulfillment('delivery')}
+                                        className={`px-2 py-1 rounded font-bold uppercase transition-colors ${
+                                            tableFulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400'
+                                        }`}
+                                    >
+                                        +$50 {city} Deliv.
+                                    </button>
+                                </div>
+                            ) : (
+                                <span className="text-[9px] font-mono text-emerald-300 font-bold uppercase">Waipahu Pickup $0</span>
+                            )}
+                        </div>
+                        <div className="grid grid-cols-1 gap-2">
+                            {[
+                                { id: 11, label: 'LG 8k Std 115V (Budget)', room: 'Bedroom • 150–280 sq ft', rebate: false, href: '/shop/11-lg-8-000-btu-lw8024rd' },
+                                { id: 1, label: 'LG 6k Dual Inv (44dB)', room: 'Bedroom • 120–220 sq ft', rebate: true, href: '/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm' },
+                                { id: 3, label: 'LG 10k Dual Inv 115V', room: 'Master • 250–330 sq ft', rebate: true, href: '/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm' },
+                                { id: 5, label: 'LG 14k Max 115V Inv', room: 'Large Room • 350–450 sq ft', rebate: true, href: '/shop/5-lg-dual-inverter-14-000-btu-lw1522fvsm' },
+                                { id: 15, label: 'GE 12k 26" Wall R-32', room: 'Condo Sleeve • 250–390 sq ft', rebate: true, href: '/shop/15-ge-12-000-btu-ajcq12axxwa' },
+                                { id: 6, label: 'LG 18k Dual Inv 230V', room: 'Open Layout • 500–600 sq ft', rebate: true, href: '/shop/6-lg-dual-inverter-18-000-btu-lw1822ivsm' },
+                            ].map((card) => {
+                                const prod = getProd(card.id);
+                                const price = prod?.price ?? 0;
+                                const inStock = (prod?.stock ?? 0) > 0;
+                                const activeMode = isOuterPickupOnlyZone ? 'pickup' : tableFulfillment;
+                                return (
+                                    <div key={card.id} className="rounded-xl bg-slate-950/90 border border-white/10 p-3 flex items-center justify-between gap-2.5">
+                                        <div className="min-w-0">
+                                            <Link href={card.href} className="text-xs font-header font-black text-white hover:text-cyan-300 truncate block">
+                                                {card.label}
+                                            </Link>
+                                            <div className="text-[10px] font-mono text-slate-400">
+                                                {card.room}
+                                                {card.rebate && <span className="text-emerald-400 font-bold"> • $45 Rebate</span>}
+                                            </div>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            disabled={expressLoadingId !== null || !inStock}
+                                            onClick={() => handleQuickBuy(card.id)}
+                                            className="px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider shrink-0 inline-flex items-center gap-1"
+                                        >
+                                            {expressLoadingId === card.id && <Loader2 className="size-3 animate-spin" />}
+                                            <span>
+                                                {!inStock
+                                                    ? 'Sold Out'
+                                                    : activeMode === 'delivery'
+                                                      ? `Buy $${price + 50}`
+                                                      : `Buy $${price}`}
+                                            </span>
+                                        </button>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse text-xs md:text-sm font-sans">
                             <thead>

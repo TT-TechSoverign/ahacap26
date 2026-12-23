@@ -13,7 +13,9 @@ import {
     Sparkles, 
     Volume2,
     Bed,
-    Plug
+    Plug,
+    Lock,
+    Loader2
 } from 'lucide-react';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { BackToTop } from '@/components/BackToTop';
@@ -21,6 +23,9 @@ import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
+import { startExpressPickupCheckout } from '@/lib/express-pickup';
+import { hasValidPromoPrice } from '@/lib/quick-find';
+import { isCampaignActive } from '@/lib/utils';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
@@ -47,8 +52,34 @@ const FAQS = [
 export default function SmallRoomWindowAcPage() {
     const [openFaq, setOpenFaq] = useState<number | null>(0);
     const { products: liveProducts } = useLiveInventorySummary();
+    const [fulfillmentMode, setFulfillmentMode] = useState<'pickup' | 'delivery'>('pickup');
+    const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const [expressError, setExpressError] = useState<string>('');
+    const campaignActive = isCampaignActive();
     const live6k = liveProducts.find((p) => p.id === 1);
     const live8k = liveProducts.find((p) => p.id === 2);
+    const getUnitPrice = (id: number, fallback: number) => {
+        const p = liveProducts.find((x) => x.id === id);
+        if (!p) return fallback;
+        return campaignActive && hasValidPromoPrice(p.price, p.promo_price) ? Number(p.promo_price) : Number(p.price);
+    };
+    const handleExpressBuy = async (id: number) => {
+        if (expressLoadingId !== null) return;
+        const p = liveProducts.find((x) => x.id === id);
+        if (!p || (p.stock || 0) <= 0) return;
+        setExpressLoadingId(id);
+        setExpressError('');
+        try {
+            await startExpressPickupCheckout({
+                product: p,
+                activePrice: getUnitPrice(id, p.price),
+                fulfillmentMode,
+            });
+        } catch (err: any) {
+            setExpressError(err?.message || 'Unable to open Express Checkout.');
+            setExpressLoadingId(null);
+        }
+    };
 
     return (
         <main className="bg-[#0a0e14] text-white min-h-screen selection:bg-primary selection:text-white pt-[92px] md:pt-[180px] pb-36 lg:pb-24">
@@ -169,9 +200,25 @@ export default function SmallRoomWindowAcPage() {
                                 <span><strong>Controls:</strong> Wi-Fi ThinQ smartphone enabled</span>
                             </li>
                         </ul>
-                        <div className="pt-2">
+                        <div className="pt-2 space-y-2.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <div className="inline-flex rounded-lg bg-slate-950 border border-white/15 p-0.5 text-[10px] font-mono">
+                                    <button type="button" onClick={() => setFulfillmentMode('pickup')} className={`px-2 py-1 rounded font-bold uppercase ${fulfillmentMode === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'}`}>Pickup $0</button>
+                                    <button type="button" onClick={() => setFulfillmentMode('delivery')} className={`px-2 py-1 rounded font-bold uppercase ${fulfillmentMode === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400'}`}>+$50 Delivery</button>
+                                </div>
+                                <button
+                                    type="button"
+                                    disabled={expressLoadingId !== null || (live6k?.stock ?? 0) <= 0}
+                                    onClick={() => handleExpressBuy(1)}
+                                    className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-xs uppercase tracking-wider inline-flex items-center gap-1.5"
+                                >
+                                    {expressLoadingId === 1 ? <Loader2 className="size-3.5 animate-spin" /> : <Lock className="size-3.5" />}
+                                    <span>Buy 6k (${fulfillmentMode === 'delivery' ? getUnitPrice(1, 560) + 50 : getUnitPrice(1, 560)})</span>
+                                </button>
+                            </div>
+                            {expressError && <div role="alert" className="text-[11px] text-rose-300">{expressError} <a href="tel:8084881111" className="underline text-white">(808) 488-1111</a></div>}
                             <Link href="/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm" className="text-xs font-header font-bold uppercase tracking-wider text-primary hover:underline inline-flex items-center gap-1">
-                                View 6,000 BTU Specs &amp; Buy (${live6k?.price ?? 560}{(live6k?.stock ?? 14) > 0 ? ` • ${live6k?.stock ?? 14} In Stock` : ''}) &rarr;
+                                View 6,000 BTU Specs &amp; 3D Fit (${getUnitPrice(1, 560)}{(live6k?.stock ?? 14) > 0 ? ` • ${live6k?.stock ?? 14} In Stock` : ''}) &rarr;
                             </Link>
                         </div>
                     </div>
@@ -201,11 +248,29 @@ export default function SmallRoomWindowAcPage() {
                                 <span><strong>Energy Star:</strong> CEER 15.5 certified rating</span>
                             </li>
                         </ul>
-                        <div className="pt-2">
-                            <div className="flex flex-wrap gap-3">
-                                <Link href="/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm" className="text-xs font-header font-bold uppercase tracking-wider text-primary hover:underline inline-flex items-center gap-1">Buy In-Stock 6k Dual Inv ($560) &rarr;</Link>
-                                <Link href="/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm" className="text-xs font-header font-bold uppercase tracking-wider text-emerald-400 hover:underline inline-flex items-center gap-1">Buy In-Stock 10k Dual Inv ($650) &rarr;</Link>
-                                <Link href="/shop/11-lg-8-000-btu-lw8024rd" className="text-xs font-header font-bold uppercase tracking-wider text-slate-300 hover:text-white hover:underline inline-flex items-center gap-1">Buy In-Stock 8k Standard ($395) &rarr;</Link>
+                        <div className="pt-2 space-y-2.5">
+                            <div className="flex flex-wrap gap-2">
+                                {[
+                                    { id: 1, label: '6k Dual Inv', fb: 560 },
+                                    { id: 3, label: '10k Dual Inv', fb: 650 },
+                                    { id: 11, label: '8k Std', fb: 395 },
+                                ].map((alt) => (
+                                    <button
+                                        key={alt.id}
+                                        type="button"
+                                        disabled={expressLoadingId !== null}
+                                        onClick={() => handleExpressBuy(alt.id)}
+                                        className="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/40 text-emerald-300 font-header font-black text-[11px] uppercase inline-flex items-center gap-1 disabled:opacity-40"
+                                    >
+                                        {expressLoadingId === alt.id ? <Loader2 className="size-3 animate-spin" /> : <Lock className="size-3" />}
+                                        <span>{alt.label} (${fulfillmentMode === 'delivery' ? getUnitPrice(alt.id, alt.fb) + 50 : getUnitPrice(alt.id, alt.fb)})</span>
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="flex flex-wrap gap-3 text-[11px]">
+                                <Link href="/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm" className="font-header font-bold uppercase text-primary hover:underline">6k Specs &rarr;</Link>
+                                <Link href="/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm" className="font-header font-bold uppercase text-emerald-400 hover:underline">10k Specs &rarr;</Link>
+                                <Link href="/shop/11-lg-8-000-btu-lw8024rd" className="font-header font-bold uppercase text-slate-300 hover:text-white hover:underline">8k Std Specs &rarr;</Link>
                             </div>
                         </div>
                     </div>

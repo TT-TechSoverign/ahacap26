@@ -247,6 +247,14 @@ export default function ServiceAreasPage() {
                 )}
             </div>
 
+            {/* Elevated In-Stock Waipahu QuickShop immediately below the 22-City A–Z Jump Bar */}
+            <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-12 mb-16">
+                <WindowAcQuickShop
+                    title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
+                    subheading="Available for Free Waipahu Pickup by appointment (all 22 Oahu communities) or $50 flat-rate residential delivery across Honolulu, Central, West & Windward Oahu."
+                />
+            </div>
+
             {/* Regions Layout */}
             <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-12 space-y-20">
                 {serviceAreas.regions.map((region: any) => {
@@ -342,11 +350,6 @@ export default function ServiceAreasPage() {
                         </a>
                     </div>
                 </div>
-
-                <WindowAcQuickShop
-                    title="In-Stock Waipahu LG & GE Window Air Conditioners ($395–$1,200)"
-                    subheading="Available for Free Waipahu Pickup by appointment (all 22 Oahu communities) or $50 flat-rate residential delivery across Honolulu, Central, West & Windward Oahu."
-                />
 
                 <ReviewsPavilion variant="compact" title="Verified Oahu Homeowner Reviews Across All 22 Service Areas" subtitle="Rated 4.9★ across 142+ installations, cleanings & warehouse pickups island-wide" limit={6} />
 

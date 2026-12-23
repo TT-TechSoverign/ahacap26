@@ -42,6 +42,7 @@ const PAGE_DATA: OahuPillarPageProps = {
         "rows": [
             {
                 "rowHeader": "NEMA 5-15P / 5-15R (Max 115V)",
+                "productIds": [5],
                 "cells": [
                     "Two vertical parallel blades + ground pin",
                     "115V / 15-Amp",
@@ -52,6 +53,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "NEMA 6-15P / 6-15R (Tandem)",
+                "productIds": [6, 7],
                 "cells": [
                     "Two HORIZONTAL flat blades + ground pin",
                     "208/230V / 15-Amp",
@@ -62,6 +64,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "NEMA 6-20P / 6-20R (T-Slot)",
+                "productIds": [9, 7],
                 "cells": [
                     "Left VERTICAL/T-slot + Right HORIZONTAL + ground",
                     "208/230V / 20-Amp",

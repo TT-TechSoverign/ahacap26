@@ -92,7 +92,7 @@ def main() -> int:
             feed_issues.append(f"Availability mismatch ID {pid}: API sellable={sellable_of(p)} (stock={p.get('stock')}) vs Feed={fi['availability']}")
         base_price = float(p.get("price") or 0)
         promo_price = p.get("promo_price")
-        if promo_price and float(promo_price) < base_price:
+        if promo_price and float(promo_price) > 0 and float(promo_price) < base_price:
             if f"{base_price:.2f} USD" != fi["price"] or f"{float(promo_price):.2f} USD" != fi["sale_price"]:
                 feed_issues.append(f"Promo price mismatch ID {pid}: API={base_price}/{promo_price} vs Feed={fi['price']}/{fi['sale_price']}")
         else:
@@ -160,6 +160,8 @@ def main() -> int:
     print(f"[UCP MANIFEST] Items={len(ucp_items)}")
     if len(ucp_items) != 16:
         feed_issues.append(f"Expected 16 catalog_items in /.well-known/ucp, got {len(ucp_items)}")
+    if "/.well-known/mcp/server-card.json" not in str((ucp_data.get("feeds") or {}).get("mcp_server_card", "")):
+        feed_issues.append("/.well-known/ucp missing feeds.mcp_server_card cross-link")
     for pid, p in api_products.items():
         uit = ucp_items.get(pid)
         if not uit or int(uit.get("sellable_stock", -1)) != sellable_of(p):
@@ -170,6 +172,12 @@ def main() -> int:
     print(f"[A2A AGENT CARD] Skills={len(a2a_data.get('skills', []))}")
     if not a2a_data.get("supportedInterfaces") or len(a2a_data.get("skills", [])) < 3:
         feed_issues.append("/.well-known/agent-card.json missing A2A v1.0 supportedInterfaces or skills")
+    if "/.well-known/mcp/server-card.json" not in json.dumps(a2a_data):
+        feed_issues.append("/.well-known/agent-card.json missing mcp_server_card cross-link")
+
+    openai_endpoints = (openai_data.get("merchant") or {}).get("machine_readable_endpoints") or {}
+    if "/.well-known/mcp/server-card.json" not in str(openai_endpoints.get("mcp_server_card", "")):
+        feed_issues.append("/openai-product-feed.json missing merchant.machine_readable_endpoints.mcp_server_card cross-link")
 
     _, _, mcp_raw = fetch(f"{base}/.well-known/mcp/server-card.json")
     mcp_data = json.loads(mcp_raw)
@@ -320,9 +328,15 @@ def main() -> int:
                 exp_schema_avail = "https://schema.org/InStock" if sellable_of(matched_p) > 0 else "https://schema.org/OutOfStock"
                 if s_avail != exp_schema_avail:
                     issues.append(f"PDP Schema availability mismatch: live sellable={sellable_of(matched_p)} (stock={matched_p.get('stock')}) but schema={s_avail}")
-                active_price = matched_p.get("promo_price") if matched_p.get("promo_price") else matched_p.get("price")
+                raw_promo = matched_p.get("promo_price")
+                base_p = float(matched_p.get("price") or 0)
+                active_price = raw_promo if (raw_promo and float(raw_promo) > 0 and float(raw_promo) < base_p) else base_p
                 if float(offers.get("price", 0)) != float(active_price):
                     issues.append(f"PDP Schema price mismatch: live={active_price} vs schema={offers.get('price')}")
+                gtin12_node = str(prod_nodes[0].get("gtin12") or "").strip()
+                gtin_node = str(prod_nodes[0].get("gtin") or "").strip()
+                if gtin12_node and gtin_node != gtin12_node:
+                    issues.append(f"PDP Product JSON-LD missing matching gtin alongside gtin12 ({gtin12_node})")
                 pvu = str(offers.get("priceValidUntil", "")).strip()
                 try:
                     pvu_date = date.fromisoformat(pvu[:10])

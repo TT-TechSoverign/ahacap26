@@ -333,6 +333,7 @@ export async function GET(request: NextRequest) {
             machine_readable_endpoints: {
                 ucp_manifest: `${domain}/.well-known/ucp`,
                 a2a_agent_card: `${domain}/.well-known/agent-card.json`,
+                mcp_server_card: `${domain}/.well-known/mcp/server-card.json`,
                 well_known_ai_catalog: `${domain}/.well-known/ai-catalog.json`,
                 shopify_products_json: `${domain}/products.json`,
                 llms_index: `${domain}/llms.txt`,

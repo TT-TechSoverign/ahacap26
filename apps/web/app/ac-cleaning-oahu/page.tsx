@@ -13,12 +13,15 @@ import {
 } from 'lucide-react';
 import { BackToTop } from '@/components/BackToTop';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
+import { getActiveAbVariantsString, trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 export default function AcCleaningOahuPage() {
+    const leadAbVariant = useAbVariant('exp_lead_cta_copy');
     const [cleaningTier, setCleaningTier] = useState<'basic' | 'premium'>('premium');
     const [activeFaq, setActiveFaq] = useState<number | null>(0);
 
@@ -64,10 +67,13 @@ export default function AcCleaningOahuPage() {
             return;
         }
         setIsSubmitting(true);
+        trackAbCtaClick('exp_lead_cta_copy', leadAbVariant, 'ac_cleaning_form_submit');
         try {
             const nameParts = fullName.trim().split(/\s+/);
             const firstName = nameParts[0] || 'Customer';
             const lastName = nameParts.slice(1).join(' ') || 'Oahu';
+            const resolvedCity = expandBareOahuZipToTown(city.trim()) || 'Oahu';
+            const abTag = getActiveAbVariantsString();
 
             const serviceName = cleaningTier === 'premium' 
                 ? 'Deep Window AC Sanitization & Mold Purge' 
@@ -78,13 +84,13 @@ export default function AcCleaningOahuPage() {
                 last_name: lastName,
                 email: email.trim(),
                 phone: phone.trim(),
-                address: address.trim() || 'Oahu, HI',
-                city: city.trim() || 'Oahu',
+                address: address.trim() || `${resolvedCity}, HI`,
+                city: resolvedCity,
                 zip: '',
                 service_type: serviceName,
                 urgency: 'standard',
                 notes: appendLeadAttribution(
-                    `Service: ${serviceName} | Neighborhood: ${city.trim() || 'Oahu'} | Service Type: Window AC Cleaning (Drop Cloth Floor Protection) | Notes: ${notes.trim() || 'None'}`
+                    `Service: ${serviceName} | Neighborhood: ${resolvedCity} | Service Type: Window AC Cleaning (Drop Cloth Floor Protection) | Notes: ${notes.trim() || 'None'}${abTag ? ` | [AB:${abTag}]` : ''}`
                 ),
                 ahac_fax_ext_confirm: websiteUrl,
             };
@@ -102,7 +108,7 @@ export default function AcCleaningOahuPage() {
                     if (typeof errBody?.detail === 'string') {
                         errDetail = errBody.detail;
                     } else if (Array.isArray(errBody?.detail)) {
-                        errDetail = 'Please enter a valid 10-digit phone number or call Waipahu dispatch at (808) 488-1111.';
+                        errDetail = String(errBody.detail[0]?.msg || 'Please enter a valid 10-digit phone number or call Waipahu dispatch at (808) 488-1111.');
                     }
                 } catch {
                     // Fallback message
@@ -620,6 +626,25 @@ export default function AcCleaningOahuPage() {
                                         </div>
                                     </div>
 
+                                    {submitError && (
+                                        <div role="alert" className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs leading-relaxed">
+                                            {submitError}{' '}
+                                            <a href="tel:8084881111" className="underline font-bold text-white">Call (808) 488-1111</a>
+                                        </div>
+                                    )}
+
+                                    <button
+                                        type="submit"
+                                        disabled={isSubmitting}
+                                        className="w-full py-3.5 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
+                                    >
+                                        {isSubmitting
+                                            ? 'Submitting Inquiry...'
+                                            : leadAbVariant === 'B'
+                                              ? 'Get My $0 Oahu Quote →'
+                                              : 'Request Cleaning Quote ($0 Upfront)'}
+                                    </button>
+
                                     <details className="rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2">
                                         <summary className="cursor-pointer text-[11px] font-mono text-cyan-300 hover:text-white select-none">
                                             + Add Email, Street Address or Preferred Day (Optional)
@@ -664,21 +689,6 @@ export default function AcCleaningOahuPage() {
                                             </div>
                                         </div>
                                     </details>
-
-                                    {submitError && (
-                                        <div role="alert" className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs leading-relaxed">
-                                            {submitError}{' '}
-                                            <a href="tel:8084881111" className="underline font-bold text-white">Call (808) 488-1111</a>
-                                        </div>
-                                    )}
-
-                                    <button
-                                        type="submit"
-                                        disabled={isSubmitting}
-                                        className="w-full py-3.5 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
-                                    >
-                                        {isSubmitting ? 'Submitting Inquiry...' : 'Request Cleaning Quote ($0 Upfront)'}
-                                    </button>
 
                                     <div className="text-[10px] font-mono text-slate-400 text-center leading-relaxed">
                                         Waipahu Warehouse Direct &bull; Insured Oahu Cooling Specialists

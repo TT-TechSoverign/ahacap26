@@ -22,6 +22,8 @@ import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
+import { getActiveAbVariantsString, trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
@@ -72,6 +74,7 @@ export default function AcDrippingWaterPage() {
     const [openFaq, setOpenFaq] = useState<number | null>(0);
 
     // Form state
+    const leadAbVariant = useAbVariant('exp_lead_cta_copy');
     const [fullName, setFullName] = useState('');
     const [phone, setPhone] = useState('');
     const [email, setEmail] = useState('');
@@ -109,8 +112,10 @@ export default function AcDrippingWaterPage() {
             return;
         }
         setIsSubmitting(true);
+        trackAbCtaClick('exp_lead_cta_copy', leadAbVariant, 'water_leak_form_submit');
         try {
-            const resolvedCity = city.trim() || 'Oahu';
+            const resolvedCity = expandBareOahuZipToTown(city.trim()) || 'Oahu';
+            const abTag = getActiveAbVariantsString();
             const nameParts = fullName.trim().split(/\s+/);
             const payload = {
                 first_name: nameParts[0] || 'Customer',
@@ -123,7 +128,7 @@ export default function AcDrippingWaterPage() {
                 service_type: 'Window AC Diagnostic (Water Leak)',
                 urgency: 'high',
                 notes: appendLeadAttribution(
-                    `Symptom: WATER LEAKING INSIDE | Location: ${leakLocation.toUpperCase()} | Notes: ${notes.trim() || 'None'}`
+                    `Symptom: WATER LEAKING INSIDE | Location: ${leakLocation.toUpperCase()} | Notes: ${notes.trim() || 'None'}${abTag ? ` | [AB:${abTag}]` : ''}`
                 ),
                 ahac_fax_ext_confirm: websiteUrl,
             };
@@ -138,7 +143,9 @@ export default function AcDrippingWaterPage() {
                 throw new Error(
                     typeof errBody?.detail === 'string'
                         ? errBody.detail
-                        : 'Unable to submit online right now. Please call (808) 488-1111 directly for immediate assistance.'
+                        : Array.isArray(errBody?.detail)
+                          ? String(errBody.detail[0]?.msg || 'Please verify your name and phone number, or call (808) 488-1111.')
+                          : 'Unable to submit online right now. Please call (808) 488-1111 directly for immediate assistance.'
                 );
             }
             trackFunnelEvent('symptom_water_leak_lead', {
@@ -225,28 +232,32 @@ export default function AcDrippingWaterPage() {
                             <p className="text-xs text-slate-300 leading-relaxed mb-4">
                                 Mahalo! Our Oahu dispatch team has received your water-leak inquiry and will reach out shortly.
                             </p>
-                            <a href="tel:8084881111" className="font-mono text-[11px] text-emerald-400 hover:underline">
-                                Call (808) 488-1111 for urgent phone assistance.
-                            </a>
+                            <div className="flex flex-col gap-2.5 items-center">
+                                <Link href="/shop" className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-xs uppercase tracking-wider">
+                                    Browse In-Stock Waipahu Units ($395+) &rarr;
+                                </Link>
+                                <a href="tel:8084881111" className="font-mono text-[11px] text-emerald-400 hover:underline">
+                                    Call (808) 488-1111 for urgent phone assistance.
+                                </a>
+                            </div>
                         </div>
                     ) : (
                         <form onSubmit={handleSubmit} className="max-w-lg mx-auto space-y-4">
                             <input type="text" name="ahac_fax_ext_confirm" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} tabIndex={-1} autoComplete="new-password" aria-hidden="true" style={{ display: 'none' }} />
-                            <div>
-                                <label className="block text-xs font-mono text-slate-300 mb-1">Full Name *</label>
-                                <input 
-                                    type="text"
-                                    name="full_name"
-                                    autoComplete="name"
-                                    required
-                                    value={fullName}
-                                    onChange={(e) => setFullName(e.target.value)}
-                                    placeholder="e.g. Rachel Chun"
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                />
-                            </div>
-
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-xs font-mono text-slate-300 mb-1">Full Name *</label>
+                                    <input 
+                                        type="text"
+                                        name="full_name"
+                                        autoComplete="name"
+                                        required
+                                        value={fullName}
+                                        onChange={(e) => setFullName(e.target.value)}
+                                        placeholder="e.g. Rachel Chun"
+                                        className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                    />
+                                </div>
                                 <div>
                                     <label className="block text-xs font-mono text-slate-300 mb-1">Phone Number *</label>
                                     <input 
@@ -261,56 +272,6 @@ export default function AcDrippingWaterPage() {
                                         className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
                                     />
                                 </div>
-                                <div>
-                                    <label className="block text-xs font-mono text-slate-300 mb-1">Oahu Neighborhood</label>
-                                    <input 
-                                        type="text"
-                                        name="oahu_neighborhood"
-                                        autoComplete="off"
-                                        value={city}
-                                        onChange={(e) => setCity(e.target.value)}
-                                        placeholder="e.g. Honolulu, Ewa Beach"
-                                        className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                    />
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-mono text-slate-300 mb-1">Email Address (Optional)</label>
-                                <input 
-                                    type="email"
-                                    name="email"
-                                    autoComplete="email"
-                                    inputMode="email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    placeholder="name@email.com (optional)"
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-mono text-slate-300 mb-1">Where Is the Water Leaking?</label>
-                                <select 
-                                    value={leakLocation}
-                                    onChange={(e) => setLeakLocation(e.target.value)}
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                >
-                                    <option value="window_ac_sill">Window AC (Dripping onto interior window sill / floor)</option>
-                                    <option value="wall_sleeve">Thru-the-Wall Sleeve AC (Leaking inside wall frame)</option>
-                                    <option value="condo_lanai">Exterior Drain (Overflowing onto lanai / walkway)</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label className="block text-xs font-mono text-slate-300 mb-1">Details (Optional)</label>
-                                <textarea 
-                                    rows={2}
-                                    value={notes}
-                                    onChange={(e) => setNotes(e.target.value)}
-                                    placeholder="Is it a steady drip or heavy pouring? Have you turned the unit off?"
-                                    className="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
-                                />
                             </div>
 
                             {submitError && (
@@ -325,8 +286,68 @@ export default function AcDrippingWaterPage() {
                                 disabled={isSubmitting}
                                 className="w-full py-4 rounded-xl bg-primary text-slate-950 font-header font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
                             >
-                                {isSubmitting ? 'Submitting...' : 'Request Leak Service Dispatch ($0 Upfront)'}
+                                {isSubmitting
+                                    ? 'Submitting...'
+                                    : leadAbVariant === 'B'
+                                      ? 'Get My $0 Oahu Quote →'
+                                      : 'Request Leak Service Dispatch ($0 Upfront)'}
                             </button>
+
+                            <details className="rounded-xl bg-slate-900/70 border border-white/10 px-3.5 py-2.5 text-left">
+                                <summary className="cursor-pointer list-none text-[11px] font-mono text-cyan-300 hover:text-white flex items-center justify-between">
+                                    <span>+ Add Neighborhood, Email, Leak Location or Notes (Optional)</span>
+                                    <span className="text-slate-400">Expand &darr;</span>
+                                </summary>
+                                <div className="pt-3 space-y-3">
+                                    <div>
+                                        <label className="block text-xs font-mono text-slate-300 mb-1">Oahu Neighborhood</label>
+                                        <input 
+                                            type="text"
+                                            name="oahu_neighborhood"
+                                            autoComplete="off"
+                                            value={city}
+                                            onChange={(e) => setCity(e.target.value)}
+                                            placeholder="e.g. Honolulu, Ewa Beach"
+                                            className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-mono text-slate-300 mb-1">Email Address (Optional)</label>
+                                        <input 
+                                            type="email"
+                                            name="email"
+                                            autoComplete="email"
+                                            inputMode="email"
+                                            value={email}
+                                            onChange={(e) => setEmail(e.target.value)}
+                                            placeholder="name@email.com (optional)"
+                                            className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-mono text-slate-300 mb-1">Where Is the Water Leaking?</label>
+                                        <select 
+                                            value={leakLocation}
+                                            onChange={(e) => setLeakLocation(e.target.value)}
+                                            className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                        >
+                                            <option value="window_ac_sill">Window AC (Dripping onto interior window sill / floor)</option>
+                                            <option value="wall_sleeve">Thru-the-Wall Sleeve AC (Leaking inside wall frame)</option>
+                                            <option value="condo_lanai">Exterior Drain (Overflowing onto lanai / walkway)</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-mono text-slate-300 mb-1">Details (Optional)</label>
+                                        <textarea 
+                                            rows={2}
+                                            value={notes}
+                                            onChange={(e) => setNotes(e.target.value)}
+                                            placeholder="Is it a steady drip or heavy pouring? Have you turned the unit off?"
+                                            className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-white/10 text-white text-base sm:text-xs focus:border-primary focus:outline-none"
+                                        />
+                                    </div>
+                                </div>
+                            </details>
 
                             <p className="text-[10px] font-mono text-slate-400 text-center">
                                 Upfront Estimates &bull; Insured Oahu Specialists &bull; Drop-Cloth Protection Standard

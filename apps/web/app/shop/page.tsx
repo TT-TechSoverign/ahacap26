@@ -1967,7 +1967,7 @@ function ShopPageContent() {
                                 const liveItem = products.find((p) => p.id === item.id) || item;
                                 const liveSellable = resolveSellableStock(liveItem);
                                 const livePrice =
-                                    isCampaignActiveChecker() && liveItem.promo_price && liveItem.promo_price > 0
+                                    isCampaignActiveChecker() && liveItem.promo_price && liveItem.promo_price > 0 && liveItem.promo_price < liveItem.price
                                         ? liveItem.promo_price
                                         : liveItem.price;
                                 const img = liveItem.image_url || getProductImages(liveItem.id)?.[0];
@@ -3004,7 +3004,12 @@ function ProductCard({
     const cardAbVariant = useAbVariant('exp_card_express_cta');
     const sellableQty = resolveSellableStock(product, Number(product.stock || 0));
     const isCampaignActive = isCampaignActiveChecker();
-    const isPromo = isCampaignActive && product.promo_price !== undefined && product.promo_price !== null && product.promo_price > 0;
+    const isPromo =
+        isCampaignActive &&
+        product.promo_price !== undefined &&
+        product.promo_price !== null &&
+        product.promo_price > 0 &&
+        product.promo_price < product.price;
 
     useEffect(() => {
         setMounted(true);

@@ -16,8 +16,11 @@ import {
     Wind 
 } from 'lucide-react';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
+import { getActiveAbVariantsString, trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
 
 export default function ACRepairFunnel() {
+    const leadAbVariant = useAbVariant('exp_lead_cta_copy');
     const [systemType] = useState<'Window AC' | null>('Window AC');
     const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
     const [customNotes, setCustomNotes] = useState<string>('');
@@ -75,15 +78,19 @@ export default function ACRepairFunnel() {
             return;
         }
         setIsSubmitting(true);
+        trackAbCtaClick('exp_lead_cta_copy', leadAbVariant, 'ac_repair_funnel_submit');
 
         try {
             const parts = fullName.trim().split(/\s+/);
             const firstName = parts[0] || 'Valued';
             const lastName = parts.slice(1).join(' ') || 'Customer';
             const serviceType = 'Window AC Diagnosis/Troubleshooting';
+            const resolvedTown = expandBareOahuZipToTown(city.trim()) || 'Oahu';
+            const abTag = getActiveAbVariantsString();
             const combinedNotes = [
                 `Symptoms: ${selectedSymptoms.join(', ') || 'General Window AC Check'}`,
                 customNotes.trim() ? `Notes: ${customNotes.trim()}` : '',
+                abTag ? `[AB:${abTag}]` : '',
             ].filter(Boolean).join(' | ');
 
             const res = await fetch('/api/v1/leads/', {
@@ -94,8 +101,8 @@ export default function ACRepairFunnel() {
                     last_name: lastName,
                     email: email.trim(),
                     phone: phone.trim(),
-                    address: `${city.trim() || 'Oahu'}, HI`,
-                    city: city.trim() || 'Oahu',
+                    address: `${resolvedTown}, HI`,
+                    city: resolvedTown,
                     zip: '',
                     service_type: serviceType,
                     urgency: 'ASAP',
@@ -110,7 +117,7 @@ export default function ACRepairFunnel() {
                     typeof errBody?.detail === 'string'
                         ? errBody.detail
                         : Array.isArray(errBody?.detail)
-                          ? 'Please check your phone number and contact details, or call Waipahu Dispatch at (808) 488-1111.'
+                          ? String(errBody.detail[0]?.msg || 'Please check your phone number and contact details, or call Waipahu Dispatch at (808) 488-1111.')
                           : 'Could not transmit request. Please call Waipahu Dispatch at (808) 488-1111.'
                 );
                 return;
@@ -119,7 +126,7 @@ export default function ACRepairFunnel() {
             trackFunnelEvent('generate_lead', {
                 lead_type: serviceType,
                 form_name: 'ACRepairFunnel Inline Diagnostic',
-                city: city.trim() || 'Oahu',
+                city: resolvedTown,
                 currency: 'USD',
                 value: 0,
             });
@@ -247,6 +254,36 @@ export default function ACRepairFunnel() {
                     />
                 </div>
 
+                {submitError && (
+                    <div role="alert" className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-semibold text-center">
+                        {submitError}{' '}
+                        <a href="tel:8084881111" className="underline text-white">
+                            (808) 488-1111
+                        </a>
+                    </div>
+                )}
+
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                    <p className="text-[11px] text-slate-300 font-sans">
+                        $0 to request Clean-vs-Replace or replacement Window AC estimates. Call <a href="tel:808-488-1111" className="text-primary font-bold hover:underline">(808) 488-1111</a> or email <ProtectedEmailLink className="text-primary font-bold hover:underline" eventLabel="ACRepairFunnel Email" />.
+                    </p>
+                    <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="w-full sm:w-auto px-8 py-3.5 bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black uppercase text-xs tracking-wider rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_20px_rgba(0,174,239,0.4)] disabled:opacity-50 shrink-0"
+                        aria-label="Request $0 Window AC Callback"
+                    >
+                        <span>
+                            {isSubmitting
+                                ? 'Sending...'
+                                : leadAbVariant === 'B'
+                                  ? 'Get My $0 Oahu Quote →'
+                                  : 'Request $0 Callback Now'}
+                        </span>
+                        <Sparkles className="w-4 h-4 text-slate-950" />
+                    </button>
+                </div>
+
                 <details className="rounded-xl bg-slate-950/60 border border-white/10 px-3.5 py-2.5 text-left">
                     <summary className="cursor-pointer list-none text-[11px] font-mono text-cyan-300 hover:text-white flex items-center justify-between">
                         <span>+ Add Oahu Neighborhood, Email or Unit Notes (Optional)</span>
@@ -286,30 +323,6 @@ export default function ACRepairFunnel() {
                         />
                     </div>
                 </details>
-
-                {submitError && (
-                    <div role="alert" className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-semibold text-center">
-                        {submitError}{' '}
-                        <a href="tel:8084881111" className="underline text-white">
-                            (808) 488-1111
-                        </a>
-                    </div>
-                )}
-
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                    <p className="text-[11px] text-slate-300 font-sans">
-                        $0 to request Clean-vs-Replace or replacement Window AC estimates. Call <a href="tel:808-488-1111" className="text-primary font-bold hover:underline">(808) 488-1111</a> or email <ProtectedEmailLink className="text-primary font-bold hover:underline" eventLabel="ACRepairFunnel Email" />.
-                    </p>
-                    <button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="w-full sm:w-auto px-8 py-3.5 bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black uppercase text-xs tracking-wider rounded-xl flex items-center justify-center gap-2 transition-all shadow-[0_0_20px_rgba(0,174,239,0.4)] disabled:opacity-50 shrink-0"
-                        aria-label="Request $0 Window AC Callback"
-                    >
-                        <span>{isSubmitting ? 'Sending...' : 'Request $0 Callback Now'}</span>
-                        <Sparkles className="w-4 h-4 text-slate-950" />
-                    </button>
-                </div>
             </form>
         </div>
     );

@@ -13,7 +13,9 @@ import {
     Sparkles, 
     AlertCircle,
     Home,
-    Check
+    Check,
+    Lock,
+    Loader2
 } from 'lucide-react';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { BackToTop } from '@/components/BackToTop';
@@ -21,6 +23,9 @@ import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
+import { startExpressPickupCheckout } from '@/lib/express-pickup';
+import { hasValidPromoPrice } from '@/lib/quick-find';
+import { isCampaignActive } from '@/lib/utils';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
@@ -47,12 +52,38 @@ const FAQS = [
 export default function LowVoltageWindowAcPage() {
     const [openFaq, setOpenFaq] = useState<number | null>(0);
     const { products: liveProducts } = useLiveInventorySummary();
+    const [fulfillmentMode, setFulfillmentMode] = useState<'pickup' | 'delivery'>('pickup');
+    const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
+    const [expressError, setExpressError] = useState<string>('');
+    const campaignActive = isCampaignActive();
     const getLiveUnit = (id: number, fallbackPrice: number, fallbackStock: number) => {
         const found = liveProducts.find((p) => p.id === id);
+        const activePrice = found && campaignActive && hasValidPromoPrice(found.price, found.promo_price)
+            ? Number(found.promo_price)
+            : Number(found?.price ?? fallbackPrice);
         return {
-            price: found?.price ?? fallbackPrice,
+            product: found,
+            price: activePrice,
             stock: found?.stock ?? fallbackStock,
         };
+    };
+    const handleExpressBuy = async (id: number) => {
+        if (expressLoadingId !== null) return;
+        const found = liveProducts.find((p) => p.id === id);
+        if (!found || (found.stock || 0) <= 0) return;
+        setExpressLoadingId(id);
+        setExpressError('');
+        try {
+            const activePrice = campaignActive && hasValidPromoPrice(found.price, found.promo_price) ? Number(found.promo_price) : Number(found.price);
+            await startExpressPickupCheckout({
+                product: found,
+                activePrice,
+                fulfillmentMode,
+            });
+        } catch (err: any) {
+            setExpressError(err?.message || 'Unable to open Express Checkout.');
+            setExpressLoadingId(null);
+        }
     };
     const u1 = getLiveUnit(1, 560, 15);
     const u11 = getLiveUnit(11, 395, 17);
@@ -114,60 +145,57 @@ export default function LowVoltageWindowAcPage() {
 
                 {/* 115V Lineup Grid */}
                 <section className="mb-16">
-                    <div className="text-center mb-8">
-                        <span className="font-mono text-xs text-primary uppercase font-bold tracking-widest block mb-2">
+                    <div className="text-center mb-6 space-y-3">
+                        <span className="font-mono text-xs text-primary uppercase font-bold tracking-widest block">
                             IN-STOCK WAIPAHU INVENTORY
                         </span>
                         <h2 className="text-2xl sm:text-3xl font-header font-black uppercase text-white">
                             Standard 115V Models by Room Size
                         </h2>
+                        <div className="inline-flex rounded-xl bg-slate-950 border border-white/15 p-1 text-[10px] font-mono">
+                            <button type="button" onClick={() => setFulfillmentMode('pickup')} className={`px-3 py-1.5 rounded-lg font-bold uppercase ${fulfillmentMode === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'}`}>Free Pickup ($0)</button>
+                            <button type="button" onClick={() => setFulfillmentMode('delivery')} className={`px-3 py-1.5 rounded-lg font-bold uppercase ${fulfillmentMode === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400'}`}>+$50 Oahu Delivery</button>
+                        </div>
+                        {expressError && (
+                            <div role="alert" className="max-w-xl mx-auto p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200">
+                                {expressError} <a href="tel:8084881111" className="underline text-white">(808) 488-1111</a>
+                            </div>
+                        )}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-                        <Link href="/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm" className="p-5 rounded-2xl bg-surface-dark border border-white/10 hover:border-primary/40 transition-all space-y-2 block">
-                            <span className="text-primary font-mono text-xs font-bold uppercase">6,000 BTU • ${u1.price}</span>
-                            <h3 className="font-header font-bold text-lg text-white">LW6023IVSM</h3>
-                            <p className="text-xs text-slate-300 font-sans">Cools up to 260 sq ft AHAM (220 Oahu). 15.5 CEER Dual Inverter.</p>
-                            <div className={`text-xs font-mono ${u1.stock > 0 ? 'text-emerald-400' : 'text-amber-300'}`}>
-                                {u1.stock > 0 ? `${u1.stock} In Stock • $45 Rebate` : 'Temporarily OOS • $45 Rebate'}
+                        {[
+                            { id: 1, unit: u1, btu: '6,000 BTU', mpn: 'LW6023IVSM', desc: 'Cools up to 260 sq ft AHAM (220 Oahu). 15.5 CEER Dual Inverter.', badge: '$45 Rebate', href: '/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm' },
+                            { id: 11, unit: u11, btu: '8,000 BTU', mpn: 'LW8024RD', desc: 'Cools up to 350 sq ft AHAM (280 Oahu). 12.0 CEER Standard Value.', badge: 'Best Value', href: '/shop/11-lg-8-000-btu-lw8024rd' },
+                            { id: 3, unit: u3, btu: '10,000 BTU', mpn: 'LW1022IVSM', desc: 'Cools up to 450 sq ft AHAM (330 Oahu). 15.0 CEER Dual Inverter.', badge: '$45 Rebate', href: '/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm' },
+                            { id: 4, unit: u4, btu: '12,000 BTU', mpn: 'LW1222IVSM', desc: 'Cools up to 550 sq ft AHAM (380 Oahu). 15.0 CEER Dual Inverter.', badge: '$45 Rebate', href: '/shop/4-lg-dual-inverter-12-000-btu-lw1222ivsm' },
+                            { id: 5, unit: u5, btu: '14,000 BTU', mpn: 'LW1522FVSM', desc: 'Cools up to 700 sq ft AHAM (450 Oahu) on a 115V 15A plug! 14.7 CEER.', badge: '$45 Rebate', href: '/shop/5-lg-dual-inverter-14-000-btu-lw1522fvsm' },
+                        ].map((card) => (
+                            <div key={card.id} className="p-4 rounded-2xl bg-surface-dark border border-white/10 hover:border-primary/40 transition-all flex flex-col justify-between gap-3">
+                                <div className="space-y-1.5">
+                                    <span className="text-primary font-mono text-xs font-bold uppercase">{card.btu} • ${card.unit.price}</span>
+                                    <Link href={card.href} className="block font-header font-bold text-lg text-white hover:text-cyan-300">{card.mpn}</Link>
+                                    <p className="text-xs text-slate-300 font-sans">{card.desc}</p>
+                                    <div className={`text-[11px] font-mono ${card.unit.stock > 0 ? 'text-emerald-400' : 'text-amber-300'}`}>
+                                        {card.unit.stock > 0 ? `${card.unit.stock} In Stock • ${card.badge}` : `Temporarily OOS • ${card.badge}`}
+                                    </div>
+                                </div>
+                                <div className="space-y-1.5">
+                                    <button
+                                        type="button"
+                                        disabled={expressLoadingId !== null || card.unit.stock <= 0}
+                                        onClick={() => handleExpressBuy(card.id)}
+                                        className="w-full py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider inline-flex items-center justify-center gap-1"
+                                    >
+                                        {expressLoadingId === card.id ? <Loader2 className="size-3 animate-spin" /> : <Lock className="size-3" />}
+                                        <span>{card.unit.stock <= 0 ? 'Sold Out' : `Buy $${fulfillmentMode === 'delivery' ? card.unit.price + 50 : card.unit.price}`}</span>
+                                    </button>
+                                    <Link href={card.href} className="block text-center text-[10px] font-mono text-cyan-300 hover:underline">
+                                        3D Fit &amp; Specs &rarr;
+                                    </Link>
+                                </div>
                             </div>
-                        </Link>
-
-                        <Link href="/shop/11-lg-8-000-btu-lw8024rd" className="p-5 rounded-2xl bg-surface-dark border border-white/10 hover:border-primary/40 transition-all space-y-2 block">
-                            <span className="text-primary font-mono text-xs font-bold uppercase">8,000 BTU • ${u11.price}</span>
-                            <h3 className="font-header font-bold text-lg text-white">LW8024RD</h3>
-                            <p className="text-xs text-slate-300 font-sans">Cools up to 350 sq ft AHAM (280 Oahu). 12.0 CEER Standard Value.</p>
-                            <div className={`text-xs font-mono ${u11.stock > 0 ? 'text-emerald-400' : 'text-amber-300'}`}>
-                                {u11.stock > 0 ? `${u11.stock} In Stock • Best Value` : 'Temporarily OOS • Best Value'}
-                            </div>
-                        </Link>
-
-                        <Link href="/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm" className="p-5 rounded-2xl bg-surface-dark border border-white/10 hover:border-primary/40 transition-all space-y-2 block">
-                            <span className="text-primary font-mono text-xs font-bold uppercase">10,000 BTU • ${u3.price}</span>
-                            <h3 className="font-header font-bold text-lg text-white">LW1022IVSM</h3>
-                            <p className="text-xs text-slate-300 font-sans">Cools up to 450 sq ft AHAM (330 Oahu). 15.0 CEER Dual Inverter.</p>
-                            <div className={`text-xs font-mono ${u3.stock > 0 ? 'text-emerald-400' : 'text-amber-300'}`}>
-                                {u3.stock > 0 ? `${u3.stock} In Stock • $45 Rebate` : 'Temporarily OOS • $45 Rebate'}
-                            </div>
-                        </Link>
-
-                        <Link href="/shop/4-lg-dual-inverter-12-000-btu-lw1222ivsm" className="p-5 rounded-2xl bg-surface-dark border border-white/10 hover:border-primary/40 transition-all space-y-2 block">
-                            <span className="text-primary font-mono text-xs font-bold uppercase">12,000 BTU • ${u4.price}</span>
-                            <h3 className="font-header font-bold text-lg text-white">LW1222IVSM</h3>
-                            <p className="text-xs text-slate-300 font-sans">Cools up to 550 sq ft AHAM (380 Oahu). 15.0 CEER Dual Inverter.</p>
-                            <div className={`text-xs font-mono ${u4.stock > 0 ? 'text-emerald-400' : 'text-amber-300'}`}>
-                                {u4.stock > 0 ? `${u4.stock} In Stock • $45 Rebate` : 'Temporarily OOS • $45 Rebate'}
-                            </div>
-                        </Link>
-
-                        <Link href="/shop/5-lg-dual-inverter-14-000-btu-lw1522fvsm" className="p-5 rounded-2xl bg-surface-dark border border-white/10 hover:border-primary/40 transition-all space-y-2 block">
-                            <span className="text-primary font-mono text-xs font-bold uppercase">14,000 BTU • ${u5.price}</span>
-                            <h3 className="font-header font-bold text-lg text-white">LW1522FVSM</h3>
-                            <p className="text-xs text-slate-300 font-sans">Cools up to 700 sq ft AHAM (450 Oahu) on a 115V 15A plug! 14.7 CEER.</p>
-                            <div className={`text-xs font-mono ${u5.stock > 0 ? 'text-emerald-400' : 'text-amber-300'}`}>
-                                {u5.stock > 0 ? `${u5.stock} In Stock • $45 Rebate` : 'Temporarily OOS • $45 Rebate'}
-                            </div>
-                        </Link>
+                        ))}
                     </div>
                 </section>
 

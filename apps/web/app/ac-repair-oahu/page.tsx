@@ -17,12 +17,15 @@ import {
 } from 'lucide-react';
 import { BackToTop } from '@/components/BackToTop';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
+import { getActiveAbVariantsString, trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 
 export default function AcRepairOahuPage() {
+    const leadAbVariant = useAbVariant('exp_lead_cta_copy');
     const [selectedSymptom, setSelectedSymptom] = useState<string>('warm_air');
     const [equipmentType, setEquipmentType] = useState<string>('window_ac');
     const [unitAge, setUnitAge] = useState<string>('under_5');
@@ -80,23 +83,26 @@ export default function AcRepairOahuPage() {
             return;
         }
         setIsSubmitting(true);
+        trackAbCtaClick('exp_lead_cta_copy', leadAbVariant, 'ac_repair_oahu_form_submit');
         try {
             const nameParts = fullName.trim().split(/\s+/);
             const firstName = nameParts[0] || 'Customer';
             const lastName = nameParts.slice(1).join(' ') || 'Oahu';
+            const resolvedCity = expandBareOahuZipToTown(city.trim()) || 'Oahu';
+            const abTag = getActiveAbVariantsString();
 
             const payload = {
                 first_name: firstName,
                 last_name: lastName,
                 email: email.trim(),
                 phone: phone.trim(),
-                address: address.trim() || 'Oahu, HI',
-                city: city.trim() || 'Oahu',
+                address: address.trim() || `${resolvedCity}, HI`,
+                city: resolvedCity,
                 zip: '',
                 service_type: 'Window AC Diagnosis/Repair',
                 urgency,
                 notes: appendLeadAttribution(
-                    `Symptom: ${selectedSymptom.toUpperCase()} | Equipment: ${equipmentType.toUpperCase()} | Estimated Age: ${unitAge} Years | Customer Notes: ${notes.trim() || 'None'}`
+                    `Symptom: ${selectedSymptom.toUpperCase()} | Equipment: ${equipmentType.toUpperCase()} | Estimated Age: ${unitAge} Years | Customer Notes: ${notes.trim() || 'None'}${abTag ? ` | [AB:${abTag}]` : ''}`
                 ),
                 ahac_fax_ext_confirm: websiteUrl,
             };
@@ -114,7 +120,7 @@ export default function AcRepairOahuPage() {
                     if (typeof errBody?.detail === 'string') {
                         errDetail = errBody.detail;
                     } else if (Array.isArray(errBody?.detail)) {
-                        errDetail = 'Please enter a valid 10-digit phone number or call Waipahu dispatch at (808) 488-1111.';
+                        errDetail = String(errBody.detail[0]?.msg || 'Please enter a valid 10-digit phone number or call Waipahu dispatch at (808) 488-1111.');
                     }
                 } catch {
                     // Fallback message
@@ -579,6 +585,25 @@ export default function AcRepairOahuPage() {
                                         </div>
                                     </div>
 
+                                    {submitError && (
+                                        <div role="alert" className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs leading-relaxed">
+                                            {submitError}{' '}
+                                            <a href="tel:8084881111" className="underline font-bold text-white">Call (808) 488-1111</a>
+                                        </div>
+                                    )}
+
+                                    <button
+                                        type="submit"
+                                        disabled={isSubmitting}
+                                        className="w-full py-3.5 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
+                                    >
+                                        {isSubmitting
+                                            ? 'Dispatching...'
+                                            : leadAbVariant === 'B'
+                                              ? 'Get My $0 Oahu Quote →'
+                                              : 'Request $0 Clean-vs-Replace Callback'}
+                                    </button>
+
                                     <details className="rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2">
                                         <summary className="cursor-pointer text-[11px] font-mono text-cyan-300 hover:text-white select-none">
                                             + Add Email, Street Address or Error Code Details (Optional)
@@ -623,21 +648,6 @@ export default function AcRepairOahuPage() {
                                             </div>
                                         </div>
                                     </details>
-
-                                    {submitError && (
-                                        <div role="alert" className="p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 text-xs leading-relaxed">
-                                            {submitError}{' '}
-                                            <a href="tel:8084881111" className="underline font-bold text-white">Call (808) 488-1111</a>
-                                        </div>
-                                    )}
-
-                                    <button
-                                        type="submit"
-                                        disabled={isSubmitting}
-                                        className="w-full py-3.5 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
-                                    >
-                                        {isSubmitting ? 'Dispatching...' : 'Request $0 Clean-vs-Replace Callback'}
-                                    </button>
 
                                     <div className="text-[10px] font-mono text-slate-400 text-center leading-relaxed">
                                         Waipahu Warehouse Direct &bull; Insured Oahu Cooling Specialists

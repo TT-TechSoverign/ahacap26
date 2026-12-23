@@ -1,9 +1,22 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { CheckCircle2, Clock, ShieldCheck, Sparkles, Truck, Warehouse } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { CheckCircle2, Clock, Loader2, Lock, ShieldCheck, Sparkles, Truck, Warehouse } from 'lucide-react';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
 import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
+import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
+import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
+import { useLiveInventorySummary } from '@/lib/use-live-inventory';
+import { generateProductSlug, isCampaignActive } from '@/lib/utils';
+import { hasValidPromoPrice, QUALIFYING_REBATE_IDS } from '@/lib/quick-find';
+
+function getPreorderAlternativeIds(productId: number): number[] {
+    if (productId === 2) return [1, 3, 11];
+    if (productId === 10) return [7, 9];
+    if ([13, 14, 15].includes(productId)) return [15, 13, 8].filter((id) => id !== productId);
+    return [1, 3, 4, 11].filter((id) => id !== productId);
+}
 
 interface PreorderPriorityCardProps {
     productId: number;
@@ -13,7 +26,35 @@ interface PreorderPriorityCardProps {
 }
 
 export function PreorderPriorityCard({ productId, productName, unitPrice, defaultExpanded = true }: PreorderPriorityCardProps) {
+    const { products: liveCatalog } = useLiveInventorySummary();
+    const [altFulfillment, setAltFulfillment] = useState<'pickup' | 'delivery'>('pickup');
+    const [altLoadingId, setAltLoadingId] = useState<number | null>(null);
+    const [altError, setAltError] = useState<string>('');
     const [expanded, setExpanded] = useState(defaultExpanded);
+
+    const inStockAlternatives = useMemo(() => {
+        const campaignOn = isCampaignActive();
+        const targetIds = getPreorderAlternativeIds(productId);
+        return targetIds
+            .map((id) => liveCatalog.find((p) => p.id === id) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === id))
+            .filter((p): p is NonNullable<typeof p> => Boolean(p))
+            .map((p) => {
+                const isPromo = campaignOn && hasValidPromoPrice(p.price, p.promo_price);
+                return {
+                    ...p,
+                    activePrice: isPromo ? Number(p.promo_price) : Number(p.price),
+                    stock: resolveSellableStock(p as any, Number(p.stock || 0)),
+                    rebateEligible: QUALIFYING_REBATE_IDS.has(p.id),
+                };
+            })
+            .filter((p) => p.stock > 0);
+    }, [liveCatalog, productId]);
+
+    useEffect(() => {
+        const resetLoading = () => setAltLoadingId(null);
+        window.addEventListener('pageshow', resetLoading);
+        return () => window.removeEventListener('pageshow', resetLoading);
+    }, []);
     const [preferredTier, setPreferredTier] = useState<'deposit_priority' | 'free_waitlist'>('deposit_priority');
     const [fulfillmentMode, setFulfillmentMode] = useState<'pickup' | 'delivery'>('pickup');
     const [quantity, setQuantity] = useState(1);
@@ -155,6 +196,91 @@ export function PreorderPriorityCard({ productId, productName, unitPrice, defaul
                 Want this exact <strong className="text-white">{productName}</strong> (${unitPrice.toLocaleString()}) from our next Waipahu shipment? Join the{' '}
                 <strong className="text-cyan-300">Priority Incoming-Stock Queue</strong> for <strong className="text-emerald-400">$0 today</strong> — our warehouse confirms incoming ETA first before sending any optional priority deposit link, so you never wait on unconfirmed charges or refunds.
             </p>
+
+            {inStockAlternatives.length > 0 && (
+                <div className="rounded-xl bg-emerald-950/35 border border-emerald-500/35 p-3 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[10px] font-mono font-black uppercase tracking-wider text-emerald-300">
+                            Need Cooling Today? In-Stock Waipahu Alternatives
+                        </span>
+                        <div className="inline-flex rounded-lg bg-slate-950 border border-white/15 p-0.5 text-[9px] font-mono">
+                            <button
+                                type="button"
+                                onClick={() => setAltFulfillment('pickup')}
+                                className={`px-2 py-0.5 rounded font-bold uppercase ${
+                                    altFulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400'
+                                }`}
+                            >
+                                Pickup ($0)
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setAltFulfillment('delivery')}
+                                className={`px-2 py-0.5 rounded font-bold uppercase ${
+                                    altFulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400'
+                                }`}
+                            >
+                                +$50 Delivery
+                            </button>
+                        </div>
+                    </div>
+                    {altError && (
+                        <div role="alert" className="text-[10px] text-rose-200 bg-rose-500/10 border border-rose-500/30 rounded-lg p-2">
+                            {altError}{' '}
+                            <a href="tel:8084881111" className="underline font-bold text-white">(808) 488-1111</a>
+                        </div>
+                    )}
+                    <div className="grid grid-cols-1 gap-1.5">
+                        {inStockAlternatives.map((alt) => (
+                            <div key={alt.id} className="flex items-center justify-between gap-2 rounded-lg bg-slate-950/85 border border-white/10 px-2.5 py-2">
+                                <div className="min-w-0">
+                                    <Link
+                                        href={`/shop/${generateProductSlug(alt.id, alt.name)}`}
+                                        className="text-[11px] font-header font-black text-white hover:text-cyan-300 truncate block"
+                                    >
+                                        {alt.name}
+                                    </Link>
+                                    <div className="text-[9px] font-mono text-slate-400">
+                                        {alt.stock} in Waipahu • {alt.voltage}
+                                        {alt.rebateEligible && <span className="text-emerald-400 font-bold"> • $45 Rebate</span>}
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    disabled={altLoadingId !== null}
+                                    onClick={async () => {
+                                        if (altLoadingId !== null) return;
+                                        setAltLoadingId(alt.id);
+                                        setAltError('');
+                                        try {
+                                            await startExpressPickupCheckout({
+                                                product: alt,
+                                                activePrice: alt.activePrice,
+                                                fulfillmentMode: altFulfillment,
+                                            });
+                                        } catch (err: any) {
+                                            setAltError(err?.message || 'Unable to open Express Checkout.');
+                                            setAltLoadingId(null);
+                                        }
+                                    }}
+                                    className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider shrink-0 inline-flex items-center gap-1"
+                                >
+                                    {altLoadingId === alt.id ? (
+                                        <Loader2 className="size-3 animate-spin" />
+                                    ) : (
+                                        <Lock className="size-3" />
+                                    )}
+                                    <span>
+                                        {altFulfillment === 'delivery'
+                                            ? `Buy $${alt.activePrice + 50}`
+                                            : `Buy $${alt.activePrice}`}
+                                    </span>
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
 
             {!expanded ? (
                 <button

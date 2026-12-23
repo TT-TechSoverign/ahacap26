@@ -2,24 +2,27 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useState, useEffect, useRef } from 'react';
-import { usePathname } from 'next/navigation';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { cn, isCampaignActive } from '@/lib/utils';
 import { useCart } from '../context/CartContext';
-import { useLiveInventorySummary } from '@/lib/use-live-inventory';
+import { fetchLiveCatalogProducts, useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
+import { DEFAULT_QUICK_FIND_SHORTCUTS, hasValidPromoPrice, searchQuickFind } from '@/lib/quick-find';
 import { ProtectedEmailLink } from './ProtectedEmailLink';
 import { 
     ShoppingCart, 
-    Wind, 
     Sparkles, 
     Store, 
     Wrench, 
     ShieldCheck, 
     MapPin, 
     Compass, 
-    Calendar
+    Calendar,
+    Search,
+    X,
+    ArrowRight
 } from 'lucide-react';
 
 const getNavIcon = (href: string, text: string) => {
@@ -37,9 +40,22 @@ const getNavIcon = (href: string, text: string) => {
 
 export default function NavbarV2() {
     const pathname = usePathname();
+    const router = useRouter();
     const { items, cartCount, openCart } = useCart();
     const { products: liveProducts, inStockAcCount, minPrice, maxPrice } = useLiveInventorySummary();
     const inStockLgCount = liveProducts.filter((p) => p.id <= 12 && p.stock > 0).length;
+
+    // --- Quick Find Floating Popover (0px header height change, canonical links only) ---
+    const [quickFindOpen, setQuickFindOpen] = useState(false);
+    const [quickFindQuery, setQuickFindQuery] = useState('');
+    const quickFindRef = useRef<HTMLDivElement>(null);
+    const quickFindInputRef = useRef<HTMLInputElement>(null);
+    const quickFindFetchedRef = useRef(false);
+
+    const quickFindResults = useMemo(
+        () => searchQuickFind(quickFindQuery, liveProducts),
+        [quickFindQuery, liveProducts]
+    );
 
     // --- Sticky-Free Navigation Logic (Ref-tracked to avoid 60Hz scroll re-renders) ---
     const [headerVisible, setHeaderVisible] = useState(true);
@@ -49,16 +65,43 @@ export default function NavbarV2() {
         const handleScroll = () => {
             const latest = window.scrollY;
             const direction = latest > lastScrollYRef.current ? "down" : "up";
-            if (latest > 50 && direction === "down") {
+            if (latest > 220 && direction === "down" && !quickFindOpen) {
                 setHeaderVisible(prev => (prev ? false : prev));
-            } else if (direction === "up") {
+            } else if (direction === "up" || quickFindOpen) {
                 setHeaderVisible(prev => (!prev ? true : prev));
             }
             lastScrollYRef.current = latest;
         };
         window.addEventListener('scroll', handleScroll, { passive: true });
         return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
+    }, [quickFindOpen]);
+
+    useEffect(() => {
+        if (!quickFindOpen) return;
+        setHeaderVisible(true);
+        if (!quickFindFetchedRef.current) {
+            quickFindFetchedRef.current = true;
+            fetchLiveCatalogProducts().catch(() => {});
+        }
+        const focusTimer = window.setTimeout(() => {
+            quickFindInputRef.current?.focus({ preventScroll: true });
+        }, 20);
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setQuickFindOpen(false);
+        };
+        const onPointerDown = (e: MouseEvent) => {
+            if (quickFindRef.current && !quickFindRef.current.contains(e.target as Node)) {
+                setQuickFindOpen(false);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        document.addEventListener('mousedown', onPointerDown);
+        return () => {
+            window.clearTimeout(focusTimer);
+            window.removeEventListener('keydown', onKeyDown);
+            document.removeEventListener('mousedown', onPointerDown);
+        };
+    }, [quickFindOpen]);
 
     if (pathname && pathname.startsWith('/checkout')) return null;
 
@@ -200,8 +243,8 @@ export default function NavbarV2() {
                 <div className="bg-[#0B1120] text-white z-30 relative border-t border-slate-800/80 shadow-md">
                     <div className="max-w-7xl mx-auto px-4 lg:px-6 w-full flex items-center justify-between py-1.5">
 
-                        {/* Left Balance Spacer (Matches right cart w-10 for exact mathematical centering) */}
-                        <div className="w-10 hidden md:block shrink-0" aria-hidden="true" />
+                        {/* Left Balance Spacer (Matches right Quick Find + Cart width for exact mathematical centering) */}
+                        <div className="w-[78px] hidden md:block shrink-0" aria-hidden="true" />
 
                         {/* Centered Navigation Flow (Evenly Distributed Nav Pills + Integrated CTA) */}
                         <nav className="flex-1 flex items-center justify-center gap-1 lg:gap-1.5 xl:gap-2.5 overflow-visible">
@@ -312,10 +355,38 @@ export default function NavbarV2() {
                             </Link>
                         </nav>
 
-                        {/* Right: Cart Button (Subtle, balanced, matching the left spacer) */}
-                        <div className="w-10 flex items-center justify-end shrink-0">
+                        {/* Right: Quick Find Popover Trigger + Cart Button (0px header height change) */}
+                        <div ref={quickFindRef} className="w-[78px] flex items-center justify-end gap-1 shrink-0 relative">
                             <button
-                                onClick={openCart}
+                                type="button"
+                                onClick={() => {
+                                    setQuickFindOpen((prev) => !prev);
+                                    if (!quickFindOpen) {
+                                        trackFunnelEvent('quick_find_open', { location: 'navbar_desktop' });
+                                    }
+                                }}
+                                aria-label="Quick Find model, BTU, symptom or city"
+                                aria-expanded={quickFindOpen}
+                                className={cn(
+                                    "p-1.5 rounded-lg transition-colors flex items-center justify-center",
+                                    quickFindOpen
+                                        ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
+                                        : "hover:bg-white/5 text-slate-300 hover:text-cyan-400"
+                                )}
+                                title="Quick Find (Model, BTU, Symptom, City)"
+                            >
+                                {quickFindOpen ? (
+                                    <X className="size-4.5" aria-hidden="true" />
+                                ) : (
+                                    <Search className="size-4.5" aria-hidden="true" />
+                                )}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setQuickFindOpen(false);
+                                    openCart();
+                                }}
                                 className="relative group p-1.5 hover:bg-white/5 rounded-lg transition-colors flex items-center text-slate-300 hover:text-cyan-400"
                                 aria-label={cartCount > 0 ? `Open Cart, ${cartCount} items` : 'Open Cart'}
                             >
@@ -323,7 +394,7 @@ export default function NavbarV2() {
                                 {cartCount > 0 && (
                                     <span aria-hidden="true" className={cn(
                                         "absolute -top-1 -right-1 min-w-[16px] h-4 px-1 text-black text-[9px] font-black flex items-center justify-center rounded-full shadow-sm",
-                                        (isCampaignActive() && items.some(item => item.promo_price && item.promo_price > 0))
+                                        (isCampaignActive() && items.some(item => hasValidPromoPrice(item.price, item.promo_price)))
                                             ? "cart-promo-badge-pulse text-white"
                                             : "bg-cyan-400 text-black"
                                     )}>
@@ -331,6 +402,175 @@ export default function NavbarV2() {
                                     </span>
                                 )}
                             </button>
+
+                            {quickFindOpen && (
+                                <div
+                                    style={{ backgroundColor: '#060a12' }}
+                                    role="dialog"
+                                    aria-label="Quick Find Models, BTU Sizes, Symptoms & Oahu Cities"
+                                    className="absolute right-0 top-full mt-2.5 w-[420px] max-w-[92vw] bg-[#060a12] border border-cyan-500/40 rounded-2xl p-3.5 shadow-[0_28px_70px_rgba(0,0,0,0.96),0_0_25px_rgba(0,174,239,0.2)] z-[130] text-left space-y-3"
+                                >
+                                    <form
+                                        onSubmit={(e) => {
+                                            e.preventDefault();
+                                            const firstHit =
+                                                quickFindResults.products[0]?.href ||
+                                                quickFindResults.guides[0]?.href ||
+                                                quickFindResults.cities[0]?.href ||
+                                                '/shop';
+                                            setQuickFindOpen(false);
+                                            router.push(firstHit);
+                                        }}
+                                        className="flex items-center gap-2"
+                                    >
+                                        <div className="relative flex-1">
+                                            <Search className="size-4 text-cyan-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                            <input
+                                                ref={quickFindInputRef}
+                                                type="search"
+                                                value={quickFindQuery}
+                                                onChange={(e) => setQuickFindQuery(e.target.value)}
+                                                placeholder="Search BTU, LG/GE model, 26&quot;, warm air, city..."
+                                                aria-label="Quick Find search input"
+                                                className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-base md:text-sm text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                                            />
+                                        </div>
+                                        <button
+                                            type="submit"
+                                            className="px-3.5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-header font-black text-xs uppercase tracking-wider shrink-0"
+                                        >
+                                            Go
+                                        </button>
+                                    </form>
+
+                                    {!quickFindQuery.trim() ? (
+                                        <div className="space-y-1.5">
+                                            <div className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold px-1">
+                                                Quick Shortcuts
+                                            </div>
+                                            <div className="grid grid-cols-2 gap-1.5">
+                                                {DEFAULT_QUICK_FIND_SHORTCUTS.map((sc) => (
+                                                    <Link
+                                                        key={sc.href}
+                                                        href={sc.href}
+                                                        prefetch={false}
+                                                        onClick={() => setQuickFindOpen(false)}
+                                                        className="px-2.5 py-2 rounded-xl bg-slate-900/80 hover:bg-cyan-500/15 border border-white/10 hover:border-cyan-400/40 transition-all"
+                                                    >
+                                                        <div className="text-xs font-header font-bold uppercase text-white">{sc.label}</div>
+                                                        <div className="text-[10px] font-mono text-slate-400">{sc.sub}</div>
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ) : quickFindResults.totalHits === 0 ? (
+                                        <div className="p-3 rounded-xl bg-slate-900/70 border border-white/10 text-xs text-slate-300 text-center space-y-2">
+                                            <p>No exact match for &ldquo;{quickFindQuery.trim()}&rdquo;.</p>
+                                            <div className="flex items-center justify-center gap-2">
+                                                <Link
+                                                    href="/shop"
+                                                    prefetch={false}
+                                                    onClick={() => setQuickFindOpen(false)}
+                                                    className="px-3 py-1.5 rounded-lg bg-cyan-400 text-slate-950 font-header font-black text-[11px] uppercase"
+                                                >
+                                                    Browse All 16 Models
+                                                </Link>
+                                                <Link
+                                                    href="/sizing"
+                                                    prefetch={false}
+                                                    onClick={() => setQuickFindOpen(false)}
+                                                    className="px-3 py-1.5 rounded-lg bg-white/10 text-white font-header font-bold text-[11px] uppercase"
+                                                >
+                                                    BTU Calculator
+                                                </Link>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="max-h-[60vh] overflow-y-auto space-y-3 pr-0.5">
+                                            {quickFindResults.products.length > 0 && (
+                                                <div className="space-y-1">
+                                                    <div className="text-[10px] font-mono uppercase tracking-widest text-emerald-400 font-bold px-1">
+                                                        Waipahu Models
+                                                    </div>
+                                                    {quickFindResults.products.map((p) => (
+                                                        <Link
+                                                            key={p.id}
+                                                            href={p.href}
+                                                            prefetch={false}
+                                                            onClick={() => setQuickFindOpen(false)}
+                                                            className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-900/80 hover:bg-cyan-500/15 border border-white/5 hover:border-cyan-400/40 transition-all"
+                                                        >
+                                                            <div className="min-w-0">
+                                                                <div className="text-xs font-header font-bold text-white truncate">{p.name}</div>
+                                                                <div className="text-[10px] font-mono text-slate-400 flex items-center gap-1.5">
+                                                                    <span>{p.voltage}</span>
+                                                                    <span>•</span>
+                                                                    <span className={p.stock > 0 ? 'text-emerald-400' : 'text-amber-400'}>
+                                                                        {p.stock > 0 ? `${p.stock} in stock` : 'Restock queue'}
+                                                                    </span>
+                                                                    {p.rebateEligible && (
+                                                                        <span className="text-cyan-300 font-bold">• $45 Rebate</span>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                            <div className="text-right shrink-0">
+                                                                <div className="text-xs font-header font-black text-white">${p.activePrice.toLocaleString()}</div>
+                                                                {p.isPromo && (
+                                                                    <div className="text-[9px] font-mono text-slate-500 line-through">${p.basePrice.toLocaleString()}</div>
+                                                                )}
+                                                            </div>
+                                                        </Link>
+                                                    ))}
+                                                </div>
+                                            )}
+
+                                            {quickFindResults.guides.length > 0 && (
+                                                <div className="space-y-1">
+                                                    <div className="text-[10px] font-mono uppercase tracking-widest text-cyan-400 font-bold px-1">
+                                                        Symptoms, Services &amp; Guides
+                                                    </div>
+                                                    {quickFindResults.guides.map((g) => (
+                                                        <Link
+                                                            key={g.href}
+                                                            href={g.href}
+                                                            prefetch={false}
+                                                            onClick={() => setQuickFindOpen(false)}
+                                                            className="flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-slate-900/60 hover:bg-cyan-500/15 border border-white/5 hover:border-cyan-400/40 transition-all"
+                                                        >
+                                                            <div className="min-w-0">
+                                                                <div className="text-xs font-header font-bold text-white truncate">{g.title}</div>
+                                                                <div className="text-[10px] font-mono text-slate-400 truncate">{g.subtitle}</div>
+                                                            </div>
+                                                            <ArrowRight className="size-3.5 text-cyan-400 shrink-0" />
+                                                        </Link>
+                                                    ))}
+                                                </div>
+                                            )}
+
+                                            {quickFindResults.cities.length > 0 && (
+                                                <div className="space-y-1">
+                                                    <div className="text-[10px] font-mono uppercase tracking-widest text-slate-400 font-bold px-1">
+                                                        Oahu Service Areas
+                                                    </div>
+                                                    <div className="flex flex-wrap gap-1.5 px-1">
+                                                        {quickFindResults.cities.map((c) => (
+                                                            <Link
+                                                                key={c.slug}
+                                                                href={c.href}
+                                                                prefetch={false}
+                                                                onClick={() => setQuickFindOpen(false)}
+                                                                className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-cyan-500/20 border border-white/10 text-xs text-cyan-300 font-bold"
+                                                            >
+                                                                {c.name}
+                                                            </Link>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

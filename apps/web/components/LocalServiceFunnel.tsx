@@ -1,10 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { sendGAEvent } from '@next/third-parties/google';
-import { Store, Sparkles, Fan, RotateCcw, Wrench } from 'lucide-react';
-import { trackFunnelEvent } from '@/lib/tracking';
+import { Store, Sparkles, Fan, RotateCcw, Wrench, X, CheckCircle2, Phone } from 'lucide-react';
+import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
+import { getActiveAbVariantsString, trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
 import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 
 interface LocalServiceFunnelProps {
@@ -12,6 +13,90 @@ interface LocalServiceFunnelProps {
 }
 
 export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
+    const leadAbVariant = useAbVariant('exp_lead_cta_copy');
+    const [openCardId, setOpenCardId] = useState<string | null>(null);
+    const [leadName, setLeadName] = useState('');
+    const [leadPhone, setLeadPhone] = useState('');
+    const [leadTrap, setLeadTrap] = useState('');
+    const [prefillNotes, setPrefillNotes] = useState('');
+    const [submittingId, setSubmittingId] = useState<string | null>(null);
+    const [submitError, setSubmitError] = useState('');
+    const [successCardId, setSuccessCardId] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        const onPrefill = (ev: Event) => {
+            const detail = (ev as CustomEvent<{ notes?: string }>).detail;
+            if (detail?.notes) setPrefillNotes(detail.notes);
+            setSuccessCardId(null);
+        };
+        window.addEventListener('ahac:prefill-estimate', onPrefill);
+        return () => window.removeEventListener('ahac:prefill-estimate', onPrefill);
+    }, []);
+
+    const handleCardLeadSubmit = async (e: React.FormEvent, serviceId: string, serviceTitle: string, serviceType: string, gaCategory: string) => {
+        e.preventDefault();
+        if (submittingId) return;
+        setSubmitError('');
+        if (leadName.trim().length < 2) {
+            setSubmitError('Please enter your name so dispatch knows who to ask for.');
+            return;
+        }
+        if (leadPhone.replace(/\D/g, '').length < 7) {
+            setSubmitError('Please enter a valid 10-digit Oahu phone number (e.g. 808-222-3456).');
+            return;
+        }
+        setSubmittingId(serviceId);
+        trackAbCtaClick('exp_lead_cta_copy', leadAbVariant, `city_service_card_${serviceId}`);
+        try {
+            const parts = leadName.trim().split(/\s+/);
+            const firstName = parts[0] || 'Valued';
+            const lastName = parts.slice(1).join(' ') || 'Customer';
+            const abTag = getActiveAbVariantsString();
+            const rawNotes = `[Quick Estimate City Card] ${serviceTitle} in ${city}${prefillNotes.trim() ? ` | ${prefillNotes.trim()}` : ''}${abTag ? ` | [AB:${abTag}]` : ''}`;
+            const res = await fetch('/api/v1/leads/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    first_name: firstName,
+                    last_name: lastName,
+                    email: '',
+                    phone: leadPhone.trim(),
+                    address: `${city}, HI`,
+                    city,
+                    zip: '',
+                    service_type: serviceType,
+                    urgency: 'ASAP',
+                    notes: appendLeadAttribution(rawNotes),
+                    ahac_fax_ext_confirm: leadTrap,
+                }),
+            });
+            if (!res.ok) {
+                const errBody = await res.json().catch(() => ({}));
+                const safeDetail =
+                    typeof errBody?.detail === 'string'
+                        ? errBody.detail
+                        : Array.isArray(errBody?.detail)
+                          ? String(errBody.detail[0]?.msg || 'Please verify your name and phone number, or call (808) 488-1111.')
+                          : 'Could not transmit request. Please call Waipahu Dispatch at (808) 488-1111.';
+                setSubmitError(safeDetail);
+                return;
+            }
+            trackFunnelEvent('generate_lead', {
+                lead_type: serviceType,
+                form_name: `LocalServiceFunnel ${gaCategory}`,
+                city,
+                currency: 'USD',
+                value: 0,
+            });
+            setSuccessCardId(serviceId);
+        } catch {
+            setSubmitError('Network interruption. Please call Waipahu Dispatch directly at (808) 488-1111.');
+        } finally {
+            setSubmittingId(null);
+        }
+    };
+
     const fireAnalytics = (category: string) => {
         if (typeof window !== 'undefined' && (window as any).dataLayer) {
             (window as any).dataLayer.push({
@@ -150,19 +235,14 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
                                 <div className="mt-6 pt-5 w-full border-t border-slate-800/60 flex flex-col items-center gap-2.5">
                                     <button
                                         type="button"
+                                        aria-expanded={service.inlineTargetId === 'quick-estimate' ? openCardId === service.id : undefined}
                                         onClick={() => {
                                             fireAnalytics(service.gaCategory);
                                             if (service.inlineTargetId === 'quick-estimate') {
-                                                if (
-                                                    focusTopmostLeadCaptureForm({
-                                                        prefill: {
-                                                            service: service.prefillService || undefined,
-                                                            city,
-                                                        },
-                                                    })
-                                                ) {
-                                                    return;
-                                                }
+                                                setSubmitError('');
+                                                setSuccessCardId(null);
+                                                setOpenCardId((prev) => (prev === service.id ? null : service.id));
+                                                return;
                                             }
                                             const el = document.getElementById(service.inlineTargetId);
                                             if (el) {
@@ -171,14 +251,121 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
                                                     el.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"], input[type="text"]:not([tabindex="-1"])')?.focus({ preventScroll: true });
                                                 }, 450);
                                             } else {
+                                                focusTopmostLeadCaptureForm({ prefill: { city } });
                                                 window.location.href = service.route;
                                             }
                                         }}
                                         aria-label={`${service.inlineCtaText} — ${service.ariaLabel}`}
                                         className="w-full py-3 px-4 rounded-xl bg-[#00E5FF]/15 hover:bg-[#00E5FF] border border-[#00E5FF]/40 text-[#00E5FF] hover:text-slate-950 font-header font-black text-xs uppercase tracking-wider transition-all flex justify-center items-center gap-2"
                                     >
-                                        <span>{service.inlineCtaText}</span>
+                                        {service.inlineTargetId === 'quick-estimate' && openCardId === service.id ? (
+                                            <>
+                                                <X className="size-3.5" />
+                                                <span>Close $0 Callback Form</span>
+                                            </>
+                                        ) : (
+                                            <span>{service.inlineTargetId === 'quick-estimate' ? service.inlineCtaText.replace(' ↑', ' ↓') : service.inlineCtaText}</span>
+                                        )}
                                     </button>
+
+                                    {service.inlineTargetId === 'quick-estimate' && openCardId === service.id && (
+                                        <div className="w-full rounded-xl bg-slate-950/90 border border-[#00E5FF]/35 p-3.5 text-left space-y-2.5">
+                                            {successCardId === service.id ? (
+                                                <div className="text-center space-y-2 py-1">
+                                                    <CheckCircle2 className="size-6 text-emerald-400 mx-auto" />
+                                                    <p className="text-xs font-header font-black uppercase text-emerald-300">
+                                                        $0 Callback Requested for {city}
+                                                    </p>
+                                                    <p className="text-[11px] text-slate-300">
+                                                        Mahalo! Our Oahu team will call <strong className="text-white">{leadPhone}</strong> shortly to confirm your {service.title.toLowerCase()} estimate.
+                                                    </p>
+                                                    <div className="flex flex-wrap justify-center gap-2 pt-1">
+                                                        <Link
+                                                            href="/shop"
+                                                            className="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-header font-black text-[10px] uppercase"
+                                                        >
+                                                            Browse In-Stock Units ($395+)
+                                                        </Link>
+                                                        <a
+                                                            href="tel:8084881111"
+                                                            className="px-3 py-1.5 rounded-lg bg-white/10 text-white font-mono text-[10px] font-bold inline-flex items-center gap-1"
+                                                        >
+                                                            <Phone className="size-3 text-cyan-400" />
+                                                            (808) 488-1111
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <form
+                                                    onSubmit={(e) =>
+                                                        handleCardLeadSubmit(
+                                                            e,
+                                                            service.id,
+                                                            service.title,
+                                                            service.prefillService || 'Window AC Installation',
+                                                            service.gaCategory
+                                                        )
+                                                    }
+                                                    className="space-y-2"
+                                                >
+                                                    <input
+                                                        type="text"
+                                                        name="ahac_fax_ext_confirm"
+                                                        value={leadTrap}
+                                                        onChange={(e) => setLeadTrap(e.target.value)}
+                                                        tabIndex={-1}
+                                                        autoComplete="new-password"
+                                                        aria-hidden="true"
+                                                        style={{ display: 'none' }}
+                                                    />
+                                                    <p className="text-[10px] font-mono uppercase tracking-wider text-cyan-300 font-bold">
+                                                        10-Sec $0 {city} Callback &bull; By Appointment First
+                                                    </p>
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                                        <input
+                                                            type="text"
+                                                            required
+                                                            autoComplete="name"
+                                                            value={leadName}
+                                                            onChange={(e) => setLeadName(e.target.value)}
+                                                            placeholder="Your Name *"
+                                                            aria-label="Your Name"
+                                                            className="w-full rounded-lg bg-slate-900 border border-white/15 px-3 py-2.5 text-base sm:text-xs text-white placeholder:text-slate-500 focus:border-[#00E5FF] outline-none"
+                                                        />
+                                                        <input
+                                                            type="tel"
+                                                            required
+                                                            inputMode="tel"
+                                                            autoComplete="tel"
+                                                            value={leadPhone}
+                                                            onChange={(e) => setLeadPhone(e.target.value)}
+                                                            placeholder="Phone: (808) 222-3456 *"
+                                                            aria-label="Phone Number"
+                                                            className="w-full rounded-lg bg-slate-900 border border-white/15 px-3 py-2.5 text-base sm:text-xs text-white placeholder:text-slate-500 focus:border-[#00E5FF] outline-none"
+                                                        />
+                                                    </div>
+                                                    {submitError && (
+                                                        <div role="alert" className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-[10px] text-rose-200">
+                                                            {submitError}{' '}
+                                                            <a href="tel:8084881111" className="underline font-bold text-white">(808) 488-1111</a>
+                                                        </div>
+                                                    )}
+                                                    <button
+                                                        type="submit"
+                                                        disabled={submittingId === service.id}
+                                                        className="w-full py-2.5 rounded-lg bg-[#00E5FF] hover:bg-cyan-300 text-slate-950 font-header font-black uppercase text-xs tracking-wider disabled:opacity-50"
+                                                    >
+                                                        {submittingId === service.id
+                                                            ? 'Sending...'
+                                                            : leadAbVariant === 'B'
+                                                              ? `Get My $0 ${city} Quote →`
+                                                              : 'Request $0 Callback Now'}
+                                                    </button>
+                                                </form>
+                                            )}
+                                        </div>
+                                    )}
+
                                     <Link
                                         href={service.route}
                                         prefetch={false}

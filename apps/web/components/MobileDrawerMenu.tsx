@@ -3,14 +3,15 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ProtectedEmailLink } from './ProtectedEmailLink';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useContent } from '../lib/context/ContentContext';
-import { X, Phone, Store, Calendar, Sparkles, Wrench, Compass, ShieldCheck, MapPin, Mail, Star, Search } from 'lucide-react';
+import { X, Phone, Store, Calendar, Sparkles, Wrench, Compass, ShieldCheck, MapPin, Mail, Star, Search, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { sendGAEvent } from '@next/third-parties/google';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
+import { searchQuickFind } from '@/lib/quick-find';
 
 export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolean, setIsOpen: (val: boolean) => void }) {
     const router = useRouter();
@@ -18,6 +19,10 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
     const { products: liveProducts, inStockAcCount, minPrice, maxPrice } = useLiveInventorySummary();
     const inStockLgCount = liveProducts.filter((p) => p.id <= 12 && p.stock > 0).length;
     const [drawerSearch, setDrawerSearch] = useState('');
+    const drawerTypeahead = useMemo(
+        () => searchQuickFind(drawerSearch, liveProducts),
+        [drawerSearch, liveProducts]
+    );
 
     // Lock body scroll and prevent pull-to-refresh ONLY when drawer is open (zero body style mutation on initial mount)
     useEffect(() => {
@@ -127,34 +132,102 @@ export default function MobileDrawerMenu({ isOpen, setIsOpen }: { isOpen: boolea
 
                 {/* Body Links */}
                 <div className="flex-1 flex flex-col p-6 gap-6 overflow-y-auto">
-                    {/* Instant BTU / Model Search (client router push — zero faceted SSR links) */}
-                    <form
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            const q = drawerSearch.trim();
-                            setIsOpen(false);
-                            router.push(q ? `/shop?q=${encodeURIComponent(q)}` : '/shop');
-                        }}
-                        className="flex items-center gap-2"
-                    >
-                        <div className="relative flex-1">
-                            <Search className="size-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                            <input
-                                type="search"
-                                value={drawerSearch}
-                                onChange={(e) => setDrawerSearch(e.target.value)}
-                                placeholder="Search BTU, LG/GE model, 115V..."
-                                aria-label="Search Waipahu Window AC inventory"
-                                className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-base text-white placeholder:text-slate-500 focus:border-primary focus:outline-none"
-                            />
-                        </div>
-                        <button
-                            type="submit"
-                            className="px-3.5 py-2.5 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs uppercase tracking-wider shrink-0"
+                    {/* Instant BTU / Model Search (canonical live typeahead — zero faceted SSR <a> links) */}
+                    <div className="space-y-2">
+                        <form
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                const firstHit =
+                                    drawerTypeahead.products[0]?.href ||
+                                    drawerTypeahead.guides[0]?.href ||
+                                    drawerTypeahead.cities[0]?.href;
+                                const q = drawerSearch.trim();
+                                setIsOpen(false);
+                                if (firstHit) {
+                                    router.push(firstHit);
+                                } else {
+                                    router.push(q ? `/shop?q=${encodeURIComponent(q)}` : '/shop');
+                                }
+                            }}
+                            className="flex items-center gap-2"
                         >
-                            Find
-                        </button>
-                    </form>
+                            <div className="relative flex-1">
+                                <Search className="size-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                    type="search"
+                                    value={drawerSearch}
+                                    onChange={(e) => setDrawerSearch(e.target.value)}
+                                    placeholder="Search BTU, LG/GE model, 115V..."
+                                    aria-label="Search Waipahu Window AC inventory"
+                                    className="w-full pl-8 pr-3 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-base text-white placeholder:text-slate-500 focus:border-primary focus:outline-none"
+                                />
+                            </div>
+                            <button
+                                type="submit"
+                                className="px-3.5 py-2.5 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs uppercase tracking-wider shrink-0"
+                            >
+                                Find
+                            </button>
+                        </form>
+
+                        {drawerSearch.trim().length >= 1 && (
+                            <div className="rounded-xl bg-slate-900/95 border border-cyan-500/30 p-2 space-y-1.5 max-h-60 overflow-y-auto">
+                                {drawerTypeahead.totalHits === 0 ? (
+                                    <div className="text-[11px] text-slate-400 text-center py-2">
+                                        No instant matches. Tap Find to view all 16 models.
+                                    </div>
+                                ) : (
+                                    <>
+                                        {drawerTypeahead.products.map((p) => (
+                                            <Link
+                                                key={p.id}
+                                                href={p.href}
+                                                prefetch={false}
+                                                onClick={() => setIsOpen(false)}
+                                                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-950/80 border border-white/5"
+                                            >
+                                                <div className="min-w-0">
+                                                    <div className="text-[11px] font-header font-bold text-white truncate">{p.name}</div>
+                                                    <div className="text-[9px] font-mono text-slate-400">
+                                                        {p.stock > 0 ? `${p.stock} in stock` : 'Restock queue'}
+                                                        {p.rebateEligible ? ' • $45 Rebate' : ''}
+                                                    </div>
+                                                </div>
+                                                <span className="text-[11px] font-header font-black text-emerald-300 shrink-0">${p.activePrice.toLocaleString()}</span>
+                                            </Link>
+                                        ))}
+                                        {drawerTypeahead.guides.map((g) => (
+                                            <Link
+                                                key={g.href}
+                                                href={g.href}
+                                                prefetch={false}
+                                                onClick={() => setIsOpen(false)}
+                                                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-950/60 border border-white/5"
+                                            >
+                                                <span className="text-[11px] font-header font-bold text-cyan-200 truncate">{g.title}</span>
+                                                <ArrowRight className="size-3 text-cyan-400 shrink-0" />
+                                            </Link>
+                                        ))}
+                                        {drawerTypeahead.cities.length > 0 && (
+                                            <div className="flex flex-wrap gap-1 pt-0.5">
+                                                {drawerTypeahead.cities.map((c) => (
+                                                    <Link
+                                                        key={c.slug}
+                                                        href={c.href}
+                                                        prefetch={false}
+                                                        onClick={() => setIsOpen(false)}
+                                                        className="px-2 py-1 rounded bg-slate-950 border border-white/10 text-[10px] font-bold text-cyan-300"
+                                                    >
+                                                        {c.name}
+                                                    </Link>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                        )}
+                    </div>
 
                     {/* Free Estimates ($0) & In-Stock Warehouse Hook Card */}
                     <div className="p-4 rounded-2xl bg-gradient-to-br from-primary/15 via-slate-900/90 to-slate-900 border border-primary/30 space-y-3 text-left shadow-lg">

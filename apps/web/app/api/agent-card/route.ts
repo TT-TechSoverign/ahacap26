@@ -49,10 +49,16 @@ export async function GET() {
             url: domain,
         },
         documentationUrl: `${domain}/llms-full.txt`,
+        mcp_server_card: `${domain}/.well-known/mcp/server-card.json`,
         iconUrl: `${domain}/assets/AFORDABLE_LOGO_2026_500x500_blkblugrn.png`,
         supportedInterfaces: [
             {
                 url: `${domain}/.well-known/ucp`,
+                protocolBinding: 'HTTP+JSON',
+                protocolVersion: '1.0',
+            },
+            {
+                url: `${domain}/.well-known/mcp/server-card.json`,
                 protocolBinding: 'HTTP+JSON',
                 protocolVersion: '1.0',
             },
