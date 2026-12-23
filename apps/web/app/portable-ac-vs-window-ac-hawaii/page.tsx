@@ -37,6 +37,7 @@ const PAGE_DATA: OahuPillarPageProps = {
         "rows": [
             {
                 "rowHeader": "Net Delivered Cooling",
+                "productIds": [3, 5],
                 "cells": [
                     "~6,500–7,800 Real DOE SACC BTU",
                     "Full 8,000–12,000 AHAM BTU",
@@ -46,6 +47,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "Compressor Location & Noise",
+                "productIds": [1, 3],
                 "cells": [
                     "Inside bedroom (56–64 dBA roar)",
                     "Outside window glass (44 dBA whisper)",
@@ -55,6 +57,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "Room Air Pressure & Humidity",
+                "productIds": [3],
                 "cells": [
                     "Negative pressure sucks 85°F humid air in",
                     "Neutral sealed pressure • 2.5–3.8 Pts/Hr dry",
@@ -64,6 +67,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "Monthly HECO Bill (44.2¢/kWh)",
+                "productIds": [1, 5],
                 "cells": [
                     "~$95–$130 / mo (7.2–8.5 CEER equiv.)",
                     "~$44–$64 / mo (15.0–15.5 CEER)",
@@ -73,6 +77,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "Condensate Water Handling",
+                "productIds": [11, 3],
                 "cells": [
                     "Internal tank overflows at 2 AM in 74% RH",
                     "Self-evaporative exterior slinger pan",
@@ -82,6 +87,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "Hawaii Energy $45 Rebate",
+                "productIds": [1, 4],
                 "cells": [
                     "$0 (Portable ACs excluded)",
                     "$45 Cash Rebate on ENERGY STAR Inverters",

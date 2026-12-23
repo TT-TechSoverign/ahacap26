@@ -13,7 +13,8 @@ import { INITIAL_CATALOG_PRODUCTS } from '../lib/catalog-seed';
 import { broadcastLiveInventoryRefresh, fetchLiveCatalogProducts, formatOutOfStockConflict } from '../lib/use-live-inventory';
 import { safeStorage } from '../lib/safe-storage';
 import { readPendingReservationId, resolveSellableStock } from '../lib/express-pickup';
-import { getActiveAbVariantsString } from '../lib/ab-testing';
+import { getActiveAbVariantsString, trackAbCtaClick, useAbVariant } from '../lib/ab-testing';
+import { expandBareOahuZipToTown } from '../lib/oahu-zip-coverage';
 import { OahuZipCheck } from './OahuZipCheck';
 import { appendLeadAttribution, buildGa4EcommerceItem, extractGa4SessionIdentifiers, getActiveAiSearchSource, trackEcommerceEvent, trackFunnelEvent } from '../lib/tracking';
 import { ShoppingCart, X, Snowflake, AlertCircle, Warehouse, Truck, Trash2, AlertTriangle, Loader2, Lock, Phone, Calendar, ArrowRight, CheckCircle2 } from 'lucide-react';
@@ -38,6 +39,7 @@ export default function CartDrawer() {
     const [holdSubmitting, setHoldSubmitting] = useState(false);
     const [holdSuccess, setHoldSuccess] = useState(false);
     const [holdError, setHoldError] = useState<string | null>(null);
+    const leadAbVariant = useAbVariant('exp_lead_cta_copy');
 
     useEffect(() => {
         if (typeof window === 'undefined') return;
@@ -190,6 +192,8 @@ export default function CartDrawer() {
         }
         setHoldSubmitting(true);
         setHoldError(null);
+        trackAbCtaClick('exp_lead_cta_copy', leadAbVariant, `cart_drawer_hold_${holdMode}`);
+        const resolvedHoldCity = expandBareOahuZipToTown(holdCity.trim()) || (holdMode === 'pickup' ? 'Waipahu' : 'Oahu');
         const sourceItems = hasPayableItems ? payableItems : items;
         const modelSummary = sourceItems
             .map((it) => `${it.quantity || 1}x ${it.name} ($${it.price.toLocaleString()})`)
@@ -209,7 +213,7 @@ export default function CartDrawer() {
                     phone: holdPhone.trim(),
                     email: '',
                     address: '',
-                    city: holdCity.trim() || (holdMode === 'pickup' ? 'Waipahu' : 'Oahu'),
+                    city: resolvedHoldCity,
                     zip: '',
                     service_type: selectedService,
                     urgency: 'standard',
@@ -237,7 +241,7 @@ export default function CartDrawer() {
             }
             trackFunnelEvent('generate_lead', {
                 service_category: selectedService,
-                city: holdCity.trim() || (holdMode === 'pickup' ? 'Waipahu' : 'Oahu'),
+                city: resolvedHoldCity,
                 form_name: 'Cart Drawer Inline Hold & Quote',
                 cart_mode: holdMode,
             });

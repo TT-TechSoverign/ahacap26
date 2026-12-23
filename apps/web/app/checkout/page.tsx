@@ -184,6 +184,7 @@ function CheckoutContent({
     const [postOrderOneTapSuccess, setPostOrderOneTapSuccess] = useState<{ leadId?: number; orderId?: string; alreadyRequested?: boolean } | null>(null);
     const [useManualPostOrderPhone, setUseManualPostOrderPhone] = useState<boolean>(false);
     const [hasRebateEligibleOrder, setHasRebateEligibleOrder] = useState<boolean>(false);
+    const [confirmedRebateUnits, setConfirmedRebateUnits] = useState<number>(1);
     const [showPostOrderInstallForm, setShowPostOrderInstallForm] = useState<boolean>(true);
     const [liveCatalog, setLiveCatalog] = useState<Product[]>(serverCatalog);
     const [rescuedEntries, setRescuedEntries] = useState<Array<{ id: number; quantity: number }>>([]);
@@ -339,6 +340,11 @@ function CheckoutContent({
         const unitPrice = isCampaignActive() && it.promo_price && it.promo_price > 0 && it.promo_price < it.price ? it.promo_price : it.price;
         return acc + unitPrice * it.quantity;
     }, 0);
+    const totalPayableUnits = payableItems.reduce((sum, it) => sum + (it.quantity || 1), 0);
+    const payableRebateUnits = payableItems.reduce(
+        (sum, it) => (QUALIFYING_REBATE_IDS.has(Number(it.id)) ? sum + (it.quantity || 1) : sum),
+        0
+    );
     const deliveryFee = payableItems.length > 0 && fulfillment === 'delivery' ? 50 : 0;
     const subtotal = payableSubtotal + deliveryFee;
     const taxAmount = subtotal * 0.04712; // 4.712% HI Tax
@@ -421,10 +427,24 @@ function CheckoutContent({
             if (cachedRef) {
                 setConfirmedOrderRef(cachedRef);
             }
+            const countRebateUnits = (arr: Ga4EcommerceItem[]): number =>
+                arr.reduce((sum, gi) => {
+                    const numId = Number(gi.item_id);
+                    const upper = `${gi.item_id || ''} ${gi.item_name || ''} ${gi.item_variant || ''}`.toUpperCase();
+                    const matches =
+                        (Number.isInteger(numId) && QUALIFYING_REBATE_IDS.has(numId)) ||
+                        QUALIFYING_REBATE_MPNS.some((mpn) => upper.includes(mpn));
+                    return matches ? sum + Math.max(1, Number(gi.quantity || 1)) : sum;
+                }, 0);
+
             if (safeStorage.getItem(purchaseGuardKey, 'local') === '1') {
                 setHasRebateEligibleOrder(safeStorage.getItem(rebateGuardKey, 'local') === '1');
+                const localCnt = countRebateUnits(localPurchaseItems);
+                if (localCnt > 0) setConfirmedRebateUnits(localCnt);
             } else if (localPurchaseItems.length > 0) {
                 setHasRebateEligibleOrder(checkItemsQualifyForRebate(localPurchaseItems, []));
+                const localCnt = countRebateUnits(localPurchaseItems);
+                if (localCnt > 0) setConfirmedRebateUnits(localCnt);
             }
 
             // Always verify paid status + hydrate real ORD-XXXXXX reference & canonical net equipment revenue via zero-PII API
@@ -470,6 +490,10 @@ function CheckoutContent({
                         Array.isArray(summary.items) && summary.items.length > 0
                             ? summary.items
                             : localPurchaseItems;
+                    const srvRebateCnt = countRebateUnits(serverItems);
+                    if (srvRebateCnt > 0) {
+                        setConfirmedRebateUnits(srvRebateCnt);
+                    }
                     if (serverItems.length > 0) {
                         const srvLabel = serverItems
                             .map((gi) => `${gi.quantity || 1}x ${gi.item_name || 'Window AC'}`)
@@ -650,7 +674,11 @@ function CheckoutContent({
                             >
                                 <div className="flex items-center gap-1.5 text-emerald-400 font-mono text-[10px] font-bold uppercase">
                                     <FileText className="size-3.5 shrink-0" />
-                                    <span>$45 Cash Rebate PDF</span>
+                                    <span>
+                                        {confirmedRebateUnits > 1
+                                            ? `$${confirmedRebateUnits * 45} Cash Rebate PDF ($45 × ${confirmedRebateUnits} Units)`
+                                            : '$45 Cash Rebate PDF'}
+                                    </span>
                                 </div>
                                 <span className="text-white font-header font-bold text-xs uppercase">Download Hawaii Energy Rebate Form &rarr;</span>
                             </a>
@@ -957,6 +985,11 @@ function CheckoutContent({
             const inStockRescued = rescuedProducts.filter((r) => r.avail > 0);
             const oosRescued = rescuedProducts.filter((r) => r.avail <= 0);
             const rescueEquipSubtotal = inStockRescued.reduce((acc, r) => acc + r.unitPrice * r.quantity, 0);
+            const rescueTotalUnits = inStockRescued.reduce((sum, r) => sum + (r.quantity || 1), 0);
+            const rescueRebateUnits = inStockRescued.reduce(
+                (sum, r) => (QUALIFYING_REBATE_IDS.has(Number(r.product.id)) ? sum + (r.quantity || 1) : sum),
+                0
+            );
             const rescueShipping = inStockRescued.length > 0 && fulfillment === 'delivery' ? 50 : 0;
             const rescueTax = (rescueEquipSubtotal + rescueShipping) * 0.04712;
             const rescueFinalTotal = rescueEquipSubtotal + rescueShipping + rescueTax;
@@ -1142,6 +1175,20 @@ function CheckoutContent({
                                         <span>Hawaii State GET Tax (4.712%)</span>
                                         <span>${rescueTax.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                                     </div>
+                                    {fulfillment === 'delivery' && rescueTotalUnits >= 2 && (
+                                        <div className="flex items-center justify-between text-cyan-300 text-[10px]">
+                                            <span>Multi-Unit Delivery Savings</span>
+                                            <span className="font-bold">1 Flat $50 Oahu Delivery Fee Covers All {rescueTotalUnits} Units</span>
+                                        </div>
+                                    )}
+                                    {rescueRebateUnits > 0 && (
+                                        <div className="flex items-center justify-between text-emerald-400 text-[10px]">
+                                            <span>Hawaii Energy Mail-In Rebate PDF Included</span>
+                                            <span className="font-bold">
+                                                ${rescueRebateUnits * 45} Mail-In Rebate{rescueRebateUnits > 1 ? ` ($45 × ${rescueRebateUnits})` : ''}
+                                            </span>
+                                        </div>
+                                    )}
                                     <div className="flex items-center justify-between pt-1.5 border-t border-white/10">
                                         <span className="text-white font-bold uppercase">Total Due at Checkout</span>
                                         <span className="text-lg font-header font-black text-white">
@@ -1725,6 +1772,19 @@ function CheckoutContent({
                                 ${finalTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}{' '}
                                 <span className="text-[10px] font-mono text-slate-400 font-normal">incl. tax</span>
                             </div>
+                            {(payableRebateUnits > 0 || (fulfillment === 'delivery' && totalPayableUnits >= 2)) && (
+                                <div className="text-[10px] font-mono text-emerald-400 font-bold leading-tight mt-0.5">
+                                    {payableRebateUnits > 0 && (
+                                        <span>
+                                            ${payableRebateUnits * 45} Mail-In Rebate{payableRebateUnits > 1 ? ` ($45 × ${payableRebateUnits})` : ''}
+                                        </span>
+                                    )}
+                                    {payableRebateUnits > 0 && fulfillment === 'delivery' && totalPayableUnits >= 2 && ' • '}
+                                    {fulfillment === 'delivery' && totalPayableUnits >= 2 && (
+                                        <span className="text-cyan-300">1 Flat $50 Fee ({totalPayableUnits} Units)</span>
+                                    )}
+                                </div>
+                            )}
                         </div>
                         <button
                             type="button"
@@ -1979,6 +2039,20 @@ function CheckoutContent({
                                         <span>HI State Tax (4.712%)</span>
                                         <span className="text-white/80">${taxAmount.toFixed(2)}</span>
                                     </div>
+                                    {fulfillment === 'delivery' && totalPayableUnits >= 2 && (
+                                        <div className="flex justify-between items-center gap-2 text-[10px] font-mono text-cyan-300">
+                                            <span>Multi-Unit Delivery</span>
+                                            <span className="font-bold text-right">1 Flat $50 Oahu Delivery Fee Covers All {totalPayableUnits} Units</span>
+                                        </div>
+                                    )}
+                                    {payableRebateUnits > 0 && (
+                                        <div className="flex justify-between items-center gap-2 text-[10px] font-mono text-emerald-400">
+                                            <span>Hawaii Energy Mail-In Rebate PDF Included</span>
+                                            <span className="font-bold text-right">
+                                                ${payableRebateUnits * 45} Mail-In Rebate{payableRebateUnits > 1 ? ` ($45 × ${payableRebateUnits})` : ''}
+                                            </span>
+                                        </div>
+                                    )}
                                 </div>
 
                                 <div className="mt-6 md:mt-8 pt-6 md:pt-8 border-t border-white/10 flex justify-between items-end relative z-10">

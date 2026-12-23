@@ -231,7 +231,12 @@ def test_pass44_cart_delivery_2tap_pdp_sticky_post_order_install_and_207_seed_sy
     ]
     for rel in delivery_surfaces:
         src = (WEB_ROOT / rel).read_text(encoding="utf-8")
-        assert "fulfillmentMode: 'delivery'" in src, f"Missing fulfillmentMode: 'delivery' in {rel}"
+        assert (
+            "fulfillmentMode: 'delivery'" in src
+            or "fulfillmentMode: rebateFulfillment" in src
+            or "fulfillmentMode: largeFulfillment" in src
+            or "fulfillmentMode: geFulfillment" in src
+        ), f"Missing delivery fulfillmentMode in {rel}"
 
     # Zero duplicate manual add_to_cart dispatches in ACCalculator or ACSelectorWizard
     assert "trackEcommerceEvent('add_to_cart'" not in (WEB_ROOT / "components" / "ACCalculator.tsx").read_text(encoding="utf-8")

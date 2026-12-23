@@ -10,7 +10,7 @@ import { useCart } from '../../../context/CartContext';
 import { getProductImages } from '@/lib/product-images';
 import { getProductSpecs } from '@/lib/product-specs';
 import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
-import { useAbVariant } from '@/lib/ab-testing';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
 import { trackFunnelEvent, trackEcommerceEvent, buildGa4EcommerceItem } from '@/lib/tracking';
 import { Product } from '@/types/inventory';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
@@ -550,6 +550,7 @@ export default function ProductDetailPage() {
         if (expressLoading || !product || product.stock <= 0) return;
         setExpressLoading(true);
         setExpressError('');
+        trackAbCtaClick('exp_pdp_buybox_cta', pdpAbVariant, 'pdp_express_pay');
         try {
             await startExpressPickupCheckout({
                 product: {
@@ -889,6 +890,21 @@ export default function ProductDetailPage() {
                                                 </button>
                                             </div>
                                         </div>
+                                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-1 text-[10px] font-mono text-slate-400">
+                                            <span>
+                                                Est. Total: <strong className="text-white">${pdpEstimatedTotal.toFixed(2)}</strong> incl. 4.712% HI GET{pdpFulfillmentMode === 'delivery' ? ' + $50 Delivery' : ' • $0 Waipahu Pickup'}
+                                            </span>
+                                            {effectivePdpQty >= 2 && pdpFulfillmentMode === 'delivery' && (
+                                                <span className="text-cyan-300 font-bold">
+                                                    1 Flat $50 Oahu Delivery Fee Covers All {effectivePdpQty} Units
+                                                </span>
+                                            )}
+                                        </div>
+                                        {effectivePdpQty >= 2 && isRebateEligible && (
+                                            <div className="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-mono font-bold text-emerald-300">
+                                                ${45 * effectivePdpQty} Mail-In Rebate ($45 &times; {effectivePdpQty} Units) &bull; ${(activeUnitPrice * effectivePdpQty - 45 * effectivePdpQty).toLocaleString()} Net Equipment
+                                            </div>
+                                        )}
                                         {expressError && (
                                             <div role="alert" className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-[11px] font-sans text-center">
                                                 {expressError}{' '}
@@ -941,6 +957,7 @@ export default function ProductDetailPage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => {
+                                                        trackAbCtaClick('exp_pdp_buybox_cta', pdpAbVariant, 'pdp_hold_callback');
                                                         setPdpHoldMode((prev) => (showTopHoldDrawer ? prev : 'install'));
                                                         setShowTopHoldDrawer((prev) => !prev);
                                                         if (typeof window !== 'undefined' && !showTopHoldDrawer) {
@@ -1152,9 +1169,10 @@ export default function ProductDetailPage() {
                                         )}
                                     </div>
                                 )}
-                                {(product.id === 4 || product.id === 12) &&
+                                {((product.id === 4 || product.id === 12) || product.id === 6 || product.id === 7 || product.id === 9) &&
                                     (() => {
-                                        const topCompareIds = product.id === 4 ? [3, 5] : [3, 11];
+                                        const is230vBridge = product.id === 6 || product.id === 7 || product.id === 9;
+                                        const topCompareIds = is230vBridge ? [5] : product.id === 4 ? [3, 5] : [3, 11];
                                         const topCompareUnits = topCompareIds
                                             .map(
                                                 (cid) =>
@@ -1166,11 +1184,13 @@ export default function ProductDetailPage() {
                                         return (
                                             <div className="mt-2.5 p-2.5 rounded-2xl bg-slate-900/90 border border-cyan-500/30 space-y-1.5 text-left font-sans">
                                                 <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-cyan-300">
-                                                    {product.id === 4
-                                                        ? '⚡ Same 115V 15A Plug — Most Popular Oahu Alternatives:'
-                                                        : '⚡ Compare Same 115V 15A Plug Dual Inverter (-$45 Rebate) & Value:'}
+                                                    {is230vBridge
+                                                        ? '⚡ Only Have a Standard 115V 3-Prong Wall Outlet (No 230V Circuit)?'
+                                                        : product.id === 4
+                                                          ? '⚡ Same 115V 15A Plug — Most Popular Oahu Alternatives:'
+                                                          : '⚡ Compare Same 115V 15A Plug Dual Inverter (-$45 Rebate) & Value:'}
                                                 </div>
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                                <div className={is230vBridge ? 'grid grid-cols-1 gap-1.5' : 'grid grid-cols-1 sm:grid-cols-2 gap-1.5'}>
                                                     {topCompareUnits.map((altUnit) => {
                                                         const altRebate =
                                                             altUnit.subcategory === 'dual_inverter' || altUnit.id === 15;
@@ -1183,14 +1203,13 @@ export default function ProductDetailPage() {
                                                             >
                                                                 <div className="min-w-0">
                                                                     <div className="text-[11px] font-header font-black text-white truncate">
-                                                                        {altUnit.btu?.toLocaleString()} BTU{' '}
-                                                                        {altUnit.subcategory === 'dual_inverter'
-                                                                            ? 'Dual Inv'
-                                                                            : 'Standard'}
+                                                                        {is230vBridge
+                                                                            ? `${altUnit.btu?.toLocaleString()} BTU Max-115V Dual Inverter (${altUnit.key_spec || 'LW1522FVSM'})`
+                                                                            : `${altUnit.btu?.toLocaleString()} BTU ${altUnit.subcategory === 'dual_inverter' ? 'Dual Inv' : 'Standard'}`}
                                                                     </div>
                                                                     <div className="text-[10px] font-mono text-emerald-300">
                                                                         {altRebate
-                                                                            ? `$${altUnit.price} ($${altNet} Net)`
+                                                                            ? `$${altUnit.price} ($${altNet} Net After $45 Mail-In Rebate)`
                                                                             : `$${altUnit.price}`}{' '}
                                                                         • {altUnit.stock} In Stock
                                                                     </div>
@@ -1199,6 +1218,32 @@ export default function ProductDetailPage() {
                                                             </Link>
                                                         );
                                                     })}
+                                                    {is230vBridge && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                trackAbCtaClick('exp_pdp_buybox_cta', pdpAbVariant, 'pdp_hold_callback');
+                                                                setPdpHoldMode('install');
+                                                                setShowTopHoldDrawer(true);
+                                                                window.dispatchEvent(
+                                                                    new CustomEvent('ahac:prefill-estimate', {
+                                                                        detail: {
+                                                                            service: 'Window AC Installation',
+                                                                            notes: `230V / 115V outlet & sizing check for ${product.name}`,
+                                                                        },
+                                                                    })
+                                                                );
+                                                                window.setTimeout(() => {
+                                                                    const el = document.getElementById('pdp-top-callback');
+                                                                    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                                                    el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
+                                                                }, 80);
+                                                            }}
+                                                            className="w-full py-2 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider transition-colors"
+                                                        >
+                                                            Ask $0 230V / Sizing Check &uarr;
+                                                        </button>
+                                                    )}
                                                 </div>
                                             </div>
                                         );

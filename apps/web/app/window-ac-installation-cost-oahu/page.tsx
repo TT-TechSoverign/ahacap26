@@ -37,6 +37,7 @@ const PAGE_DATA: OahuPillarPageProps = {
         "rows": [
             {
                 "rowHeader": "Entry LG Standard Units (8k–12k)",
+                "productIds": [11, 12],
                 "cells": [
                     "$395 – $625",
                     "Factory-new LW8024RD / LW1217ERSM1 + 1-Yr Warranty",
@@ -46,6 +47,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "LG Dual Inverter Units (6k–23.5k)",
+                "productIds": [1, 5],
                 "cells": [
                     "$560 – $1,025",
                     "44 dB ultra-quiet R-32 inverter + ThinQ Wi-Fi",
@@ -55,6 +57,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "GE 26\" Built-In + RAB26A Sleeve",
+                "productIds": [15, 13],
                 "cells": [
                     "$1,000 – $1,200 ($275 Sleeve)",
                     "True rear-breathing condo chassis + 2-Yr Full Warranty",
@@ -64,6 +67,11 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "Standard Sash / Horizontal Slider",
+                "serviceAction": {
+                    "label": "$0 Sash Quote",
+                    "service": "Window AC Installation",
+                    "notes": "Standard Sash / Horizontal Slider $0 Installation Estimate"
+                },
                 "cells": [
                     "$0 Estimate (Itemized Quote)",
                     "Level pitch calibration, side infill panel, foam weather seal",
@@ -73,6 +81,11 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "Hawaiian Jalousie Louver Retrofit",
+                "serviceAction": {
+                    "label": "$0 Jalousie Quote",
+                    "service": "Window AC Installation",
+                    "notes": "Hawaiian Jalousie Louver Custom Infill $0 Installation Estimate"
+                },
                 "cells": [
                     "$0 Estimate (Itemized Quote)",
                     "Glass/wood slat removal, custom UV-clear rigid infill, marine seal",
@@ -82,6 +95,11 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "Exterior Support Bracket / 2nd Story",
+                "serviceAction": {
+                    "label": "$0 Bracket Check",
+                    "service": "Window AC Installation",
+                    "notes": "Exterior Support Bracket / 2nd-Story Sill $0 Evaluation"
+                },
                 "cells": [
                     "$0 Estimate (Evaluated On-Site)",
                     "Heavy-gauge cantilever load transfer off thin wood sills",

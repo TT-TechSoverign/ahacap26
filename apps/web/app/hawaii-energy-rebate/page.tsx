@@ -32,6 +32,8 @@ import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { trackFunnelEvent } from '@/lib/tracking';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
@@ -150,6 +152,9 @@ export default function HawaiiEnergyRebatePage() {
     const [openFaq, setOpenFaq] = useState<number | null>(0);
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
     const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
+    const [rebateFulfillment, setRebateFulfillment] = useState<'pickup' | 'delivery'>('pickup');
+    const cardAbVariant = useAbVariant('exp_card_express_cta');
+    const fulfillAbVariant = useAbVariant('exp_quickshop_fulfillment');
     const campaignActive = isCampaignActive();
     const liveCatalog = (sharedLiveProducts.length > 0 ? sharedLiveProducts : INITIAL_CATALOG_PRODUCTS).map((p) => ({
         ...p,
@@ -238,9 +243,26 @@ export default function HawaiiEnergyRebatePage() {
                     </p>
                 </section>
 
+                {/* Multi-Unit Household Rebate Banner */}
+                <div className="mb-8 p-4 sm:p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                        <CheckCircle2 className="size-5 text-emerald-400 shrink-0 mt-0.5" />
+                        <div className="text-xs sm:text-sm text-emerald-100 leading-relaxed">
+                            <strong className="text-white uppercase font-header tracking-wide">Multi-Unit Oahu Homes &amp; Condos:</strong>{' '}
+                            Hawaii Energy pays <strong className="text-emerald-300">$45 per qualifying ENERGY STAR inverter unit</strong> — <strong className="text-white">$90 for 2 units</strong>, <strong className="text-white">$135 for 3 units</strong> via official mail-in check. Single <strong className="text-cyan-300">$50 flat Oahu delivery fee</strong> covers all units on one order.
+                        </div>
+                    </div>
+                    <a
+                        href="#qualifying-models-grid"
+                        className="shrink-0 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider"
+                    >
+                        Compare 8 Eligible Units &darr;
+                    </a>
+                </div>
+
                 {/* In-Stock Qualifying Units Grid (Elevated directly below Hero for mobile 375x812 conversion velocity) */}
                 <section id="qualifying-models-grid" className="scroll-mt-28 md:scroll-mt-48 mb-16">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-8 gap-4">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-6 gap-4">
                         <div>
                             <span className="font-mono text-[10px] text-primary uppercase tracking-[0.3em] font-bold block mb-1">
                                 WAREHOUSE INVENTORY &bull; WAIPAHU, HI
@@ -249,12 +271,40 @@ export default function HawaiiEnergyRebatePage() {
                                 In-Stock Qualifying Window AC Models
                             </h2>
                         </div>
-                        <Link 
-                            href="/shop"
-                            className="text-xs font-mono font-bold text-primary hover:underline flex items-center gap-1.5"
-                        >
-                            View Full 16-Model Catalog <ArrowRight className="size-3.5" />
-                        </Link>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <div className="inline-flex p-1 rounded-xl bg-slate-950 border border-white/10 text-[10px] font-mono">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setRebateFulfillment('pickup');
+                                        trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'rebate_toggle_pickup');
+                                    }}
+                                    className={`py-1.5 px-2.5 rounded-lg font-bold uppercase transition-colors ${
+                                        rebateFulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                                    }`}
+                                >
+                                    Free Pickup ($0)
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setRebateFulfillment('delivery');
+                                        trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'rebate_toggle_delivery');
+                                    }}
+                                    className={`py-1.5 px-2.5 rounded-lg font-bold uppercase transition-colors ${
+                                        rebateFulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'
+                                    }`}
+                                >
+                                    +$50 Oahu Delivery
+                                </button>
+                            </div>
+                            <Link 
+                                href="/shop"
+                                className="text-xs font-mono font-bold text-primary hover:underline flex items-center gap-1.5"
+                            >
+                                View Full 16-Model Catalog <ArrowRight className="size-3.5" />
+                            </Link>
+                        </div>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -267,6 +317,7 @@ export default function HawaiiEnergyRebatePage() {
                                 : 0;
                             const alt6k = liveCatalog.find((p) => p.id === 1 && p.stock > 0);
                             const alt10k = liveCatalog.find((p) => p.id === 3 && p.stock > 0);
+                            const alt8kStd = liveCatalog.find((p) => p.id === 11 && p.stock > 0);
                             return (
                             <div key={idx} className="p-6 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-primary/40 transition-all flex flex-col justify-between">
                                 <div>
@@ -314,10 +365,13 @@ export default function HawaiiEnergyRebatePage() {
                                                     if (expressLoadingId !== null) return;
                                                     setExpressLoadingId(idPart);
                                                     setExpressError(null);
+                                                    trackAbCtaClick('exp_card_express_cta', cardAbVariant, `rebate_card_express_${rebateFulfillment}`);
+                                                    trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `rebate_card_express_${rebateFulfillment}`);
                                                     try {
                                                         await startExpressPickupCheckout({
                                                             product: liveItem,
                                                             activePrice,
+                                                            fulfillmentMode: rebateFulfillment,
                                                             cartItems,
                                                             addToCart,
                                                             syncInventory,
@@ -325,7 +379,7 @@ export default function HawaiiEnergyRebatePage() {
                                                     } catch (err: any) {
                                                         setExpressError({
                                                             id: idPart,
-                                                            message: err?.message || 'Unable to open Express Pickup.',
+                                                            message: err?.message || 'Unable to open Express Checkout.',
                                                         });
                                                         setExpressLoadingId(null);
                                                     }
@@ -335,12 +389,16 @@ export default function HawaiiEnergyRebatePage() {
                                                 {expressLoadingId === idPart ? (
                                                     <>
                                                         <Loader2 className="size-3.5 animate-spin shrink-0" />
-                                                        <span>Opening Pickup...</span>
+                                                        <span>Opening Checkout...</span>
                                                     </>
                                                 ) : (
                                                     <>
                                                         <Lock className="size-3.5 shrink-0" />
-                                                        <span>Express Pickup ($0)</span>
+                                                        <span>
+                                                            {rebateFulfillment === 'delivery'
+                                                                ? 'Express Delivery (+$50)'
+                                                                : 'Express Pickup ($0)'}
+                                                        </span>
                                                     </>
                                                 )}
                                             </button>
@@ -348,13 +406,13 @@ export default function HawaiiEnergyRebatePage() {
                                                 <button
                                                     type="button"
                                                     onClick={() => {
-                                                        addToCart(liveItem, { fulfillmentMode: 'delivery' });
+                                                        addToCart(liveItem, { fulfillmentMode: rebateFulfillment });
                                                         openCart();
                                                     }}
                                                     className="w-full py-2 px-2 rounded-lg bg-primary/15 hover:bg-primary hover:text-slate-950 border border-primary/40 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1 transition-all"
                                                 >
                                                     <ShoppingCart className="size-3 shrink-0" />
-                                                    <span>Cart / Delivery</span>
+                                                    <span>Add to Cart</span>
                                                 </button>
                                                 <Link 
                                                     href={`/shop/${item.slug}`}
@@ -363,57 +421,108 @@ export default function HawaiiEnergyRebatePage() {
                                                     3D Fit &amp; Specs
                                                 </Link>
                                             </div>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    focusTopmostLeadCaptureForm({
+                                                        explicitId: 'rebate-hero-callback',
+                                                        prefill: {
+                                                            service: 'Waipahu Warehouse Pickup Inquiry',
+                                                            notes: `Hawaii Energy $45 Rebate Inquiry: ${item.model} (${item.btu})`,
+                                                        },
+                                                    });
+                                                }}
+                                                className="w-full text-center text-[10px] font-mono text-cyan-300/90 hover:text-cyan-200 pt-0.5"
+                                            >
+                                                + Hold Unit ($0) / Ask Sizing
+                                            </button>
                                         </>
-                                    ) : idPart === 2 && (alt6k || alt10k) ? (
-                                        <div className="grid grid-cols-2 gap-2">
-                                            {alt6k && (
+                                    ) : idPart === 2 && (alt6k || alt10k || alt8kStd) ? (
+                                        <div className="space-y-1.5">
+                                            <div className="grid grid-cols-2 gap-2">
+                                                {alt6k && (
+                                                    <button
+                                                        type="button"
+                                                        disabled={expressLoadingId !== null}
+                                                        onClick={async () => {
+                                                            setExpressLoadingId(1);
+                                                            setExpressError(null);
+                                                            trackAbCtaClick('exp_card_express_cta', cardAbVariant, `rebate_oos_alt1_${rebateFulfillment}`);
+                                                            trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `rebate_oos_alt1_${rebateFulfillment}`);
+                                                            try {
+                                                                await startExpressPickupCheckout({
+                                                                    product: alt6k,
+                                                                    activePrice: alt6k.price,
+                                                                    fulfillmentMode: rebateFulfillment,
+                                                                    cartItems,
+                                                                    addToCart,
+                                                                    syncInventory,
+                                                                });
+                                                            } catch (err: any) {
+                                                                setExpressError({ id: 2, message: err?.message || 'Unable to open Express Checkout.' });
+                                                                setExpressLoadingId(null);
+                                                            }
+                                                        }}
+                                                        className="py-2.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all disabled:opacity-60"
+                                                    >
+                                                        {rebateFulfillment === 'delivery' ? 'Deliver' : 'Pickup'} 6k (${alt6k.price})
+                                                    </button>
+                                                )}
+                                                {alt10k && (
+                                                    <button
+                                                        type="button"
+                                                        disabled={expressLoadingId !== null}
+                                                        onClick={async () => {
+                                                            setExpressLoadingId(3);
+                                                            setExpressError(null);
+                                                            trackAbCtaClick('exp_card_express_cta', cardAbVariant, `rebate_oos_alt3_${rebateFulfillment}`);
+                                                            trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `rebate_oos_alt3_${rebateFulfillment}`);
+                                                            try {
+                                                                await startExpressPickupCheckout({
+                                                                    product: alt10k,
+                                                                    activePrice: alt10k.price,
+                                                                    fulfillmentMode: rebateFulfillment,
+                                                                    cartItems,
+                                                                    addToCart,
+                                                                    syncInventory,
+                                                                });
+                                                            } catch (err: any) {
+                                                                setExpressError({ id: 2, message: err?.message || 'Unable to open Express Checkout.' });
+                                                                setExpressLoadingId(null);
+                                                            }
+                                                        }}
+                                                        className="py-2.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all disabled:opacity-60"
+                                                    >
+                                                        {rebateFulfillment === 'delivery' ? 'Deliver' : 'Pickup'} 10k (${alt10k.price})
+                                                    </button>
+                                                )}
+                                            </div>
+                                            {alt8kStd && (
                                                 <button
                                                     type="button"
                                                     disabled={expressLoadingId !== null}
                                                     onClick={async () => {
-                                                        setExpressLoadingId(1);
+                                                        setExpressLoadingId(11);
                                                         setExpressError(null);
+                                                        trackAbCtaClick('exp_card_express_cta', cardAbVariant, `rebate_oos_alt11_${rebateFulfillment}`);
+                                                        trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `rebate_oos_alt11_${rebateFulfillment}`);
                                                         try {
                                                             await startExpressPickupCheckout({
-                                                                product: alt6k,
-                                                                activePrice: alt6k.price,
+                                                                product: alt8kStd,
+                                                                activePrice: alt8kStd.price,
+                                                                fulfillmentMode: rebateFulfillment,
                                                                 cartItems,
                                                                 addToCart,
                                                                 syncInventory,
                                                             });
                                                         } catch (err: any) {
-                                                            setExpressError({ id: 2, message: err?.message || 'Unable to open Express Pickup.' });
+                                                            setExpressError({ id: 2, message: err?.message || 'Unable to open Express Checkout.' });
                                                             setExpressLoadingId(null);
                                                         }
                                                     }}
-                                                    className="py-2.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all disabled:opacity-60"
+                                                    className="w-full py-2 px-2 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider transition-all disabled:opacity-60"
                                                 >
-                                                    Pickup 6k (${alt6k.price})
-                                                </button>
-                                            )}
-                                            {alt10k && (
-                                                <button
-                                                    type="button"
-                                                    disabled={expressLoadingId !== null}
-                                                    onClick={async () => {
-                                                        setExpressLoadingId(3);
-                                                        setExpressError(null);
-                                                        try {
-                                                            await startExpressPickupCheckout({
-                                                                product: alt10k,
-                                                                activePrice: alt10k.price,
-                                                                cartItems,
-                                                                addToCart,
-                                                                syncInventory,
-                                                            });
-                                                        } catch (err: any) {
-                                                            setExpressError({ id: 2, message: err?.message || 'Unable to open Express Pickup.' });
-                                                            setExpressLoadingId(null);
-                                                        }
-                                                    }}
-                                                    className="py-2.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 border border-emerald-500/35 text-emerald-300 font-header font-black text-[10px] uppercase tracking-wider transition-all disabled:opacity-60"
-                                                >
-                                                    Pickup 10k (${alt10k.price})
+                                                    Or 8k Std ${alt8kStd.price} (No Rebate)
                                                 </button>
                                             )}
                                         </div>
@@ -435,6 +544,7 @@ export default function HawaiiEnergyRebatePage() {
                         sectionId="related-waipahu-models"
                         title="Live Waipahu Rebate-Eligible Inventory"
                         modelIds={[1, 5, 3, 15]}
+                        defaultFulfillment={rebateFulfillment}
                         estimateHref="#quick-estimate"
                     />
                 </section>

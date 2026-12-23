@@ -17,6 +17,7 @@ import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
+import { OahuZipCheck } from '@/components/OahuZipCheck';
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 
@@ -113,6 +114,7 @@ export default function WindowAcDeliveryServicePage() {
 
                 {/* Immediate Above-the-Fold Online Delivery & Pickup Quick-Shop */}
                 <WindowAcQuickShop
+                    defaultFulfillment="delivery"
                     title="In-Stock Waipahu Window ACs — Order Online ($395–$1,200)"
                     subheading="Brand-new factory-sealed LG & GE units in stock at our Waipahu warehouse (94-150 Leoleo St. #203). Select $50 flat Oahu residential delivery in Cart or 1-tap Free Waipahu Pickup."
                 />
@@ -151,6 +153,13 @@ export default function WindowAcDeliveryServicePage() {
                     <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-6">
                         Unlike mainland parcel couriers that tumble heavy air conditioners on conveyor belts, our local Waipahu crew delivers factory-sealed LG and GE cartons upright directly to your home or building loading zone:
                     </p>
+                    <div className="mb-5 max-w-xl">
+                        <OahuZipCheck
+                            onSwitchToPickup={() => {
+                                document.getElementById('in-stock-waipahu-models')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }}
+                        />
+                    </div>
                     <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/90 mb-6">
                         <table id="oahu-window-ac-delivery-zone-table" className="scroll-mt-28 md:scroll-mt-48 w-full text-left border-collapse text-xs">
                             <caption className="sr-only">Oahu $50 Window AC delivery zones, excluded outer zones, and Waipahu free pickup comparison.</caption>

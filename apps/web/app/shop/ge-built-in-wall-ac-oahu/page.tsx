@@ -21,8 +21,10 @@ import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-
 import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
 import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 import { BackToTop } from '@/components/BackToTop';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive, generateProductSlug } from '@/lib/utils';
+import { hasValidPromoPrice } from '@/lib/quick-find';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
@@ -158,10 +160,13 @@ export default function GeBuiltInWallAcGuidePage() {
     const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const [activeFaq, setActiveFaq] = useState<number | null>(0);
     const [selectedFilter, setSelectedFilter] = useState<'all' | 'ge_builtin' | 'lg_universal' | 'sleeve'>('all');
+    const [geFulfillment, setGeFulfillment] = useState<'pickup' | 'delivery'>('pickup');
     const [allModels, setAllModels] = useState<GuideModel[]>(INITIAL_GE_GUIDE_MODELS);
     const [inStockDualInvCount, setInStockDualInvCount] = useState<number>(6);
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
     const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
+    const cardAbVariant = useAbVariant('exp_card_express_cta');
+    const fulfillAbVariant = useAbVariant('exp_quickshop_fulfillment');
     const isPromo = isCampaignActive();
 
     useEffect(() => {
@@ -230,7 +235,7 @@ export default function GeBuiltInWallAcGuidePage() {
 
     const handleBuy = (product: Product) => {
         if (product.stock <= 0) return;
-        const activePrice = isPromo && product.promo_price ? product.promo_price : product.price;
+        const activePrice = isPromo && hasValidPromoPrice(product.price, product.promo_price) ? Number(product.promo_price) : product.price;
         trackFunnelEvent('add_to_cart_ge_guide', {
             product_id: product.id,
             product_name: product.name,
@@ -242,8 +247,18 @@ export default function GeBuiltInWallAcGuidePage() {
                 ...product,
                 price: activePrice,
             },
-            { fulfillmentMode: 'delivery' }
+            { fulfillmentMode: geFulfillment }
         );
+        openCart();
+    };
+
+    const handleAddUnitPlusSleeve = (unit: Product) => {
+        const sleeve = allModels.find((m) => m.id === 16);
+        if (unit.stock <= 0 || !sleeve || sleeve.stock <= 0) return;
+        const unitPrice = isPromo && hasValidPromoPrice(unit.price, unit.promo_price) ? Number(unit.promo_price) : unit.price;
+        const sleevePrice = isPromo && hasValidPromoPrice(sleeve.price, sleeve.promo_price) ? Number(sleeve.promo_price) : sleeve.price;
+        addToCart({ ...unit, price: unitPrice }, { openDrawer: false, fulfillmentMode: geFulfillment });
+        addToCart({ ...sleeve, price: sleevePrice }, { openDrawer: false, fulfillmentMode: geFulfillment });
         openCart();
     };
 
@@ -425,6 +440,7 @@ export default function GeBuiltInWallAcGuidePage() {
                         </a>
                         <a
                             href="tel:8084881111"
+                            onClick={() => trackFunnelEvent('click_to_call', { cta_location: 'ge_guide_hero', phone_number: '808-488-1111' })}
                             className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-mono text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all"
                         >
                             <Phone className="size-4 text-cyan-400" />
@@ -451,7 +467,8 @@ export default function GeBuiltInWallAcGuidePage() {
                 </div>
 
                 {/* Filter Navigation */}
-                <div id="primary-guide-models" className="scroll-mt-28 md:scroll-mt-48 flex flex-wrap items-center justify-center gap-2 mb-10">
+                <div id="primary-guide-models" className="scroll-mt-28 md:scroll-mt-48 flex flex-col items-center gap-3 mb-10">
+                    <div className="flex flex-wrap items-center justify-center gap-2">
                     {[
                         { id: 'all', label: 'All Wall & Built-In Models (6)' },
                         { id: 'ge_builtin', label: 'GE True 26" Built-In (8.2k–12k BTU)' },
@@ -470,14 +487,41 @@ export default function GeBuiltInWallAcGuidePage() {
                             {tab.label}
                         </button>
                     ))}
+                    </div>
+                    <div className="inline-flex rounded-xl bg-slate-950 border border-white/15 p-1 text-[10px] font-header font-black uppercase tracking-wider">
+                        <button
+                            type="button"
+                            aria-pressed={geFulfillment === 'pickup'}
+                            onClick={() => {
+                                setGeFulfillment('pickup');
+                                trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'ge_guide_toggle_pickup');
+                            }}
+                            className={`px-3 py-1.5 rounded-lg transition-colors ${geFulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
+                        >
+                            Free Waipahu Pickup ($0)
+                        </button>
+                        <button
+                            type="button"
+                            aria-pressed={geFulfillment === 'delivery'}
+                            onClick={() => {
+                                setGeFulfillment('delivery');
+                                trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'ge_guide_toggle_delivery');
+                            }}
+                            className={`px-3 py-1.5 rounded-lg transition-colors ${geFulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'}`}
+                        >
+                            +$50 Oahu Delivery
+                        </button>
+                    </div>
                 </div>
 
                 {/* Model Comparison Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-20">
                     {filteredModels.map((product) => {
-                        const activePrice = isPromo && product.promo_price ? product.promo_price : product.price;
+                        const activePrice = isPromo && hasValidPromoPrice(product.price, product.promo_price) ? Number(product.promo_price) : product.price;
                         const isOutOfStock = product.stock <= 0;
                         const slug = generateProductSlug(product.id, product.name);
+                        const rab26aUnit = allModels.find((m) => m.id === 16);
+                        const canPairSleeve = product.subcategory === 'ge' && !isOutOfStock && Boolean(rab26aUnit && rab26aUnit.stock > 0);
                         return (
                             <div
                                 key={product.id}
@@ -589,9 +633,12 @@ export default function GeBuiltInWallAcGuidePage() {
                                                     setExpressLoadingId(product.id);
                                                     setExpressError(null);
                                                     try {
+                                                        trackAbCtaClick('exp_card_express_cta', cardAbVariant, `ge_guide_express_${geFulfillment}`);
+                                                        trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `ge_guide_express_${geFulfillment}`);
                                                         await startExpressPickupCheckout({
                                                             product,
                                                             activePrice,
+                                                            fulfillmentMode: geFulfillment,
                                                             cartItems,
                                                             addToCart,
                                                             syncInventory,
@@ -599,7 +646,7 @@ export default function GeBuiltInWallAcGuidePage() {
                                                     } catch (err: any) {
                                                         setExpressError({
                                                             id: product.id,
-                                                            message: err?.message || 'Unable to open Express Pickup.',
+                                                            message: err?.message || 'Unable to open Express Checkout.',
                                                         });
                                                         setExpressLoadingId(null);
                                                     }
@@ -609,12 +656,16 @@ export default function GeBuiltInWallAcGuidePage() {
                                                 {expressLoadingId === product.id ? (
                                                     <>
                                                         <Loader2 className="size-3.5 animate-spin shrink-0" />
-                                                        <span>Opening Stripe Pickup...</span>
+                                                        <span>Opening Stripe...</span>
                                                     </>
                                                 ) : (
                                                     <>
                                                         <Lock className="size-3.5 shrink-0" />
-                                                        <span>Express Pickup ($0) • Apple Pay / Card</span>
+                                                        <span>
+                                                            {geFulfillment === 'delivery'
+                                                                ? `Express $50 Delivery — $${activePrice.toLocaleString()}`
+                                                                : 'Express Pickup ($0) • Apple Pay / Card'}
+                                                        </span>
                                                     </>
                                                 )}
                                             </button>
@@ -624,8 +675,17 @@ export default function GeBuiltInWallAcGuidePage() {
                                                 className="w-full py-2.5 rounded-xl bg-primary/15 hover:bg-primary hover:text-slate-950 border border-primary/40 text-cyan-200 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                                             >
                                                 <ShoppingCart className="size-3.5" />
-                                                <span>Cart / $50 Oahu Delivery (${activePrice})</span>
+                                                <span>Cart / {geFulfillment === 'delivery' ? '$50 Oahu Delivery' : 'Waipahu Pickup'} (${activePrice.toLocaleString()})</span>
                                             </button>
+                                            {canPairSleeve && rab26aUnit && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleAddUnitPlusSleeve(product)}
+                                                    className="w-full py-2 px-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-400/35 text-amber-200 font-mono font-bold text-[10px] flex items-center justify-center gap-1 transition-all"
+                                                >
+                                                    <span>+ Need New 26&quot; Sleeve? Add Unit + RAB26A (${rab26aUnit.price}) to Cart</span>
+                                                </button>
+                                            )}
                                         </div>
                                     )}
                                     {product.id !== 16 && (
@@ -746,6 +806,7 @@ export default function GeBuiltInWallAcGuidePage() {
                         </button>
                         <a
                             href="tel:808-488-1111"
+                            onClick={() => trackFunnelEvent('click_to_call', { cta_location: 'ge_guide_bottom', phone_number: '808-488-1111' })}
                             className="px-6 py-3.5 rounded-xl bg-white/5 border border-white/10 text-white font-mono text-xs font-bold hover:bg-white/10 transition-all flex items-center gap-2"
                         >
                             <Phone className="size-3.5 text-cyan-400" />

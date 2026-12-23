@@ -62,6 +62,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "Owner-Occupied / Master Rental",
+                "productIds": [1, 4],
                 "cells": [
                     "LG LW6023IVSM / LW1222IVSM",
                     "$560 / $745",
@@ -72,6 +73,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "Honolulu 26\" Thru-Wall Condo",
+                "productIds": [13, 15],
                 "cells": [
                     "GE AJCQ08AWJ / AJCQ12AXXWA",
                     "$1,000 / $1,200",
@@ -91,7 +93,7 @@ const PAGE_DATA: OahuPillarPageProps = {
                 "highlight": false
             }
         ],
-        "footnote": "Same-day/next-day Waipahu warehouse pickup by appointment (94-150 Leoleo St #203) or $50 flat curbside delivery across 15 Oahu municipalities."
+        "footnote": "Same-day/next-day Waipahu warehouse pickup by appointment (94-150 Leoleo St #203) or $50 flat curbside delivery across 21 covered Oahu residential communities."
     },
     "deepDiveEyebrow": "BUILT FOR OAHU PROPERTY MANAGEMENT WORKFLOWS",
     "deepDiveHeading": "4 Ways We Eliminate Rental AC Headaches",

@@ -22,6 +22,7 @@ interface WindowAcQuickShopProps {
     modelIds?: number[];
     sectionId?: string;
     estimateHref?: string;
+    defaultFulfillment?: 'pickup' | 'delivery';
 }
 
 const DEFAULT_IDS = [1, 5, 3, 11]; // Proven in-stock Oahu sellers: $560 6k Dual Inv (ID 1), $785 14k 115V Dual Inv (ID 5), $650 10k Dual Inv (ID 3), $395 8k Standard (ID 11)
@@ -34,13 +35,13 @@ const OOS_FALLBACK_MAP: Record<number, number[]> = {
 
 type QuickShopCategory = 'featured' | 'bedroom' | 'large' | 'wall';
 
-export function WindowAcQuickShop({ cityName, title, heading, subheading, modelIds, sectionId = 'in-stock-waipahu-models', estimateHref = '#oahu-service-options-summary' }: WindowAcQuickShopProps) {
+export function WindowAcQuickShop({ cityName, title, heading, subheading, modelIds, sectionId = 'in-stock-waipahu-models', estimateHref = '#oahu-service-options-summary', defaultFulfillment = 'pickup' }: WindowAcQuickShopProps) {
     const { items: cartItems, addToCart, openCart, syncInventory } = useCart();
     const [addedId, setAddedId] = useState<number | null>(null);
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
     const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
     const [activeCategory, setActiveCategory] = useState<QuickShopCategory>('featured');
-    const [quickFulfillment, setQuickFulfillment] = useState<'pickup' | 'delivery'>('pickup');
+    const [quickFulfillment, setQuickFulfillment] = useState<'pickup' | 'delivery'>(defaultFulfillment);
     const [holdTargetUnit, setHoldTargetUnit] = useState<Product | null>(null);
     const [holdMode, setHoldMode] = useState<'pickup' | 'install'>('pickup');
     const [holdName, setHoldName] = useState('');

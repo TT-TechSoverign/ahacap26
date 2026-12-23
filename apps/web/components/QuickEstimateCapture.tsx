@@ -65,6 +65,7 @@ export function QuickEstimateCapture({
     const [userEditedNotes, setUserEditedNotes] = useState(false);
     const [showCompactNotes, setShowCompactNotes] = useState(false);
     const [hstCallbackNotice, setHstCallbackNotice] = useState<string | null>(null);
+    const [isOfficeClosedHst, setIsOfficeClosedHst] = useState(false);
     const [faxTrap, setFaxTrap] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
@@ -88,17 +89,21 @@ export function QuickEstimateCapture({
             const rawHour = Number(parts.find((p) => p.type === 'hour')?.value ?? '12');
             const hour = Number.isFinite(rawHour) ? rawHour % 24 : 12;
             if (weekday === 'Sat' || weekday === 'Sun') {
+                setIsOfficeClosedHst(true);
                 setHstCallbackNotice(
                     'Waipahu Dispatch is closed for the weekend (Mon–Fri 8:00 AM – 5:00 PM HST) — submit now to lock priority 8:00 AM Monday callback.'
                 );
             } else if (hour >= 17 || hour < 8) {
+                setIsOfficeClosedHst(true);
                 setHstCallbackNotice(
                     'Waipahu Dispatch is closed for the evening (Mon–Fri 8:00 AM – 5:00 PM HST) — submit now to lock priority 8:00 AM HST next-morning callback.'
                 );
             } else {
+                setIsOfficeClosedHst(false);
                 setHstCallbackNotice(null);
             }
         } catch {
+            setIsOfficeClosedHst(false);
             setHstCallbackNotice(null);
         }
     }, []);
@@ -303,14 +308,40 @@ export function QuickEstimateCapture({
                                 {subheading}
                             </p>
                         </div>
-                        <a
-                            href="tel:8084881111"
-                            onClick={() => trackFunnelEvent('click_to_call', { location: `${contextLabel}_header`, phone_number: '808-488-1111' })}
-                            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 font-mono text-xs font-bold shrink-0 transition-colors"
-                        >
-                            <Phone className="size-3.5" />
-                            <span>(808) 488-1111</span>
-                        </a>
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            {isOfficeClosedHst && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const nameInput = document.getElementById(`${id}-name`) as HTMLInputElement | null;
+                                        nameInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                        window.setTimeout(() => nameInput?.focus({ preventScroll: true }), 180);
+                                    }}
+                                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider shrink-0 transition-colors"
+                                >
+                                    <span>Focus 2-Field Callback Form &darr;</span>
+                                </button>
+                            )}
+                            <a
+                                href="tel:8084881111"
+                                onClick={() => trackFunnelEvent('click_to_call', { location: `${contextLabel}_header`, phone_number: '808-488-1111' })}
+                                className={`inline-flex flex-col items-center justify-center gap-0.5 px-4 py-2 rounded-xl border font-mono text-xs font-bold shrink-0 transition-colors ${
+                                    isOfficeClosedHst
+                                        ? 'bg-slate-900/90 hover:bg-slate-800 border-amber-400/40 text-amber-200'
+                                        : 'bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30 text-emerald-300 py-2.5 flex-row gap-2'
+                                }`}
+                            >
+                                <span className="inline-flex items-center gap-1.5">
+                                    <Phone className="size-3.5 shrink-0" />
+                                    <span>(808) 488-1111</span>
+                                </span>
+                                {isOfficeClosedHst && (
+                                    <span className="text-[9px] font-mono uppercase tracking-wider text-amber-300/90 leading-none">
+                                        Office Closed • Next-Morning 8am Callback
+                                    </span>
+                                )}
+                            </a>
+                        </div>
                     </div>
 
                     {hstCallbackNotice && (

@@ -376,13 +376,18 @@ export async function POST(req: Request) {
                 : rawBasePrice;
 
             const isRebateEligible = QUALIFYING_REBATE_PRODUCT_IDS.has(Number(canonicalItem.product_id));
+            const rebateClause = isRebateEligible
+                ? clientItem.quantity > 1
+                    ? `$${45 * clientItem.quantity} Hawaii Energy Mail-In Rebate Eligible ($45 x ${clientItem.quantity} Units)`
+                    : '$45 Hawaii Energy Mail-In Rebate Eligible'
+                : null;
             const itemCheckoutDescription =
                 safeFulfillment === 'delivery'
-                    ? isRebateEligible
-                        ? 'Brand-New Factory-Sealed • $50 Oahu Residential Delivery • $45 Hawaii Energy Rebate Eligible • Full Warranty'
+                    ? rebateClause
+                        ? `Brand-New Factory-Sealed • $50 Oahu Residential Delivery • ${rebateClause} • Full Warranty`
                         : 'Brand-New Factory-Sealed • $50 Oahu Residential Delivery • Full Manufacturer Warranty'
-                    : isRebateEligible
-                        ? 'Brand-New Factory-Sealed • Free Waipahu Pickup (94-150 Leoleo St #203) • $45 Hawaii Energy Rebate Eligible • Full Warranty'
+                    : rebateClause
+                        ? `Brand-New Factory-Sealed • Free Waipahu Pickup (94-150 Leoleo St #203) • ${rebateClause} • Full Warranty`
                         : 'Brand-New Factory-Sealed • Free Waipahu Pickup (94-150 Leoleo St #203) • Full Manufacturer Warranty';
 
             return {

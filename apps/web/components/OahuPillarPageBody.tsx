@@ -19,6 +19,7 @@ import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 import { useCart } from '@/context/CartContext';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { isCampaignActive } from '@/lib/utils';
@@ -42,6 +43,7 @@ export interface PillarTableData {
         rowHeader: string;
         rowHref?: string;
         productIds?: number[];
+        serviceAction?: { label: string; service: string; notes?: string };
         cells: string[];
         highlight?: boolean;
     }[];
@@ -181,7 +183,10 @@ export function OahuPillarPageBody({
     const [tableExpressId, setTableExpressId] = useState<number | null>(null);
     const [tableExpressError, setTableExpressError] = useState<string | null>(null);
     const [tableFulfillment, setTableFulfillment] = useState<'pickup' | 'delivery'>('pickup');
+    const cardAbVariant = useAbVariant('exp_card_express_cta');
+    const fulfillAbVariant = useAbVariant('exp_quickshop_fulfillment');
     const hasBuyableTableRows = table.rows.some((r) => resolvePillarRowProductIds(r).length > 0);
+    const hasActionableTableRows = hasBuyableTableRows || table.rows.some((r) => Boolean(r.serviceAction));
     const campaignActive = isCampaignActive();
 
     useEffect(() => {
@@ -381,7 +386,10 @@ export function OahuPillarPageBody({
                         <div className="inline-flex rounded-lg bg-slate-950 border border-white/15 p-0.5 text-[10px] font-mono">
                             <button
                                 type="button"
-                                onClick={() => setTableFulfillment('pickup')}
+                                onClick={() => {
+                                    setTableFulfillment('pickup');
+                                    trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'pillar_table_toggle_pickup');
+                                }}
                                 className={`px-2.5 py-1 rounded font-bold uppercase transition-colors ${
                                     tableFulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
                                 }`}
@@ -390,7 +398,10 @@ export function OahuPillarPageBody({
                             </button>
                             <button
                                 type="button"
-                                onClick={() => setTableFulfillment('delivery')}
+                                onClick={() => {
+                                    setTableFulfillment('delivery');
+                                    trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'pillar_table_toggle_delivery');
+                                }}
                                 className={`px-2.5 py-1 rounded font-bold uppercase transition-colors ${
                                     tableFulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'
                                 }`}
@@ -419,9 +430,9 @@ export function OahuPillarPageBody({
                                         {col}
                                     </th>
                                 ))}
-                                {hasBuyableTableRows && (
+                                {hasActionableTableRows && (
                                     <th scope="col" className="py-3 px-4 whitespace-nowrap">
-                                        1-Tap Order / Hold
+                                        1-Tap Order / Hold / Quote
                                     </th>
                                 )}
                             </tr>
@@ -466,7 +477,7 @@ export function OahuPillarPageBody({
                                             {cell}
                                         </td>
                                     ))}
-                                    {hasBuyableTableRows && (
+                                    {hasActionableTableRows && (
                                         <td className="py-2.5 px-4 whitespace-nowrap">
                                             {buyableRowProds.length > 0 ? (
                                                 <div className="flex flex-wrap items-center gap-1.5">
@@ -478,6 +489,8 @@ export function OahuPillarPageBody({
                                                             onClick={async () => {
                                                                 setTableExpressError(null);
                                                                 setTableExpressId(rp.id);
+                                                                trackAbCtaClick('exp_card_express_cta', cardAbVariant, `pillar_table_express_${tableFulfillment}`);
+                                                                trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `pillar_table_express_${tableFulfillment}`);
                                                                 try {
                                                                     await startExpressPickupCheckout({
                                                                         product: rp,
@@ -511,6 +524,22 @@ export function OahuPillarPageBody({
                                                         </button>
                                                     ))}
                                                 </div>
+                                            ) : row.serviceAction ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        focusTopmostLeadCaptureForm({
+                                                            explicitId: 'pillar-hero-callback',
+                                                            prefill: {
+                                                                service: row.serviceAction!.service,
+                                                                notes: row.serviceAction!.notes || `${row.rowHeader} inquiry`,
+                                                            },
+                                                        })
+                                                    }
+                                                    className="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-200 font-header font-bold text-[10px] uppercase tracking-wider transition-colors"
+                                                >
+                                                    {row.serviceAction.label}
+                                                </button>
                                             ) : rowPid ? (
                                                 <button
                                                     type="button"

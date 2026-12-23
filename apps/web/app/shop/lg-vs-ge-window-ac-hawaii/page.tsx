@@ -35,6 +35,7 @@ const PAGE_DATA: OahuPillarPageProps = {
         rows: [
             {
                 rowHeader: 'LG Dual Inverter (6k–23.5k BTU)',
+                productIds: [3, 5],
                 cells: [
                     'Jalousie, Slider & Sash Windows',
                     'Side + Top Louvers (Must Clear Wall)',
@@ -46,6 +47,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 rowHeader: 'GE AJCQ12AXXWA 12k R-32 Inv',
+                productIds: [15],
                 cells: [
                     'True 26" Thru-the-Wall Condo Sleeve',
                     '100% Rear-Breathing Solid Sides',
@@ -57,6 +59,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 rowHeader: 'GE AJCQ08AWJ / AJCQ10AWJ',
+                productIds: [13, 14],
                 cells: [
                     'True 26" Thru-the-Wall Condo Sleeve',
                     '100% Rear-Breathing Solid Sides',
@@ -68,6 +71,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 rowHeader: 'LG Cool + Heat (18k & 23k HRSM)',
+                productIds: [8, 9],
                 cells: [
                     'Large Windows or 26" Wall Sleeves',
                     'Universal Fit Slide-Out Chassis',
@@ -79,6 +83,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 rowHeader: 'LG Standard Gold Fin (8k & 12k)',
+                productIds: [11, 12],
                 cells: [
                     'Jalousie, Slider & Sash Windows',
                     'Side + Top Louvers (Window Mount)',

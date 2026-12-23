@@ -41,6 +41,11 @@ const PAGE_DATA: OahuPillarPageProps = {
         "rows": [
             {
                 "rowHeader": "1–5 Yrs • LG/GE Inverter",
+                "serviceAction": {
+                    "label": "$0 Deep Clean Est.",
+                    "service": "Window AC Deep Cleaning & Sanitization",
+                    "notes": "1–5 Yr Inverter Deep Coil & Blower Sanitization ($0 Estimate)"
+                },
                 "cells": [
                     "Musty odor, weak throw, water drip",
                     "Evaporator biofilm & blower slime (healthy R-32 loop)",
@@ -50,6 +55,11 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "2–5 Yrs • Intact Coils",
+                "serviceAction": {
+                    "label": "$0 Repair Est.",
+                    "service": "Window AC Diagnosis/Repair",
+                    "notes": "2–5 Yr Window AC Capacitor / Sensor Diagnostic ($0 Estimate)"
+                },
                 "cells": [
                     "Fan runs, compressor hums or CH thermistor code",
                     "Failed run capacitor or $20 NTC sensor",
@@ -59,6 +69,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "5–8 Yrs • Coastal Kailua / Ewa",
+                "productIds": [11, 3],
                 "cells": [
                     "Crumbling white condenser fins + loud rattle",
                     "Salt-air galvanic corrosion & rusted fan slinger",
@@ -68,6 +79,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "Any Age Out of Warranty",
+                "productIds": [11, 1],
                 "cells": [
                     "Clean coils, compressor runs, 0°F cooling split",
                     "Pinhole refrigerant leak in sealed copper hairpin",
@@ -77,6 +89,7 @@ const PAGE_DATA: OahuPillarPageProps = {
             },
             {
                 "rowHeader": "8–12+ Yrs • Old 9.8 CEER Unit",
+                "productIds": [3, 5],
                 "cells": [
                     "Still cools, but $110+/mo HECO bill & 60 dB roar",
                     "Obsolete single-speed compressor efficiency",

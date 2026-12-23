@@ -10,7 +10,8 @@ import { useCart } from '../../context/CartContext';
 import { getProductImages } from '../../lib/product-images';
 import { Product } from '../../types/inventory';
 import { PRODUCT_IDENTIFIERS } from '@/lib/product-identifiers';
-import { useAbVariant } from '@/lib/ab-testing';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
 import { appendLeadAttribution, buildGa4EcommerceItem, trackEcommerceEvent, trackFunnelEvent } from '@/lib/tracking';
 import { INITIAL_CATALOG_PRODUCTS } from '@/lib/catalog-seed';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
@@ -82,7 +83,10 @@ function ShopUrlParamSync({
 }
 
 function ShopPageContent() {
-    const { addToCart, items, openCart, syncInventory } = useCart();
+    const { addToCart, items, openCart, syncInventory, fulfillmentMode, setFulfillmentMode } = useCart();
+    const fulfillAbVariant = useAbVariant('exp_quickshop_fulfillment');
+    const cardAbVariant = useAbVariant('exp_card_express_cta');
+    const [compareExpressLoadingId, setCompareExpressLoadingId] = useState<number | null>(null);
     const [products, setProducts] = useState<Product[]>(INITIAL_CATALOG_PRODUCTS);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
@@ -1708,6 +1712,39 @@ function ShopPageContent() {
                             </div>
                         ) : (
                             <>
+                                <div className="max-w-7xl mx-auto px-3 md:px-4 mb-4 flex flex-wrap items-center justify-between gap-2">
+                                    <span className="text-[11px] font-mono text-slate-400">
+                                        {filteredProducts.length} matching {filteredProducts.length === 1 ? 'model' : 'models'} &bull; Prices excl. 4.712% HI GET
+                                    </span>
+                                    <div className="inline-flex p-1 rounded-xl bg-slate-950 border border-white/10 text-[10px] font-mono">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setFulfillmentMode('pickup');
+                                                trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'shop_filter_toggle_pickup');
+                                            }}
+                                            className={cn(
+                                                'py-1.5 px-2.5 rounded-lg font-bold uppercase transition-colors',
+                                                fulfillmentMode === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                                            )}
+                                        >
+                                            Free Waipahu Pickup ($0)
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setFulfillmentMode('delivery');
+                                                trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'shop_filter_toggle_delivery');
+                                            }}
+                                            className={cn(
+                                                'py-1.5 px-2.5 rounded-lg font-bold uppercase transition-colors',
+                                                fulfillmentMode === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'
+                                            )}
+                                        >
+                                            +$50 Oahu Delivery
+                                        </button>
+                                    </div>
+                                </div>
                                 <ProductGrid
                                     products={filteredProducts}
                                     onQuickAdd={addToCart}
@@ -1744,6 +1781,34 @@ function ShopPageContent() {
                                                     </h2>
                                                 </div>
                                                 <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+                                                    <div className="inline-flex p-1 rounded-xl bg-slate-950 border border-white/10 text-[10px] font-mono">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setFulfillmentMode('pickup');
+                                                                trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'shop_top_toggle_pickup');
+                                                            }}
+                                                            className={cn(
+                                                                'py-1.5 px-2.5 rounded-lg font-bold uppercase transition-colors',
+                                                                fulfillmentMode === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                                                            )}
+                                                        >
+                                                            Free Waipahu Pickup ($0)
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setFulfillmentMode('delivery');
+                                                                trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'shop_top_toggle_delivery');
+                                                            }}
+                                                            className={cn(
+                                                                'py-1.5 px-2.5 rounded-lg font-bold uppercase transition-colors',
+                                                                fulfillmentMode === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'
+                                                            )}
+                                                        >
+                                                            +$50 Oahu Delivery
+                                                        </button>
+                                                    </div>
                                                     <a
                                                         href="#dual_inverter"
                                                         className="px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/10 border border-white/10 text-slate-200 hover:text-white transition-colors"
@@ -2017,7 +2082,41 @@ function ShopPageContent() {
                                             </div>
                                         </div>
 
-                                        <div className="mt-4 pt-3 border-t border-white/5">
+                                        <div className="mt-4 pt-3 border-t border-white/5 space-y-1.5">
+                                            {liveSellable > 0 && (
+                                                <button
+                                                    type="button"
+                                                    disabled={compareExpressLoadingId !== null}
+                                                    onClick={async () => {
+                                                        if (compareExpressLoadingId !== null) return;
+                                                        setCompareExpressLoadingId(liveItem.id);
+                                                        trackAbCtaClick('exp_card_express_cta', cardAbVariant, `compare_express_${fulfillmentMode}`);
+                                                        trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `compare_express_${fulfillmentMode}`);
+                                                        try {
+                                                            await startExpressPickupCheckout({
+                                                                product: { ...liveItem, stock: liveSellable },
+                                                                activePrice: livePrice,
+                                                                fulfillmentMode,
+                                                                cartItems: items,
+                                                                addToCart,
+                                                                syncInventory,
+                                                            });
+                                                        } catch {
+                                                            setCompareExpressLoadingId(null);
+                                                        }
+                                                    }}
+                                                    className="w-full py-2.5 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-header font-black text-[11px] uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-1.5 disabled:opacity-60"
+                                                >
+                                                    {compareExpressLoadingId === liveItem.id ? (
+                                                        <Loader2 className="size-3.5 animate-spin" />
+                                                    ) : (
+                                                        <Lock className="size-3.5" />
+                                                    )}
+                                                    <span>
+                                                        Express {fulfillmentMode === 'delivery' ? '$50 Delivery' : 'Pickup ($0)'} • ${livePrice}
+                                                    </span>
+                                                </button>
+                                            )}
                                             <button
                                                 disabled={liveSellable <= 0}
                                                 onClick={() => {
@@ -2962,7 +3061,7 @@ function ProductCard({
     priority?: boolean;
 }) {
     const router = useRouter();
-    const { items: cartItems, addToCart, syncInventory } = useCart();
+    const { items: cartItems, addToCart, syncInventory, fulfillmentMode } = useCart();
     const [mounted, setMounted] = useState(false);
     const [isTouchDevice, setIsTouchDevice] = useState(false);
     const [isHovered, setIsHovered] = useState(false);
@@ -3002,6 +3101,8 @@ function ProductCard({
 
     const cardRef = useRef<HTMLDivElement>(null);
     const cardAbVariant = useAbVariant('exp_card_express_cta');
+    const fulfillAbVariant = useAbVariant('exp_quickshop_fulfillment');
+    const leadAbVariant = useAbVariant('exp_lead_cta_copy');
     const sellableQty = resolveSellableStock(product, Number(product.stock || 0));
     const isCampaignActive = isCampaignActiveChecker();
     const isPromo =
@@ -3338,12 +3439,14 @@ function ProductCard({
                                 <span className="text-[9px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full shadow-inner animate-pulse-slow">
                                     SAVE ${(product.price - (product.promo_price || 0)).toLocaleString()}
                                 </span>
+                                <span className="text-[9px] font-mono text-slate-400">+ 4.712% HI Tax</span>
                             </div>
                         ) : (
                             <div className="flex flex-col items-center gap-0.5 py-1 md:py-2">
                                 <div className="text-2xl md:text-3xl font-header font-black text-white tracking-tighter drop-shadow-[0_0_20px_rgba(255,255,255,0.1)] group-hover:text-primary transition-colors">
                                     ${product.price.toLocaleString()}
                                 </div>
+                                <span className="text-[9px] font-mono text-slate-400">+ 4.712% HI Tax</span>
                                 {(product.subcategory === 'dual_inverter' || product.id === 15) && sellableQty > 0 && (
                                     <span className="text-[10px] font-mono font-bold text-emerald-400">
                                         {cardAbVariant === 'B'
@@ -3387,16 +3490,19 @@ function ProductCard({
                                     const activePrice = isPromo ? (product.promo_price || product.price) : product.price;
                                     setExpressLoading(true);
                                     setExpressError('');
+                                    trackAbCtaClick('exp_card_express_cta', cardAbVariant, `shop_card_express_${fulfillmentMode}`);
+                                    trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `shop_card_express_${fulfillmentMode}`);
                                     try {
                                         await startExpressPickupCheckout({
                                             product,
                                             activePrice,
+                                            fulfillmentMode,
                                             cartItems,
                                             addToCart,
                                             syncInventory,
                                         });
                                     } catch (err: any) {
-                                        setExpressError(err?.message || 'Unable to open Express Pickup.');
+                                        setExpressError(err?.message || 'Unable to open Express Checkout.');
                                         setExpressLoading(false);
                                     }
                                 }}
@@ -3405,15 +3511,17 @@ function ProductCard({
                                 {expressLoading ? (
                                     <>
                                         <Loader2 className="size-3.5 animate-spin shrink-0" />
-                                        <span>Opening Stripe Pickup...</span>
+                                        <span>Opening Stripe Checkout...</span>
                                     </>
                                 ) : (
                                     <>
                                         <Lock className="size-3.5 shrink-0" />
                                         <span>
-                                            {cardAbVariant === 'B'
-                                                ? `Buy Online — $${(isPromo ? (product.promo_price || product.price) : product.price).toLocaleString()} ($0 Pickup)`
-                                                : 'Express Pickup ($0) • Apple Pay / Card'}
+                                            {fulfillmentMode === 'delivery'
+                                                ? `Express Delivery ($${(isPromo ? (product.promo_price || product.price) : product.price).toLocaleString()} + $50)`
+                                                : cardAbVariant === 'B'
+                                                    ? `Buy Online — $${(isPromo ? (product.promo_price || product.price) : product.price).toLocaleString()} ($0 Pickup)`
+                                                    : 'Express Pickup ($0) • Apple Pay / Card'}
                                         </span>
                                     </>
                                 )}
@@ -3460,66 +3568,142 @@ function ProductCard({
                     ) : product.id === 2 ? (
                         <div className="space-y-1.5 w-full">
                             <div className="grid grid-cols-2 gap-1.5 w-full">
-                                <button
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        router.push('/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm');
-                                    }}
-                                    className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
-                                >
-                                    Buy 6k ($560)
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        router.push('/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm');
-                                    }}
-                                    className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
-                                >
-                                    Buy 10k ($650)
-                                </button>
+                                {[
+                                    { id: 1, label: `${fulfillmentMode === 'delivery' ? 'Deliver 6k ($560)' : 'Buy 6k ($560)'}`, slug: '/shop/1-lg-dual-inverter-6-000-btu-lw6023ivsm' },
+                                    { id: 3, label: `${fulfillmentMode === 'delivery' ? 'Deliver 10k ($650)' : 'Buy 10k ($650)'}`, slug: '/shop/3-lg-dual-inverter-10-000-btu-lw1022ivsm' },
+                                ].map((alt) => (
+                                    <button
+                                        key={alt.id}
+                                        type="button"
+                                        disabled={expressLoading}
+                                        onClick={async (e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            if (expressLoading) return;
+                                            setExpressLoading(true);
+                                            setExpressError('');
+                                            trackAbCtaClick('exp_card_express_cta', cardAbVariant, `shop_oos2_alt${alt.id}_${fulfillmentMode}`);
+                                            trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `shop_oos2_alt${alt.id}_${fulfillmentMode}`);
+                                            try {
+                                                const live = await fetchLiveCatalogProducts(false).catch(() => INITIAL_CATALOG_PRODUCTS);
+                                                const altProd = live.find((p) => p.id === alt.id) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === alt.id);
+                                                if (!altProd || resolveSellableStock(altProd, Number(altProd.stock || 0)) <= 0) {
+                                                    router.push(alt.slug);
+                                                    return;
+                                                }
+                                                const altPrice = isCampaignActive && altProd.promo_price && altProd.promo_price > 0 && altProd.promo_price < altProd.price ? altProd.promo_price : altProd.price;
+                                                await startExpressPickupCheckout({
+                                                    product: altProd,
+                                                    activePrice: altPrice,
+                                                    fulfillmentMode,
+                                                    cartItems,
+                                                    addToCart,
+                                                    syncInventory,
+                                                });
+                                            } catch (err: any) {
+                                                setExpressError(err?.message || 'Unable to open Express Checkout.');
+                                                setExpressLoading(false);
+                                            }
+                                        }}
+                                        className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95 disabled:opacity-60"
+                                    >
+                                        {alt.label}
+                                    </button>
+                                ))}
                             </div>
+                            <button
+                                type="button"
+                                disabled={expressLoading}
+                                onClick={async (e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    if (expressLoading) return;
+                                    setExpressLoading(true);
+                                    setExpressError('');
+                                    trackAbCtaClick('exp_card_express_cta', cardAbVariant, `shop_oos2_alt11_${fulfillmentMode}`);
+                                    trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `shop_oos2_alt11_${fulfillmentMode}`);
+                                    try {
+                                        const live = await fetchLiveCatalogProducts(false).catch(() => INITIAL_CATALOG_PRODUCTS);
+                                        const altProd = live.find((p) => p.id === 11) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === 11);
+                                        if (!altProd || resolveSellableStock(altProd, Number(altProd.stock || 0)) <= 0) {
+                                            router.push('/shop/11-lg-8-000-btu-lw8024rd');
+                                            return;
+                                        }
+                                        const altPrice = isCampaignActive && altProd.promo_price && altProd.promo_price > 0 && altProd.promo_price < altProd.price ? altProd.promo_price : altProd.price;
+                                        await startExpressPickupCheckout({
+                                            product: altProd,
+                                            activePrice: altPrice,
+                                            fulfillmentMode,
+                                            cartItems,
+                                            addToCart,
+                                            syncInventory,
+                                        });
+                                    } catch (err: any) {
+                                        setExpressError(err?.message || 'Unable to open Express Checkout.');
+                                        setExpressLoading(false);
+                                    }
+                                }}
+                                className="w-full bg-cyan-500/10 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-500/35 font-header font-bold text-[9px] md:text-[10px] py-2 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95 disabled:opacity-60"
+                            >
+                                Or 8k LG Standard ($395)
+                            </button>
                             <button
                                 type="button"
                                 onClick={(e) => {
                                     e.preventDefault();
                                     e.stopPropagation();
-                                    router.push('/shop/11-lg-8-000-btu-lw8024rd');
+                                    router.push(`/shop/${generateProductSlug(product.id, product.name)}`);
                                 }}
-                                className="w-full bg-cyan-500/10 hover:bg-cyan-500/25 text-cyan-200 border border-cyan-500/35 font-header font-bold text-[9px] md:text-[10px] py-2 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
+                                className="w-full bg-white/[0.04] hover:bg-white/10 text-slate-200 border border-white/10 font-header font-bold text-[9px] md:text-[10px] py-2 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
                             >
-                                Or 8k LG Standard ($395)
+                                Specs &amp; Restock Waitlist &rarr;
                             </button>
                         </div>
                     ) : product.id === 10 ? (
                         <div className="space-y-1.5 w-full">
                             <div className="grid grid-cols-2 gap-1.5 w-full">
-                                <button
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        router.push('/shop/7-lg-dual-inverter-23-500-btu-lw2422ivsm');
-                                    }}
-                                    className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
-                                >
-                                    Buy 23.5k ($1,025)
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        router.push('/shop/9-lg-18-000-btu-lw1823hrsm');
-                                    }}
-                                    className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95"
-                                >
-                                    Buy 18k Heat ($925)
-                                </button>
+                                {[
+                                    { id: 7, label: `${fulfillmentMode === 'delivery' ? 'Deliver' : 'Pickup'} 23.5k ($1,025)`, slug: '/shop/7-lg-dual-inverter-23-500-btu-lw2422ivsm' },
+                                    { id: 9, label: `${fulfillmentMode === 'delivery' ? 'Deliver' : 'Pickup'} 18k Heat ($925)`, slug: '/shop/9-lg-18-000-btu-lw1823hrsm' },
+                                ].map((alt) => (
+                                    <button
+                                        key={alt.id}
+                                        type="button"
+                                        disabled={expressLoading}
+                                        onClick={async (e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            if (expressLoading) return;
+                                            setExpressLoading(true);
+                                            setExpressError('');
+                                            trackAbCtaClick('exp_card_express_cta', cardAbVariant, `shop_oos10_alt${alt.id}_${fulfillmentMode}`);
+                                            trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `shop_oos10_alt${alt.id}_${fulfillmentMode}`);
+                                            try {
+                                                const live = await fetchLiveCatalogProducts(false).catch(() => INITIAL_CATALOG_PRODUCTS);
+                                                const altProd = live.find((p) => p.id === alt.id) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === alt.id);
+                                                if (!altProd || resolveSellableStock(altProd, Number(altProd.stock || 0)) <= 0) {
+                                                    router.push(alt.slug);
+                                                    return;
+                                                }
+                                                const altPrice = isCampaignActive && altProd.promo_price && altProd.promo_price > 0 && altProd.promo_price < altProd.price ? altProd.promo_price : altProd.price;
+                                                await startExpressPickupCheckout({
+                                                    product: altProd,
+                                                    activePrice: altPrice,
+                                                    fulfillmentMode,
+                                                    cartItems,
+                                                    addToCart,
+                                                    syncInventory,
+                                                });
+                                            } catch (err: any) {
+                                                setExpressError(err?.message || 'Unable to open Express Checkout.');
+                                                setExpressLoading(false);
+                                            }
+                                        }}
+                                        className="bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 font-header font-black text-[9px] md:text-[10px] py-2.5 rounded-lg text-center uppercase tracking-wider transition-all active:scale-95 disabled:opacity-60"
+                                    >
+                                        {alt.label}
+                                    </button>
+                                ))}
                             </div>
                             <button
                                 type="button"
@@ -3610,6 +3794,8 @@ function ProductCard({
                                                 }
                                                 setCardHoldSubmitting(true);
                                                 setCardHoldError('');
+                                                trackAbCtaClick('exp_lead_cta_copy', leadAbVariant, `shop_card_hold_${cardHoldMode}`);
+                                                const resolvedCardCity = expandBareOahuZipToTown(cardHoldMode === 'pickup' ? 'Waipahu' : 'Oahu') || 'Oahu';
                                                 const parts = trimmedName.split(/\s+/);
                                                 const firstName = parts[0] || 'Valued';
                                                 const lastName = parts.slice(1).join(' ') || 'Customer';
@@ -3631,7 +3817,7 @@ function ProductCard({
                                                             email: '',
                                                             phone: cardHoldPhone.trim(),
                                                             address: 'Oahu, HI',
-                                                            city: cardHoldMode === 'pickup' ? 'Waipahu' : 'Oahu',
+                                                            city: resolvedCardCity,
                                                             zip: '',
                                                             service_type: serviceType,
                                                             urgency: 'standard',
@@ -3658,7 +3844,7 @@ function ProductCard({
                                                     }
                                                     trackFunnelEvent('generate_lead', {
                                                         service_category: serviceType,
-                                                        city: cardHoldMode === 'pickup' ? 'Waipahu' : 'Oahu',
+                                                        city: resolvedCardCity,
                                                         form_name: 'Shop Product Card Inline Hold',
                                                     });
                                                     setCardHoldSuccess(true);

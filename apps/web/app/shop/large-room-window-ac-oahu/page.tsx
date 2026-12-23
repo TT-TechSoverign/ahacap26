@@ -31,6 +31,8 @@ import { useCart } from '@/context/CartContext';
 import { Product } from '@/types/inventory';
 import { resolveSellableStock, startExpressPickupCheckout } from '@/lib/express-pickup';
 import { fetchLiveCatalogProducts } from '@/lib/use-live-inventory';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 import { BackToTop } from '@/components/BackToTop';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive } from '@/lib/utils';
@@ -113,6 +115,9 @@ export default function LargeRoomWindowAcPage() {
     const [unit18kCoolHeat, setUnit18kCoolHeat] = useState<{ stock: number; price: number }>({ stock: 10, price: 925 });
     const [expressLoading, setExpressLoading] = useState(false);
     const [expressError, setExpressError] = useState('');
+    const [largeFulfillment, setLargeFulfillment] = useState<'pickup' | 'delivery'>('pickup');
+    const cardAbVariant = useAbVariant('exp_card_express_cta');
+    const fulfillAbVariant = useAbVariant('exp_quickshop_fulfillment');
     const isPromo = isCampaignActive();
 
     useEffect(() => {
@@ -174,12 +179,14 @@ export default function LargeRoomWindowAcPage() {
     }, []);
 
     const activeUnit = selectedUnit === '14k' ? unit14k : selectedUnit === '18k' ? unit18k : unit23k;
-    const activePrice = (isPromo && activeUnit.promo_price) ? activeUnit.promo_price : activeUnit.price;
+    const hasValidPromoPrice = Boolean(isPromo && activeUnit.promo_price && activeUnit.promo_price > 0 && activeUnit.promo_price < activeUnit.price);
+    const activePrice = hasValidPromoPrice ? activeUnit.promo_price! : activeUnit.price;
     const isOutOfStock = activeUnit.stock <= 0;
 
     const handleBuyNow = (product: Product) => {
         if (product.stock <= 0) return;
-        const pPrice = (isPromo && product.promo_price) ? product.promo_price : product.price;
+        const pHasPromo = Boolean(isPromo && product.promo_price && product.promo_price > 0 && product.promo_price < product.price);
+        const pPrice = pHasPromo ? product.promo_price! : product.price;
         trackFunnelEvent('add_to_cart_high_capacity', {
             product_id: product.id,
             product_name: product.name,
@@ -191,7 +198,7 @@ export default function LargeRoomWindowAcPage() {
                 ...product,
                 price: pPrice,
             },
-            { fulfillmentMode: 'delivery' }
+            { fulfillmentMode: largeFulfillment }
         );
         openCart();
     };
@@ -372,6 +379,7 @@ export default function LargeRoomWindowAcPage() {
                         </a>
                         <a
                             href="tel:8084881111"
+                            onClick={() => trackFunnelEvent('click_to_call', { cta_location: 'large_room_hero', label: 'Large Room Hero Call' })}
                             className="w-full sm:w-auto px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-mono text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all"
                         >
                             <Phone className="size-4 text-cyan-400" />
@@ -551,11 +559,14 @@ export default function LargeRoomWindowAcPage() {
                                         <span className="text-3xl sm:text-4xl font-black text-white font-mono">
                                             ${activePrice}
                                         </span>
-                                        {isPromo && activeUnit.promo_price && activeUnit.price > activeUnit.promo_price && (
+                                        {hasValidPromoPrice && (
                                             <span className="text-sm font-mono line-through text-slate-500">
                                                 ${activeUnit.price}
                                             </span>
                                         )}
+                                    </div>
+                                    <div className="text-[11px] font-mono text-slate-400 mt-0.5">
+                                        + 4.712% HI GET tax ({largeFulfillment === 'delivery' ? '+ $50 Oahu Delivery' : '$0 Waipahu Pickup'})
                                     </div>
                                 </div>
                                 <div className={`text-right font-mono text-xs ${isOutOfStock ? 'text-rose-400' : 'text-emerald-400'}`}>
@@ -610,6 +621,32 @@ export default function LargeRoomWindowAcPage() {
                                     </div>
                                 ) : (
                                     <div className="space-y-2">
+                                        <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950 border border-white/10 text-[10px] font-mono">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setLargeFulfillment('pickup');
+                                                    trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'large_room_toggle_pickup');
+                                                }}
+                                                className={`py-1.5 px-2 rounded-lg font-bold uppercase transition-colors ${
+                                                    largeFulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                                                }`}
+                                            >
+                                                Free Waipahu Pickup ($0)
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setLargeFulfillment('delivery');
+                                                    trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'large_room_toggle_delivery');
+                                                }}
+                                                className={`py-1.5 px-2 rounded-lg font-bold uppercase transition-colors ${
+                                                    largeFulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'
+                                                }`}
+                                            >
+                                                +$50 Oahu Delivery
+                                            </button>
+                                        </div>
                                         {expressError && (
                                             <div role="alert" className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 text-center">
                                                 {expressError}
@@ -622,16 +659,19 @@ export default function LargeRoomWindowAcPage() {
                                                 if (expressLoading) return;
                                                 setExpressLoading(true);
                                                 setExpressError('');
+                                                trackAbCtaClick('exp_card_express_cta', cardAbVariant, `large_room_express_${largeFulfillment}`);
+                                                trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `large_room_express_${largeFulfillment}`);
                                                 try {
                                                     await startExpressPickupCheckout({
                                                         product: activeUnit,
                                                         activePrice,
+                                                        fulfillmentMode: largeFulfillment,
                                                         cartItems,
                                                         addToCart,
                                                         syncInventory,
                                                     });
                                                 } catch (err: any) {
-                                                    setExpressError(err?.message || 'Unable to open Express Pickup.');
+                                                    setExpressError(err?.message || 'Unable to open Express Checkout.');
                                                     setExpressLoading(false);
                                                 }
                                             }}
@@ -640,12 +680,16 @@ export default function LargeRoomWindowAcPage() {
                                             {expressLoading ? (
                                                 <>
                                                     <Loader2 className="size-4 animate-spin" />
-                                                    <span>Opening Stripe Pickup...</span>
+                                                    <span>Opening Stripe Checkout...</span>
                                                 </>
                                             ) : (
                                                 <>
                                                     <Lock className="size-4" />
-                                                    <span>Express Pickup ($0) • Apple Pay / Card</span>
+                                                    <span>
+                                                        {largeFulfillment === 'delivery'
+                                                            ? `Express Delivery ($${activePrice} + $50) • Card / Apple Pay`
+                                                            : 'Express Pickup ($0) • Apple Pay / Card'}
+                                                    </span>
                                                 </>
                                             )}
                                         </button>
@@ -655,7 +699,9 @@ export default function LargeRoomWindowAcPage() {
                                             className="w-full py-3 rounded-xl bg-primary/15 hover:bg-primary hover:text-slate-950 border border-primary/40 text-cyan-200 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                                         >
                                             <ShoppingCart className="size-3.5" />
-                                            <span>Add to Cart / $50 Oahu Delivery (${activePrice})</span>
+                                            <span>
+                                                Add to Cart ({largeFulfillment === 'delivery' ? '+$50 Oahu Delivery' : 'Free Waipahu Pickup'} • ${activePrice})
+                                            </span>
                                         </button>
                                     </div>
                                 )}
@@ -686,12 +732,20 @@ export default function LargeRoomWindowAcPage() {
                             <p className="text-xs text-slate-300 leading-relaxed">
                                 Our specialist technicians provide cantilever exterior bracket anchoring, laser 3/8&quot; trade-wind slope leveling, and custom window retrofits. Pay the technician only after installation is complete and cooling cold.
                             </p>
-                            <Link 
-                                href="/window-ac-installation"
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    focusTopmostLeadCaptureForm({
+                                        prefill: {
+                                            service: 'Window AC Installation',
+                                            notes: `Large Room Install & Circuit Check: ${activeUnit.name} ($${activePrice})`,
+                                        },
+                                    });
+                                }}
                                 className="inline-flex items-center gap-1 text-xs font-mono text-cyan-400 hover:text-cyan-300 font-bold"
                             >
-                                Schedule Installation Service <ArrowRight className="size-3" />
-                            </Link>
+                                Request $0 Installation &amp; Circuit Estimate <ArrowRight className="size-3" />
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -794,13 +848,40 @@ export default function LargeRoomWindowAcPage() {
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
                         <button
-                            onClick={() => handleBuyNow(activeUnit)}
-                            className="px-8 py-3.5 rounded-xl bg-primary text-slate-950 font-header font-bold text-xs uppercase tracking-wider hover:bg-cyan-300 transition-all shadow-lg shadow-primary/20"
+                            type="button"
+                            disabled={expressLoading || isOutOfStock}
+                            onClick={async () => {
+                                if (expressLoading || isOutOfStock) return;
+                                setExpressLoading(true);
+                                setExpressError('');
+                                trackAbCtaClick('exp_card_express_cta', cardAbVariant, `large_room_bottom_${largeFulfillment}`);
+                                trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `large_room_bottom_${largeFulfillment}`);
+                                try {
+                                    await startExpressPickupCheckout({
+                                        product: activeUnit,
+                                        activePrice,
+                                        fulfillmentMode: largeFulfillment,
+                                        cartItems,
+                                        addToCart,
+                                        syncInventory,
+                                    });
+                                } catch (err: any) {
+                                    setExpressError(err?.message || 'Unable to open Express Checkout.');
+                                    setExpressLoading(false);
+                                }
+                            }}
+                            className="px-8 py-3.5 rounded-xl bg-emerald-500 text-slate-950 font-header font-black text-xs uppercase tracking-wider hover:bg-emerald-400 transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-60 inline-flex items-center gap-2"
                         >
-                            Order In-Stock {(activeUnit.btu || 14000).toLocaleString()} BTU (${(isPromo && activeUnit.promo_price) ? activeUnit.promo_price : activeUnit.price})
+                            {expressLoading ? <Loader2 className="size-4 animate-spin" /> : <Lock className="size-4" />}
+                            <span>
+                                {largeFulfillment === 'delivery'
+                                    ? `Express Delivery ${(activeUnit.btu || 14000).toLocaleString()} BTU ($${activePrice} + $50)`
+                                    : `Express Pickup ${(activeUnit.btu || 14000).toLocaleString()} BTU ($${activePrice})`}
+                            </span>
                         </button>
                         <a 
                             href="tel:808-488-1111"
+                            onClick={() => trackFunnelEvent('click_to_call', { cta_location: 'large_room_bottom', label: 'Large Room Bottom Call' })}
                             className="px-6 py-3.5 rounded-xl bg-white/5 border border-white/10 text-white font-mono text-xs font-bold hover:bg-white/10 transition-all flex items-center gap-2"
                         >
                             <Phone className="size-3.5 text-cyan-400" />
@@ -811,6 +892,7 @@ export default function LargeRoomWindowAcPage() {
                 <WindowAcQuickShop
                     sectionId="related-waipahu-models"
                     modelIds={[5, 6, 7, 9]}
+                    defaultFulfillment={largeFulfillment}
                     estimateHref="#quick-estimate"
                     title="In-Stock High-Capacity Window ACs (14,000 – 23,500 BTU)"
                     subheading="Heavy-duty 115V (14k $785) & 230V (18k–23.5k $925–$1,025) LG Dual Inverter & Cool+Heat units in stock at our Waipahu warehouse."

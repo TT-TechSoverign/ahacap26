@@ -11,6 +11,8 @@ import { getActiveAbVariantsString } from '../lib/ab-testing';
 import { buildGa4EcommerceItem, extractGa4SessionIdentifiers, getActiveAiSearchSource, trackEcommerceEvent, trackFunnelEvent } from '../lib/tracking';
 import { Loader2, Lock } from 'lucide-react';
 
+const QUALIFYING_REBATE_IDS = new Set<number>([1, 2, 3, 4, 5, 6, 7, 15]);
+
 interface CheckoutFormProps {
     totalAmount: number;
     items: any[];
@@ -48,6 +50,11 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
             };
         });
     const hasPayableItems = payableItems.length > 0;
+    const totalUnits = payableItems.reduce((sum, it) => sum + (it.quantity || 1), 0);
+    const qualifyingRebateUnits = payableItems.reduce(
+        (sum, it) => (QUALIFYING_REBATE_IDS.has(Number(it.id)) ? sum + (it.quantity || 1) : sum),
+        0
+    );
     const hasInventoryConflict = items.some((it) => resolveSellableStock(it) <= 0 || it.quantity > resolveSellableStock(it));
     const effectiveTotalAmount =
         hasInventoryConflict && hasPayableItems
@@ -216,6 +223,20 @@ export default function CheckoutForm({ totalAmount, items, customerEmail, fulfil
                         US Visa • Mastercard • Amex • Discover
                     </span>
                 </div>
+                {(qualifyingRebateUnits > 0 || (fulfillmentMode === 'delivery' && totalUnits > 1)) && (
+                    <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+                        {qualifyingRebateUnits > 0 && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-mono text-[10px] font-bold">
+                                Includes Official ${qualifyingRebateUnits * 45} Hawaii Energy Mail-In Rebate Form{qualifyingRebateUnits > 1 ? ` ($45 × ${qualifyingRebateUnits} Units)` : ''}
+                            </span>
+                        )}
+                        {fulfillmentMode === 'delivery' && totalUnits > 1 && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-cyan-200 font-mono text-[10px] font-bold">
+                                Single $50 Delivery Fee for All {totalUnits} Units
+                            </span>
+                        )}
+                    </div>
+                )}
             </div>
 
             {hasInventoryConflict && (

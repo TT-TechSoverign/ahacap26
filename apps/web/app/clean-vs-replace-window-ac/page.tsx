@@ -41,12 +41,15 @@ import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import ACRepairFunnel from '@/components/ACRepairFunnel';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
 import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
 
 export default function CleanVsReplacePage() {
     const { items: cartItems, addToCart, syncInventory } = useCart();
     const { products: liveCatalogProducts } = useLiveInventorySummary();
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
     const [expressError, setExpressError] = useState<string>('');
+    const cardAbVariant = useAbVariant('exp_card_express_cta');
+    const fulfillAbVariant = useAbVariant('exp_quickshop_fulfillment');
     const campaignActive = isCampaignActive();
     const live14kUnit = liveCatalogProducts.find((item) => item.id === 5);
 
@@ -72,6 +75,8 @@ export default function CleanVsReplacePage() {
         setExpressLoadingId(productId);
         setExpressError('');
         trackFunnelEvent('decision_matrix_quick_buy', { product_id: productId });
+        trackAbCtaClick('exp_card_express_cta', cardAbVariant, `clean_vs_replace_verdict_${verdictFulfillment}`);
+        trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `clean_vs_replace_verdict_${verdictFulfillment}`);
         try {
             await startExpressPickupCheckout({
                 product: { ...rawProd, stock: sellable },
@@ -533,7 +538,10 @@ export default function CleanVsReplacePage() {
                                             <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950 border border-white/10 text-[10px] font-mono">
                                                 <button
                                                     type="button"
-                                                    onClick={() => setVerdictFulfillment('pickup')}
+                                                    onClick={() => {
+                                                        setVerdictFulfillment('pickup');
+                                                        trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'verdict_toggle_pickup');
+                                                    }}
                                                     className={`py-1.5 px-2 rounded-lg font-bold uppercase transition-colors ${
                                                         verdictFulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
                                                     }`}
@@ -542,7 +550,10 @@ export default function CleanVsReplacePage() {
                                                 </button>
                                                 <button
                                                     type="button"
-                                                    onClick={() => setVerdictFulfillment('delivery')}
+                                                    onClick={() => {
+                                                        setVerdictFulfillment('delivery');
+                                                        trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'verdict_toggle_delivery');
+                                                    }}
                                                     className={`py-1.5 px-2 rounded-lg font-bold uppercase transition-colors ${
                                                         verdictFulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'
                                                     }`}
@@ -562,7 +573,7 @@ export default function CleanVsReplacePage() {
                                                 <div className="grid grid-cols-2 gap-1.5">
                                                     <button
                                                         type="button"
-                                                        disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 15)?.stock ?? 1) <= 0}
+                                                        disabled={expressLoadingId !== null || (() => { const p = liveCatalogProducts.find((x) => x.id === 15); return p ? resolveSellableStock(p as any, Number(p.stock || 0)) <= 0 : false; })()}
                                                         onClick={() => handleQuickExpressPickup(15)}
                                                         className="py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] sm:text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all disabled:opacity-60"
                                                     >
@@ -571,7 +582,7 @@ export default function CleanVsReplacePage() {
                                                     </button>
                                                     <button
                                                         type="button"
-                                                        disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 13)?.stock ?? 1) <= 0}
+                                                        disabled={expressLoadingId !== null || (() => { const p = liveCatalogProducts.find((x) => x.id === 13); return p ? resolveSellableStock(p as any, Number(p.stock || 0)) <= 0 : false; })()}
                                                         onClick={() => handleQuickExpressPickup(13)}
                                                         className="py-2.5 px-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-header font-black text-[10px] sm:text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1 transition-all disabled:opacity-60"
                                                     >
@@ -584,7 +595,7 @@ export default function CleanVsReplacePage() {
                                                     <div className="grid grid-cols-3 gap-1.5">
                                                         <button
                                                             type="button"
-                                                            disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 11)?.stock ?? 1) <= 0}
+                                                            disabled={expressLoadingId !== null || (() => { const p = liveCatalogProducts.find((x) => x.id === 11); return p ? resolveSellableStock(p as any, Number(p.stock || 0)) <= 0 : false; })()}
                                                             onClick={() => handleQuickExpressPickup(11)}
                                                             className="py-2.5 px-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 font-header font-black text-[10px] sm:text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1 transition-all disabled:opacity-60"
                                                         >
@@ -593,7 +604,7 @@ export default function CleanVsReplacePage() {
                                                         </button>
                                                         <button
                                                             type="button"
-                                                            disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 1)?.stock ?? 1) <= 0}
+                                                            disabled={expressLoadingId !== null || (() => { const p = liveCatalogProducts.find((x) => x.id === 1); return p ? resolveSellableStock(p as any, Number(p.stock || 0)) <= 0 : false; })()}
                                                             onClick={() => handleQuickExpressPickup(1)}
                                                             className="py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] sm:text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all disabled:opacity-60"
                                                         >
@@ -602,7 +613,7 @@ export default function CleanVsReplacePage() {
                                                         </button>
                                                         <button
                                                             type="button"
-                                                            disabled={expressLoadingId !== null || (liveCatalogProducts.find((p) => p.id === 3)?.stock ?? 1) <= 0}
+                                                            disabled={expressLoadingId !== null || (() => { const p = liveCatalogProducts.find((x) => x.id === 3); return p ? resolveSellableStock(p as any, Number(p.stock || 0)) <= 0 : false; })()}
                                                             onClick={() => handleQuickExpressPickup(3)}
                                                             className="py-2.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] sm:text-[11px] uppercase tracking-wider text-center flex items-center justify-center gap-1 shadow-[0_0_20px_rgba(16,185,129,0.25)] transition-all disabled:opacity-60"
                                                         >
@@ -612,7 +623,7 @@ export default function CleanVsReplacePage() {
                                                     </div>
                                                     <button
                                                         type="button"
-                                                        disabled={expressLoadingId !== null || (live14kUnit !== undefined && live14kUnit.stock <= 0)}
+                                                        disabled={expressLoadingId !== null || (live14kUnit !== undefined && resolveSellableStock(live14kUnit as any, Number(live14kUnit.stock || 0)) <= 0)}
                                                         onClick={() => handleQuickExpressPickup(5)}
                                                         className="w-full py-2.5 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-300 font-header font-bold text-xs uppercase tracking-wider text-center flex items-center justify-center gap-1.5 transition-all disabled:opacity-60"
                                                     >
@@ -627,16 +638,16 @@ export default function CleanVsReplacePage() {
                                             )}
                                             <a
                                                 href="#quick-estimate"
-                                                onClick={() => {
+                                                onClick={(e) => {
                                                     trackFunnelEvent('decision_matrix_cta_estimate', { choice: 'replace', age, condition });
-                                                    window.dispatchEvent(
-                                                        new CustomEvent('ahac:prefill-estimate', {
-                                                            detail: {
-                                                                service: 'Window AC Installation',
-                                                                notes: `[Clean-vs-Replace Diagnostic: UPGRADE RECOMMENDED] Unit Age: ${age} yrs | Condition: ${condition} | Tech: ${techType} — Requesting $0 Replacement & Install Estimate`,
-                                                            },
-                                                        })
-                                                    );
+                                                    if (focusTopmostLeadCaptureForm({
+                                                        prefill: {
+                                                            service: 'Window AC Installation',
+                                                            notes: `[Clean-vs-Replace Diagnostic: UPGRADE RECOMMENDED] Unit Age: ${age} yrs | Condition: ${condition} | Tech: ${techType} — Requesting $0 Replacement & Install Estimate`,
+                                                        },
+                                                    })) {
+                                                        e.preventDefault();
+                                                    }
                                                 }}
                                                 className="w-full py-3.5 px-6 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(0,174,239,0.35)] transition-all"
                                             >
@@ -694,16 +705,16 @@ export default function CleanVsReplacePage() {
                                         <div className="space-y-2 pt-2">
                                             <a
                                                 href="#quick-estimate"
-                                                onClick={() => {
+                                                onClick={(e) => {
                                                     trackFunnelEvent('decision_matrix_cta_estimate', { choice: 'clean', age, condition });
-                                                    window.dispatchEvent(
-                                                        new CustomEvent('ahac:prefill-estimate', {
-                                                            detail: {
-                                                                service: 'Window AC Deep Cleaning & Sanitization',
-                                                                notes: `[Clean-vs-Replace Diagnostic: CLEAN & MAINTAIN] Unit Age: ${age} yrs | Condition: ${condition} | Tech: ${techType} — Requesting $0 On-Site Cleaning / Inspection Estimate`,
-                                                            },
-                                                        })
-                                                    );
+                                                    if (focusTopmostLeadCaptureForm({
+                                                        prefill: {
+                                                            service: 'Window AC Deep Cleaning & Sanitization',
+                                                            notes: `[Clean-vs-Replace Diagnostic: CLEAN & MAINTAIN] Unit Age: ${age} yrs | Condition: ${condition} | Tech: ${techType} — Requesting $0 On-Site Cleaning / Inspection Estimate`,
+                                                        },
+                                                    })) {
+                                                        e.preventDefault();
+                                                    }
                                                 }}
                                                 className="w-full py-3.5 px-6 rounded-xl bg-primary hover:bg-cyan-300 text-slate-950 font-header font-black text-xs sm:text-sm uppercase tracking-wider text-center flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(0,174,239,0.35)] transition-all"
                                             >
