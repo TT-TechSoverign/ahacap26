@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { BackToTop } from '@/components/BackToTop';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
-import { getActiveAbVariantsString, trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
 import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
@@ -89,20 +89,19 @@ export default function AcRepairOahuPage() {
             const firstName = nameParts[0] || 'Customer';
             const lastName = nameParts.slice(1).join(' ') || 'Oahu';
             const resolvedCity = expandBareOahuZipToTown(city.trim()) || 'Oahu';
-            const abTag = getActiveAbVariantsString();
 
             const payload = {
                 first_name: firstName,
                 last_name: lastName,
                 email: email.trim(),
                 phone: phone.trim(),
-                address: address.trim() || `${resolvedCity}, HI`,
+                address: address.trim(),
                 city: resolvedCity,
                 zip: '',
                 service_type: 'Window AC Diagnosis/Repair',
                 urgency,
                 notes: appendLeadAttribution(
-                    `Symptom: ${selectedSymptom.toUpperCase()} | Equipment: ${equipmentType.toUpperCase()} | Estimated Age: ${unitAge} Years | Customer Notes: ${notes.trim() || 'None'}${abTag ? ` | [AB:${abTag}]` : ''}`
+                    `Symptom: ${selectedSymptom.toUpperCase()} | Equipment: ${equipmentType.toUpperCase()} | Estimated Age: ${unitAge} Years | Customer Notes: ${notes.trim() || 'None'}`
                 ),
                 ahac_fax_ext_confirm: websiteUrl,
             };

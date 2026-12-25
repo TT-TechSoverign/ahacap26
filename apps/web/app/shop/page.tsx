@@ -3816,7 +3816,7 @@ function ProductCard({
                                                             last_name: lastName,
                                                             email: '',
                                                             phone: cardHoldPhone.trim(),
-                                                            address: 'Oahu, HI',
+                                                            address: '',
                                                             city: resolvedCardCity,
                                                             zip: '',
                                                             service_type: serviceType,

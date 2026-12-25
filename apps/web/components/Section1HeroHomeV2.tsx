@@ -166,7 +166,7 @@ export default function Section1HeroHomeV2() {
                                 compact
                                 defaultService="Window AC Installation"
                                 heading="60-Second $0 Oahu Window AC Callback — Install, Clean or Hold Unit"
-                                subheading="By Appointment First • Leave your name & (808) phone number and our Waipahu coordinator will call you back before any charge."
+                                subheading="By Appointment First • Leave your name & (808) phone number (plus optional email, street/condo & window details) and our Waipahu coordinator will call you back before any charge."
                                 contextLabel="Homepage Hero Zero-Scroll Callback"
                             />
                         </div>

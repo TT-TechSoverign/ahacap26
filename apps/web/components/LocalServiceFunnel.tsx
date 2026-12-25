@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { sendGAEvent } from '@next/third-parties/google';
 import { Store, Sparkles, Fan, RotateCcw, Wrench, X, CheckCircle2, Phone } from 'lucide-react';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
-import { getActiveAbVariantsString, trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
 import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 
 interface LocalServiceFunnelProps {
@@ -52,8 +52,7 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
             const parts = leadName.trim().split(/\s+/);
             const firstName = parts[0] || 'Valued';
             const lastName = parts.slice(1).join(' ') || 'Customer';
-            const abTag = getActiveAbVariantsString();
-            const rawNotes = `[Quick Estimate City Card] ${serviceTitle} in ${city}${prefillNotes.trim() ? ` | ${prefillNotes.trim()}` : ''}${abTag ? ` | [AB:${abTag}]` : ''}`;
+            const rawNotes = `[Quick Estimate City Card] ${serviceTitle} in ${city}${prefillNotes.trim() ? ` | ${prefillNotes.trim()}` : ''}`;
             const res = await fetch('/api/v1/leads/', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -62,7 +61,7 @@ export default function LocalServiceFunnel({ city }: LocalServiceFunnelProps) {
                     last_name: lastName,
                     email: '',
                     phone: leadPhone.trim(),
-                    address: `${city}, HI`,
+                    address: '',
                     city,
                     zip: '',
                     service_type: serviceType,

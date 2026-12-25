@@ -57,13 +57,13 @@ export function QuickEstimateCapture({
     const [fullName, setFullName] = useState('');
     const [phone, setPhone] = useState('');
     const [email, setEmail] = useState('');
+    const [streetAddress, setStreetAddress] = useState('');
     const [city, setCity] = useState(defaultCity);
     const [serviceType, setServiceType] = useState(
         matchServiceOption(defaultService) || SERVICE_OPTIONS[0]
     );
     const [notes, setNotes] = useState(defaultNotes);
     const [userEditedNotes, setUserEditedNotes] = useState(false);
-    const [showCompactNotes, setShowCompactNotes] = useState(false);
     const [hstCallbackNotice, setHstCallbackNotice] = useState<string | null>(null);
     const [isOfficeClosedHst, setIsOfficeClosedHst] = useState(false);
     const [faxTrap, setFaxTrap] = useState('');
@@ -136,6 +136,10 @@ export function QuickEstimateCapture({
         if (cityParam && cityParam.trim()) {
             setCity(cityParam.trim());
         }
+        const addressParam = params.get('address');
+        if (addressParam && addressParam.trim()) {
+            setStreetAddress(addressParam.trim());
+        }
         const serviceParam = (params.get('service') || '').trim().toLowerCase();
         if (serviceParam) {
             if (serviceParam.includes('clean-vs-replace') || serviceParam.includes('assess')) {
@@ -204,7 +208,7 @@ export function QuickEstimateCapture({
                     last_name: lastName,
                     email: email.trim(),
                     phone: phone.trim(),
-                    address: `${normalizedCity || 'Oahu'}, HI`,
+                    address: streetAddress.trim(),
                     city: normalizedCity || 'Oahu',
                     zip: /^\d{5}$/.test(city.trim()) ? city.trim() : '',
                     service_type: serviceType,
@@ -285,6 +289,7 @@ export function QuickEstimateCapture({
                             type="button"
                             onClick={() => {
                                 setIsSuccess(false);
+                                setStreetAddress('');
                                 setNotes('');
                             }}
                             className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-mono transition-colors"
@@ -374,7 +379,7 @@ export function QuickEstimateCapture({
                         </div>
                     )}
 
-                    <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
                         <input
                             type="text"
                             name="ahac_fax_ext_confirm"
@@ -415,15 +420,6 @@ export function QuickEstimateCapture({
                                         </button>
                                     );
                                 })}
-                                <button
-                                    type="button"
-                                    onClick={() => setShowCompactNotes((prev) => !prev)}
-                                    className="ml-auto text-[10px] font-mono text-cyan-300 hover:text-cyan-200 underline underline-offset-2"
-                                >
-                                    {showCompactNotes || Boolean(notes.trim())
-                                        ? 'Hide Note'
-                                        : '+ Add Window / Model Note'}
-                                </button>
                             </div>
                         )}
 
@@ -479,82 +475,76 @@ export function QuickEstimateCapture({
                             />
                         </div>
 
-                        {compact && !hideServiceSelector && (showCompactNotes || Boolean(notes.trim())) && (
-                            <div className="sm:col-span-2 lg:col-span-3">
-                                <label htmlFor={`${id}-compact-notes`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
-                                    Window Type or Model Note (Optional)
+                        {!compact && (
+                            <div>
+                                <label htmlFor={`${id}-service`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                                    Service Needed
                                 </label>
-                                <input
-                                    id={`${id}-compact-notes`}
-                                    type="text"
-                                    name="notes"
-                                    value={notes}
-                                    onChange={(e) => {
-                                        setUserEditedNotes(true);
-                                        setNotes(e.target.value);
-                                    }}
-                                    placeholder='e.g. Jalousie louvers, slider, 26" condo sleeve, or LG 14k BTU'
-                                    className="w-full px-3.5 py-2 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
-                                />
+                                <select
+                                    id={`${id}-service`}
+                                    name="service_type"
+                                    value={serviceType}
+                                    onChange={(e) => setServiceType(e.target.value)}
+                                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs focus:border-cyan-400 focus:outline-none"
+                                >
+                                    {SERVICE_OPTIONS.map((opt) => (
+                                        <option key={opt} value={opt}>
+                                            {opt}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
                         )}
 
-                        {!compact && (
-                            <>
-                                <div>
-                                    <label htmlFor={`${id}-service`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
-                                        Service Needed
-                                    </label>
-                                    <select
-                                        id={`${id}-service`}
-                                        name="service_type"
-                                        value={serviceType}
-                                        onChange={(e) => setServiceType(e.target.value)}
-                                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs focus:border-cyan-400 focus:outline-none"
-                                    >
-                                        {SERVICE_OPTIONS.map((opt) => (
-                                            <option key={opt} value={opt}>
-                                                {opt}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
+                        <div>
+                            <label htmlFor={`${id}-email`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                                Email (Optional &mdash; for confirmation)
+                            </label>
+                            <input
+                                id={`${id}-email`}
+                                type="email"
+                                name="email"
+                                autoComplete="email"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
+                                placeholder="you@email.com (optional)"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                            />
+                        </div>
 
-                                <div>
-                                    <label htmlFor={`${id}-email`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
-                                        Email (Optional)
-                                    </label>
-                                    <input
-                                        id={`${id}-email`}
-                                        type="email"
-                                        name="email"
-                                        autoComplete="email"
-                                        value={email}
-                                        onChange={(e) => setEmail(e.target.value)}
-                                        placeholder="you@email.com (optional)"
-                                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
-                                    />
-                                </div>
+                        <div>
+                            <label htmlFor={`${id}-address`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                                Street Address / Condo &amp; Unit # (Optional)
+                            </label>
+                            <input
+                                id={`${id}-address`}
+                                type="text"
+                                name="street_address"
+                                autoComplete="street-address"
+                                value={streetAddress}
+                                onChange={(e) => setStreetAddress(e.target.value)}
+                                placeholder="e.g. 1088 Bishop St #1204 (optional)"
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                            />
+                        </div>
 
-                                <div>
-                                    <label htmlFor={`${id}-notes`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
-                                        Window Type / Notes (Optional)
-                                    </label>
-                                    <input
-                                        id={`${id}-notes`}
-                                        type="text"
-                                        name="notes"
-                                        value={notes}
-                                        onChange={(e) => {
-                                            setUserEditedNotes(true);
-                                            setNotes(e.target.value);
-                                        }}
-                                        placeholder='e.g. Jalousie, slider, 26" condo sleeve'
-                                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
-                                    />
-                                </div>
-                            </>
-                        )}
+                        <div className={compact ? '' : 'sm:col-span-2 lg:col-span-3'}>
+                            <label htmlFor={`${id}-notes`} className="block text-[10px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+                                AC / Window Details (Optional)
+                            </label>
+                            <input
+                                id={`${id}-notes`}
+                                type="text"
+                                name="notes"
+                                value={notes}
+                                onChange={(e) => {
+                                    setUserEditedNotes(true);
+                                    setNotes(e.target.value);
+                                }}
+                                placeholder='e.g. Jalousie, slider, 26" condo sleeve, or LG 12k'
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/15 text-white text-base lg:text-xs placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                            />
+                        </div>
 
                         <div className="sm:col-span-2 lg:col-span-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
                             <p className="text-[11px] text-slate-400 font-sans">

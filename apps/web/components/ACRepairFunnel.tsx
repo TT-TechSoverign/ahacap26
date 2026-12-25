@@ -16,7 +16,7 @@ import {
     Wind 
 } from 'lucide-react';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
-import { getActiveAbVariantsString, trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
 import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
 
 export default function ACRepairFunnel() {
@@ -86,11 +86,9 @@ export default function ACRepairFunnel() {
             const lastName = parts.slice(1).join(' ') || 'Customer';
             const serviceType = 'Window AC Diagnosis/Troubleshooting';
             const resolvedTown = expandBareOahuZipToTown(city.trim()) || 'Oahu';
-            const abTag = getActiveAbVariantsString();
             const combinedNotes = [
                 `Symptoms: ${selectedSymptoms.join(', ') || 'General Window AC Check'}`,
                 customNotes.trim() ? `Notes: ${customNotes.trim()}` : '',
-                abTag ? `[AB:${abTag}]` : '',
             ].filter(Boolean).join(' | ');
 
             const res = await fetch('/api/v1/leads/', {
@@ -101,7 +99,7 @@ export default function ACRepairFunnel() {
                     last_name: lastName,
                     email: email.trim(),
                     phone: phone.trim(),
-                    address: `${resolvedTown}, HI`,
+                    address: '',
                     city: resolvedTown,
                     zip: '',
                     service_type: serviceType,

@@ -38,7 +38,7 @@ import { useLiveInventorySummary } from '@/lib/use-live-inventory';
 import { isCampaignActive } from '@/lib/utils';
 import { ShoppingCart } from 'lucide-react';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
-import { getActiveAbVariantsString, trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
 import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
@@ -150,20 +150,19 @@ export default function WindowAcInstallationPage() {
             const firstName = nameParts[0] || 'Customer';
             const lastName = nameParts.slice(1).join(' ') || 'Oahu';
             const resolvedCity = expandBareOahuZipToTown(city.trim()) || 'Oahu';
-            const abTag = getActiveAbVariantsString();
 
             const payload = {
                 first_name: firstName,
                 last_name: lastName,
                 email: email.trim(),
                 phone: phone.trim(),
-                address: address.trim() || `${resolvedCity}, HI`,
+                address: address.trim(),
                 city: resolvedCity,
                 zip: '',
                 service_type: 'Window AC Installation',
                 urgency: 'standard',
                 notes: appendLeadAttribution(
-                    `Window Style: ${windowType.toUpperCase()} | Bracket: ${includeBracket ? 'Cantilever Bracket Requested (Tech Assessed)' : 'Standard Sill Mount (No Bracket Needed)'} | Equipment: ${unitStatus === 'need_unit' ? `Bundle In-Stock LG Unit (${selectedBtu} BTU)` : 'Customer Already Owns Unit'} | Notes: ${notes.trim() || 'None'}${abTag ? ` | [AB:${abTag}]` : ''}`
+                    `Window Style: ${windowType.toUpperCase()} | Bracket: ${includeBracket ? 'Cantilever Bracket Requested (Tech Assessed)' : 'Standard Sill Mount (No Bracket Needed)'} | Equipment: ${unitStatus === 'need_unit' ? `Bundle In-Stock LG Unit (${selectedBtu} BTU)` : 'Customer Already Owns Unit'} | Notes: ${notes.trim() || 'None'}`
                 ),
                 ahac_fax_ext_confirm: websiteUrl,
             };

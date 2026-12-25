@@ -11,7 +11,7 @@ import { useCart } from '@/context/CartContext';
 import { Button } from '@/components/ui/Button';
 import { sendGAEvent } from '@next/third-parties/google';
 import { appendLeadAttribution, trackFunnelEvent, trackEcommerceEvent, buildGa4EcommerceItem } from '@/lib/tracking';
-import { getActiveAbVariantsString, trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
 import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
 import { hasValidPromoPrice } from '@/lib/quick-find';
 import Link from 'next/link';
@@ -402,8 +402,7 @@ export function ACSelectorWizard() {
                     : product.subcategory === 'ge'
                       ? '26" Thru-The-Wall AC Replacement'
                       : 'Window AC Installation';
-            const abTag = getActiveAbVariantsString();
-            const rawNotes = `[Sizing Step 5 Card] ${modeLabel} | Unit: ${product.name} ($${activePrice}) | ${getDispatchNotes()}${abTag ? ` | [AB:${abTag}]` : ''}`;
+            const rawNotes = `[Sizing Step 5 Card] ${modeLabel} | Unit: ${product.name} ($${activePrice}) | ${getDispatchNotes()}`;
 
             const res = await fetch('/api/v1/leads/', {
                 method: 'POST',
@@ -413,7 +412,7 @@ export function ACSelectorWizard() {
                     last_name: lastName,
                     email: '',
                     phone: cardLeadPhone.trim(),
-                    address: `${resolvedTown}, HI`,
+                    address: '',
                     city: resolvedTown,
                     zip: '',
                     service_type: serviceType,

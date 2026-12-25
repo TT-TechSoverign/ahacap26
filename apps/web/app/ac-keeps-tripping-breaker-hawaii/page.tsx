@@ -22,7 +22,7 @@ import { BackToTop } from '@/components/BackToTop';
 import { TrackedPhoneLink } from '@/components/TrackedPhoneLink';
 import { ReviewsPavilion } from '@/components/ReviewsPavilion';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
-import { getActiveAbVariantsString, trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
 import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
 import { WindowAcQuickShop } from '@/components/WindowAcQuickShop';
 
@@ -113,20 +113,19 @@ export default function AcTrippingBreakerPage() {
         trackAbCtaClick('exp_lead_cta_copy', leadAbVariant, 'breaker_trip_form_submit');
         try {
             const resolvedCity = expandBareOahuZipToTown(city.trim()) || 'Oahu';
-            const abTag = getActiveAbVariantsString();
             const nameParts = fullName.trim().split(/\s+/);
             const payload = {
                 first_name: nameParts[0] || 'Customer',
                 last_name: nameParts.slice(1).join(' ') || 'Oahu',
                 email: email.trim(),
                 phone: phone.trim(),
-                address: resolvedCity,
+                address: '',
                 city: resolvedCity,
                 zip: '',
                 service_type: 'Window AC Electrical Diagnostic (Breaker Trip)',
                 urgency: 'high',
                 notes: appendLeadAttribution(
-                    `Symptom: TRIPPING BREAKER | Timing: ${tripTiming.toUpperCase()} | Notes: ${notes.trim() || 'None'}${abTag ? ` | [AB:${abTag}]` : ''}`
+                    `Symptom: TRIPPING BREAKER | Timing: ${tripTiming.toUpperCase()} | Notes: ${notes.trim() || 'None'}`
                 ),
                 ahac_fax_ext_confirm: websiteUrl,
             };

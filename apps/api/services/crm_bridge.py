@@ -73,12 +73,17 @@ async def sync_lead_to_crm(
         hst_now = (datetime.now(timezone.utc) - timedelta(hours=10)).strftime("%Y-%m-%d %I:%M %p HST")
         is_urgent = (urgency or "").strip().lower() in ("asap", "immediate", "emergency", "urgent")
         priority_tag = "⚡ PRIORITY ASAP" if is_urgent else (urgency or "standard").upper()
-        loc_parts = [p for p in [address, city, zip_code] if p and p != "Oahu, HI"]
-        full_addr = ", ".join(loc_parts)[:300] if loc_parts else "Oahu, HI"
+        loc_addr = email_service.format_clean_crm_address(address, city, zip_code)
+        full_addr = (loc_addr or "Oahu, HI")[:300]
+        clean_notes_summary = email_service.format_clean_crm_lead_notes(
+            notes or "",
+            service_type=service_type or "",
+            city=city or "",
+        )[:500]
 
         entry_line = (
             f"[{hst_now} • WEB LEAD #{lead_id} • {priority_tag}] "
-            f"Service: {service_type or 'Window AC Service'} | {(notes or '').strip()[:500]}"
+            f"Service: {service_type or 'Window AC Service'} | {clean_notes_summary}"
         )
 
         async with AsyncSessionLocal() as db:

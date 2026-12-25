@@ -984,6 +984,229 @@ async def send_order_confirmation(to_email: str, order_id: str, total_cents: int
     # Send both emails synchronously in thread pool without deprecated get_event_loop()
     await asyncio.to_thread(_send_both_emails)
 
+_ATTRIBUTION_BLOCK_RE = re.compile(r"\s*\|?\s*\[Attribution:\s*([^\]]*)\]", re.IGNORECASE)
+_AB_INLINE_BLOCK_RE = re.compile(r"\s*\|?\s*\[AB:[^\]]*\]", re.IGNORECASE)
+_STRAY_AB_TOKEN_RE = re.compile(
+    r"(?:^|\s|\|)(?:ab=)?exp_[a-z0-9_]+:[ABab](?:,(?:exp_)?[a-z0-9_]+:[ABab])*(?=$|\s|\|)",
+    re.IGNORECASE,
+)
+_OAHU_PLACEHOLDER_ADDRS = frozenset({
+    "",
+    "oahu",
+    "hawaii",
+    "callback / pickup inquiry",
+    "callback",
+    "pickup inquiry",
+    "tbd",
+    "n/a",
+    "none",
+})
+
+
+def format_lead_display_phone(raw_phone: str) -> str:
+    """Formats 10-digit US / 7-digit 808 phone numbers cleanly for human dispatch emails."""
+    raw = str(raw_phone or "").strip()
+    digits = re.sub(r"\D", "", raw)
+    if len(digits) == 11 and digits.startswith("1"):
+        digits = digits[1:]
+    if len(digits) == 10:
+        return f"({digits[:3]}) {digits[3:6]}-{digits[6:]}"
+    if len(digits) == 7:
+        return f"(808) {digits[:3]}-{digits[3:]}"
+    return raw
+
+
+def _norm_oahu_place(val: str) -> str:
+    cleaned = (val or "").strip().lower()
+    cleaned = re.sub(r"(?:[\s,]+(?:hi|hawaii))+$", "", cleaned, flags=re.IGNORECASE)
+    return cleaned.strip(" ,.-")
+
+
+def format_lead_address_parts(
+    raw_address: str,
+    raw_city: str,
+    raw_zip: str,
+) -> tuple[str, str, bool]:
+    """
+    Returns (primary_line, secondary_or_hint, is_placeholder).
+    Prevents duplicate 'Honolulu, HI' / 'Honolulu' rendering when compact forms only capture neighborhood.
+    """
+    addr = str(raw_address or "").strip()
+    city_raw = str(raw_city or "").strip()
+    city_clean = re.sub(r"(?:[\s,]+(?:hi|hawaii))+$", "", city_raw, flags=re.IGNORECASE).strip(" ,")
+    zip_clean = str(raw_zip or "").strip()
+
+    norm_addr = _norm_oahu_place(addr)
+    norm_city = _norm_oahu_place(city_clean)
+
+    is_placeholder = (
+        not addr
+        or norm_addr in _OAHU_PLACEHOLDER_ADDRS
+        or (bool(norm_city) and norm_addr == norm_city)
+        or (bool(zip_clean) and norm_addr == zip_clean.lower())
+    )
+
+    if is_placeholder:
+        if city_clean and norm_city not in {"", "oahu", "hawaii"}:
+            primary = f"{city_clean}, HI {zip_clean}".strip()
+            hint = "(Neighborhood only — confirm street on callback)"
+            return primary, hint, True
+        primary = f"Oahu, HI {zip_clean}".strip()
+        hint = "(Confirm street address on callback)" if zip_clean else "(Confirm neighborhood & street on callback)"
+        return primary, hint, True
+
+    if city_clean and norm_city not in {"", "oahu", "hawaii"} and norm_city not in addr.lower():
+        line2 = f"{city_clean}, HI {zip_clean}".strip()
+        return addr, line2, False
+    if zip_clean and zip_clean not in addr:
+        return f"{addr} {zip_clean}".strip(), "", False
+    return addr, "", False
+
+
+def format_clean_crm_address(raw_address: str, raw_city: str, raw_zip: str) -> str:
+    """Formats a deduplicated single-line address string for human-facing CRM records."""
+    primary, secondary, is_placeholder = format_lead_address_parts(raw_address, raw_city, raw_zip)
+    if is_placeholder:
+        return primary
+    return f"{primary}, {secondary}" if secondary else primary
+
+
+def translate_attribution_to_found_via(attr_inner: str) -> str:
+    """Translates raw [Attribution: ...] key=value tokens into a plain-English channel label."""
+    kv: dict[str, str] = {}
+    for token in str(attr_inner or "").split("|"):
+        part = token.strip()
+        if "=" not in part:
+            continue
+        k, v = part.split("=", 1)
+        key = k.strip().lower()
+        val = v.strip()
+        if key and val:
+            kv[key] = val
+
+    ai = kv.get("ai", "").lower()
+    src = kv.get("src", "").lower()
+    med = kv.get("med", "").lower()
+    click = kv.get("click", "").lower()
+
+    engine_source = ai or src
+    if "chatgpt" in engine_source or "openai" in engine_source:
+        return "ChatGPT / AI Search"
+    if "perplexity" in engine_source:
+        return "Perplexity AI Search"
+    if "claude" in engine_source or "anthropic" in engine_source:
+        return "Claude AI Search"
+    if "gemini" in engine_source or "bard" in engine_source:
+        return "Google Gemini AI"
+    if "copilot" in engine_source:
+        return "Microsoft Copilot AI"
+    if ai:
+        return "AI Search"
+
+    if "google" in src or click.startswith(("gclid", "gbraid", "wbraid")):
+        if med in {"cpc", "ppc", "paid", "paidsearch"} or click.startswith(("gclid", "gbraid", "wbraid")):
+            return "Google Ads / Paid Search"
+        if med in {"product_sync", "merchant", "shopping", "free_listings"} or click.startswith("srsltid"):
+            return "Google Shopping / Merchant"
+        return "Google Search (Organic)"
+    if click.startswith("srsltid"):
+        return "Google Shopping / Merchant"
+    if "bing" in src or click.startswith("msclkid"):
+        if med in {"cpc", "ppc", "paid"} or click.startswith("msclkid"):
+            return "Bing Paid Search"
+        return "Bing Search"
+    if "duckduckgo" in src:
+        return "DuckDuckGo Search"
+    if "yahoo" in src:
+        return "Yahoo Search"
+    if "yelp" in src:
+        return "Yelp Oahu"
+    if any(tok in src for tok in ("facebook", "instagram", "meta")) or src in {"fb", "ig"}:
+        return "Facebook / Instagram"
+    if "nextdoor" in src:
+        return "Nextdoor Oahu"
+    if "youtube" in src:
+        return "YouTube"
+    if src:
+        clean_src = re.sub(r"(?:ab=|page=|exp_[a-z0-9_]+:[ab])", "", src, flags=re.IGNORECASE).strip(" _-|,")
+        clean_med = re.sub(r"(?:ab=|page=|exp_[a-z0-9_]+:[ab])", "", med, flags=re.IGNORECASE).strip(" _-|,")
+        if clean_src:
+            return f"{clean_src.title()} ({clean_med.title()})" if clean_med else f"{clean_src.title()} Referral"
+
+    return "Direct Website"
+
+
+def parse_clean_lead_notes(
+    raw_notes: str,
+    service_type: str = "",
+    city: str = "",
+) -> tuple[list[tuple[str, str]], str]:
+    """
+    Extracts [Attribution: ...] into a plain-English 'Found Us Via' value, strips all developer
+    A/B experiment tags, and converts pipe-delimited notes into clean human-scannable (label, value) pairs.
+    """
+    text_notes = str(raw_notes or "")
+    attr_matches = _ATTRIBUTION_BLOCK_RE.findall(text_notes)
+    found_via = translate_attribution_to_found_via(attr_matches[-1]) if attr_matches else ""
+
+    cleaned = _ATTRIBUTION_BLOCK_RE.sub("", text_notes)
+    cleaned = _AB_INLINE_BLOCK_RE.sub("", cleaned)
+    cleaned = _STRAY_AB_TOKEN_RE.sub(" ", cleaned)
+
+    svc_lower = (service_type or "").strip().lower()
+    norm_city = _norm_oahu_place(city or "")
+
+    raw_segments = [seg.strip() for chunk in cleaned.splitlines() for seg in chunk.split("|")]
+    kv_re = re.compile(r"^([A-Za-z0-9 /#&()\-]{2,36}):\s*(.+)$")
+    parsed: list[tuple[str, str]] = []
+    deferred_empty: list[tuple[str, str]] = []
+
+    for seg in raw_segments:
+        if not seg:
+            continue
+        m = kv_re.match(seg)
+        if m:
+            label = m.group(1).strip()
+            val = m.group(2).strip()
+            label_lower = label.lower()
+            val_lower = val.lower()
+
+            # Omit redundant Service / Neighborhood already shown in the email summary table
+            if label_lower in {"service", "service type"} and svc_lower and val_lower == svc_lower:
+                continue
+            if label_lower in {"neighborhood", "city"} and _norm_oahu_place(val) in {norm_city, "oahu", ""}:
+                continue
+            # Omit generic empty filler like "Notes: None" when real info is present
+            if label_lower in {"notes", "customer notes", "code notes"} and val_lower in {"none", "n/a", "-"}:
+                deferred_empty.append((label, val))
+                continue
+            parsed.append((label, val))
+        else:
+            parsed.append(("", seg))
+
+    if not parsed and deferred_empty:
+        parsed.extend(deferred_empty)
+
+    if found_via:
+        parsed.append(("Found Us Via", found_via))
+
+    if not parsed:
+        parsed.append(("Details", "No additional notes provided."))
+
+    return parsed, found_via
+
+
+def format_clean_crm_lead_notes(
+    raw_notes: str,
+    service_type: str = "",
+    city: str = "",
+) -> str:
+    """Returns a single-line human-readable notes summary for CRM records with zero raw A/B codes."""
+    items, _ = parse_clean_lead_notes(raw_notes, service_type=service_type, city=city)
+    parts = [f"{k}: {v}" if k else v for k, v in items]
+    return " | ".join(parts)
+
+
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10), reraise=True)
 async def send_inquiry_notification(lead):
     """
@@ -1025,7 +1248,8 @@ async def send_inquiry_notification(lead):
         safe_last = safe_html(lead.last_name)
         safe_urgency = safe_html((lead.urgency or "normal").upper())
         safe_service = safe_html(lead.service_type)
-        safe_phone = safe_html(lead.phone)
+        display_phone = format_lead_display_phone(lead.phone)
+        safe_phone = safe_html(display_phone)
         safe_phone_href = sanitize_phone_href(lead.phone)
         safe_email = safe_html(lead.email)
         clean_reply_email = sanitize_email_addr(lead.email)
@@ -1033,156 +1257,191 @@ async def send_inquiry_notification(lead):
             clean_reply_email and clean_reply_email.lower() != "office@affordablehome-ac.com"
         )
         safe_mailto_email = clean_reply_email if has_customer_email else ""
-        safe_address = safe_html(lead.address)
-        safe_city = safe_html(lead.city or "")
-        safe_zip = safe_html(lead.zip or "")
-        escaped_notes = (
-            safe_html(lead.notes or "No additional notes provided.")
-            .replace("Source:", "<strong>Source:</strong>")
-            .replace("Preferences:", "<br><strong>Preferences:</strong>")
-            .replace("Note:", "<br><strong>Note:</strong>")
+        addr_primary, addr_secondary, addr_is_placeholder = format_lead_address_parts(
+            lead.address,
+            lead.city or "",
+            lead.zip or "",
         )
+        if addr_is_placeholder:
+            address_value_html = (
+                f'<span style="color: #0f172a; font-weight: 600;">{safe_html(addr_primary)}</span> '
+                f'<span style="color: #64748b; font-size: 13px; font-weight: 400;">{safe_html(addr_secondary)}</span>'
+            )
+        elif addr_secondary:
+            address_value_html = f'{safe_html(addr_primary)}<br>{safe_html(addr_secondary)}'
+        else:
+            address_value_html = safe_html(addr_primary)
+
+        clean_note_items, _found_via_label = parse_clean_lead_notes(
+            lead.notes or "",
+            service_type=lead.service_type or "",
+            city=lead.city or "",
+        )
+        note_rows_html = []
+        for idx, (note_label, note_val) in enumerate(clean_note_items):
+            margin_style = "margin: 0;" if idx == len(clean_note_items) - 1 else "margin: 0 0 6px 0;"
+            if note_label:
+                note_rows_html.append(
+                    f'<div style="{margin_style}"><strong style="color: #0f172a;">{safe_html(note_label)}:</strong> '
+                    f'<span style="color: #334155;">{safe_html(note_val)}</span></div>'
+                )
+            else:
+                note_rows_html.append(
+                    f'<div style="{margin_style} color: #334155;">{safe_html(note_val)}</div>'
+                )
+        escaped_notes = "".join(note_rows_html)
+
         mailto_subject_q = urllib.parse.quote(f"Re: Your AHAC Service Request - {sanitize_header_val(lead.service_type)}")
         email_value_html = (
-            f'<a href="mailto:{safe_mailto_email}" style="color: #06b6d4; text-decoration: none;">{safe_email}</a>'
+            f'<a href="mailto:{safe_mailto_email}" style="color: #0284c7; text-decoration: none; font-weight: 600;">{safe_email}</a>'
             if has_customer_email
             else '<span style="color: #64748b; font-style: italic;">Phone-Only Inquiry (No Email Provided)</span>'
         )
-        actions_html = (
-            f'<a href="mailto:{safe_mailto_email}?subject={mailto_subject_q}" class="btn">Reply to Customer</a>'
-            f'<a href="tel:{safe_phone_href}" class="btn secondary">Call {safe_phone}</a>'
-            if has_customer_email
-            else f'<a href="tel:{safe_phone_href}" class="btn">Call Customer ({safe_phone})</a>'
+        call_customer_label = (
+            f"Call Customer {safe_phone}" if safe_phone.startswith("(") else f"Call Customer ({safe_phone})"
+        )
+        if has_customer_email:
+            actions_html = f"""
+                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="margin: 0 auto;">
+                                    <tr>
+                                        <td align="center" style="padding: 4px 6px;">
+                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                                <tr>
+                                                    <td bgcolor="#0284c7" style="border-radius: 8px; background-color: #0284c7; background-image: linear-gradient(#0284c7, #0284c7);">
+                                                        <a href="tel:{safe_phone_href}" class="btn" style="display: inline-block; padding: 14px 24px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; font-weight: 700; color: #ffffff !important; text-decoration: none; border-radius: 8px;">Call {safe_phone}</a>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                        <td align="center" style="padding: 4px 6px;">
+                                            <table role="presentation" cellspacing="0" cellpadding="0" border="0">
+                                                <tr>
+                                                    <td bgcolor="#0f172a" style="border-radius: 8px; background-color: #0f172a; background-image: linear-gradient(#0f172a, #0f172a);">
+                                                        <a href="mailto:{safe_mailto_email}?subject={mailto_subject_q}" class="btn secondary" style="display: inline-block; padding: 14px 24px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 14px; font-weight: 700; color: #ffffff !important; text-decoration: none; border-radius: 8px;">Reply to Customer</a>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>"""
+        else:
+            actions_html = f"""
+                                <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="margin: 0 auto;">
+                                    <tr>
+                                        <td align="center" bgcolor="#0284c7" style="border-radius: 8px; background-color: #0284c7; background-image: linear-gradient(#0284c7, #0284c7);">
+                                            <a href="tel:{safe_phone_href}" class="btn" style="display: inline-block; padding: 14px 28px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 15px; font-weight: 700; color: #ffffff !important; text-decoration: none; border-radius: 8px;">{call_customer_label}</a>
+                                        </td>
+                                    </tr>
+                                </table>"""
+
+        priority_color = (
+            "#dc2626"
+            if (lead.urgency or "").strip().lower() in ("asap", "immediate", "emergency", "urgent")
+            else "#0f172a"
         )
 
-        # New Premium Template
-        html_content = f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <style>
-                /* Base Styles (Light Mode) */
-                body {{ font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f4f6f8; margin: 0; padding: 0; color: #1e293b; }}
-                .container {{ max-width: 600px; margin: 40px auto; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border: 1px solid #e2e8f0; }}
-                .header {{ background: #0f172a; padding: 30px; text-align: center; border-bottom: 4px solid #06b6d4; }}
-                .header img {{ max-width: 180px; height: auto; }}
-                .content {{ padding: 35px 40px; }}
-                .content h1 {{ color: #0f172a; font-size: 24px; margin-bottom: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; text-align: center; }}
-                .content p.subtitle {{ text-align: center; color: #64748b; font-size: 14px; margin-top: 0; margin-bottom: 30px; }}
-                
-                .data-table {{ width: 100%; border-collapse: collapse; margin-bottom: 25px; }}
-                .data-table td {{ padding: 12px 0; border-bottom: 1px solid #f1f5f9; font-size: 15px; vertical-align: top; }}
-                .data-table td.label {{ width: 35%; color: #64748b; font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.05em; padding-top: 14px; }}
-                .data-table td.value {{ width: 65%; color: #0f172a; font-weight: 500; }}
-                
-                .notes-box {{ background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; font-size: 14px; line-height: 1.6; color: #334155; margin-top: 10px; }}
-                
-                .actions {{ text-align: center; margin-top: 40px; padding-top: 20px; border-top: 2px dashed #e2e8f0; }}
-                .btn {{ display: inline-block; padding: 12px 24px; background: #06b6d4; color: #ffffff !important; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px; margin: 0 10px; box-shadow: 0 2px 10px rgba(6, 182, 212, 0.2); transition: all 0.2s; }}
-                .btn:hover {{ background: #0891b2; box-shadow: 0 4px 12px rgba(6, 182, 212, 0.3); }}
-                .btn.secondary {{ background: #e2e8f0; color: #475569 !important; box-shadow: none; }}
-                .btn.secondary:hover {{ background: #cbd5e1; color: #1e293b !important; }}
+        # Bulletproof Table-Based Dispatch Template (iOS Outlook Dark-Mode Safe)
+        html_content = f"""<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <meta name="supported-color-schemes" content="light dark">
+    <style>
+        body {{ font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f1f5f9; margin: 0; padding: 0; color: #1e293b; -webkit-text-size-adjust: 100%; }}
+        table {{ border-collapse: collapse; }}
+        .btn {{ color: #ffffff !important; text-decoration: none !important; }}
+        @media (prefers-color-scheme: dark) {{
+            body, .outer-bg {{ background-color: #0b1120 !important; }}
+            .container {{ background-color: #ffffff !important; border-color: #cbd5e1 !important; }}
+            .header {{ background-color: #0b1320 !important; }}
+            .header-wordmark {{ color: #ffffff !important; }}
+            .notes-box {{ background-color: #f8fafc !important; border-color: #cbd5e1 !important; color: #1e293b !important; }}
+        }}
+        @media print {{
+            @page {{ margin: 1cm; size: auto; }}
+            body, .outer-bg {{ background-color: #ffffff !important; color: #000000 !important; -webkit-print-color-adjust: exact; }}
+            .container {{ width: 100% !important; max-width: 100% !important; border: none !important; }}
+            .header {{ background-color: #ffffff !important; border-bottom: 2px solid #000000 !important; padding: 10px 0 !important; }}
+            .header-wordmark, .header-sub {{ color: #000000 !important; }}
+            .actions, .footer {{ display: none !important; }}
+            a {{ text-decoration: none !important; color: #000000 !important; }}
+        }}
+    </style>
+</head>
+<body bgcolor="#f1f5f9" style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #1e293b;">
+    <table role="presentation" class="outer-bg" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#f1f5f9" style="width: 100%; background-color: #f1f5f9;">
+        <tr>
+            <td align="center" style="padding: 24px 12px;">
+                <table role="presentation" class="container" width="600" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width: 100%; max-width: 600px; background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; overflow: hidden;">
+                    <!-- Bulletproof Dark Header (iOS Outlook Dark-Mode Safe) -->
+                    <tr>
+                        <td class="header" align="center" bgcolor="#0b1320" style="background-color: #0b1320; background-image: linear-gradient(#0b1320, #0b1320); padding: 26px 24px; text-align: center; border-bottom: 4px solid #06b6d4;">
+                            <p class="header-wordmark" style="margin: 0; color: #ffffff; font-size: 22px; font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; line-height: 1.25;">AFFORDABLE HOME <span style="color: #22d3ee;">A/C</span></p>
+                            <p class="header-sub" style="margin: 6px 0 0 0; color: #cbd5e1; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;">Waipahu Warehouse Direct &bull; Oahu Dispatch</p>
+                        </td>
+                    </tr>
+                    <!-- Main Content -->
+                    <tr>
+                        <td style="padding: 28px 24px 24px 24px; background-color: #ffffff;">
+                            <h1 style="margin: 0 0 6px 0; color: #0f172a; font-size: 22px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; text-align: center; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;">New Lead Received</h1>
+                            <p style="margin: 0 0 22px 0; text-align: center; color: #64748b; font-size: 13px; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;">Ref: #{safe_lead_id} &bull; {date_str} (HST)</p>
 
-                .footer {{ background: #f8fafc; padding: 20px; text-align: center; font-size: 11px; color: #94a3b8; border-top: 1px solid #e2e8f0; }}
-                
-                /* Dark Mode Support */
-                @media (prefers-color-scheme: dark) {{
-                    body {{ background-color: #0f172a !important; color: #f1f5f9 !important; }}
-                    .container {{ background-color: #1e293b !important; border-color: #334155 !important; box-shadow: none !important; }}
-                    .content h1 {{ color: #f1f5f9 !important; }}
-                    .content p.subtitle {{ color: #94a3b8 !important; }}
-                    .data-table td {{ border-bottom-color: #334155 !important; }}
-                    .data-table td.label {{ color: #94a3b8 !important; }}
-                    .data-table td.value {{ color: #f1f5f9 !important; }}
-                    .notes-box {{ background-color: #0f172a !important; border-color: #334155 !important; color: #cbd5e1 !important; }}
-                    .actions {{ border-top-color: #334155 !important; }}
-                    .footer {{ background-color: #0f172a !important; border-top-color: #334155 !important; color: #64748b !important; }}
-                    .btn.secondary {{ background-color: #334155 !important; color: #f1f5f9 !important; }}
-                    .btn.secondary:hover {{ background-color: #475569 !important; }}
-                }}
-                
-                /* Print Styles - Optimized for Maximum Readability & Page Use */
-                @media print {{
-                    @page {{ margin: 1cm; size: auto; }}
-                    body {{ background-color: white !important; font-size: 14pt !important; color: black !important; -webkit-print-color-adjust: exact; }}
-                    .container {{ width: 100% !important; max-width: 100% !important; margin: 0 !important; border: none !important; box-shadow: none !important; }}
-                    .header {{ background: none !important; border-bottom: 2px solid #000 !important; padding: 10px 0 !important; }}
-                    .header p {{ color: #000 !important; text-shadow: none !important; font-size: 20pt !important; }}
-                    .content {{ padding: 10px 0 !important; }}
-                    .content h1 {{ font-size: 24pt !important; color: #000 !important; margin-bottom: 5px !important; }}
-                    .content p.subtitle {{ font-size: 12pt !important; color: #444 !important; margin-bottom: 20px !important; }}
-                    
-                    .data-table td {{ font-size: 13pt !important; padding: 8px 0 !important; border-bottom: 1px solid #ccc !important; }}
-                    .data-table td.label {{ width: 30% !important; color: #444 !important; font-weight: 700 !important; }}
-                    .data-table td.value {{ width: 70% !important; color: #000 !important; }}
-                    
-                    .notes-box {{ font-size: 13pt !important; border: 2px solid #000 !important; padding: 15px !important; margin-top: 20px !important; background: none !important; }}
-                    
-                    .actions, .footer {{ display: none !important; }}
-                    a {{ text-decoration: none !important; color: black !important; }}
-                }}
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header">
-                    <p style="color: #ffffff; font-size: 26px; font-weight: 900; letter-spacing: 0.1em; margin: 0; text-transform: uppercase; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;">Affordable Home A/C</p>
-                </div>
-                <div class="content">
-                    <h1>New Lead Received</h1>
-                    <p class="subtitle">Ref: {safe_lead_id} &bull; {date_str} (HST)</p>
-                    
-                    <table class="data-table">
-                        <tr>
-                            <td class="label">Customer Name</td>
-                            <td class="value">{safe_first} {safe_last}</td>
-                        </tr>
-                        <tr>
-                            <td class="label">Priority</td>
-                            <td class="value" style="color: {'#ef4444' if (lead.urgency or '').strip().lower() in ('asap', 'immediate', 'emergency', 'urgent') else 'inherit'}; font-weight: 700;">
-                                {safe_urgency}
-                            </td>
-                        </tr>
-                        <tr>
-                            <td class="label">Service Type</td>
-                            <td class="value">{safe_service}</td>
-                        </tr>
-                        <tr>
-                            <td class="label">Phone</td>
-                            <td class="value"><a href="tel:{safe_phone_href}" style="color: #06b6d4; text-decoration: none;">{safe_phone}</a></td>
-                        </tr>
-                        <tr>
-                            <td class="label">Email</td>
-                            <td class="value">{email_value_html}</td>
-                        </tr>
-                        <tr>
-                            <td class="label">Address</td>
-                            <td class="value">
-                                {safe_address}<br>
-                                {safe_city} {safe_zip}
-                            </td>
-                        </tr>
-                    </table>
-                    
-                    <div style="font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px;">Customer Notes</div>
-                    <div class="notes-box">
-                        {escaped_notes}
-                    </div>
-                    
-                    <div class="actions">
-                        {actions_html}
-                    </div>
-                </div>
-                <div class="footer">
-                    &copy; 2026 Affordable Home A/C &bull; Insured Oahu Cooling Specialists.<br>
-                    Internal Oahu Dispatch System.
-                </div>
-            </div>
-        </body>
-        </html>
-        """
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width: 100%; border-collapse: collapse; margin-bottom: 22px;">
+                                <tr>
+                                    <td class="label" width="34%" style="width: 34%; padding: 11px 8px 11px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.05em; vertical-align: top;">Customer Name</td>
+                                    <td class="value" width="66%" style="width: 66%; padding: 11px 0; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-weight: 600; font-size: 15px; vertical-align: top;">{safe_first} {safe_last}</td>
+                                </tr>
+                                <tr>
+                                    <td class="label" width="34%" style="width: 34%; padding: 11px 8px 11px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.05em; vertical-align: top;">Priority</td>
+                                    <td class="value" width="66%" style="width: 66%; padding: 11px 0; border-bottom: 1px solid #e2e8f0; color: {priority_color}; font-weight: 700; font-size: 14px; vertical-align: top;">{safe_urgency}</td>
+                                </tr>
+                                <tr>
+                                    <td class="label" width="34%" style="width: 34%; padding: 11px 8px 11px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.05em; vertical-align: top;">Service Type</td>
+                                    <td class="value" width="66%" style="width: 66%; padding: 11px 0; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-weight: 600; font-size: 15px; vertical-align: top;">{safe_service}</td>
+                                </tr>
+                                <tr>
+                                    <td class="label" width="34%" style="width: 34%; padding: 11px 8px 11px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.05em; vertical-align: top;">Phone</td>
+                                    <td class="value" width="66%" style="width: 66%; padding: 11px 0; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-weight: 600; font-size: 15px; vertical-align: top;"><a href="tel:{safe_phone_href}" style="color: #0284c7; font-weight: 700; text-decoration: none;">{safe_phone}</a></td>
+                                </tr>
+                                <tr>
+                                    <td class="label" width="34%" style="width: 34%; padding: 11px 8px 11px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.05em; vertical-align: top;">Email</td>
+                                    <td class="value" width="66%" style="width: 66%; padding: 11px 0; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-weight: 500; font-size: 14px; vertical-align: top;">{email_value_html}</td>
+                                </tr>
+                                <tr>
+                                    <td class="label" width="34%" style="width: 34%; padding: 11px 8px 11px 0; border-bottom: 1px solid #e2e8f0; color: #64748b; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.05em; vertical-align: top;">Address</td>
+                                    <td class="value" width="66%" style="width: 66%; padding: 11px 0; border-bottom: 1px solid #e2e8f0; color: #0f172a; font-weight: 500; font-size: 14px; line-height: 1.45; vertical-align: top;">{address_value_html}</td>
+                                </tr>
+                            </table>
+
+                            <div style="font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin: 0 0 8px 0;">Customer Notes</div>
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width: 100%; border-collapse: collapse;">
+                                <tr>
+                                    <td class="notes-box" bgcolor="#f8fafc" style="background-color: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #06b6d4; border-radius: 8px; padding: 15px 16px; font-size: 14px; line-height: 1.55; color: #1e293b;">
+                                        {escaped_notes}
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <div class="actions" style="text-align: center; margin-top: 26px; padding-top: 20px; border-top: 1px dashed #cbd5e1;">
+                                {actions_html}
+                            </div>
+                        </td>
+                    </tr>
+                    <!-- Footer -->
+                    <tr>
+                        <td class="footer" align="center" bgcolor="#f8fafc" style="background-color: #f8fafc; padding: 18px 20px; text-align: center; font-size: 11px; color: #64748b; border-top: 1px solid #e2e8f0; line-height: 1.5;">
+                            &copy; 2026 Affordable Home A/C &bull; Insured Oahu Cooling Specialists.<br>
+                            Internal Oahu Dispatch System.
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>"""
 
         # Smart Routing: Route genuine QA/staging leads EXCLUSIVELY to DEV_TEST_EMAIL without dropping real 'hottest'/'quietest' leads
         is_test = is_explicit_test_submission(
@@ -1253,6 +1512,8 @@ async def send_inquiry_notification(lead):
         import traceback
         traceback.print_exc()
         raise
+
+send_lead_notification = send_inquiry_notification
 
 @retry(
     stop=stop_after_attempt(3),

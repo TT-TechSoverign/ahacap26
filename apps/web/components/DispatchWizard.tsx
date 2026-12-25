@@ -162,7 +162,7 @@ export function DispatchWizard() {
                 last_name: resolvedLastName,
                 email: formData.email.trim(),
                 phone: formData.phone.trim(),
-                address: formData.address || 'Callback / Pickup Inquiry',
+                address: formData.address.trim(),
                 city: formData.city.trim() || 'Oahu',
                 zip: formData.zip,
                 urgency: formData.urgency || 'ASAP',
