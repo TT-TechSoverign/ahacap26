@@ -226,7 +226,10 @@ export default function MobileStickyBottomBar() {
                 {/* Call Now (DNI Tracking & Direct Dispatch Framing) */}
                 <a 
                     href="tel:808-488-1111"
-                    onClick={() => trackFunnelEvent('click_to_call', { category: 'Mobile Conversion', cta_location: 'mobile_sticky_bottom', label: 'Sticky Bottom Call', phone_number: '808-488-1111' })}
+                    onClick={() => {
+                        trackAbCtaClick('exp_mobile_sticky_dock', dockAbVariant, 'sticky_call');
+                        trackFunnelEvent('click_to_call', { category: 'Mobile Conversion', cta_location: 'mobile_sticky_bottom', label: 'Sticky Bottom Call', phone_number: '808-488-1111' });
+                    }}
                     className={`${totalCartCount > 0 || !isOnShopPage ? 'px-2.5 shrink-0' : 'flex-1'} bg-slate-800 hover:bg-slate-700 text-white font-black uppercase tracking-wider text-[11px] py-2 min-h-[48px] rounded-lg flex flex-col items-center justify-center transition-colors border border-slate-700 active:scale-95 leading-tight`}
                 >
                     <div className="flex items-center gap-1">

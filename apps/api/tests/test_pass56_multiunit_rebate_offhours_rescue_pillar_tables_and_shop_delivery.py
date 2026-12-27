@@ -186,7 +186,7 @@ def test_shop_page_and_cart_drawer_pass56():
 def test_standing_seed_and_email_guardrails():
     seed = json.loads(_read("apps/api/content/products_seed.json"))
     assert len(seed) == 16
-    assert sum(int(p.get("stock", 0)) for p in seed) == 205
+    assert sum(int(p.get("stock", 0)) for p in seed) == 201
     assert all(p.get("promo_price") is None for p in seed)
 
     rebate_ids = sorted(p["id"] for p in seed if p.get("rebate_eligible") or p.get("rebate_amount"))

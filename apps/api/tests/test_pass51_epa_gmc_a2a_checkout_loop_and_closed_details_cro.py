@@ -142,12 +142,12 @@ def test_pass51_checkout_success_loop_guard_closed_details_lead_scroll_and_pdp_s
     # Verify 205-unit parity between products_seed.json and catalog-seed.ts
     api_seed = json.loads((API_ROOT / "content" / "products_seed.json").read_text(encoding="utf-8"))
     by_id = {int(item["id"]): int(item["stock"]) for item in api_seed}
-    assert by_id[3] == 12
+    assert by_id[3] == 11
     assert by_id[5] == 40
-    assert sum(by_id.values()) == 205
+    assert sum(by_id.values()) == 201
     assert all(item.get("promo_price") is None for item in api_seed)
 
     ts_seed_src = (WEB_ROOT / "lib" / "catalog-seed.ts").read_text(encoding="utf-8")
     ts_stocks = [int(m) for m in re.findall(r"stock:\s*(\d+)", ts_seed_src)]
     assert len(ts_stocks) == 16
-    assert sum(ts_stocks) == 205
+    assert sum(ts_stocks) == 201

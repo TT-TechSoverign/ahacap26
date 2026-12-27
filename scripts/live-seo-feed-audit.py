@@ -348,6 +348,18 @@ def main() -> int:
                     issues.append("PDP Offer missing hasMerchantReturnPolicy")
                 if not offers.get("shippingDetails"):
                     issues.append("PDP Offer missing shippingDetails")
+                certs = prod_nodes[0].get("hasCertification")
+                if 1 <= pdp_pid <= 7:
+                    cert_list = certs if isinstance(certs, list) else ([certs] if isinstance(certs, dict) else [])
+                    if not cert_list:
+                        issues.append(f"EPA ENERGY STAR PDP ID {pdp_pid} missing hasCertification")
+                    else:
+                        for cert in cert_list:
+                            rating = cert.get("certificationRating") if isinstance(cert, dict) else None
+                            if not isinstance(rating, dict) or rating.get("@type") != "Rating" or not str(rating.get("ratingValue") or "").strip():
+                                issues.append(f"PDP ID {pdp_pid} hasCertification '{(cert or {}).get('name')}' missing valid certificationRating")
+                elif certs:
+                    issues.append(f"Non-EPA PDP ID {pdp_pid} must not emit hasCertification")
         else:
             if len(prod_nodes) != 0:
                 issues.append(f"Non-PDP has {len(prod_nodes)} Product schema nodes")

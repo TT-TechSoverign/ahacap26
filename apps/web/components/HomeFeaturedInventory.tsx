@@ -160,6 +160,8 @@ export function HomeFeaturedInventory() {
     const resolveHomeActivePrice = (p: Product) =>
         isPromo && p.promo_price && p.promo_price > 0 && p.promo_price < p.price ? p.promo_price : p.price;
     const cardAbVariant = useAbVariant('exp_card_express_cta');
+    const fulfillAbVariant = useAbVariant('exp_quickshop_fulfillment');
+    const [homeFulfillment, setHomeFulfillment] = useState<'pickup' | 'delivery'>('pickup');
 
     const handleQuickAdd = (product: Product, e: React.MouseEvent) => {
         e.preventDefault();
@@ -170,6 +172,7 @@ export function HomeFeaturedInventory() {
             product_name: product.name,
             price: activePrice,
             category_tab: activeTab,
+            fulfillment: homeFulfillment,
         });
         addToCart(
             {
@@ -177,7 +180,7 @@ export function HomeFeaturedInventory() {
                 price: activePrice,
                 image_url: getProductImages(product.id)[0] || product.image_url,
             },
-            { fulfillmentMode: 'delivery' }
+            { fulfillmentMode: homeFulfillment }
         );
         setAddedId(product.id);
         openCart();
@@ -194,7 +197,8 @@ export function HomeFeaturedInventory() {
     const handleExpressPickup = async (product: Product, e: React.MouseEvent) => {
         e.preventDefault();
         if (product.stock <= 0 || expressLoadingId !== null) return;
-        trackAbCtaClick('exp_card_express_cta', cardAbVariant, 'home_featured_express_pickup');
+        trackAbCtaClick('exp_card_express_cta', cardAbVariant, `home_featured_express_${homeFulfillment}`);
+        trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `home_featured_express_${homeFulfillment}`);
         const activePrice = resolveHomeActivePrice(product);
         setExpressLoadingId(product.id);
         setExpressError(null);
@@ -205,11 +209,12 @@ export function HomeFeaturedInventory() {
                 cartItems,
                 addToCart,
                 syncInventory,
+                fulfillmentMode: homeFulfillment,
             });
         } catch (err: any) {
             setExpressError({
                 id: product.id,
-                message: err?.message || 'Unable to start Express Pickup. Tap Cart / Delivery or call (808) 488-1111.',
+                message: err?.message || 'Unable to start Express Checkout. Tap Cart / Delivery or call (808) 488-1111.',
             });
             setExpressLoadingId(null);
         }
@@ -300,6 +305,37 @@ export function HomeFeaturedInventory() {
                     })}
                 </div>
 
+                {/* Fulfillment Mode Toggle (Synced to Express Checkout & Cart) */}
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2 -mt-2 mb-5">
+                    <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-900 border border-white/10 text-[10px] font-header font-black uppercase tracking-wider sm:w-auto">
+                        <button
+                            type="button"
+                            aria-pressed={homeFulfillment === 'pickup'}
+                            onClick={() => {
+                                setHomeFulfillment('pickup');
+                                trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'home_toggle_pickup');
+                            }}
+                            className={`py-1.5 px-3 rounded-lg transition-colors ${homeFulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
+                        >
+                            Free Waipahu Pickup ($0)
+                        </button>
+                        <button
+                            type="button"
+                            aria-pressed={homeFulfillment === 'delivery'}
+                            onClick={() => {
+                                setHomeFulfillment('delivery');
+                                trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'home_toggle_delivery');
+                            }}
+                            className={`py-1.5 px-3 rounded-lg transition-colors ${homeFulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'}`}
+                        >
+                            +$50 Oahu Delivery
+                        </button>
+                    </div>
+                    <span className="text-[10px] font-mono text-slate-400">
+                        Covers 21 Oahu communities &bull; + 4.712% HI GET at checkout
+                    </span>
+                </div>
+
                 {/* 4-Card Responsive Grid (Strictly In-Stock Units Only) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                     {displayedUnits.map((product) => {
@@ -323,7 +359,7 @@ export function HomeFeaturedInventory() {
                                 {/* Top Badges */}
                                 <div className="space-y-2 mb-3">
                                     <div className="flex items-center justify-between gap-2">
-                                        {product.stock <= 5 ? (
+                                        {product.stock <= 6 ? (
                                             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-amber-500/15 border border-amber-500/35 text-amber-300 font-mono text-[10px] font-bold rounded-full">
                                                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
                                                 Only {product.stock} Left Waipahu
@@ -456,15 +492,17 @@ export function HomeFeaturedInventory() {
                                             {expressLoadingId === product.id ? (
                                                 <>
                                                     <Loader2 className="size-3.5 animate-spin shrink-0" />
-                                                    <span>Opening Pickup...</span>
+                                                    <span>Opening Checkout...</span>
                                                 </>
                                             ) : (
                                                 <>
                                                     <Lock className="size-3.5 shrink-0" />
                                                     <span>
-                                                        {cardAbVariant === 'B'
-                                                            ? `Pickup Waipahu — $${resolveHomeActivePrice(product).toLocaleString()}`
-                                                            : 'Express Pickup ($0)'}
+                                                        {homeFulfillment === 'delivery'
+                                                            ? `Order +$50 Delivery — $${resolveHomeActivePrice(product).toLocaleString()}`
+                                                            : cardAbVariant === 'B'
+                                                                ? `Pickup Waipahu — $${resolveHomeActivePrice(product).toLocaleString()}`
+                                                                : 'Express Pickup ($0)'}
                                                     </span>
                                                 </>
                                             )}

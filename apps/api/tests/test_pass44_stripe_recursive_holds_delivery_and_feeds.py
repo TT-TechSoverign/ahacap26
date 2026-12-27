@@ -236,6 +236,8 @@ def test_pass44_cart_delivery_2tap_pdp_sticky_post_order_install_and_207_seed_sy
             or "fulfillmentMode: rebateFulfillment" in src
             or "fulfillmentMode: largeFulfillment" in src
             or "fulfillmentMode: geFulfillment" in src
+            or "fulfillmentMode: homeFulfillment" in src
+            or "fulfillmentMode: guideFulfillment" in src
         ), f"Missing delivery fulfillmentMode in {rel}"
 
     # Zero duplicate manual add_to_cart dispatches in ACCalculator or ACSelectorWizard
@@ -259,7 +261,7 @@ def test_pass44_cart_delivery_2tap_pdp_sticky_post_order_install_and_207_seed_sy
     # Verify 205-unit seed parity and promo_price: null across all 16 SKUs
     api_seed = json.loads((API_ROOT / "content" / "products_seed.json").read_text(encoding="utf-8"))
     assert len(api_seed) == 16
-    assert sum(int(p["stock"]) for p in api_seed) == 205
+    assert sum(int(p["stock"]) for p in api_seed) == 201
     assert all(p.get("promo_price") is None for p in api_seed)
 
     web_content = json.loads((WEB_ROOT / "lib" / "content" / "content.json").read_text(encoding="utf-8"))

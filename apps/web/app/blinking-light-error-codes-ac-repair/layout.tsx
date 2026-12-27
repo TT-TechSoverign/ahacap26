@@ -2,15 +2,15 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
     title: {
-        absolute: 'LG & GE Window AC Blinking Codes (Reset & $0 Est.) | Affordable Home A/C'
+        absolute: 'LG & GE AC Blinking Codes: Reset & $0 Fix | Affordable Home A/C'
     },
-    description: '$0 Free Oahu Estimate • (808) 488-1111. Fix blinking filter lights & CH05/CH21/FL error codes on LG & GE Window ACs, or swap for an in-stock unit ($395+).',
+    description: 'CH01/CH05/CH21, F1/F2 & Filter Light reset guide for LG & GE Window ACs. $0 Oahu Estimate or swap in-stock Waipahu units ($395+) • (808) 488-1111.',
     alternates: {
         canonical: 'https://www.affordablehome-ac.com/blinking-light-error-codes-ac-repair',
     },
     openGraph: {
-        title: 'LG & GE Window AC Blinking Codes (Reset & $0 Est.) | Affordable Home A/C',
-        description: '$0 Free Oahu Estimate • (808) 488-1111. Fix blinking filter lights & CH05/CH21/FL error codes on LG & GE Window ACs, or swap for an in-stock unit ($395+).',
+        title: 'LG & GE AC Blinking Codes: Reset & $0 Fix | Affordable Home A/C',
+        description: 'CH01/CH05/CH21, F1/F2 & Filter Light reset guide for LG & GE Window ACs. $0 Oahu Estimate or swap in-stock Waipahu units ($395+) • (808) 488-1111.',
         url: 'https://www.affordablehome-ac.com/blinking-light-error-codes-ac-repair',
         siteName: 'Affordable Home A/C',
         type: 'website',
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: 'summary_large_image',
-        title: 'LG & GE Window AC Blinking Codes (Reset & $0 Est.) | Affordable Home A/C',
-        description: '$0 Free Oahu Estimate • (808) 488-1111. Fix blinking filter lights & CH05/CH21/FL error codes on LG & GE Window ACs, or swap for an in-stock unit ($395+).',
+        title: 'LG & GE AC Blinking Codes: Reset & $0 Fix | Affordable Home A/C',
+        description: 'CH01/CH05/CH21, F1/F2 & Filter Light reset guide for LG & GE Window ACs. $0 Oahu Estimate or swap in-stock Waipahu units ($395+) • (808) 488-1111.',
         images: ['https://www.affordablehome-ac.com/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/window-ac-maintenance-hero-bg-1.webp'],
     }
 };

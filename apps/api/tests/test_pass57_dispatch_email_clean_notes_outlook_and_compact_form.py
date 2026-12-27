@@ -341,7 +341,7 @@ def test_standing_pass57_guardrails():
 
     seed = json.loads(_read("apps/api/content/products_seed.json"))
     assert len(seed) == 16
-    assert sum(int(p.get("stock", 0)) for p in seed) == 205
+    assert sum(int(p.get("stock", 0)) for p in seed) == 201
     assert all(p.get("promo_price") is None for p in seed)
 
     checkout_route = _read("apps/web/app/create-checkout-session/route.ts")

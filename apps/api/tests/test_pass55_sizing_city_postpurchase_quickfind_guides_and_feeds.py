@@ -323,5 +323,5 @@ def test_promo_gtin_mcp_and_standing_guardrails():
     # Standing seed guardrails: 205 total units & promo_price strictly null across all 16 SKUs
     seed_data = json.loads(_read("apps/api/content/products_seed.json"))
     assert len(seed_data) == 16
-    assert sum(int(p["stock"]) for p in seed_data) == 205
+    assert sum(int(p["stock"]) for p in seed_data) == 201
     assert all(p.get("promo_price") is None for p in seed_data)

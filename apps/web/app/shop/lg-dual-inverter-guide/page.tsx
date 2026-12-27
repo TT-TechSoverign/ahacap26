@@ -36,6 +36,7 @@ import { focusTopmostLeadCaptureForm } from '@/lib/lead-scroll';
 import { BackToTop } from '@/components/BackToTop';
 import { trackFunnelEvent } from '@/lib/tracking';
 import { isCampaignActive, generateProductSlug } from '@/lib/utils';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
 
 import { OahuEEATAuthorityBar } from '@/components/OahuEEATAuthorityBar';
 import { QuickEstimateCapture } from '@/components/QuickEstimateCapture';
@@ -50,7 +51,7 @@ const INITIAL_GUIDE_MODELS: GuideModel[] = [
         name: "LG Dual Inverter 6,000 BTU (LW6023IVSM)",
         price: 560,
         promo_price: null,
-        stock: 14,
+        stock: 13,
         category: "WINDOW_AC",
         subcategory: "dual_inverter",
         btu: 6000,
@@ -88,7 +89,7 @@ const INITIAL_GUIDE_MODELS: GuideModel[] = [
         name: "LG Dual Inverter 10,000 BTU (LW1022IVSM)",
         price: 650,
         promo_price: null,
-        stock: 12,
+        stock: 11,
         category: "WINDOW_AC",
         subcategory: "dual_inverter",
         btu: 10000,
@@ -100,7 +101,7 @@ const INITIAL_GUIDE_MODELS: GuideModel[] = [
         plugType: "Standard 115V (NEMA 5-15P)",
         hecoMonthly: "~$44 / mo",
         image_url: "/assets/window-unit-images/lg-units/lg-dual-inverter-unit-photos-1600x1000/lg-dual-inverter-thinq-front-1600x1000.webp",
-        specialBadge: "ENERGY STAR® Most Efficient"
+        specialBadge: "ENERGY STAR® Certified • 115V"
     },
     {
         id: 4,
@@ -164,7 +165,7 @@ const INITIAL_GUIDE_MODELS: GuideModel[] = [
         name: "LG Dual Inverter 23,500 BTU (LW2422IVSM)",
         price: 1025,
         promo_price: null,
-        stock: 13,
+        stock: 11,
         category: "WINDOW_AC",
         subcategory: "dual_inverter",
         btu: 23500,
@@ -185,9 +186,14 @@ export default function LgDualInverterGuidePage() {
     const [activeFaq, setActiveFaq] = useState<number | null>(0);
     const [selectedFilter, setSelectedFilter] = useState<'all' | '115v' | '230v' | 'bedroom' | 'living'>('all');
     const [allModels, setAllModels] = useState<GuideModel[]>(INITIAL_GUIDE_MODELS);
+    const [guideFulfillment, setGuideFulfillment] = useState<'pickup' | 'delivery'>('pickup');
     const [expressLoadingId, setExpressLoadingId] = useState<number | null>(null);
     const [expressError, setExpressError] = useState<{ id: number; message: string } | null>(null);
+    const cardAbVariant = useAbVariant('exp_card_express_cta');
+    const fulfillAbVariant = useAbVariant('exp_quickshop_fulfillment');
     const isPromo = isCampaignActive();
+    const resolveGuideActivePrice = (p: Product) =>
+        isPromo && p.promo_price && p.promo_price > 0 && p.promo_price < p.price ? p.promo_price : p.price;
 
     useEffect(() => {
         const resetLoading = () => setExpressLoadingId(null);
@@ -260,19 +266,20 @@ export default function LgDualInverterGuidePage() {
 
     const handleBuy = (product: Product) => {
         if (product.stock <= 0) return;
-        const activePrice = (isPromo && product.promo_price) ? product.promo_price : product.price;
+        const activePrice = resolveGuideActivePrice(product);
         trackFunnelEvent('add_to_cart_guide', {
             product_id: product.id,
             product_name: product.name,
             price: activePrice,
-            btu: product.btu
+            btu: product.btu,
+            fulfillment: guideFulfillment,
         });
         addToCart(
             {
                 ...product,
                 price: activePrice,
             },
-            { fulfillmentMode: 'delivery' }
+            { fulfillmentMode: guideFulfillment }
         );
         openCart();
     };
@@ -539,10 +546,41 @@ export default function LgDualInverterGuidePage() {
                     ))}
                 </div>
 
+                {/* Synced Fulfillment Mode Toggle (Pickup $0 vs +$50 Oahu Delivery) */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-center gap-2 -mt-5 mb-8">
+                    <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-900 border border-white/10 text-[10px] font-header font-black uppercase tracking-wider sm:w-auto">
+                        <button
+                            type="button"
+                            aria-pressed={guideFulfillment === 'pickup'}
+                            onClick={() => {
+                                setGuideFulfillment('pickup');
+                                trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'lg_guide_toggle_pickup');
+                            }}
+                            className={`py-1.5 px-3 rounded-lg transition-colors ${guideFulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
+                        >
+                            Free Waipahu Pickup ($0)
+                        </button>
+                        <button
+                            type="button"
+                            aria-pressed={guideFulfillment === 'delivery'}
+                            onClick={() => {
+                                setGuideFulfillment('delivery');
+                                trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'lg_guide_toggle_delivery');
+                            }}
+                            className={`py-1.5 px-3 rounded-lg transition-colors ${guideFulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'}`}
+                        >
+                            +$50 Oahu Delivery
+                        </button>
+                    </div>
+                    <span className="text-[10px] font-mono text-slate-400 text-center">
+                        Covers 21 Oahu communities &bull; + 4.712% HI GET at checkout
+                    </span>
+                </div>
+
                 {/* Model Comparison Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-20">
                     {filteredModels.map(product => {
-                        const activePrice = (isPromo && product.promo_price) ? product.promo_price : product.price;
+                        const activePrice = resolveGuideActivePrice(product);
                         const isOutOfStock = product.stock <= 0;
                         const slug = generateProductSlug(product.id, product.name);
                         return (
@@ -620,7 +658,7 @@ export default function LgDualInverterGuidePage() {
                                             <span className="text-2xl font-black text-white font-mono">
                                                 ${activePrice}
                                             </span>
-                                            {isPromo && product.promo_price && product.price > product.promo_price && (
+                                            {isPromo && product.promo_price && product.promo_price > 0 && product.price > product.promo_price && (
                                                 <span className="text-xs font-mono line-through text-slate-500">
                                                     ${product.price}
                                                 </span>
@@ -653,12 +691,15 @@ export default function LgDualInverterGuidePage() {
                                                             setExpressLoadingId(1);
                                                             setExpressError(null);
                                                             try {
+                                                                trackAbCtaClick('exp_card_express_cta', cardAbVariant, `lg_guide_alt6k_${guideFulfillment}`);
+                                                                trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `lg_guide_alt6k_${guideFulfillment}`);
                                                                 await startExpressPickupCheckout({
                                                                     product: alt6k,
-                                                                    activePrice: alt6k.price,
+                                                                    activePrice: resolveGuideActivePrice(alt6k),
                                                                     cartItems,
                                                                     addToCart,
                                                                     syncInventory,
+                                                                    fulfillmentMode: guideFulfillment,
                                                                 });
                                                             } catch (err: any) {
                                                                 setExpressError({ id: 2, message: err?.message || 'Unable to open Express Pickup.' });
@@ -681,12 +722,15 @@ export default function LgDualInverterGuidePage() {
                                                             setExpressLoadingId(3);
                                                             setExpressError(null);
                                                             try {
+                                                                trackAbCtaClick('exp_card_express_cta', cardAbVariant, `lg_guide_alt10k_${guideFulfillment}`);
+                                                                trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `lg_guide_alt10k_${guideFulfillment}`);
                                                                 await startExpressPickupCheckout({
                                                                     product: alt10k,
-                                                                    activePrice: alt10k.price,
+                                                                    activePrice: resolveGuideActivePrice(alt10k),
                                                                     cartItems,
                                                                     addToCart,
                                                                     syncInventory,
+                                                                    fulfillmentMode: guideFulfillment,
                                                                 });
                                                             } catch (err: any) {
                                                                 setExpressError({ id: 2, message: err?.message || 'Unable to open Express Pickup.' });
@@ -723,17 +767,20 @@ export default function LgDualInverterGuidePage() {
                                                     setExpressLoadingId(product.id);
                                                     setExpressError(null);
                                                     try {
+                                                        trackAbCtaClick('exp_card_express_cta', cardAbVariant, `lg_guide_express_${guideFulfillment}`);
+                                                        trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `lg_guide_express_${guideFulfillment}`);
                                                         await startExpressPickupCheckout({
                                                             product,
                                                             activePrice,
                                                             cartItems,
                                                             addToCart,
                                                             syncInventory,
+                                                            fulfillmentMode: guideFulfillment,
                                                         });
                                                     } catch (err: any) {
                                                         setExpressError({
                                                             id: product.id,
-                                                            message: err?.message || 'Unable to open Express Pickup.',
+                                                            message: err?.message || 'Unable to open Express Checkout.',
                                                         });
                                                         setExpressLoadingId(null);
                                                     }
@@ -743,12 +790,16 @@ export default function LgDualInverterGuidePage() {
                                                 {expressLoadingId === product.id ? (
                                                     <>
                                                         <Loader2 className="size-3.5 animate-spin shrink-0" />
-                                                        <span>Opening Stripe Pickup...</span>
+                                                        <span>Opening Stripe Checkout...</span>
                                                     </>
                                                 ) : (
                                                     <>
                                                         <Lock className="size-3.5 shrink-0" />
-                                                        <span>Express Pickup ($0) • Apple Pay / Card</span>
+                                                        <span>
+                                                            {guideFulfillment === 'delivery'
+                                                                ? `Order +$50 Delivery ($${activePrice}) • Apple Pay`
+                                                                : 'Express Pickup ($0) • Apple Pay / Card'}
+                                                        </span>
                                                     </>
                                                 )}
                                             </button>
@@ -758,7 +809,11 @@ export default function LgDualInverterGuidePage() {
                                                 className="w-full py-2.5 rounded-xl bg-primary/15 hover:bg-primary hover:text-slate-950 border border-primary/40 text-cyan-200 font-header font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all"
                                             >
                                                 <ShoppingCart className="size-3.5" />
-                                                <span>Cart / $50 Oahu Delivery (${activePrice})</span>
+                                                <span>
+                                                    {guideFulfillment === 'delivery'
+                                                        ? `Add to Cart (+$50 Delivery • $${activePrice})`
+                                                        : `Add to Cart ($0 Pickup • $${activePrice})`}
+                                                </span>
                                             </button>
                                         </div>
                                     )}

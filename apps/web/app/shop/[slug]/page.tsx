@@ -165,7 +165,7 @@ function TiltCard({ children, isPromo, isTouchDevice }: { children: React.ReactN
                 transformStyle: 'preserve-3d',
                 perspective: '1000px'
             }}
-            className="aspect-[16/10] sm:aspect-[4/3] lg:aspect-square bg-surface-dark rounded-[2rem] relative overflow-hidden group shadow-[0_0_50px_rgba(0,0,0,0.6)] flex items-center justify-center p-3 sm:p-6 lg:p-8 card-hover-trigger transition-all duration-700 border border-border-dark ring-1 ring-white/5"
+            className="aspect-[16/10] sm:aspect-[4/3] lg:aspect-square bg-surface-dark rounded-[2rem] relative overflow-hidden group shadow-[0_0_50px_rgba(0,0,0,0.6)] flex items-center justify-center p-2.5 sm:p-6 lg:p-8 card-hover-trigger transition-all duration-700 border border-border-dark ring-1 ring-white/5"
         >
             {/* 3D Reflective Glare Overlay */}
             <motion.div
@@ -614,7 +614,7 @@ export default function ProductDetailPage() {
                                 : 'LG Standard 115V'}
                     </Link>
                 </nav>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-12 items-start">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 lg:gap-12 items-start">
                     {/* Visual Anchor & 3D Spatial Center */}
                     <div className="space-y-2.5 md:space-y-4 md:sticky md:top-[184px]">
                         {/* Media View Tab Switcher */}
@@ -742,7 +742,7 @@ export default function ProductDetailPage() {
                             </div>
                         ) : productImages.length > 1 && (
                             <div 
-                                className="flex gap-3 overflow-x-auto pb-2 justify-start md:justify-start [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-track]:bg-white/5 [&::-webkit-scrollbar-thumb]:bg-primary/50 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-primary"
+                                className="flex gap-2 pb-1 overflow-x-auto justify-start md:justify-start [&::-webkit-scrollbar]:h-1 [&::-webkit-scrollbar-track]:bg-white/5 [&::-webkit-scrollbar-thumb]:bg-primary/50 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-primary"
                                 style={{ WebkitOverflowScrolling: 'touch' }}
                             >
                                 {productImages.map((img, idx) => (
@@ -750,7 +750,7 @@ export default function ProductDetailPage() {
                                         key={idx}
                                         onClick={() => setSelectedImage(img)}
                                         className={cn(
-                                            "relative w-12 h-12 md:w-16 md:h-16 rounded-lg overflow-hidden border transition-all shrink-0",
+                                            "relative w-10 h-10 md:w-16 md:h-16 rounded-lg overflow-hidden border transition-all shrink-0",
                                             selectedImage === img ? "border-primary ring-2 ring-primary/20 shadow-lg shadow-primary/20" : "border-white/10 hover:border-white/30 grayscale hover:grayscale-0"
                                         )}
                                     >
@@ -821,7 +821,7 @@ export default function ProductDetailPage() {
                             </div>
 
                             {/* HECO Island Electricity Savings / Structural Callout */}
-                            <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-950/40 border border-emerald-500/30 rounded-lg text-emerald-300 text-xs font-sans w-fit mx-auto md:mx-0 shadow-sm">
+                            <div className="flex items-center gap-2 px-2.5 py-1 sm:px-3 sm:py-1.5 bg-emerald-950/40 border border-emerald-500/30 rounded-lg text-emerald-300 text-[11px] sm:text-xs font-sans w-fit mx-auto md:mx-0 shadow-sm">
                                 <Zap className="size-3.5 text-amber-400 shrink-0 animate-pulse" />
                                 {product.id === 16 ? (
                                     <span>Heavy-gauge galvanized steel <strong className="text-white font-bold">26&quot; wall sleeve</strong> • Includes RAG13A aluminum grille</span>
@@ -866,7 +866,7 @@ export default function ProductDetailPage() {
                                         </div>
                                         <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-950/75 border border-white/10 text-[11px]">
                                             <span className="font-mono text-slate-300">
-                                                Qty {product.stock <= 5 ? <strong className="text-amber-300">({product.stock === 1 ? 'Only 1 Left' : `Only ${product.stock} Left`})</strong> : <span className="text-emerald-400">({product.stock} In Stock)</span>}
+                                                Qty {product.stock <= 6 ? <strong className="text-amber-300">({product.stock === 1 ? 'Only 1 Left in Waipahu' : `Only ${product.stock} Left in Waipahu`})</strong> : <span className="text-emerald-400">({product.stock} In Stock)</span>}
                                             </span>
                                             <div className="flex items-center gap-1 rounded-lg bg-slate-900 border border-white/15 px-1 py-0.5">
                                                 <button
@@ -980,6 +980,9 @@ export default function ProductDetailPage() {
                                                                 : 'Hold / $0 Install Est.'}
                                                     </span>
                                                 </button>
+                                            </div>
+                                            <div className="text-[10px] font-mono text-center text-slate-300/90 tracking-tight pt-0.5">
+                                                Apple Pay &bull; Google Pay &bull; US Cards &bull; 0% Upfront Fee for $0 Install Quote
                                             </div>
                                         </div>
                                         {pdpFulfillmentMode === 'pickup' ? (
@@ -2497,6 +2500,7 @@ export default function ProductDetailPage() {
                                             return;
                                         }
                                         if (typeof window !== 'undefined') {
+                                            trackAbCtaClick('exp_pdp_buybox_cta', pdpAbVariant, 'pdp_mobile_sticky_hold');
                                             const prefillPayload = {
                                                 service: isWallSleeve ? '26" Thru-The-Wall AC Replacement' : 'Window AC Installation',
                                                 notes: `Hold / Quote request for ${product.name} ($${activeUnitPrice.toLocaleString()})`,

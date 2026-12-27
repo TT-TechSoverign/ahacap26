@@ -6,7 +6,7 @@ import { EditableText } from './EditableText';
 import { QuickEstimateCapture } from './QuickEstimateCapture';
 import { ArrowRight, Calendar, Warehouse } from 'lucide-react';
 import { useLiveInventorySummary } from '@/lib/use-live-inventory';
-import { useAbVariant } from '@/lib/ab-testing';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
 import { trackFunnelEvent } from '@/lib/tracking';
 
 export default function Section1HeroHomeV2() {
@@ -37,13 +37,13 @@ export default function Section1HeroHomeV2() {
     }, []);
 
     return (
-        <section className="relative w-full md:min-h-[560px] flex items-center justify-center bg-transparent py-6 md:py-14">
+        <section className="relative w-full md:min-h-[560px] flex items-center justify-center bg-transparent py-4 md:py-14">
             {/* Readability Overlay over global background */}
             <div className="absolute inset-0 z-0 bg-gradient-to-b from-slate-950/40 via-transparent to-slate-950/70 pointer-events-none" />
 
             {/* Content Container - Centered and Mobile Optimized */}
             <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 flex flex-col items-center justify-center h-full text-center">
-                <div className="max-w-4xl flex flex-col items-center gap-4 sm:gap-5">
+                <div className="max-w-4xl flex flex-col items-center gap-3 sm:gap-5">
                     {/* Official Brand Eyebrow Anchor (Restores exact brand entity prominence above H1) */}
                     <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-900/85 border border-cyan-400/35 text-cyan-300 font-mono text-[10px] sm:text-xs font-bold uppercase tracking-[0.18em] shadow-md">
                         <span>Affordable Home A/C • Waipahu Warehouse Direct • Est. 2005</span>
@@ -74,7 +74,7 @@ export default function Section1HeroHomeV2() {
                     </p>
 
                     {/* Narrative */}
-                    <div className="font-sans text-base sm:text-lg md:text-xl text-slate-200 font-medium leading-relaxed max-w-2xl drop-shadow-md mx-auto px-2">
+                    <div className="font-sans text-sm sm:text-lg md:text-xl text-slate-200 font-medium leading-snug sm:leading-relaxed max-w-2xl drop-shadow-md mx-auto px-2">
                         <EditableText
                             contentKey="home_v2.hero.narrative"
                             as="p"
@@ -87,7 +87,7 @@ export default function Section1HeroHomeV2() {
                     <Link
                         href="/shop"
                         prefetch={false}
-                        onClick={() => trackFunnelEvent('ab_cta_click', { experiment_id: 'exp_home_hero_cta', variant: heroAbVariant, cta: 'hero_stock_pill' })}
+                        onClick={() => trackAbCtaClick('exp_home_hero_cta', heroAbVariant, 'hero_stock_pill')}
                         className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 font-mono text-[11px] sm:text-xs font-bold uppercase tracking-wider shadow-lg transition-all"
                     >
                         <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
@@ -103,7 +103,7 @@ export default function Section1HeroHomeV2() {
                     <div className="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-3.5 mt-1 sm:mt-3 w-full sm:w-auto justify-center items-center">
                         <a
                             href="#in-stock-waipahu-models"
-                            onClick={() => trackFunnelEvent('ab_cta_click', { experiment_id: 'exp_home_hero_cta', variant: heroAbVariant, cta: 'primary_shop' })}
+                            onClick={() => trackAbCtaClick('exp_home_hero_cta', heroAbVariant, 'primary_shop')}
                             className="w-full sm:w-auto group relative overflow-hidden bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-header font-black text-sm sm:text-lg uppercase tracking-wider py-3.5 px-6 sm:py-4 sm:px-8 rounded-xl shadow-[0_10px_30px_rgba(16,185,129,0.38)] transition-all transform hover:-translate-y-0.5 text-center"
                         >
                             <span className="relative z-10 flex items-center justify-center gap-2">
@@ -119,7 +119,7 @@ export default function Section1HeroHomeV2() {
                         <button
                             type="button"
                             onClick={() => {
-                                trackFunnelEvent('ab_cta_click', { experiment_id: 'exp_home_hero_cta', variant: heroAbVariant, cta: 'secondary_estimate' });
+                                trackAbCtaClick('exp_home_hero_cta', heroAbVariant, 'secondary_estimate');
                                 setShowHeroCallback((prev) => {
                                     const next = !prev;
                                     if (next && typeof window !== 'undefined') {

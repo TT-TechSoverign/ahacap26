@@ -25,10 +25,11 @@ export function getProductFaqs(productName: string, productId?: number): FAQItem
         ? `Is the ${productName} engineered for 26-inch Honolulu condo and apartment through-the-wall sleeves?`
         : `Can the ${productName} be installed in Hawaii jalousie louvers or horizontal sliding windows?`;
 
+    const isId13 = productId === 13 || /AJCQ08AWJ/i.test(productName);
     const mountingAnswer = isSleeve
         ? `Yes! The ${productName} is a heavy-gauge galvanized steel 26-inch structural through-the-wall sleeve with exterior grille, engineered for permanent concrete or wood wall openings in Oahu condos, townhomes, and apartments ($0 Free In-Home Estimate with floor drop-cloth protection).`
         : isGeBuiltInAc
-        ? `Yes! Unlike side-vented window ACs that overheat inside enclosed walls, the ${productName} is a true solid-side, rear-breathing 26-inch built-in chassis engineered specifically for permanent through-the-wall sleeves (including the GE RAB26A). Our Oahu technicians lay protective floor drop cloths on every replacement.`
+        ? `Yes! Unlike side-vented window ACs that overheat inside enclosed walls, the ${productName} is a true solid-side, rear-breathing 26-inch built-in chassis engineered specifically for permanent through-the-wall sleeves (including the GE RAB26A). Our Oahu technicians lay protective floor drop cloths on every replacement.${isId13 ? ' It also serves as a direct cool-only drop-in replacement for older GE AJEQ08AWJ 26-inch wall-sleeve installations on Oahu.' : ''}`
         : `Yes! Our Oahu installation specialists custom-measure your opening, remove necessary jalousie glass slats or fabricate vertical slider filler panels, install exterior support brackets when needed, and lay protective floor drop cloths under every window.`;
 
     const warrantyAnswer = isSleeve
@@ -44,7 +45,7 @@ export function getProductFaqs(productName: string, productId?: number): FAQItem
         },
         {
             q: `Does Affordable Home A/C deliver and install the ${productName} near me?`,
-            a: `Yes, we offer professional installation by appointment ($0 Free In-Home Estimate) across all 22 Oahu communities and flat-rate $50 delivery across our 15-municipality Oahu delivery zone, including Waipahu, Honolulu, Kapolei, Ewa Beach, Kailua, Kaneohe, Mililani, Pearl City, Aiea, and Hawaii Kai.`
+            a: `Yes, we offer professional installation by appointment ($0 Free In-Home Estimate) across all 22 Oahu communities and flat-rate $50 delivery across our 21 covered Oahu residential communities, including Waipahu, Honolulu, Kapolei, Ewa Beach, Kailua, Kaneohe, Mililani, Pearl City, Aiea, and Hawaii Kai.`
         },
         {
             q: `Can I pick up the ${productName} directly at your Waipahu warehouse?`,

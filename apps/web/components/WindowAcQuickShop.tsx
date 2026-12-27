@@ -299,7 +299,10 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                             <button
                                 type="button"
                                 aria-pressed={quickFulfillment === 'pickup'}
-                                onClick={() => setQuickFulfillment('pickup')}
+                                onClick={() => {
+                                    setQuickFulfillment('pickup');
+                                    trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'quickshop_toggle_pickup');
+                                }}
                                 className={`py-1.5 px-3 rounded-lg transition-colors ${quickFulfillment === 'pickup' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'}`}
                             >
                                 Free Waipahu Pickup ($0)
@@ -307,7 +310,10 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                             <button
                                 type="button"
                                 aria-pressed={quickFulfillment === 'delivery'}
-                                onClick={() => setQuickFulfillment('delivery')}
+                                onClick={() => {
+                                    setQuickFulfillment('delivery');
+                                    trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, 'quickshop_toggle_delivery');
+                                }}
                                 className={`py-1.5 px-3 rounded-lg transition-colors ${quickFulfillment === 'delivery' ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'}`}
                             >
                                 +$50 {cityName || 'Oahu'} Delivery
@@ -341,7 +347,7 @@ export function WindowAcQuickShop({ cityName, title, heading, subheading, modelI
                             >
                                 <div>
                                     <div className="flex items-center justify-between gap-2 mb-3">
-                                        {unit.stock <= 5 ? (
+                                        {unit.stock <= 6 ? (
                                             <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 font-mono text-[10px] font-bold">
                                                 Only {unit.stock} Left Waipahu
                                             </span>

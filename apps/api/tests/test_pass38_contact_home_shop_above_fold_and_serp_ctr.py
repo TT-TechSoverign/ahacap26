@@ -69,18 +69,18 @@ def test_serp_ctr_titles_and_brand_entity_bounds_across_pdps_cities_and_guides()
       exclusively on qualifying models while keeping all 16 SKUs <= 76 chars.
     """
     pdp_layout = (REPO_ROOT / "apps/web/app/shop/[slug]/layout.tsx").read_text(encoding="utf-8")
-    assert "($${netPriceText} Net) | Waipahu, Oahu" in pdp_layout
-    assert "LG 8,000 BTU (${modelCode}) • In-Stock 6k ($560) & 10k ($650) Waipahu" in pdp_layout
+    assert "In-Stock Oahu (-$45)" in pdp_layout
+    assert "LG 8k Inverter (${modelCode}) • In-Stock 6k & 10k Oahu" in pdp_layout
 
     city_page = (REPO_ROOT / "apps/web/app/service-areas/[city]/page.tsx").read_text(encoding="utf-8")
-    assert "const title = `${cityData.name} Window ACs ($395+) & $0 Estimate | Affordable Home A/C`;" in city_page
+    assert "const title = `${cityData.name} Window AC ($395+) Install & Clean | Affordable Home A/C`;" in city_page
 
     content_json = json.loads((REPO_ROOT / "apps/web/lib/content/content.json").read_text(encoding="utf-8"))
     regions = content_json.get("landing_legacy", {}).get("service_areas", {}).get("regions", [])
     cities = [c["name"] for r in regions for c in r.get("cities", [])]
     assert len(cities) == 22
     for city_name in cities:
-        t = f"{city_name} Window ACs ($395+) & $0 Estimate | Affordable Home A/C"
+        t = f"{city_name} Window AC ($395+) Install & Clean | Affordable Home A/C"
         assert len(t) <= 76, f"City title too long ({len(t)}): {t}"
 
     layout_files = [

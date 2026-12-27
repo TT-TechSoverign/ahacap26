@@ -67,6 +67,12 @@ const CANONICAL_PRODUCT_SLUG_SET = new Set<string>(
     Object.values(CANONICAL_PRODUCT_SLUGS_BY_ID).map((entry) => entry.slug)
 );
 
+const ALIAS_PRODUCT_SLUGS_BY_MPN: Record<string, string> = {
+    ajeq08awj: '13-ge-8-200-btu-ajcq08awj',
+    ajeq10awj: '14-ge-10-000-btu-ajcq10awj',
+    ajeq12awj: '15-ge-12-000-btu-ajcq12axxwa',
+};
+
 function resolveNonCanonicalShopProductSlug(shopChildSlug: string): string | null {
     if (!shopChildSlug || CANONICAL_SHOP_GUIDES.has(shopChildSlug) || CANONICAL_PRODUCT_SLUG_SET.has(shopChildSlug)) {
         return null;
@@ -87,6 +93,13 @@ function resolveNonCanonicalShopProductSlug(shopChildSlug: string): string | nul
         }
         if (alphaNum.length >= 5 && (alphaNum === entry.mpn || alphaNum.includes(entry.mpn))) {
             return entry.slug;
+        }
+    }
+    if (alphaNum.length >= 5) {
+        for (const [alias, targetSlug] of Object.entries(ALIAS_PRODUCT_SLUGS_BY_MPN)) {
+            if (alphaNum === alias || alphaNum.includes(alias)) {
+                return targetSlug;
+            }
         }
     }
     return null;
