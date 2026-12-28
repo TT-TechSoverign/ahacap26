@@ -783,7 +783,7 @@ async def dev_os_auth_me(request: Request):
 # --- TELEMETRY & FUNNEL ANALYTICS ---
 
 _TELEMETRY_BOT_UA_RE = re.compile(
-    r"(?:bot|crawler|spider|slurp|meta-webindexer|facebookexternalhit|bingpreview|bytespider|gptbot|claudebot|perplexitybot|applebot|amazonbot|genericwebcrawler|ahac-audit|headlesschrome|playwright|puppeteer|lighthouse|storebot-google|google-inspectiontool|adsbot-google|oai-searchbot|chatgpt-user|sweekly|sitecheck|uptime|sentinel|pingdom|gtmetrix|pagespeed|statuscake|datadog|newrelic|python-requests|python-urllib|httpx|aiohttp|wget|curl|go-http-client)",
+    r"(?:bot|crawler|spider|slurp|meta-webindexer|facebookexternalhit|bingpreview|bytespider|gptbot|claudebot|perplexitybot|applebot|amazonbot|genericwebcrawler|ahac-audit|headlesschrome|playwright|puppeteer|lighthouse|storebot-google|google-inspectiontool|adsbot-google|oai-searchbot|chatgpt-user|sweekly|sitecheck|uptime|sentinel|pingdom|gtmetrix|pagespeed|statuscake|datadog|newrelic|contactfinder|companiescollector|domaincontactextractor|taloncontactresearch|businessdirectoryreader|nationalliquidityextractor|buckingham-intelligence|seojuice|python-requests|python-urllib|httpx|aiohttp|wget|curl|go-http-client)",
     re.IGNORECASE,
 )
 

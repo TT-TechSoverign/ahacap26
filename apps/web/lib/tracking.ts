@@ -5,7 +5,7 @@ import { getActiveAbVariantsString } from './ab-testing';
 const AI_SOURCE_STORAGE_KEY = 'ahac_ai_discovery_source';
 
 const CRAWLER_UA_RE =
-    /(?:bot|crawler|spider|slurp|meta-webindexer|facebookexternalhit|bingpreview|bytespider|gptbot|claudebot|perplexitybot|applebot|amazonbot|genericwebcrawler|ahac-audit|headlesschrome|playwright|puppeteer|lighthouse|storebot-google|google-inspectiontool|adsbot-google|oai-searchbot|chatgpt-user|sweekly|sitecheck|uptime|sentinel|pingdom|gtmetrix|pagespeed|statuscake|datadog|newrelic)/i;
+    /(?:bot|crawler|spider|slurp|meta-webindexer|facebookexternalhit|bingpreview|bytespider|gptbot|claudebot|perplexitybot|applebot|amazonbot|genericwebcrawler|ahac-audit|headlesschrome|playwright|puppeteer|lighthouse|storebot-google|google-inspectiontool|adsbot-google|oai-searchbot|chatgpt-user|sweekly|sitecheck|uptime|sentinel|pingdom|gtmetrix|pagespeed|statuscake|datadog|newrelic|contactfinder|companiescollector|domaincontactextractor|taloncontactresearch|businessdirectoryreader|nationalliquidityextractor|buckingham-intelligence|seojuice)/i;
 
 export function isAutomatedCrawlerBrowser(): boolean {
     if (typeof navigator === 'undefined') return false;

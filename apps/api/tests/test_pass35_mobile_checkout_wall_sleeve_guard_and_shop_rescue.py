@@ -64,7 +64,7 @@ def test_express_pickup_silent_drawer_single_sku_and_stripe_pickup_billing_auto(
         assert "validExisting" not in txt, f"{rel} should not bundle stale cart items into single-SKU Express Checkout"
 
     route_ts = (REPO_ROOT / "apps/web/app/create-checkout-session/route.ts").read_text(encoding="utf-8")
-    assert "billing_address_collection: isDelivery ? 'required' : 'auto'" in route_ts
+    assert "billing_address_collection: 'auto'" in route_ts
     assert "description: itemCheckoutDescription" in route_ts
     assert "payment_method_types: ['card']" in route_ts
 

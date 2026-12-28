@@ -67,6 +67,8 @@ def main() -> int:
     for item in m_root.findall(".//item"):
         gid = int(item.findtext("g:id", default="0", namespaces=ns_g))
         feed_items[gid] = {
+            "title": item.findtext("g:title", default="", namespaces=ns_g),
+            "short_title": item.findtext("g:short_title", default="", namespaces=ns_g),
             "availability": item.findtext("g:availability", default="", namespaces=ns_g),
             "price": item.findtext("g:price", default="", namespaces=ns_g),
             "sale_price": item.findtext("g:sale_price", default="", namespaces=ns_g),
@@ -100,6 +102,10 @@ def main() -> int:
                 feed_issues.append(f"Price mismatch ID {pid}: API={base_price} vs Feed={fi['price']}")
         if pid not in QUALIFYING_REBATE_IDS and "$45" in fi["raw_xml"]:
             feed_issues.append(f"Non-qualifying ID {pid} falsely claims $45 rebate in /merchant-feed.xml")
+        if not (fi.get("short_title") or "").strip():
+            feed_issues.append(f"Missing <g:short_title> on ID {pid} in /merchant-feed.xml")
+        if any(bad in (fi.get("title") or "") for bad in ("Pickup & Delivery", "$45 Rebate")):
+            feed_issues.append(f"Policy-violating promo/shipping claim in <g:title> on ID {pid}: '{fi.get('title')}'")
         gtin_val = (fi.get("gtin") or "").strip()
         if len(gtin_val) == 12 and gtin_val.isdigit():
             digits = [int(ch) for ch in gtin_val]

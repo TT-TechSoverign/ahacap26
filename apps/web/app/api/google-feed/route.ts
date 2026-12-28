@@ -115,20 +115,71 @@ export async function GET() {
         }
       }
 
-      const nameWithMpn = mpn && !product.name.toUpperCase().includes(mpn.toUpperCase())
-        ? `${product.name} (${mpn})`
-        : product.name;
-      const categoryLabel = product.id === 16
-        ? '26" Structural Through-The-Wall Sleeve'
-        : product.subcategory === 'ge'
-        ? '26" Built-In Wall Sleeve Air Conditioner'
-        : product.subcategory === 'universal_fit'
-        ? 'Cool + Heat Window & Wall Air Conditioner'
-        : 'Window Air Conditioner';
-      const voltLabel = product.voltage && product.voltage !== 'N/A' ? ` - ${product.voltage}` : '';
+      const btuLabel = product.btu ? `${Number(product.btu).toLocaleString()} BTU` : '';
+      const voltShort = product.voltage?.includes('230') || product.voltage?.includes('208')
+        ? '208/230V'
+        : product.voltage?.includes('115')
+        ? '115V'
+        : '';
+      const noiseLow =
+        product.noise_level && product.noise_level !== 'N/A'
+          ? `${product.noise_level.split('/')[0].replace(/[^\d]/g, '')}dB`
+          : '';
+      const cleanTitleParts = (parts: Array<string | undefined | null>) =>
+        parts.map((x) => (x || '').trim()).filter(Boolean).join(' ');
+
+      const richTitle =
+        product.id === 16
+          ? `GE Appliances ${mpn || 'RAB26A'} 26-Inch Galvanized Steel Through-the-Wall AC Sleeve with Aluminum Grille`
+          : product.subcategory === 'ge'
+          ? cleanTitleParts([
+              'GE Appliances',
+              btuLabel,
+              '26-Inch Built-In Through-the-Wall Air Conditioner',
+              product.id === 15 ? 'R-32 Inverter' : '',
+              voltShort || '115V',
+              'Wi-Fi',
+              mpn,
+            ])
+          : product.subcategory === 'dual_inverter'
+          ? cleanTitleParts([
+              'LG',
+              btuLabel,
+              'Dual Inverter Window Air Conditioner Wi-Fi',
+              voltShort,
+              noiseLow && noiseLow !== 'dB' ? noiseLow : '',
+              mpn,
+            ])
+          : product.subcategory === 'universal_fit'
+          ? cleanTitleParts([
+              'LG',
+              btuLabel,
+              'Cool and Heat Window or Wall Air Conditioner Wi-Fi',
+              voltShort,
+              mpn,
+            ])
+          : cleanTitleParts([
+              'LG',
+              btuLabel,
+              'Window Air Conditioner',
+              voltShort,
+              'Gold Fin',
+              mpn,
+            ]);
+
+      const shortTitle =
+        product.id === 16
+          ? `GE ${mpn || 'RAB26A'} 26" Wall AC Sleeve`
+          : product.subcategory === 'ge'
+          ? `GE ${btuLabel} 26" Wall AC (${mpn})`.trim()
+          : product.subcategory === 'dual_inverter'
+          ? `LG ${btuLabel} Dual Inverter Window AC (${mpn})`.trim()
+          : product.subcategory === 'universal_fit'
+          ? `LG ${btuLabel} Cool+Heat AC (${mpn})`.trim()
+          : `LG ${btuLabel} Window AC (${mpn})`.trim();
+
       const rebateTitleBadge = (product.subcategory === 'dual_inverter' || product.id === 15) ? ' ($45 Rebate)' : '';
       const stockTitleBadge = stockQty > 0 ? 'In-Stock Oahu Waipahu Pickup & Delivery' : 'Oahu Waipahu Warehouse';
-      const richTitle = `${nameWithMpn} ${categoryLabel}${voltLabel}${rebateTitleBadge} - ${stockTitleBadge}`;
 
       // Google Product Taxonomy & Type
       const isCasement = product.subcategory === 'casement' || product.name.toLowerCase().includes('casement');
@@ -188,7 +239,7 @@ export async function GET() {
         : 'Brand-New Factory-Sealed Unit • Full 1-Year Manufacturer Warranty';
       const highlights = [
         product.btu
-          ? `${product.btu.toLocaleString()} BTU Cooling • $${activeDisplayPrice} Waipahu Warehouse Direct${isRebateEligible ? ' ($45 Hawaii Energy Rebate)' : ''}`
+          ? `${product.btu.toLocaleString()} BTU Cooling • $${activeDisplayPrice} Waipahu Warehouse Direct${rebateTitleBadge}`
           : `Genuine GE 26-Inch Through-the-Wall Steel Sleeve • $${activeDisplayPrice} Waipahu Direct`,
         isRebateEligible
           ? 'Qualifies for $45 Hawaii Energy Cash Rebate (Official AHAC Rebate PDF Included)'
@@ -199,7 +250,7 @@ export async function GET() {
           ? `Acoustic & Power: ${product.noise_level} • ${product.voltage}`
           : (product.min_window_height && product.min_window_height !== 'N/A' ? `Window Fit: Min ${product.min_window_height} H Opening Clearance` : '26-Inch Standard Wall Sleeve Opening Clearance'),
         stockQty > 0
-          ? 'In-Stock Waipahu (94-150 Leoleo St #203) • Free Pickup by Appt or $50 Flat Oahu Delivery'
+          ? `${stockTitleBadge} (94-150 Leoleo St #203) • Free Pickup by Appt or $50 Flat Oahu Delivery`
           : 'Waipahu Oahu Distribution Center (94-150 Leoleo St #203) • Call (808) 488-1111 for Restock or In-Stock Equivalent'
       ];
       const highlightsXml = highlights.map(h => `<g:product_highlight>${escapeXml(h)}</g:product_highlight>`).join('\n          ');
@@ -304,6 +355,7 @@ export async function GET() {
           <g:google_product_category>${googleCategory}</g:google_product_category>
           <g:product_type>${escapeXml(productType)}</g:product_type>
           <g:title>${escapeXml(richTitle)}</g:title>
+          <g:short_title>${escapeXml(shortTitle)}</g:short_title>
           <g:description>${escapeXml(description)}</g:description>
           <g:link>${escapeXml(productLink)}</g:link>
           <g:canonical_link>${escapeXml(productLink)}</g:canonical_link>

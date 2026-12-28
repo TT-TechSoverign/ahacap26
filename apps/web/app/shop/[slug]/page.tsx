@@ -985,6 +985,64 @@ export default function ProductDetailPage() {
                                                 Apple Pay &bull; Google Pay &bull; US Cards &bull; 0% Upfront Fee for $0 Install Quote
                                             </div>
                                         </div>
+                                        {product.subcategory === 'ge' && product.id >= 13 && product.id <= 15 && (
+                                            <div className="rounded-xl bg-cyan-950/45 border border-cyan-500/35 p-2.5 space-y-2 text-[11px] leading-snug">
+                                                <div className="text-cyan-100">
+                                                    <strong className="text-white">Condo 26&quot; Wall-Sleeve Fit:</strong> Fits standard 26&quot; &times; 15.6&quot; GE, Fedders, Friedrich &amp; Emerson sleeves. Unsure if yours matches? Hold this unit <strong className="text-emerald-300">$0 upfront</strong> for a free 2-min fit callback before paying.
+                                                </div>
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            trackAbCtaClick('exp_pdp_buybox_cta', pdpAbVariant, 'ge_sleeve_fit_hold');
+                                                            setPdpHoldMode('install');
+                                                            setShowTopHoldDrawer(true);
+                                                            if (typeof window !== 'undefined') {
+                                                                window.setTimeout(() => {
+                                                                    const el = document.getElementById('pdp-top-callback');
+                                                                    el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                                                                    window.setTimeout(() => {
+                                                                        el?.querySelector<HTMLInputElement>('input[name="name"], input[name="full_name"]')?.focus({ preventScroll: true });
+                                                                    }, 220);
+                                                                }, 60);
+                                                            }
+                                                        }}
+                                                        className="flex-1 min-w-[160px] py-1.5 px-2.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 font-header font-bold uppercase text-[10px] tracking-wider transition-colors"
+                                                    >
+                                                        Hold $0 for Sleeve Fit Check
+                                                    </button>
+                                                    {(() => {
+                                                        const sleeveUnit = liveCatalog.find((p) => p.id === 16) || INITIAL_CATALOG_PRODUCTS.find((p) => p.id === 16);
+                                                        if (!sleeveUnit || resolveSellableStock(sleeveUnit, Number(sleeveUnit.stock || 0)) <= 0) {
+                                                            return null;
+                                                        }
+                                                        const sleevePrice =
+                                                            isCampaignActiveChecker() && sleeveUnit.promo_price && sleeveUnit.promo_price > 0 && sleeveUnit.promo_price < sleeveUnit.price
+                                                                ? sleeveUnit.promo_price
+                                                                : sleeveUnit.price;
+                                                        return (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    addToCart(
+                                                                        {
+                                                                            ...sleeveUnit,
+                                                                            price: sleevePrice,
+                                                                            image_url: getProductImages(16)[0] || sleeveUnit.image_url,
+                                                                        },
+                                                                        { quantity: 1, fulfillmentMode: pdpFulfillmentMode }
+                                                                    );
+                                                                    openCart();
+                                                                }}
+                                                                className="py-1.5 px-2.5 rounded-lg bg-slate-950 hover:bg-slate-900 border border-white/20 text-slate-200 hover:text-white font-mono text-[10px] font-bold transition-colors"
+                                                            >
+                                                                + Add GE RAB26A Sleeve (${sleevePrice.toLocaleString()})
+                                                            </button>
+                                                        );
+                                                    })()}
+                                                </div>
+                                            </div>
+                                        )}
                                         {pdpFulfillmentMode === 'pickup' ? (
                                             <div className="text-[11px] text-slate-300 bg-emerald-500/[0.07] border border-emerald-500/20 rounded-xl px-2.5 py-1.5 leading-snug">
                                                 <strong className="text-emerald-300 font-bold">Door #203 Waipahu Fit:</strong>{' '}
@@ -1098,9 +1156,36 @@ export default function ProductDetailPage() {
                                             </div>
                                         )}
                                         {product.id === 2 && (
-                                            <div className="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-[11px] text-cyan-100 leading-snug">
-                                                <strong className="text-white">Oahu Bedroom Sizing Tip:</strong> Variable-speed{' '}
-                                                <strong className="text-emerald-300">10,000 BTU LW1022IVSM ($650 / $605 Net after $45 Rebate)</strong> throttles down quietly to ~2,500 BTU (44 dB) on the same standard 115V 15A bedroom outlet without short-cycling.
+                                            <div className="space-y-2">
+                                                <div className="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-[11px] text-cyan-100 leading-snug">
+                                                    <strong className="text-white">Oahu Bedroom Sizing Tip:</strong> Same 115V Plug &amp; 19.6&quot;W &times; 12.5&quot;H Cabinet — In-Stock Today in Waipahu. Variable-speed{' '}
+                                                    <strong className="text-emerald-300">10,000 BTU LW1022IVSM ($650 / $605 Net after $45 Rebate)</strong> throttles down quietly to ~2,500 BTU (44 dB) with no short-cycling, or pick the{' '}
+                                                    <strong className="text-white">$395 8k Standard</strong> / <strong className="text-white">$560 6k Quiet Inverter</strong> below.
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-950 border border-white/10 text-[10px] font-header font-black uppercase tracking-wider">
+                                                    <button
+                                                        type="button"
+                                                        aria-pressed={pdpFulfillmentMode === 'pickup'}
+                                                        onClick={() => setPdpFulfillmentMode('pickup')}
+                                                        className={cn(
+                                                            "py-1.5 px-2 rounded-lg transition-colors",
+                                                            pdpFulfillmentMode === 'pickup' ? "bg-emerald-500 text-slate-950" : "text-slate-400 hover:text-white"
+                                                        )}
+                                                    >
+                                                        Pickup $0
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        aria-pressed={pdpFulfillmentMode === 'delivery'}
+                                                        onClick={() => setPdpFulfillmentMode('delivery')}
+                                                        className={cn(
+                                                            "py-1.5 px-2 rounded-lg transition-colors",
+                                                            pdpFulfillmentMode === 'delivery' ? "bg-cyan-400 text-slate-950" : "text-slate-400 hover:text-white"
+                                                        )}
+                                                    >
+                                                        +$50 Oahu Delivery
+                                                    </button>
+                                                </div>
                                             </div>
                                         )}
                                         <div className="space-y-1.5">
@@ -1151,7 +1236,13 @@ export default function ProductDetailPage() {
                                                                 className="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-header font-black text-[10px] uppercase tracking-wider shrink-0 disabled:opacity-60 flex items-center gap-1"
                                                             >
                                                                 {altExpressLoadingId === alt.id && <Loader2 className="size-3 animate-spin" />}
-                                                                <span>{altExpressLoadingId === alt.id ? 'Opening...' : `Pickup $${altPrice}`}</span>
+                                                                <span>
+                                                                    {altExpressLoadingId === alt.id
+                                                                        ? 'Opening...'
+                                                                        : pdpFulfillmentMode === 'delivery'
+                                                                        ? `+$50 Deliv. $${altPrice}`
+                                                                        : `Pickup $${altPrice}`}
+                                                                </span>
                                                             </button>
                                                         </div>
                                                     );
@@ -1738,9 +1829,36 @@ export default function ProductDetailPage() {
                                                     {cfg.label}
                                                 </div>
                                                 {product.id === 2 && (
-                                            <div className="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-[11px] text-cyan-100 leading-snug">
-                                                <strong className="text-white">Oahu Bedroom Sizing Tip:</strong> Variable-speed{' '}
-                                                <strong className="text-emerald-300">10,000 BTU LW1022IVSM ($650 / $605 Net after $45 Rebate)</strong> throttles down quietly to ~2,500 BTU (44 dB) on the same standard 115V 15A bedroom outlet without short-cycling.
+                                            <div className="space-y-2">
+                                                <div className="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-[11px] text-cyan-100 leading-snug">
+                                                    <strong className="text-white">Oahu Bedroom Sizing Tip:</strong> Same 115V Plug &amp; 19.6&quot;W &times; 12.5&quot;H Cabinet — In-Stock Today in Waipahu. Variable-speed{' '}
+                                                    <strong className="text-emerald-300">10,000 BTU LW1022IVSM ($650 / $605 Net after $45 Rebate)</strong> throttles down quietly to ~2,500 BTU (44 dB) with no short-cycling, or pick the{' '}
+                                                    <strong className="text-white">$395 8k Standard</strong> / <strong className="text-white">$560 6k Quiet Inverter</strong> below.
+                                                </div>
+                                                <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-950 border border-white/10 text-[10px] font-header font-black uppercase tracking-wider">
+                                                    <button
+                                                        type="button"
+                                                        aria-pressed={pdpFulfillmentMode === 'pickup'}
+                                                        onClick={() => setPdpFulfillmentMode('pickup')}
+                                                        className={cn(
+                                                            "py-1.5 px-2 rounded-lg transition-colors",
+                                                            pdpFulfillmentMode === 'pickup' ? "bg-emerald-500 text-slate-950" : "text-slate-400 hover:text-white"
+                                                        )}
+                                                    >
+                                                        Pickup $0
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        aria-pressed={pdpFulfillmentMode === 'delivery'}
+                                                        onClick={() => setPdpFulfillmentMode('delivery')}
+                                                        className={cn(
+                                                            "py-1.5 px-2 rounded-lg transition-colors",
+                                                            pdpFulfillmentMode === 'delivery' ? "bg-cyan-400 text-slate-950" : "text-slate-400 hover:text-white"
+                                                        )}
+                                                    >
+                                                        +$50 Oahu Delivery
+                                                    </button>
+                                                </div>
                                             </div>
                                         )}
                                         <div className="space-y-1.5">

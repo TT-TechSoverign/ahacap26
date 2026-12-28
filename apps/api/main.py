@@ -622,6 +622,92 @@ async def process_stripe_event(event: dict, payload_data: dict):
                         print("No email found for order confirmation.")
                 else:
                     print(f"Skipping email dispatch for {event['type']} (already notified or awaiting checkout.session.completed)")
+
+                # Pass 59: If buyer opted into the optional $0 Oahu Installation Estimate dropdown inside Stripe Checkout,
+                # idempotently create a linked Lead and notify dispatch (zero discounts, zero upsells, test-session safe).
+                if is_completed_session_event and should_dispatch_notifications:
+                    try:
+                        selected_install_opt = ""
+                        for cf in (obj.get("custom_fields") or []):
+                            if isinstance(cf, dict) and cf.get("key") == "install_estimate":
+                                dropdown_obj = cf.get("dropdown") or {}
+                                selected_install_opt = str(dropdown_obj.get("value") or "").strip()
+                                break
+                        if selected_install_opt in ("window_jalousie_install", "condo_wall_sleeve_install"):
+                            claim_key = f"stripe_install_lead:{order.id}"
+                            already_created = False
+                            try:
+                                from cache import redis_client
+                                if redis_client:
+                                    claimed_lead = await redis_client.set(claim_key, "1", nx=True, ex=30 * 86400)
+                                    if not claimed_lead:
+                                        already_created = True
+                            except Exception:
+                                pass
+                            if not already_created:
+                                is_test_session = str(obj.get("id") or "").startswith("cs_test_")
+                                install_service_label = (
+                                    '26" Thru-The-Wall AC Replacement'
+                                    if selected_install_opt == "condo_wall_sleeve_install"
+                                    else "Window AC Installation"
+                                )
+                                item_summary_txt = ", ".join(
+                                    f"{int(it.get('quantity') or 1)}x {it.get('name') or 'Window AC'}"
+                                    for it in (items_data or [])
+                                    if isinstance(it, dict)
+                                ) or "Window AC Order"
+                                raw_buyer_name = (order.customer_name or "Customer").strip()
+                                name_parts = raw_buyer_name.split()
+                                lead_first = name_parts[0] if name_parts else "Customer"
+                                lead_last = " ".join(name_parts[1:]) if len(name_parts) > 1 else "Oahu"
+                                addr_dict = customer_info.get("address") if isinstance(customer_info.get("address"), dict) else {}
+                                lead_city = str(addr_dict.get("city") or "Oahu").strip() or "Oahu"
+                                lead_line1 = str(addr_dict.get("line1") or "").strip()
+                                lead_zip = str(addr_dict.get("postal_code") or "").strip()
+                                test_prefix = "[TEST SESSION] " if is_test_session else ""
+                                lead_notes = (
+                                    f"{test_prefix}Paid Order {order.id} — Buyer selected $0 Installation Estimate inside Stripe Checkout | "
+                                    f"Option: {selected_install_opt} | Items: {item_summary_txt}"
+                                )
+                                async with AsyncSessionLocal() as lead_sess:
+                                    dup_check = await lead_sess.execute(
+                                        select(models.Lead.id).where(models.Lead.notes.ilike(f"%Paid Order {order.id}%"))
+                                    )
+                                    if dup_check.scalar_one_or_none() is None:
+                                        new_lead = models.Lead(
+                                            first_name=lead_first,
+                                            last_name=lead_last,
+                                            email=order.customer_email or receipt_email or "",
+                                            phone=order.customer_phone or "",
+                                            address=lead_line1,
+                                            city=lead_city,
+                                            zip=lead_zip,
+                                            service_type=install_service_label,
+                                            urgency="high",
+                                            notes=lead_notes,
+                                        )
+                                        lead_sess.add(new_lead)
+                                        await lead_sess.commit()
+                                        await lead_sess.refresh(new_lead)
+                                        if not is_test_session:
+                                            await email_service.send_inquiry_notification(
+                                                {
+                                                    "id": new_lead.id,
+                                                    "first_name": lead_first,
+                                                    "last_name": lead_last,
+                                                    "email": new_lead.email,
+                                                    "phone": new_lead.phone,
+                                                    "address": lead_line1,
+                                                    "city": lead_city,
+                                                    "zip": lead_zip,
+                                                    "service_type": install_service_label,
+                                                    "urgency": "high",
+                                                    "notes": lead_notes,
+                                                }
+                                            )
+                                        print(f"✅ Created optional $0 install lead #{new_lead.id} from paid order {order.id} ({selected_install_opt})")
+                    except Exception as inst_err:
+                        print(f"Optional Stripe install-estimate lead warning for {order.id}: {inst_err}")
     except Exception as e:
         print(f"CRITICAL: Webhook Processing Error: {e}")
         import traceback

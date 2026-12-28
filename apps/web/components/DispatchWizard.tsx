@@ -7,16 +7,39 @@ import { EditableText } from './EditableText';
 import { useContent } from '@/lib/context/ContentContext';
 import contentData from '@/lib/content/content.json';
 import { appendLeadAttribution, trackFunnelEvent } from '@/lib/tracking';
+import { trackAbCtaClick, useAbVariant } from '@/lib/ab-testing';
+import { expandBareOahuZipToTown } from '@/lib/oahu-zip-coverage';
 import { CheckCircle, Settings, Calendar, User, Check, ArrowRight, Zap, ShoppingBag, ArrowLeft, Phone } from 'lucide-react';
 
 export function DispatchWizard() {
     const { content } = useContent();
+    const leadAbVariant = useAbVariant('exp_lead_cta_copy');
+    const [isOfficeClosedHst, setIsOfficeClosedHst] = useState(false);
     // Default directly to Step 3 (1-Screen Fast Callback & $0 Estimate View) to eliminate multi-step wizard drop-off
     const [step, setStep] = useState(3);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const isSubmittingRef = useRef(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return;
+        try {
+            const parts = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'Pacific/Honolulu',
+                weekday: 'short',
+                hour: 'numeric',
+                hour12: false,
+            }).formatToParts(new Date());
+            const weekday = parts.find((p) => p.type === 'weekday')?.value || '';
+            const hourRaw = Number(parts.find((p) => p.type === 'hour')?.value || '12');
+            const hour = hourRaw === 24 ? 0 : hourRaw;
+            const isWeekend = weekday === 'Sat' || weekday === 'Sun';
+            setIsOfficeClosedHst(isWeekend || hour >= 17 || hour < 8);
+        } catch {
+            setIsOfficeClosedHst(false);
+        }
+    }, []);
 
     // Split state for better UX
     const [formData, setFormData] = useState({
@@ -143,6 +166,7 @@ export function DispatchWizard() {
         isSubmittingRef.current = true;
         setIsSubmitting(true);
         setErrorMessage('');
+        trackAbCtaClick('exp_lead_cta_copy', leadAbVariant, 'contact_dispatch_submit');
 
         try {
             // Combine all notes/metadata into one string for the backend
@@ -156,6 +180,7 @@ export function DispatchWizard() {
             const nameParts = rawName.split(/\s+/);
             const resolvedFirstName = rawLast ? rawName : (nameParts[0] || 'Valued');
             const resolvedLastName = rawLast || (nameParts.length > 1 ? nameParts.slice(1).join(' ') : 'Customer');
+            const resolvedCity = expandBareOahuZipToTown(formData.city.trim()) || 'Oahu';
 
             const payload = {
                 first_name: resolvedFirstName,
@@ -163,7 +188,7 @@ export function DispatchWizard() {
                 email: formData.email.trim(),
                 phone: formData.phone.trim(),
                 address: formData.address.trim(),
-                city: formData.city.trim() || 'Oahu',
+                city: resolvedCity,
                 zip: formData.zip,
                 urgency: formData.urgency || 'ASAP',
                 service_type: selectedServices.map((s) => normalizeWizardService(s)).join(', ') || 'Window AC Installation',
@@ -439,6 +464,24 @@ export function DispatchWizard() {
             {/* Step 3: Frame-1 Fast Callback & $0 Estimate Form */}
             {step === 3 && (
                 <div className="space-y-3.5">
+                    {/* Live HST Office-Hours Priority Callback Pill (Voice-Only Landline Safe) */}
+                    <div
+                        className={`rounded-xl px-3 py-2 border text-[11px] font-mono flex flex-wrap items-center justify-between gap-1.5 ${
+                            isOfficeClosedHst
+                                ? 'bg-amber-500/10 border-amber-400/35 text-amber-200'
+                                : 'bg-emerald-500/10 border-emerald-400/35 text-emerald-200'
+                        }`}
+                    >
+                        <span className="font-bold">
+                            {isOfficeClosedHst
+                                ? "Evening / Weekend Request • Locks Tomorrow's 8:00 AM HST Priority Callback Slot ($0 Deposit)"
+                                : 'Waipahu Desk Open • Fast Callback or Call (808) 488-1111 ($0 Deposit)'}
+                        </span>
+                        <span className="text-[10px] text-slate-300">
+                            Voice-only line (no SMS) — form below is fastest
+                        </span>
+                    </div>
+
                     {/* Primary Above-the-Fold Inputs FIRST: Name + Phone (2 Fields Only Before Submit on Mobile!) */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div className="space-y-1 group">
@@ -485,6 +528,33 @@ export function DispatchWizard() {
                             </span>
                         </div>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSelectedServices(['Window AC Installation']);
+                                    setFormData((prev) =>
+                                        prev.user_notes.includes('In-Stock LG/GE')
+                                            ? prev
+                                            : {
+                                                  ...prev,
+                                                  user_notes: [
+                                                      'Interested in bundling an in-stock Waipahu LG/GE Window AC ($395+) with installation',
+                                                      prev.user_notes,
+                                                  ]
+                                                      .filter(Boolean)
+                                                      .join(' — '),
+                                              }
+                                    );
+                                }}
+                                className={`px-2 py-2 rounded-lg text-[11px] font-header font-black uppercase tracking-wide border transition-all flex items-center justify-center gap-1 text-center ${
+                                    selectedServices.includes('Window AC Installation') &&
+                                    formData.user_notes.includes('In-Stock LG/GE')
+                                        ? 'bg-emerald-400 text-slate-950 border-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.25)]'
+                                        : 'bg-emerald-500/10 border-emerald-400/35 text-emerald-300 hover:bg-emerald-500/20'
+                                }`}
+                            >
+                                <span className="truncate">Unit ($395+) + Install</span>
+                            </button>
                             {services.map((service: string) => {
                                 const isChecked = selectedServices.includes(service);
                                 const shortLabel = service.includes('Deep Cleaning')
@@ -539,7 +609,7 @@ export function DispatchWizard() {
                         <span>{isSubmitting ? 'Transmitting...' : 'Request $0 Free Estimate / Callback →'}</span>
                     </button>
 
-                    {/* Optional Neighborhood, Timing, Notes & Email Drawer Below Submit */}
+                    {/* Single Consolidated Optional Details Drawer Below Submit */}
                     <details className="rounded-xl border border-cyan-500/25 bg-slate-950/60 p-3 text-xs">
                         <summary className="cursor-pointer font-mono text-[10px] uppercase tracking-wider text-cyan-300 hover:text-white font-bold select-none">
                             + Add Oahu Neighborhood, Timing, Window Notes or Email (Optional)
@@ -606,73 +676,67 @@ export function DispatchWizard() {
                                     </button>
                                 ))}
                             </div>
-                        </div>
-                    </details>
-
-                    <details className="rounded-xl border border-white/10 bg-white/[0.02] p-3 text-xs">
-                        <summary className="cursor-pointer font-mono text-[10px] uppercase tracking-wider text-cyan-400 hover:text-cyan-300 font-bold select-none">
-                            + Add Optional Street Address, Last Name, Zip or Referral Source
-                        </summary>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-3.5 mt-3 border-t border-white/10">
-                            <div className="space-y-1.5">
-                                <label className="font-mono text-[9px] text-slate-400 uppercase tracking-widest font-black">
-                                    <EditableText contentKey="contact.wizard.field_last_name" />
-                                </label>
-                                <input
-                                    name="last_name"
-                                    value={formData.last_name}
-                                    onChange={handleChange}
-                                    className="w-full bg-transparent border border-white/10 rounded-lg focus:ring-1 focus:ring-primary focus:border-primary text-base p-2.5 text-white placeholder-slate-500"
-                                    type="text"
-                                    autoComplete="family-name"
-                                    placeholder="Last Name (optional)"
-                                />
-                            </div>
-                            <div className="space-y-1.5">
-                                <label className="font-mono text-[9px] text-slate-400 uppercase tracking-widest font-black">
-                                    <EditableText contentKey="contact.wizard.field_address" />
-                                </label>
-                                <input
-                                    name="address"
-                                    value={formData.address}
-                                    onChange={handleChange}
-                                    className="w-full bg-transparent border border-white/10 rounded-lg focus:ring-1 focus:ring-primary focus:border-primary text-base p-2.5 text-white placeholder-slate-500"
-                                    type="text"
-                                    autoComplete="off"
-                                    placeholder="Street address (optional for pickup/quote)"
-                                />
-                            </div>
-                            <div className="space-y-1.5">
-                                <label className="font-mono text-[9px] text-slate-400 uppercase tracking-widest font-black">
-                                    <EditableText contentKey="contact.wizard.field_zip" />
-                                </label>
-                                <input
-                                    name="zip"
-                                    value={formData.zip}
-                                    onChange={handleChange}
-                                    className="w-full bg-transparent border border-white/10 rounded-lg focus:ring-1 focus:ring-primary focus:border-primary text-base p-2.5 text-white placeholder-slate-500"
-                                    type="text"
-                                    autoComplete="postal-code"
-                                    inputMode="numeric"
-                                    placeholder="96815"
-                                />
-                            </div>
-                            <div className="space-y-1.5">
-                                <label className="font-mono text-[9px] text-slate-400 uppercase tracking-widest font-black">
-                                    <EditableText contentKey="contact.wizard.field_source" />
-                                </label>
-                                <select
-                                    name="source"
-                                    value={formData.source}
-                                    onChange={handleChange}
-                                    className="w-full bg-slate-900 border border-white/15 rounded-lg focus:ring-1 focus:ring-primary focus:border-primary text-base p-2.5 text-slate-200"
-                                >
-                                    <option value="">Select a source (optional)</option>
-                                    <option value="Google">Google</option>
-                                    <option value="Social Media">Social Media</option>
-                                    <option value="Referral">Referral</option>
-                                    <option value="Other">Other</option>
-                                </select>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-2.5 border-t border-white/10">
+                                <div className="space-y-1.5">
+                                    <label className="font-mono text-[9px] text-slate-400 uppercase tracking-widest font-black">
+                                        <EditableText contentKey="contact.wizard.field_last_name" />
+                                    </label>
+                                    <input
+                                        name="last_name"
+                                        value={formData.last_name}
+                                        onChange={handleChange}
+                                        className="w-full bg-transparent border border-white/10 rounded-lg focus:ring-1 focus:ring-primary focus:border-primary text-base p-2.5 text-white placeholder-slate-500"
+                                        type="text"
+                                        autoComplete="family-name"
+                                        placeholder="Last Name (optional)"
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label className="font-mono text-[9px] text-slate-400 uppercase tracking-widest font-black">
+                                        <EditableText contentKey="contact.wizard.field_address" />
+                                    </label>
+                                    <input
+                                        name="address"
+                                        value={formData.address}
+                                        onChange={handleChange}
+                                        className="w-full bg-transparent border border-white/10 rounded-lg focus:ring-1 focus:ring-primary focus:border-primary text-base p-2.5 text-white placeholder-slate-500"
+                                        type="text"
+                                        autoComplete="off"
+                                        placeholder="Street address (optional for pickup/quote)"
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label className="font-mono text-[9px] text-slate-400 uppercase tracking-widest font-black">
+                                        <EditableText contentKey="contact.wizard.field_zip" />
+                                    </label>
+                                    <input
+                                        name="zip"
+                                        value={formData.zip}
+                                        onChange={handleChange}
+                                        className="w-full bg-transparent border border-white/10 rounded-lg focus:ring-1 focus:ring-primary focus:border-primary text-base p-2.5 text-white placeholder-slate-500"
+                                        type="text"
+                                        autoComplete="postal-code"
+                                        inputMode="numeric"
+                                        placeholder="96815"
+                                    />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label className="font-mono text-[9px] text-slate-400 uppercase tracking-widest font-black">
+                                        <EditableText contentKey="contact.wizard.field_source" />
+                                    </label>
+                                    <select
+                                        name="source"
+                                        value={formData.source}
+                                        onChange={handleChange}
+                                        className="w-full bg-slate-900 border border-white/15 rounded-lg focus:ring-1 focus:ring-primary focus:border-primary text-base p-2.5 text-slate-200"
+                                    >
+                                        <option value="">Select a source (optional)</option>
+                                        <option value="Google">Google</option>
+                                        <option value="Social Media">Social Media</option>
+                                        <option value="Referral">Referral</option>
+                                        <option value="Other">Other</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
                     </details>

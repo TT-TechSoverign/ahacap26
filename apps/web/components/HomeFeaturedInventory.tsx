@@ -162,15 +162,18 @@ export function HomeFeaturedInventory() {
     const cardAbVariant = useAbVariant('exp_card_express_cta');
     const fulfillAbVariant = useAbVariant('exp_quickshop_fulfillment');
     const [homeFulfillment, setHomeFulfillment] = useState<'pickup' | 'delivery'>('pickup');
+    const [homeQty, setHomeQty] = useState<number>(1);
 
     const handleQuickAdd = (product: Product, e: React.MouseEvent) => {
         e.preventDefault();
         if (product.stock <= 0) return;
+        const clampedQty = Math.max(1, Math.min(homeQty, product.stock));
         const activePrice = resolveHomeActivePrice(product);
         trackFunnelEvent('add_to_cart_home_featured', {
             product_id: product.id,
             product_name: product.name,
             price: activePrice,
+            quantity: clampedQty,
             category_tab: activeTab,
             fulfillment: homeFulfillment,
         });
@@ -180,7 +183,7 @@ export function HomeFeaturedInventory() {
                 price: activePrice,
                 image_url: getProductImages(product.id)[0] || product.image_url,
             },
-            { fulfillmentMode: homeFulfillment }
+            { quantity: clampedQty, fulfillmentMode: homeFulfillment }
         );
         setAddedId(product.id);
         openCart();
@@ -197,6 +200,7 @@ export function HomeFeaturedInventory() {
     const handleExpressPickup = async (product: Product, e: React.MouseEvent) => {
         e.preventDefault();
         if (product.stock <= 0 || expressLoadingId !== null) return;
+        const clampedQty = Math.max(1, Math.min(homeQty, product.stock));
         trackAbCtaClick('exp_card_express_cta', cardAbVariant, `home_featured_express_${homeFulfillment}`);
         trackAbCtaClick('exp_quickshop_fulfillment', fulfillAbVariant, `home_featured_express_${homeFulfillment}`);
         const activePrice = resolveHomeActivePrice(product);
@@ -206,6 +210,7 @@ export function HomeFeaturedInventory() {
             await startExpressPickupCheckout({
                 product,
                 activePrice,
+                quantity: clampedQty,
                 cartItems,
                 addToCart,
                 syncInventory,
@@ -331,8 +336,22 @@ export function HomeFeaturedInventory() {
                             +$50 Oahu Delivery
                         </button>
                     </div>
+                    <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-900 border border-white/10 text-[10px] font-mono w-fit">
+                        <span className="px-2 text-slate-400 font-bold uppercase">Qty:</span>
+                        {[1, 2, 3].map((q) => (
+                            <button
+                                key={q}
+                                type="button"
+                                aria-pressed={homeQty === q}
+                                onClick={() => setHomeQty(q)}
+                                className={`px-2.5 py-1 rounded-lg font-black transition-colors ${homeQty === q ? 'bg-primary text-slate-950' : 'text-slate-300 hover:text-white'}`}
+                            >
+                                {q}
+                            </button>
+                        ))}
+                    </div>
                     <span className="text-[10px] font-mono text-slate-400">
-                        Covers 21 Oahu communities &bull; + 4.712% HI GET at checkout
+                        Covers 21 Oahu communities &bull; + 4.712% HI GET{homeQty >= 2 && homeFulfillment === 'delivery' ? ' • 1 Flat $50 Delivery' : ''}
                     </span>
                 </div>
 
@@ -499,9 +518,11 @@ export function HomeFeaturedInventory() {
                                                     <Lock className="size-3.5 shrink-0" />
                                                     <span>
                                                         {homeFulfillment === 'delivery'
-                                                            ? `Order +$50 Delivery — $${resolveHomeActivePrice(product).toLocaleString()}`
+                                                            ? `Order ${Math.min(homeQty, product.stock) > 1 ? `${Math.min(homeQty, product.stock)}x ` : ''}+$50 Delivery — $${(resolveHomeActivePrice(product) * Math.min(homeQty, product.stock)).toLocaleString()}`
                                                             : cardAbVariant === 'B'
-                                                                ? `Pickup Waipahu — $${resolveHomeActivePrice(product).toLocaleString()}`
+                                                                ? `Pickup ${Math.min(homeQty, product.stock) > 1 ? `${Math.min(homeQty, product.stock)}x ` : ''}Waipahu — $${(resolveHomeActivePrice(product) * Math.min(homeQty, product.stock)).toLocaleString()}`
+                                                                : Math.min(homeQty, product.stock) > 1
+                                                                ? `Express Pickup (${Math.min(homeQty, product.stock)}) ($0)`
                                                                 : 'Express Pickup ($0)'}
                                                     </span>
                                                 </>

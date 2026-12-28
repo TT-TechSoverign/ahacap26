@@ -490,11 +490,34 @@ export async function POST(req: Request) {
                 payment_method_types: ['card'], // Hard-locks 2.9% + $0.30 US Cards, Apple Pay & Google Pay; blocks 5.99% Link/BNPL
                 line_items,
                 expires_at: expiresAt,
+                after_expiration: {
+                    recovery: {
+                        enabled: true,
+                    },
+                },
                 payment_method_options: {
                     card: {
                         request_three_d_secure: 'automatic',
                     },
                 },
+                custom_fields: [
+                    {
+                        key: 'install_estimate',
+                        label: {
+                            type: 'custom',
+                            custom: 'Need a $0 Oahu Installation Estimate? (Optional)',
+                        },
+                        type: 'dropdown',
+                        optional: true,
+                        dropdown: {
+                            options: [
+                                { label: 'Unit Only — No Install Needed', value: 'unit_only' },
+                                { label: 'Yes — Window / Jalousie Install ($0 Est.)', value: 'window_jalousie_install' },
+                                { label: 'Yes — 26" Condo Wall Sleeve ($0 Est.)', value: 'condo_wall_sleeve_install' },
+                            ],
+                        },
+                    },
+                ],
                 ...(safeCustomerEmail && { customer_email: safeCustomerEmail }),
                 payment_intent_data: {
                     description: piDescription,
@@ -522,8 +545,8 @@ export async function POST(req: Request) {
                     }),
                     submit: {
                         message: isDelivery
-                            ? 'Brand-New Factory-Sealed Unit • Full 1-Yr LG / 2-Yr GE Manufacturer Warranty • $0 Hidden Fees • Waipahu Warehouse Support: (808) 488-1111.'
-                            : 'FREE WAIPAHU WAREHOUSE PICKUP (94-150 Leoleo St. #203): Coordinator calls within 24 business hours to schedule your 5-min pre-staged Door #203 pickup window. Brand-New Factory-Sealed Unit • Full 1-Yr LG / 2-Yr GE Manufacturer Warranty • $0 Hidden Fees • (808) 488-1111.',
+                            ? 'Brand-New Factory-Sealed Unit • Full 1-Yr LG / 2-Yr GE Warranty • $0 Hidden Fees • Our Waipahu desk calls during office hours (next morning 8am HST for evening orders) to confirm delivery • (808) 488-1111.'
+                            : 'FREE WAIPAHU PICKUP (94-150 Leoleo St #203): Same-day pickup available Mon–Fri by appointment — evening orders lock stock tonight for next-morning 8am HST callback & 5-min loading. Brand-New Factory-Sealed • (808) 488-1111.',
                     },
                 },
                 phone_number_collection: {
@@ -534,7 +557,7 @@ export async function POST(req: Request) {
                     fulfillment_mode: safeFulfillment,
                     ...sharedTrackingMeta,
                 },
-                billing_address_collection: isDelivery ? 'required' : 'auto',
+                billing_address_collection: 'auto',
             });
         } catch (stripeErr) {
             await fetch(`${apiUrl}/api/v1/products/release-reservation`, {
