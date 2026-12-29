@@ -1876,7 +1876,7 @@ function CheckoutContent({
                                     <div className="flex gap-3 items-start">
                                         <CheckCircle className="text-emerald-400 size-4 shrink-0 mt-0.5" />
                                         <p className="text-[11px] leading-relaxed">
-                                            <strong className="text-white">Staged Waipahu Pickup (94-150 Leoleo St. #203):</strong> After payment, our coordinator calls or emails within 24 business hours to confirm your convenient pickup window so your factory-sealed unit is staged and ready at Door #203.
+                                            <strong className="text-white">Staged Waipahu Pickup (94-150 Leoleo St. #203):</strong> Same-day Mon–Fri pickup available by appointment — after payment, our Waipahu coordinator calls during office hours (8:00 AM HST next business morning for evening/weekend orders) so your factory-sealed unit is staged for 5-min loading at Door #203.
                                         </p>
                                     </div>
                                 </motion.div>

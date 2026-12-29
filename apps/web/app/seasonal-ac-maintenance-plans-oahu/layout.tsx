@@ -56,7 +56,7 @@ const seasonalPlanFaqSchema = {
             "name": "Are there restrictive long-term auto-renewal contracts?",
             "acceptedAnswer": {
                 "@type": "Answer",
-                "text": "Zero restrictive contracts. We provide on-demand seasonal Window AC maintenance and filter/coil care whenever you are ready. We also offer automated courtesy email/SMS reminders when your seasonal window approaches."
+                "text": "Zero restrictive contracts. We provide on-demand seasonal Window AC maintenance and filter/coil care whenever you are ready. We also offer automated courtesy email or phone reminders when your seasonal window approaches."
             }
         },
         {

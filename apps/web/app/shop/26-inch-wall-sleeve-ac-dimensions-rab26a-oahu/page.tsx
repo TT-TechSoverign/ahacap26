@@ -129,7 +129,7 @@ const PAGE_DATA: OahuPillarPageProps = {
                 "Even if your existing sleeve is an older 26\" metal box in sound condition, GE AJCQ models include multi-density foam baffle seals to create an airtight divider between intake and exhaust plenums."
             ],
             "bullets": [
-                "Text a photo of your current wall unit nameplate to (808) 488-1111",
+                "Call (808) 488-1111 during office hours (Mon–Fri 8am–5pm HST) with your current wall unit model number or request a $0 in-home caliper check",
                 "Zero guesswork — we confirm exact H x W x D before dispatch"
             ]
         },

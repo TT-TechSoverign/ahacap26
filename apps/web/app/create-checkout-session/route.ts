@@ -540,7 +540,7 @@ export async function POST(req: Request) {
                     ...(isDelivery && {
                         shipping_address: {
                             message:
-                                'Oahu Residential Delivery ($50.00 Flat Rate Included): Enter your Oahu street address above (excludes Waikiki, Kahaluu, North Shore/Kahuku, Waianae Coast & Waimanalo — use Free Waipahu Pickup for those areas; Oahu only, no neighbor-island shipping). Our Waipahu coordinator calls within 24 business hours to confirm your delivery window.',
+                                'Oahu Residential Delivery ($50.00 Flat Rate Included): Enter your Oahu street address above (excludes Waikiki, Kahaluu, North Shore/Kahuku, Waianae Coast & Waimanalo — use Free Waipahu Pickup for those areas; Oahu only, no neighbor-island shipping). Our Waipahu coordinator calls during office hours (next morning 8am HST for evening orders) to confirm your delivery window.',
                         },
                     }),
                     submit: {

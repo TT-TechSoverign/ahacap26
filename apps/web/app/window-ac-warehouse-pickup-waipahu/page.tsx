@@ -111,7 +111,7 @@ export default function WindowAcWarehousePickupPage() {
                 {/* Immediate Above-the-Fold Online Pickup Quick-Shop */}
                 <WindowAcQuickShop
                     title="In-Stock Waipahu Window ACs — Order Online for Free Pickup ($395–$1,200)"
-                    subheading="Factory-sealed LG & GE units in stock at 94-150 Leoleo St. #203, Waipahu. Pay online in 1 tap — our coordinator confirms your pickup window within 24 business hours and loads your vehicle in 5 minutes."
+                    subheading="Factory-sealed LG & GE units in stock at 94-150 Leoleo St. #203, Waipahu. Pay online in 1 tap — same-day Mon–Fri pickup by appointment (evening/weekend orders lock stock for 8:00 AM HST next-business-morning callback & 5-min loading)."
                 />
 
                 {/* Semantic Vehicle Trunk / SUV Fit & Box Weight Table */}

@@ -15,6 +15,9 @@ export function DispatchWizard() {
     const { content } = useContent();
     const leadAbVariant = useAbVariant('exp_lead_cta_copy');
     const [isOfficeClosedHst, setIsOfficeClosedHst] = useState(false);
+    const [closedSlotCopyHst, setClosedSlotCopyHst] = useState(
+        "Evening / Weekend Request • Locks Tomorrow's 8:00 AM HST Priority Callback Slot ($0 Deposit)"
+    );
     // Default directly to Step 3 (1-Screen Fast Callback & $0 Estimate View) to eliminate multi-step wizard drop-off
     const [step, setStep] = useState(3);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -34,8 +37,24 @@ export function DispatchWizard() {
             const weekday = parts.find((p) => p.type === 'weekday')?.value || '';
             const hourRaw = Number(parts.find((p) => p.type === 'hour')?.value || '12');
             const hour = hourRaw === 24 ? 0 : hourRaw;
-            const isWeekend = weekday === 'Sat' || weekday === 'Sun';
-            setIsOfficeClosedHst(isWeekend || hour >= 17 || hour < 8);
+            if ((weekday === 'Fri' && hour >= 17) || weekday === 'Sat') {
+                setIsOfficeClosedHst(true);
+                setClosedSlotCopyHst(
+                    "Weekend Request • Locks Monday's 8:00 AM HST Priority Callback Slot ($0 Deposit)"
+                );
+            } else if (weekday === 'Sun' || hour >= 17) {
+                setIsOfficeClosedHst(true);
+                setClosedSlotCopyHst(
+                    "Evening / Weekend Request • Locks Tomorrow's 8:00 AM HST Priority Callback Slot ($0 Deposit)"
+                );
+            } else if (hour < 8) {
+                setIsOfficeClosedHst(true);
+                setClosedSlotCopyHst(
+                    "Early-Morning Request • Locks Today's 8:00 AM HST Priority Callback Slot ($0 Deposit)"
+                );
+            } else {
+                setIsOfficeClosedHst(false);
+            }
         } catch {
             setIsOfficeClosedHst(false);
         }
@@ -474,7 +493,7 @@ export function DispatchWizard() {
                     >
                         <span className="font-bold">
                             {isOfficeClosedHst
-                                ? "Evening / Weekend Request • Locks Tomorrow's 8:00 AM HST Priority Callback Slot ($0 Deposit)"
+                                ? closedSlotCopyHst
                                 : 'Waipahu Desk Open • Fast Callback or Call (808) 488-1111 ($0 Deposit)'}
                         </span>
                         <span className="text-[10px] text-slate-300">

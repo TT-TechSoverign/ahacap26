@@ -135,8 +135,10 @@ export async function GET() {
           ? cleanTitleParts([
               'GE Appliances',
               btuLabel,
-              '26-Inch Built-In Through-the-Wall Air Conditioner',
               product.id === 15 ? 'R-32 Inverter' : '',
+              product.id === 15
+                ? '26-Inch Built-In Wall AC'
+                : '26-Inch Built-In Through-the-Wall Air Conditioner',
               voltShort || '115V',
               'Wi-Fi',
               mpn,
@@ -162,6 +164,7 @@ export async function GET() {
               'LG',
               btuLabel,
               'Window Air Conditioner',
+              product.id === 12 ? 'Wi-Fi' : '',
               voltShort,
               'Gold Fin',
               mpn,
